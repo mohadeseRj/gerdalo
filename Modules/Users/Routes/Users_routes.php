@@ -1,0 +1,24 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Users\Http\Controllers\Api\V1\UserAvatarController;
+use Modules\Users\Http\Controllers\Api\V1\UserProfileController;
+
+Route::group([
+    'prefix' => 'api/{lang}/v1/users',
+    'middleware' => ['set-locale', 'api'],
+], function () {
+    Route::get('/profile/{user_id}', [UserProfileController::class, 'showPublic'])
+        ->where('user_id', '[0-9]+')
+        ->name('users.profile.show');
+
+    Route::get('/avatar/{userId?}', [UserAvatarController::class, 'show'])->name('users.avatar.show');
+
+    Route::middleware(['auth:api', 'ensure-user-active'])->group(function () {
+        Route::post('/avatar', [UserAvatarController::class, 'upload'])->name('users.avatar.upload');
+        Route::delete('/avatar', [UserAvatarController::class, 'destroy'])->name('users.avatar.destroy');
+        Route::put('/profile', [UserProfileController::class, 'update'])->name('users.profile.update');
+        Route::get('/settings', [UserProfileController::class, 'showSettings'])->name('users.settings.show');
+        Route::put('/settings', [UserProfileController::class, 'updateSettings'])->name('users.settings.update');
+    });
+});
