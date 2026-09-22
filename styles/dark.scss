@@ -60,15 +60,15 @@
 .dark-theme {
   color-scheme: dark;
   --gerdalo-ink: #f3ede1;
-  --gerdalo-green: #1c8a63;
-  --gerdalo-green-hover: #15694b;
-  --gerdalo-yellow: #e9a23b;
+  --gerdalo-green: #ffd700;
+  --gerdalo-green-hover: #ffe44d;
+  --gerdalo-yellow: #f5c518;
   --gerdalo-cream: #241f18;
   --gerdalo-soft: #1c1914;
   --gerdalo-page: #161411;
-  --gerdalo-on-accent: #ffffff;
+  --gerdalo-on-accent: #29251d;
   --gerdalo-muted: #a89f90;
-  --gerdalo-pine: #121714;
+  --gerdalo-pine: #14110c;
   --gerdalo-cream-muted: rgba(243, 237, 225, 0.66);
   --gerdalo-border: rgba(243, 237, 225, 0.12);
   --gerdalo-dashed: 1px dashed rgba(243, 237, 225, 0.18);
@@ -76,7 +76,7 @@
   --gerdalo-tag-1-bg: #3d3420;
   --gerdalo-tag-1-fg: #f5e5bf;
   --gerdalo-tag-3-fg: #2c1f05;
-  --gerdalo-tag-4-bg: #1e2a1e;
+  --gerdalo-tag-4-bg: #3d3420;
   background-color: var(--gerdalo-page);
 
   body {

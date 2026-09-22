@@ -156,7 +156,7 @@
 .blog-article.blog-body td a,
 .blog-body th a,
 .blog-body td a {
-  color: var(--gerdalo-green, #15694b) !important;
+  color: var(--gerdalo-green, #ffd700) !important;
   background: transparent !important;
 }
 
@@ -185,7 +185,7 @@
   color: var(--gerdalo-ink, #29251d) !important;
   background: color-mix(
     in srgb,
-    var(--gerdalo-green, #15694b) 14%,
+    var(--gerdalo-green, #ffd700) 14%,
     var(--gerdalo-page, #fff)
   ) !important;
 }
@@ -195,7 +195,7 @@
 .blog-body tbody tr:nth-child(even) td {
   background: color-mix(
     in srgb,
-    var(--gerdalo-green, #15694b) 8%,
+    var(--gerdalo-green, #ffd700) 8%,
     var(--gerdalo-page, #fff)
   ) !important;
 }
@@ -205,7 +205,7 @@
 .blog-body tbody tr:hover td {
   background: color-mix(
     in srgb,
-    var(--gerdalo-green, #15694b) 12%,
+    var(--gerdalo-green, #ffd700) 12%,
     var(--gerdalo-page, #fff)
   ) !important;
 }

@@ -32,12 +32,12 @@ export default function ImagePlaceholder({
         position: "relative",
         background:
           variant === "portrait"
-            ? "linear-gradient(160deg, #e2f2ed 0%, #b8dfd1 60%, #d0e8ff 100%)"
+            ? "linear-gradient(160deg, #fff9d6 0%, #ffe66e 60%, #f5efd6 100%)"
             : variant === "wide"
-              ? "linear-gradient(135deg, #0f1a2e 0%, #0d2218 50%, #091825 100%)"
-              : "linear-gradient(145deg, #f0f7f4 0%, #e4f0ea 40%, #edf3ff 100%)",
+              ? "linear-gradient(135deg, #1f1b14 0%, #2a2410 50%, #1a1610 100%)"
+              : "linear-gradient(145deg, #fffef5 0%, #fff9d6 40%, #f8f1e2 100%)",
         border: "1.5px dashed",
-        borderColor: variant === "wide" ? "rgba(63,149,116,0.3)" : "rgba(63,149,116,0.2)",
+        borderColor: variant === "wide" ? "rgba(255,215,0,0.3)" : "rgba(255,215,0,0.25)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -52,7 +52,7 @@ export default function ImagePlaceholder({
             position: "absolute",
             inset: 0,
             backgroundImage:
-              "linear-gradient(rgba(63,149,116,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(63,149,116,0.07) 1px, transparent 1px)",
+              "linear-gradient(rgba(255,215,0,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,215,0,0.08) 1px, transparent 1px)",
             backgroundSize: "28px 28px",
             pointerEvents: "none",
           }}
@@ -66,11 +66,11 @@ export default function ImagePlaceholder({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          bgcolor: variant === "wide" ? "rgba(63,149,116,0.15)" : "rgba(63,149,116,0.1)",
+          bgcolor: variant === "wide" ? "rgba(255,215,0,0.15)" : "rgba(255,215,0,0.12)",
           position: "relative",
           zIndex: 1,
         }}>
-        <ImageOutlinedIcon sx={{ fontSize: "1.5rem", color: variant === "wide" ? "#4da586" : "primary.main", opacity: 0.7 }} />
+        <ImageOutlinedIcon sx={{ fontSize: "1.5rem", color: variant === "wide" ? "#e6c200" : "primary.main", opacity: 0.7 }} />
       </Box>
       <Box sx={{ position: "relative", zIndex: 1 }}>
         <Typography

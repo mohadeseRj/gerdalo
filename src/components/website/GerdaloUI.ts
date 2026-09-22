@@ -9,7 +9,7 @@
 
 /** Warm near-black used for headings and body text */
 export const INK = "var(--gerdalo-ink)";
-/** Brand green (logo mark, solid tags) */
+/** Brand gold (logo mark, solid tags) */
 export const GREEN = "var(--gerdalo-green)";
 export const TEAL = GREEN;
 export const FOREST = GREEN;
@@ -22,7 +22,7 @@ export const CREAM = "var(--gerdalo-cream)";
 export const SOFT = "var(--gerdalo-soft)";
 /** Page / elevated surface (white in light, warm charcoal in dark) */
 export const WHITE = "var(--gerdalo-page)";
-/** Text on green/yellow accent fills */
+/** Text on gold/yellow accent fills */
 export const ON_ACCENT = "var(--gerdalo-on-accent)";
 /** Warm gray for secondary text */
 export const MUTED = "var(--gerdalo-muted)";

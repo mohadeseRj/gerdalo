@@ -137,8 +137,8 @@ export function createAppTheme(
             ...PUBLIC_DARK_SURFACES,
             primary: {
               ...palette.primary,
-              50: "#1e2a1e",
-              100: "#243324",
+              50: "#2a2410",
+              100: "#3d3420",
             },
           }
         : {}),

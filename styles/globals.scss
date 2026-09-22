@@ -1,33 +1,33 @@
 /* You can add global styles to this file, and also import other style files */
 :root {
   --fontFamily: var(--font-vazirmatn), "Vazirmatn", var(--font-quicksand), "Quicksand", sans-serif;
-  --blackColor: #083D3D;
+  --blackColor: #29251d;
   --whiteColor: #ffffff;
-  --bodyColor: #6B7280;
-  --borderColor: #eceef2;
+  --bodyColor: #8b8478;
+  --borderColor: #ece8df;
   --transition: 0.5s;
   --fontSize: 14px;
-  --primaryColor: #083D3D;
-  --secondaryColor: #3584fc;
+  --primaryColor: #ffd700;
+  --secondaryColor: #5c4a1f;
   --successColor: #25b003;
   --dangerColor: #ff4023;
-  --warningColor: #F2C94C;
+  --warningColor: #f0b400;
   --infoColor: #0dcaf0;
-  --lightColor: #F7F7F5;
-  --darkColor: #083D3D;
+  --lightColor: #faf7ef;
+  --darkColor: #29251d;
   --purpleColor: #ad63f6;
-  --orangeColor: #F2C94C;
+  --orangeColor: #f0b400;
 
   --gerdalo-ink: #29251d;
-  --gerdalo-green: #15694b;
-  --gerdalo-green-hover: #0f513a;
-  --gerdalo-yellow: #e9a23b;
+  --gerdalo-green: #ffd700;
+  --gerdalo-green-hover: #e6c200;
+  --gerdalo-yellow: #f5c518;
   --gerdalo-cream: #f8f1e2;
   --gerdalo-soft: #faf5ea;
   --gerdalo-page: #ffffff;
-  --gerdalo-on-accent: #ffffff;
+  --gerdalo-on-accent: #29251d;
   --gerdalo-muted: #8b8478;
-  --gerdalo-pine: #1b2420;
+  --gerdalo-pine: #1f1b14;
   --gerdalo-cream-muted: rgba(248, 241, 226, 0.66);
   --gerdalo-border: rgba(41, 37, 29, 0.1);
   --gerdalo-dashed: 1px dashed rgba(41, 37, 29, 0.18);
@@ -35,7 +35,7 @@
   --gerdalo-tag-1-bg: #f5e5bf;
   --gerdalo-tag-1-fg: #7c5410;
   --gerdalo-tag-3-fg: #3d2b05;
-  --gerdalo-tag-4-bg: #e4efe4;
+  --gerdalo-tag-4-bg: #f3ebd0;
   color-scheme: light;
 }
 
@@ -634,7 +634,7 @@ table {
         tr {
           th {
             .fc-scrollgrid-sync-inner {
-              background-color: #e2f2ed;
+              background-color: #fff9d6;
               padding: 15px;
             }
           }

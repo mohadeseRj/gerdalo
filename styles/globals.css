@@ -1,33 +1,33 @@
 /* You can add global styles to this file, and also import other style files */
 :root {
   --fontFamily: var(--font-vazirmatn), "Vazirmatn", var(--font-quicksand), "Quicksand", sans-serif;
-  --blackColor: #3a4252;
+  --blackColor: #29251d;
   --whiteColor: #ffffff;
-  --bodyColor: #64748b;
-  --borderColor: #eceef2;
+  --bodyColor: #8b8478;
+  --borderColor: #ece8df;
   --transition: 0.5s;
   --fontSize: 14px;
-  --primaryColor: #3f9574;
-  --secondaryColor: #3584fc;
+  --primaryColor: #ffd700;
+  --secondaryColor: #5c4a1f;
   --successColor: #25b003;
   --dangerColor: #ff4023;
-  --warningColor: #ffc107;
+  --warningColor: #f0b400;
   --infoColor: #0dcaf0;
-  --lightColor: #f8f9fa;
-  --darkColor: #212529;
+  --lightColor: #faf7ef;
+  --darkColor: #29251d;
   --purpleColor: #ad63f6;
-  --orangeColor: #fd5812;
+  --orangeColor: #f0b400;
 
   --gerdalo-ink: #29251d;
-  --gerdalo-green: #15694b;
-  --gerdalo-green-hover: #0f513a;
-  --gerdalo-yellow: #e9a23b;
+  --gerdalo-green: #ffd700;
+  --gerdalo-green-hover: #e6c200;
+  --gerdalo-yellow: #f5c518;
   --gerdalo-cream: #f8f1e2;
   --gerdalo-soft: #faf5ea;
   --gerdalo-page: #ffffff;
-  --gerdalo-on-accent: #ffffff;
+  --gerdalo-on-accent: #29251d;
   --gerdalo-muted: #8b8478;
-  --gerdalo-pine: #1b2420;
+  --gerdalo-pine: #1f1b14;
   --gerdalo-cream-muted: rgba(248, 241, 226, 0.66);
   --gerdalo-border: rgba(41, 37, 29, 0.1);
   --gerdalo-dashed: 1px dashed rgba(41, 37, 29, 0.18);
@@ -35,7 +35,7 @@
   --gerdalo-tag-1-bg: #f5e5bf;
   --gerdalo-tag-1-fg: #7c5410;
   --gerdalo-tag-3-fg: #3d2b05;
-  --gerdalo-tag-4-bg: #e4efe4;
+  --gerdalo-tag-4-bg: #f3ebd0;
   color-scheme: light;
 }
 
@@ -278,7 +278,7 @@
 }
 
 .bg-primary-50 {
-  background-color: #e2f2ed !important;
+  background-color: #fff9d6 !important;
 }
 
 .bg-danger-50 {
@@ -326,7 +326,7 @@
 }
 
 .bg-primary-100 {
-  background-color: #b8dfd1 !important;
+  background-color: #ffe66e !important;
 }
 
 .bg-danger-100 {
@@ -342,7 +342,7 @@
 }
 
 .bg-primary-500 {
-  background-color: #3f9574 !important;
+  background-color: #ffd700 !important;
 }
 
 .bg-purple-700 {
@@ -354,7 +354,7 @@
 }
 
 .bg-ecf0ff {
-  background-color: #e2f2ed !important;
+  background-color: #fff9d6 !important;
 }
 
 .bg-f4f6fc {
@@ -402,7 +402,7 @@
 }
 
 .text-primary-500 {
-  color: #3f9574 !important;
+  color: #ffd700 !important;
 }
 
 .text-transparent {
@@ -594,7 +594,7 @@
 }
 
 .gerdalo-badge {
-  background-color: #e2f2ed;
+  background-color: #fff9d6;
   color: var(--primaryColor);
   display: inline-block;
   border-radius: 4px;
@@ -1399,7 +1399,7 @@
 }
 .apexcharts-canvas .apexcharts-xcrosshairs,
 .apexcharts-canvas .apexcharts-ycrosshairs {
-  fill: #b8dfd1;
+  fill: #ffe66e;
   stroke-dasharray: 4px;
 }
 
@@ -1925,7 +1925,7 @@ table tfoot tr p {
   border-color: var(--borderColor);
 }
 .full-calendar-box .fc table thead tr th .fc-scrollgrid-sync-inner {
-  background-color: #e2f2ed;
+  background-color: #fff9d6;
   padding: 15px;
 }
 .full-calendar-box .fc-theme-standard td,
