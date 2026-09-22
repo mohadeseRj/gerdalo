@@ -1,0 +1,151 @@
+import createMiddleware from "next-intl/middleware";
+import { routing, locales as supportedLocales, defaultLocale } from "@/i18n/routing";
+import { NextRequest, NextResponse } from "next/server";
+import { jwtDecode, JwtPayload } from "jwt-decode";
+import { getPostLoginPath, SIGN_IN_PATH, AUTH_ROUTES, WEBSITE_DASHBOARD_BASE } from "@/lib/redirects";
+import { PageUrls } from "@/lib/pages";
+import {
+  buildRedirectLocation,
+  findSEORedirect,
+  redirectStatus,
+  type SEORedirectRule,
+} from "@/lib/seo-redirects";
+import { isStaticPublicAssetPath } from "@/lib/wordpress-media";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+const SEO_REDIRECT_CACHE_MS = 60_000;
+
+let redirectCache: { rules: SEORedirectRule[]; fetchedAt: number } | null = null;
+
+async function getSEORedirects(locale: string): Promise<SEORedirectRule[]> {
+  const now = Date.now();
+  if (redirectCache && now - redirectCache.fetchedAt < SEO_REDIRECT_CACHE_MS) {
+    return redirectCache.rules;
+  }
+  try {
+    const res = await fetch(`${API_URL}/${locale}/v1/seo/redirects`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return redirectCache?.rules ?? [];
+    }
+    const json = await res.json();
+    const rules: SEORedirectRule[] = json?.data?.redirects ?? [];
+    redirectCache = { rules, fetchedAt: now };
+    return rules;
+  } catch {
+    return redirectCache?.rules ?? [];
+  }
+}
+
+function isWebsiteDashboardRoute(path: string): boolean {
+  const p = normalizePath(path);
+  const base = normalizePath(PageUrls.WebsiteDashboard.Base);
+  return p === base || p.startsWith(base + "/");
+}
+
+interface CustomJwtPayload extends JwtPayload {
+  type: "website_editor";
+}
+
+function getValidUserTypeFromToken(token?: string | null): CustomJwtPayload["type"] | null {
+  if (!token) return null;
+
+  try {
+    const payload = jwtDecode<CustomJwtPayload>(token);
+    const nowInSeconds = Math.floor(Date.now() / 1000);
+    if (payload.exp && payload.exp <= nowInSeconds) {
+      return null;
+    }
+    return payload.type === "website_editor" ? payload.type : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizePath(path: string) {
+  const clean = (path || "/").split("?")[0].split("#")[0] || "/";
+  const withSlash = clean.startsWith("/") ? clean : `/${clean}`;
+  if (withSlash !== "/" && withSlash.endsWith("/")) return withSlash.slice(0, -1);
+  return withSlash;
+}
+
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  if (isStaticPublicAssetPath(pathname)) {
+    return NextResponse.next();
+  }
+
+  const pathnameSegments = pathname.split("/").filter(Boolean);
+  const firstSegment = pathnameSegments[0];
+
+  const hasLocale = supportedLocales.includes(firstSegment);
+  const locale = hasLocale ? firstSegment : defaultLocale;
+
+  const pathnameWithoutLocale = hasLocale ? "/" + pathnameSegments.slice(1).join("/") || "/" : pathname;
+
+  const normalizedPath = normalizePath(pathnameWithoutLocale);
+
+  try {
+    const rules = await getSEORedirects(locale);
+    const match = findSEORedirect(pathnameWithoutLocale, rules, request.url);
+    if (match) {
+      const dest = buildRedirectLocation(match.new_url, request.url);
+      if (dest) {
+        return NextResponse.redirect(dest, redirectStatus(match.code));
+      }
+    }
+  } catch {
+    // ignore redirect fetch errors
+  }
+
+  const token = request.cookies.get("auth_token")?.value;
+  const userTypeFromToken = getValidUserTypeFromToken(token);
+  const isAuthenticated = !!userTypeFromToken;
+
+  const isAuthRoute = AUTH_ROUTES.some((route) => normalizedPath.startsWith(normalizePath(route)));
+
+  if (!isAuthenticated && isWebsiteDashboardRoute(normalizedPath)) {
+    const url = request.nextUrl.clone();
+    url.pathname = SIGN_IN_PATH + "/";
+    url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale)}`;
+    const response = NextResponse.redirect(url);
+    if (token) {
+      response.cookies.delete("auth_token");
+    }
+    return response;
+  }
+
+  if (isAuthenticated && isAuthRoute) {
+    const redirectParam = request.nextUrl.searchParams.get("redirect");
+    const safeRedirect = redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//");
+    let targetPath: string;
+    if (safeRedirect && redirectParam!.startsWith(WEBSITE_DASHBOARD_BASE)) {
+      targetPath = redirectParam!;
+    } else {
+      targetPath = getPostLoginPath(userTypeFromToken!);
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = targetPath;
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  if (userTypeFromToken && isWebsiteDashboardRoute(normalizedPath) && userTypeFromToken !== "website_editor") {
+    const url = request.nextUrl.clone();
+    url.pathname = PageUrls.Website.Home;
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  const handleI18nRouting = createMiddleware(routing);
+  return handleI18nRouting(request);
+}
+
+export const config = {
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|wp-content|images|fonts|logo\\.webp|logo-fl\\.webp|.*\\.(?:avif|bmp|gif|ico|jpeg|jpg|mp3|mp4|ogg|pdf|png|svg|ttf|wav|webm|webp|woff2?)$).*)",
+  ],
+};

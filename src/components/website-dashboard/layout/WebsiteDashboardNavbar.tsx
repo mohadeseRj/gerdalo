@@ -1,0 +1,112 @@
+"use client";
+
+import React, { useEffect } from "react";
+import AppBar from "@mui/material/AppBar";
+import Toolbar from "@mui/material/Toolbar";
+import IconButton from "@mui/material/IconButton";
+import Box from "@mui/material/Box";
+import { Link } from "@/i18n/routing";
+import Tooltip from "@mui/material/Tooltip";
+import { useTranslations } from "next-intl";
+import MenuIcon from "@mui/icons-material/Menu";
+import { PageUrls } from "@/lib/pages";
+import SiteLogo from "@/components/website/SiteLogo";
+import DarkMode from "@/components/common/DarkMode";
+import WebsiteDashboardProfile from "./WebsiteDashboardProfile";
+
+interface WebsiteDashboardNavbarProps {
+  toggleActive: () => void;
+}
+
+/**
+ * Website Dashboard top navbar — same structure as Main Dashboard, empty content for now.
+ */
+export default function WebsiteDashboardNavbar({ toggleActive }: WebsiteDashboardNavbarProps) {
+  const t = useTranslations("common.navbar");
+
+  useEffect(() => {
+    const elementId = document.getElementById("navbar-website-dashboard");
+    const handler = () => {
+      if (window.scrollY > 100) {
+        elementId?.classList.add("sticky");
+      } else {
+        elementId?.classList.remove("sticky");
+      }
+    };
+    window.addEventListener("scroll", handler);
+    return () => window.removeEventListener("scroll", handler);
+  }, []);
+
+  return (
+    <div className="top-navbar-dark">
+      <AppBar
+        id="navbar-website-dashboard"
+        color="inherit"
+        sx={{
+          backgroundColor: "background.paper",
+          boxShadow: "initial",
+          borderRadius: "0 0 15px 15px",
+          py: { xs: "4px", sm: "3px" },
+          px: "0 !important",
+          width: "initial",
+          zIndex: "489",
+        }}
+        className="top-navbar"
+      >
+        <Box className="top-navbar-content">
+          <Toolbar
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "nowrap",
+              minHeight: { xs: 56, sm: 64 },
+              gap: 1,
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: { xs: "8px", sm: "5px", md: "15px" },
+                minWidth: 0,
+              }}
+            >
+              <Box className="logos">
+                <Link href={PageUrls.WebsiteDashboard.Base} className="logo">
+                  <SiteLogo imageHeight={36} />
+                </Link>
+              </Box>
+
+              <Tooltip title={t("tooltips.hideShow")} arrow>
+                <IconButton
+                  size="small"
+                  edge="start"
+                  color="inherit"
+                  onClick={toggleActive}
+                  className="top-burger"
+                >
+                  <MenuIcon sx={{ fontSize: "1.5rem" }} />
+                </IconButton>
+              </Tooltip>
+            </Box>
+
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                gap: { xs: "4px", sm: "8px", lg: "15px" },
+                flexShrink: 0,
+              }}
+            >
+              <DarkMode />
+              <WebsiteDashboardProfile />
+            </Box>
+          </Toolbar>
+        </Box>
+      </AppBar>
+    </div>
+  );
+}

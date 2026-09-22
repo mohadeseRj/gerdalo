@@ -1,0 +1,174 @@
+.top-navbar {
+  left: 285px;
+  right: 25px;
+  transition: var(--transition);
+}
+.top-navbar.sticky {
+  box-shadow: rgba(149, 157, 165, 0.1215686275) 0 8px 24px;
+}
+.top-navbar .logos {
+  display: none;
+}
+
+/* User dashboard: top bar matches green customer sidebar (see left-sidebar-menu [data-menu-key="customer"]) */
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar {
+  background-color: #173525 !important;
+  border-bottom: 1px solid #1c6a3a;
+  box-shadow: none !important;
+}
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .top-burger,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .top-burger svg,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .top-burger,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .top-burger svg {
+  color: #f4fff7 !important;
+}
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .top-navbar-content,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiToolbar-root,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .top-navbar-content,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiToolbar-root {
+  color: #e6f8ec;
+}
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiTypography-root,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiTypography-root {
+  color: #f4fff7 !important;
+}
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .text-black,
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .text-black {
+  color: #f4fff7 !important;
+}
+
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar {
+  background-color: #173525 !important;
+  border-bottom: 1px solid #1c6a3a;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #e6f8ec;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input::placeholder,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input::placeholder {
+  color: #b5dfc2;
+  opacity: 1;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .for-dark-notification,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .for-dark-notification {
+  color: #e6f8ec;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .for-dark-notification svg,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .for-dark-notification svg {
+  color: #e6f8ec;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .top-burger,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .top-burger svg,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .top-burger,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .top-burger svg {
+  color: #f4fff7 !important;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .top-navbar-content,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiToolbar-root,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .top-navbar-content,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiToolbar-root {
+  color: #e6f8ec;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .MuiTypography-root,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .MuiTypography-root {
+  color: #f4fff7 !important;
+}
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar-dark .top-navbar .text-black,
+.dark-theme .main-wrapper-content:has(.left-sidebar-menu[data-menu-key=customer]) .top-navbar .text-black {
+  color: #f4fff7 !important;
+}
+.dark-theme .top-navbar-dark .top-navbar,
+.dark-theme .top-navbar {
+  background-color: var(--darkCardBg) !important;
+  border-bottom: 1px solid var(--darkBorder);
+}
+.dark-theme .top-navbar-dark .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input,
+.dark-theme .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input {
+  background-color: var(--darkSecondaryColor);
+}
+.dark-theme .top-navbar-dark .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input::placeholder,
+.dark-theme .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input::placeholder {
+  color: var(--darkBodyColor);
+  opacity: 1; /* Firefox */
+}
+.dark-theme .top-navbar-dark .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input::-ms-input-placeholder,
+.dark-theme .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input::-ms-input-placeholder { /* Edge 12-18 */
+  color: var(--darkBodyColor);
+}
+.dark-theme .top-navbar-dark .top-navbar .for-dark-notification,
+.dark-theme .top-navbar .for-dark-notification {
+  color: var(--darkBodyColor);
+}
+.dark-theme .top-navbar-dark .top-navbar .for-dark-notification svg,
+.dark-theme .top-navbar .for-dark-notification svg {
+  color: var(--darkBodyColor);
+}
+.dark-theme .top-navbar-dark .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.dark-theme .top-navbar-dark .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.dark-theme .top-navbar-dark .top-navbar .top-burger,
+.dark-theme .top-navbar-dark .top-navbar .top-burger svg,
+.dark-theme .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.dark-theme .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.dark-theme .top-navbar .top-burger,
+.dark-theme .top-navbar .top-burger svg {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .top-navbar-dark .top-navbar .top-navbar-content,
+.dark-theme .top-navbar-dark .top-navbar .MuiToolbar-root,
+.dark-theme .top-navbar .top-navbar-content,
+.dark-theme .top-navbar .MuiToolbar-root {
+  color: var(--darkBodyColor);
+}
+
+/* Top search shell owns background; keep field transparent so layered design is not overridden */
+.top-navbar .dashboard-top-search .MuiInputBase-input {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[dir="ar"] .top-navbar,
+[dir="rtl"] .top-navbar,
+[lang="ar"] .top-navbar {
+  left: 25px;
+  right: 285px;
+}
+
+/* Max width 767px */
+/* Min width 576px to Max width 767px */
+/* Max width 1199px */
+@media (max-width: 1199px) {
+  .top-navbar {
+    left: 15px;
+    right: 15px;
+  }
+  [dir="ar"] .top-navbar,
+  [dir="rtl"] .top-navbar,
+  [lang="ar"] .top-navbar {
+    left: 15px;
+    right: 15px;
+  }
+}
+/* Min width 1200px */
+@media (min-width: 1200px) {
+  .main-wrapper-content.active .top-navbar {
+    left: 90px;
+  }
+  [dir="ar"] .main-wrapper-content.active .top-navbar,
+  [dir="rtl"] .main-wrapper-content.active .top-navbar,
+  [lang="ar"] .main-wrapper-content.active .top-navbar {
+    left: 25px;
+    right: 90px;
+  }
+}

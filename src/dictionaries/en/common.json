@@ -1,0 +1,1290 @@
+{
+  "pages": {
+    "dashboard": "Admin"
+  },
+  "placeholders": {
+    "phone": "01 23 45 67 89"
+  },
+  "leftSideMenu": {
+    "website_editor": [
+      {
+        "type": "link",
+        "title": "Website Dashboard",
+        "icon": "dashboard",
+        "href": "/grdl-pnl/"
+      }
+    ]
+  },
+  "topHeaderNavbar": {
+    "topMenuApps": [
+      {
+        "name": "Pinterest",
+        "url": "https://www.pinterest.com/",
+        "icon": "/images/icons/pinterest.svg"
+      },
+      {
+        "name": "Facebook",
+        "url": "https://www.facebook.com/",
+        "icon": "/images/icons/facebook.svg"
+      },
+      {
+        "name": "LinkedIn",
+        "url": "https://www.linkedin.com/",
+        "icon": "/images/icons/linkedin.svg"
+      }
+    ]
+  },
+  "common": {
+    "backToHome": "Back to Home",
+    "reassurance": "But no worries! Our team is looking ever where while you wait safely."
+  },
+  "cookie": {
+    "bannerTitle": "We value your privacy",
+    "bannerDescription": "We use cookies to enhance your browsing experience, serve personalized ads or content, and analyze our traffic. By clicking \"Accept All\", you consent to our use of cookies. Read our <policyLink>Cookie Policy</policyLink>.",
+    "customize": "Customize",
+    "rejectAll": "Reject All",
+    "acceptAll": "Accept All",
+    "processing": "Processing...",
+    "settingsTitle": "Cookie Settings",
+    "settingsDescription": "When you visit any website, it may store or retrieve information on your browser, mostly in the form of cookies. This information might be about you, your preferences or your device and is mostly used to make the site work as you expect it to.",
+    "required": "(Required)",
+    "saving": "Saving...",
+    "save": "Save",
+    "preferencesTitle": "Cookie Preferences",
+    "preferencesDescription": "Manage your cookie preferences below. You can update these settings at any time.",
+    "savePreferences": "Save Preferences",
+    "preferencesSaved": "Preferences saved successfully.",
+    "categories": {
+      "essential": {
+        "name": "Strictly Necessary",
+        "description": "These cookies are required for the website to function and cannot be switched off in our systems. They are usually only set in response to actions made by you which amount to a request for services, such as setting your privacy preferences, logging in or filling in forms."
+      },
+      "analytics": {
+        "name": "Analytics",
+        "description": "These cookies allow us to count visits and traffic sources so we can measure and improve the performance of our site. They help us to know which pages are the most and least popular and see how visitors move around the site."
+      },
+      "marketing": {
+        "name": "Marketing",
+        "description": "These cookies may be set through our site by our advertising partners. They may be used by those companies to build a profile of your interests and show you relevant adverts on other sites."
+      },
+      "personalization": {
+        "name": "Personalization",
+        "description": "These cookies enable the website to provide enhanced functionality and personalisation. They may be set by us or by third party providers whose services we have added to our pages."
+      }
+    },
+    "policy": {
+      "title": "Cookie Policy",
+      "intro1": "On the Gerdalo website, cookies and similar technologies are used to improve site performance, provide a better user experience, analyze how visitors use the site, and, where applicable, show relevant content and personalized advertising.",
+      "intro2": "By using the site, some information about how you visit and interact with pages may be stored or processed in your browser through cookies.",
+      "whatIsTitle": "What is a cookie?",
+      "whatIs1": "A cookie is a small text file stored on your browser or device when you visit a website. Cookies help the site remember some information about your visit and provide features and performance more effectively.",
+      "whatIs2": "Cookies usually do not contain information that on its own identifies you. Depending on the type of cookie and how it is used, they may remain in your browser for a limited time or until you delete them.",
+      "typesTitle": "What types of cookies do we use?",
+      "essentialTitle": "1. Essential cookies",
+      "essential1": "These cookies are necessary for the site to work correctly and securely. They may be used for session management, essential settings, site security, and some basic features.",
+      "essential2": "Disabling this type of cookie may cause some parts of the site not to work properly.",
+      "functionalTitle": "2. Functional and preference cookies",
+      "functional1": "These cookies help the site remember your settings and preferences and improve your experience; for example, display settings or how certain features work.",
+      "analyticsTitle": "3. Analytics cookies",
+      "analytics1": "If traffic analysis tools are used, analytics cookies may be used to review how visitors use the site, visit counts, popular pages, and other statistical information.",
+      "analytics2": "This information is mainly used in aggregated form to improve performance, content, and user experience.",
+      "adsTitle": "4. Advertising cookies",
+      "ads1": "If the site uses advertising services, some cookies may be used to show more relevant ads, measure ad performance, and better understand general user interests.",
+      "ads2": "These cookies are used only if the related services are active and according to your consent settings.",
+      "consentTitle": "Your consent to the use of cookies",
+      "consent1": "When you enter the site, you may be asked to decide about non-essential cookies.",
+      "consent2": "By choosing “Accept all”, you agree to the use of cookies in the categories enabled in your consent settings.",
+      "consent3": "You can also customize cookie management, change your settings, and decline some cookie categories.",
+      "manageTitle": "How to manage or delete cookies",
+      "manage1": "You can view, block, or delete cookies through your browser settings. The method depends on the browser you use.",
+      "manage2": "Please note that disabling some cookies may affect site performance and access to certain features.",
+      "changesTitle": "Changes to this cookie policy",
+      "changes1": "This policy may be updated if services, technologies, or legal requirements change. The new version will be available on this page after publication.",
+      "contactTitle": "Contact us",
+      "contact1": "If you have a question about how we use cookies or how to manage your consent, you can reach us through the <contactLink>contact page</contactLink>."
+    },
+    "intro1": "This website uses cookies and similar technologies to improve performance and user experience."
+  },
+  "contactChannels": {
+    "email": "Email",
+    "phone": "Phone",
+    "office": "Office",
+    "whatsapp": "WhatsApp",
+    "linkedin": "LinkedIn",
+    "linkedinValue": "Connect with us",
+    "telegram": "Telegram"
+  },
+  "validation": {
+    "invalidEmail": "Invalid email address",
+    "invalidUrl": "Invalid URL format (must start with http:// or https://)",
+    "invalidPhone": "Invalid phone number format",
+    "required": "This field is required",
+    "minLength": "Minimum length is {minLength} characters",
+    "maxLength": "Maximum length is {maxLength} characters"
+  },
+  "api": {
+    "errors": {
+      "sessionExpired": "Session expired. Please sign in again.",
+      "network": "Network error. Please check your connection.",
+      "generic": "An error occurred"
+    }
+  },
+  "errors": {
+    "notFound": {
+      "title": "Looks like we did not find this page, please try again later.",
+      "description": "But no worries! Our team is looking ever where while you wait safely.",
+      "buttonText": "Back to Home"
+    },
+    "internalError": {
+      "title": "Internal Error",
+      "description": "Looks like we have an internal error, please try again later.",
+      "buttonText": "Back to Home"
+    }
+  },
+  "auth": {
+    "fields": {
+      "email": "Email Address",
+      "password": "Password",
+      "fullName": "Full Name",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "phone": "Phone Number",
+      "counterparty": "Company",
+      "counterpartyName": "Company name",
+      "oldPassword": "Old Password",
+      "newPassword": "New Password",
+      "confirmPassword": "Confirm Password",
+      "requiredIndicator": "(required)"
+    },
+    "confirmEmail": {
+      "title": "Welcome back!",
+      "description": "Your email has been verified. You can now log in to your account.",
+      "emailVerified": "Your Email <success>Verified</success> Successfully!",
+      "buttonText": "Back to Home",
+      "invalidLink": "Invalid verification link - missing token",
+      "failed": "Email Verification Failed",
+      "error": "An error occurred during email verification",
+      "verifying": "Verifying Email...",
+      "verification": "Email Verification",
+      "verifyingDescription": "Please wait while we verify your email address.",
+      "failedDescription": "There was an issue verifying your email address.",
+      "imageAlt": "Confirm email",
+      "backToSignIn": "Back to Sign In"
+    },
+    "logout": {
+      "title": "You Are Logged out",
+      "description": "But no worries! Our team is looking ever where while you wait safely.",
+      "buttonText": "Back To Sign In",
+      "imageAlt": "Log out",
+      "userFallback": "User"
+    },
+    "signIn": {
+      "title": "Welcome back!",
+      "button": "Sign In",
+      "forgotPasswordLink": "Forgot Password?",
+      "signUpPrompt": "Don't have an account? <link>Sign Up</link>",
+      "imageAlt": "Sign in",
+      "verification": {
+        "notVerified": "Your email address has not been verified yet. Please check your inbox for the verification email.",
+        "resend": "Resend Verification Email",
+        "resendSuccess": "Verification email sent successfully! Please check your inbox.",
+        "resendError": "Failed to resend verification email. Please try again."
+      }
+    },
+    "signUp": {
+      "title": "Create your account",
+      "hero": {
+        "title": "We're here before you even sign in",
+        "subtitle": "Questions about access or your company profile? Our team replies to email during business hours.",
+        "email": "Email",
+        "phone": "Phone",
+        "office": "Office"
+      },
+      "placeholders": {
+        "fullName": "Enter your full name",
+        "email": "example@example.com",
+        "password": "Type Password",
+        "phone": "01 23 45 67 89",
+        "counterparty": "Select company",
+        "counterpartyNameOther": "Enter company name"
+      },
+      "button": "Sign Up",
+      "termsText": "By confirming your email, you agree to our <termsLink>Terms of Service</termsLink> and that you have read and understood our <privacyLink>Privacy Policy</privacyLink>.",
+      "signInPrompt": "Already have an account. <link>Sign In</link>",
+      "success": {
+        "title": "Account Created Successfully!",
+        "message": "Please check your email to verify your account. You'll need to verify your email before you can sign in.",
+        "button": "Got it"
+      },
+      "validation": {
+        "phone": {
+          "required": "Phone number is required",
+          "invalid": "Please enter a valid phone number (e.g. 01 23 45 67 89)",
+          "tooShort": "Phone number must be at least 7 digits",
+          "tooLong": "Phone number must not exceed 15 digits",
+          "invalidFormat": "Please enter a valid phone number"
+        },
+        "counterpartyName": {
+          "required": "Counterparty name is required when selecting Other.",
+          "maxLength": "Counterparty name must be at most 255 characters."
+        }
+      },
+      "imageAlt": "Sign up",
+      "counterparty": {
+        "other": "Other (not listed)",
+        "minimumSearch": "Type at least {count} characters to search companies",
+        "noMatches": "No matching companies"
+      }
+    },
+    "forgotPassword": {
+      "title": "Forgot your password?",
+      "description": "Enter your email address and we’ll email you a password reset link.",
+      "button": "Send",
+      "backToSignIn": "Back to <link>Sign In</link>",
+      "error": "Failed to send reset link",
+      "imageAlt": "Forgot password",
+      "success": "Password reset link has been sent to your email. Please check your inbox."
+    },
+    "resetPassword": {
+      "title": "Reset your password",
+      "description": "Enter your old password and choose a new password.",
+      "button": "Reset Password",
+      "backToSignIn": "Back to <link>Sign In</link>",
+      "invalidLink": "Invalid reset link. Please request a new password reset.",
+      "error": "Failed to reset password",
+      "imageAlt": "Reset password",
+      "success": "Password reset successfully! Redirecting to sign in..."
+    },
+    "changePassword": {
+      "title": "Change password",
+      "button": "Change password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "submit": "Update password",
+      "submitting": "Updating…",
+      "cancel": "Cancel",
+      "success": "Password updated successfully",
+      "required": "Password is required",
+      "confirmRequired": "Please confirm the password",
+      "mismatch": "Passwords do not match",
+      "error": "Failed to update password"
+    },
+    "avatar": {
+      "uploadSuccess": "Avatar updated successfully",
+      "invalidType": "Image must be JPEG, PNG, GIF, or WebP",
+      "maxSize": "Image must be 10 MB or smaller",
+      "dimensions": "Image dimensions must be between 100×100 and 4000×4000 pixels",
+      "error": "Failed to upload avatar",
+      "remove": "Remove picture",
+      "removeSuccess": "Picture removed",
+      "removeError": "Failed to remove picture"
+    },
+    "validation": {
+      "invalidEmail": "Please enter a valid email address"
+    },
+    "errors": {
+      "unexpected": "An unexpected error occurred. Please try again."
+    }
+  },
+  "navbar": {
+    "profile": {
+      "dashboard": "Dashboard",
+      "accountSettings": "Account settings",
+      "userName": "John Doe",
+      "userRole": "Customer",
+      "profile": "Profile",
+      "settings": "Settings",
+      "logout": "Logout"
+    },
+    "tooltips": {
+      "hideShow": "Hide/Show",
+      "menu": "menu",
+      "toggleDark": "Switch to dark mode",
+      "toggleLight": "Switch to light mode"
+    },
+    "alt": {
+      "logo": "logo"
+    },
+    "search": {
+      "placeholder": "Search projects, counterparties, or people",
+      "ariaLabel": "Search projects, counterparties, and people"
+    },
+    "notifications": {
+      "tooltip": "Notifications",
+      "menuTitle": "Notifications",
+      "empty": "No new notifications"
+    }
+  },
+  "footer": {
+    "copyright": "All rights reserved for the Gerdalo website.",
+    "companyName": "Website",
+    "allRightsReserved": "All rights reserved."
+  },
+  "comingSoon": {
+    "title": "We're working on launching soon, stay tuned!",
+    "subtitle": "We're coming soon..",
+    "emailLabel": "Be the first to know when our site is live",
+    "emailPlaceholder": "example@example.com",
+    "sendButton": "Send",
+    "countdown": {
+      "title": "TIME LEFT UNTIL LAUNCHING",
+      "days": "Days",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
+    }
+  },
+  "dashboard": {
+    "common": {
+      "total": "Total",
+      "all": "All",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "company": "Company",
+      "date": "Date",
+      "status": "Status",
+      "slug": "Slug",
+      "ip": "IP",
+      "back": "Back",
+      "details": "Details",
+      "edit": "Edit",
+      "view": "View",
+      "viewOnSite": "View on site",
+      "save": "Save",
+      "saveChanges": "Save Changes",
+      "saving": "Saving…",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "remove": "Remove",
+      "cancel": "Cancel",
+      "savedSuccessfully": "Saved successfully",
+      "noChangesToSave": "No changes to save",
+      "unsavedChanges": "You have unsaved changes",
+      "characterCount": "{count}/{max} chars",
+      "searchResults": "{count, plural, one {# result} other {# results}} for \"{query}\"",
+      "rowsPerPage": "Rows per page:",
+      "paginationDisplayed": "{from}–{to} of {count}",
+      "moreThan": "more than {count}",
+      "errors": {
+        "save": "Save failed"
+      },
+      "action": "Action",
+      "actions": "Actions",
+      "active": "Active",
+      "admin": "Admin",
+      "approve": "Approve",
+      "approved": "Approved",
+      "author": "Author",
+      "blog": "Blog",
+      "category": "Category",
+      "characterShortCount": "{count}/{max} chars",
+      "clearing": "Clearing…",
+      "comment": "Comment",
+      "confirmPassword": "Confirm Password",
+      "content": "Content",
+      "create": "Create",
+      "created": "Created",
+      "createdAt": "Created At",
+      "creating": "Creating…",
+      "dates": "Dates",
+      "deleteFailed": "Delete failed",
+      "description": "Description",
+      "draft": "Draft",
+      "drafts": "Drafts",
+      "emailAddress": "Email Address",
+      "faq": "FAQ",
+      "firstName": "First Name",
+      "general": "General",
+      "id": "ID",
+      "inactive": "Inactive",
+      "lastName": "Last Name",
+      "modified": "Modified",
+      "nextPage": "Next page",
+      "noChanges": "No changes to save",
+      "optional": "Optional",
+      "password": "Password",
+      "pending": "Pending",
+      "phoneNumber": "Phone Number",
+      "position": "Position",
+      "post": "Post",
+      "previousPage": "Previous page",
+      "published": "Published",
+      "reject": "Reject",
+      "rejected": "Rejected",
+      "replace": "Replace",
+      "requestFailed": "Request failed",
+      "saveFailed": "Save failed",
+      "scheduled": "Scheduled",
+      "selectedCount": "{count} selected",
+      "seo": "SEO",
+      "tags": "Tags",
+      "title": "Title",
+      "unsavedChangesReminder": "You have unsaved changes. Remember to save them.",
+      "update": "Update",
+      "updated": "Updated",
+      "uploading": "Uploading…",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "pages": {
+      "title": "Pages",
+      "searchPlaceholder": "Search pages…",
+      "empty": "No pages yet",
+      "emptySearch": "No pages match \"{query}\"",
+      "columns": {
+        "title": "Title",
+        "modified": "Modified"
+      },
+      "errors": {
+        "load": "Failed to load pages"
+      },
+      "edit": {
+        "titlePlaceholder": "Page title",
+        "description": "Description",
+        "descriptionPlaceholder": "Short description for SEO…",
+        "contactInformation": "Contact information",
+        "linkedinUrl": "LinkedIn URL",
+        "content": "Content",
+        "readingStats": "{words, number} words · {minutes} min read",
+        "bodyPlaceholder": "Start writing…",
+        "pageSection": "Page",
+        "errors": {
+          "load": "Failed to load page"
+        },
+        "image": {
+          "featured": "Featured image",
+          "featuredAlt": "Featured",
+          "invalidFile": "Please select an image file",
+          "uploaded": "Image uploaded",
+          "removed": "Image removed",
+          "uploading": "Uploading…",
+          "clickToUpload": "Click to upload",
+          "replace": "Replace",
+          "metadata": "{width}×{height} · {size} KB",
+          "errors": {
+            "upload": "Upload failed",
+            "remove": "Remove failed"
+          }
+        }
+      }
+    },
+    "contactForms": {
+      "searchPlaceholder": "Search contacts…",
+      "message": "Message",
+      "empty": "No contact submissions yet",
+      "emptyFilters": "No contacts match your filters",
+      "updated": "Contact updated successfully.",
+      "notFound": "Contact not found.",
+      "backToList": "Back to Contact forms",
+      "status": {
+        "unread": "Unread",
+        "read": "Read",
+        "replied": "Replied"
+      },
+      "errors": {
+        "load": "Failed to load contacts",
+        "loadOne": "Failed to load contact",
+        "update": "Failed to update contact",
+        "delete": "Failed to delete contact"
+      },
+      "detail": {
+        "updateStatusNotes": "Update status & notes",
+        "markAsRead": "Mark as read",
+        "markAsReplied": "Mark as replied",
+        "adminNotes": "Admin notes",
+        "notesPlaceholder": "Internal notes (e.g. called back on…)",
+        "deleteContact": "Delete contact",
+        "deleteTitle": "Delete contact?",
+        "deleteDescription": "This will permanently delete this contact submission. This action cannot be undone."
+      }
+    },
+    "sidebar": {
+      "openWebsite": "Open Website",
+      "overview": "Overview",
+      "dashboard": "Dashboard",
+      "settings": "Settings",
+      "admins": "Admins",
+      "blog": "Blog",
+      "posts": "Posts",
+      "categories": "Categories",
+      "tags": "Tags",
+      "comments": "Comments",
+      "content": "Content",
+      "pages": "Pages",
+      "contactForms": "Contact forms",
+      "seo": "SEO",
+      "seoData": "SEO data",
+      "redirects": "Redirects",
+      "authors": "Authors"
+    },
+    "footer": {
+      "defaultSiteName": "Website"
+    },
+    "admins": {
+      "activeHelp": "User can access the website dashboard when active",
+      "add": "Add Admin",
+      "addWebsiteAdmin": "Add Website Admin",
+      "confirmPasswordPlaceholder": "Re-enter password",
+      "created": "Website admin created successfully",
+      "deleteMessage": "Are you sure you want to delete this website admin? This action cannot be undone.",
+      "deleteTitle": "Delete Website Admin",
+      "deleted": "Admin deleted successfully",
+      "emailPlaceholder": "E.g. jane@example.com",
+      "empty": "No admins found.",
+      "errors": {
+        "delete": "Failed to delete admin",
+        "load": "Failed to load admins",
+        "loadOne": "Failed to load admin",
+        "update": "Failed to update admin"
+      },
+      "firstNamePlaceholder": "E.g. Jane",
+      "lastNamePlaceholder": "E.g. Doe",
+      "loading": "Loading admins…",
+      "passwordPlaceholder": "Minimum 8 characters",
+      "positionPlaceholder": "E.g. Content Editor",
+      "search": "Search admins…",
+      "tableLabel": "Website Admins Table",
+      "updated": "Admin updated successfully",
+      "websiteAdmin": "Website Admin"
+    },
+    "blog": {
+      "editor": {
+        "startWriting": "Start writing your post…"
+      },
+      "categories": {
+        "add": "Add category",
+        "created": "Category created",
+        "deleteMessage": "\"{name}\" will be removed. This will fail if any blog post is currently using this category.",
+        "deleteTitle": "Delete category?",
+        "deleted": "Category deleted",
+        "descriptionPlaceholder": "Optional short description",
+        "edit": "Edit category",
+        "empty": "No categories yet. Add one to organize your posts.",
+        "errors": {
+          "load": "Failed to load categories"
+        },
+        "namePlaceholder": "e.g. Infrastructure",
+        "new": "New category",
+        "noMatch": "No categories match \"{query}\"",
+        "noneAvailable": "No categories available",
+        "search": "Search categories…",
+        "slugHelp": "Used in the URL. Auto-generated from name.",
+        "slugPlaceholder": "e.g. infrastructure",
+        "updated": "Category updated"
+      },
+      "comments": {
+        "approved": "Comment approved",
+        "blogPost": "Blog post",
+        "by": "Comment by {name}",
+        "delete": "Delete comment",
+        "deleteMessage": "This comment will be permanently removed. This action cannot be undone.",
+        "deleteTitle": "Delete comment?",
+        "deleted": "Comment deleted",
+        "edit": "Edit comment",
+        "empty": "No comments yet",
+        "errors": {
+          "approve": "Failed to approve",
+          "load": "Failed to load comments",
+          "loadOne": "Failed to load comment",
+          "reject": "Failed to reject",
+          "update": "Failed to update comment"
+        },
+        "noFilterMatch": "No comments match your filters",
+        "openOnBlog": "Open on blog",
+        "rejected": "Comment rejected",
+        "searchByTitle": "Search by title…",
+        "searchMinChars": "Type at least 2 characters to search",
+        "textPlaceholder": "Comment text…",
+        "title": "Comments",
+        "updated": "Comment updated"
+      },
+      "faq": {
+        "activated": "FAQ activated",
+        "add": "+ Add FAQ",
+        "answer": "Answer",
+        "createFirst": "Create First FAQ",
+        "created": "FAQ created",
+        "deactivated": "FAQ deactivated",
+        "deleteMessage": "Are you sure you want to permanently delete this question? This cannot be undone.",
+        "deleteTitle": "Delete FAQ",
+        "deleted": "FAQ deleted successfully",
+        "empty": "No FAQs created yet",
+        "emptyDescription": "Add questions to help your readers and improve SEO.",
+        "errors": {
+          "delete": "Failed to delete FAQ",
+          "save": "Failed to save FAQ",
+          "status": "Failed to update FAQ status"
+        },
+        "question": "Question",
+        "title": "Frequently Asked Questions",
+        "updated": "FAQ updated"
+      },
+      "posts": {
+        "add": "Add new blog",
+        "body": "Post Body",
+        "bodyPlaceholder": "Start crafting your story…",
+        "catchyTitlePlaceholder": "Enter a catchy title…",
+        "categorization": "Categorization",
+        "createAndEdit": "Create & edit",
+        "deleteMessage": "Are you sure you want to delete {title}? This action cannot be undone.",
+        "deleteTitle": "Delete {title}",
+        "deleted": "Blog deleted",
+        "empty": "No blog posts yet",
+        "errors": {
+          "create": "Failed to create blog post",
+          "load": "Failed to load blog posts",
+          "loadOne": "Failed to load blog",
+          "publish": "Failed to publish",
+          "unpublish": "Failed to unpublish",
+          "update": "Failed to update blog"
+        },
+        "external": "External",
+        "image": {
+          "clickUpload": "Click to Upload Image",
+          "dimensions": "16:9 ratio, 1200×675 px minimum",
+          "featured": "Featured Image",
+          "featuredAlt": "Featured",
+          "maxSize": "Maximum 300KB recommended",
+          "removeFailed": "Remove failed",
+          "removed": "Image removed",
+          "selectFile": "Please select an image file",
+          "uploadFailed": "Upload failed",
+          "uploaded": "Image uploaded"
+        },
+        "internal": "Internal",
+        "movedToDrafts": "Post moved to drafts",
+        "new": "New blog post",
+        "noMatch": "No posts match \"{query}\"",
+        "noFilterMatch": "No posts match the selected filters",
+        "noneAvailable": "No posts available",
+        "noneFound": "No posts found",
+        "preview": "Preview post",
+        "publishDate": "Publish Date",
+        "publishDateHelp": "Leave empty for drafts. Set future dates to schedule.",
+        "publishNow": "Publish Now",
+        "published": "Post published",
+        "publishing": "Publishing",
+        "readingStats": "{words, number} words • {minutes} min read",
+        "relatedArticles": "Related Articles",
+        "revertToDraft": "Revert to Draft",
+        "search": "Search posts…",
+        "searchResults": "{count, plural, one {# result} other {# results}} for \"{query}\"",
+        "selectCategory": "Select category",
+        "selectPosts": "Select Posts",
+        "slugPlaceholder": "url-friendly-slug",
+        "summary": "Post Summary",
+        "summaryCount": "{count}/{max} characters recommended",
+        "summaryPlaceholder": "Write a brief summary for listings and SEO…",
+        "title": "Posts",
+        "titlePlaceholder": "Post title",
+        "untitled": "Untitled Post",
+        "viewOnSite": "View on site"
+      },
+      "tags": {
+        "add": "Add tag",
+        "created": "Tag created",
+        "deleteMessage": "\"{name}\" will be removed and detached from all blog posts.",
+        "deleteTitle": "Delete tag?",
+        "deleted": "Tag deleted",
+        "edit": "Edit tag",
+        "empty": "No tags yet. Add tags to label your posts.",
+        "errors": {
+          "load": "Failed to load tags"
+        },
+        "namePlaceholder": "e.g. Finance",
+        "new": "New tag",
+        "noMatch": "No tags match \"{query}\"",
+        "noneAvailable": "No tags available",
+        "search": "Search tags…",
+        "slugHelp": "Used in URLs. Auto-generated from name.",
+        "slugPlaceholder": "e.g. finance",
+        "updated": "Tag updated"
+      }
+    },
+    "seo": {
+      "canonicalUrl": "Canonical URL",
+      "charactersRecommended": "{count} characters (recommended: {range})",
+      "clearOverride": "Clear override",
+      "contentLength": "Content length",
+      "defaultPatternDescription": "This item currently uses the default SEO pattern. Set custom values below to override only this item.",
+      "errors": {
+        "load": "Failed to load SEO",
+        "revert": "Failed to revert"
+      },
+      "fullTitle": "Search Engine Optimization",
+      "helper": "SEO helper",
+      "includeSitename": "Include sitename in title",
+      "indexable": "Indexable",
+      "metaDescription": "Meta description",
+      "metaDescriptionLength": "Meta description length",
+      "noOverrideToClear": "No override to clear",
+      "overrideSaved": "SEO override saved",
+      "overrideTitlePlaceholder": "Override title for search results",
+      "postTitleLength": "Post title length",
+      "removeOverrideTitle": "Remove custom SEO and use pattern default",
+      "revertedToPattern": "Reverted to pattern default",
+      "saveOverride": "Save SEO override",
+      "status": {
+        "bad": "Poor",
+        "good": "Good",
+        "ok": "Needs work"
+      },
+      "title": "SEO title",
+      "titleLength": "SEO title length",
+      "wordsRecommended": "{count} words (recommended minimum: {minimum}, ideal: {ideal})",
+      "fields": {
+        "title": "SEO title",
+        "metaDescription": "Meta description",
+        "canonicalUrl": "Canonical URL"
+      },
+      "settings": {
+        "title": "Global SEO settings",
+        "description": "These settings apply to all pages that have \"Include sitename in title\" enabled. The sitename and separator are combined with each page's title according to the position you choose below.",
+        "titleFormat": "Title format",
+        "sitename": "Sitename",
+        "separator": "Sitename separator",
+        "separatorHelper": "Character(s) between page title and sitename",
+        "location": "Sitename location",
+        "preview": "Preview",
+        "previewDescription": "How your SEO title will look:",
+        "positionHelp": "No site name = only the page title is used. Beginning = sitename first; End = sitename last.",
+        "examplePageTitle": "Your page title",
+        "sitenameFallback": "[Sitename]"
+      },
+      "data": {
+        "page": "Page",
+        "index": "Index",
+        "blogCategory": "Blog category",
+        "blogPost": "Blog post",
+        "noneFound": "No SEO pages found"
+      },
+      "modal": {
+        "heading": "SEO — {name}",
+        "titlePattern": "SEO title pattern",
+        "patternPlaceholder": "e.g. Blog about {title}",
+        "pageTitlePlaceholder": "Page title",
+        "metaDescriptionPlaceholder": "Short description for search results",
+        "canonicalUrlPlaceholder": "https://example.com/page (optional)",
+        "indexable": "Indexable (allow search engines to index)",
+        "includeSitename": "Include sitename in title"
+      },
+      "redirects": {
+        "oldUrl": "Old URL",
+        "newUrl": "New URL",
+        "code": "Code",
+        "statusCode": "Status code",
+        "add": "Add redirect",
+        "edit": "Edit redirect",
+        "none": "No redirects yet. Add one to map old URLs to new ones.",
+        "urlsRequired": "Old URL and New URL are required.",
+        "temporary": "{code} Temporary",
+        "permanent": "{code} Permanent",
+        "deleteTitle": "Delete redirect?",
+        "deleteMessage": "Remove redirect from \"{oldUrl}\" to \"{newUrl}\"?"
+      }
+    },
+    "title": "Dashboard",
+    "actions": {
+      "retry": "Retry",
+      "viewAll": "View all",
+      "moderateAll": "Moderate all",
+      "save": "Save",
+      "saving": "Saving…",
+      "saveChanges": "Save changes",
+      "cancel": "Cancel",
+      "close": "Close",
+      "edit": "Edit",
+      "delete": "Delete",
+      "remove": "Remove",
+      "reset": "Reset",
+      "uploading": "Uploading…"
+    },
+    "errors": {
+      "loadDashboard": "Failed to load dashboard",
+      "loadSettings": "Failed to load settings",
+      "saveFailed": "Save failed",
+      "faviconUploadFailed": "Favicon upload failed",
+      "removeFaviconFailed": "Failed to remove favicon",
+      "loadAppearanceSettings": "Failed to load appearance settings",
+      "loadRedirects": "Failed to load redirects",
+      "loadSeoData": "Failed to load SEO data",
+      "loadFailed": "Failed to load",
+      "uploadImageFailed": "Failed to upload image"
+    },
+    "session": {
+      "title": "Your session",
+      "lastLogin": "Last login",
+      "lastFailedLogin": "Last failed login"
+    },
+    "overview": {
+      "title": "Overview",
+      "pendingContactForms": "Pending contact forms",
+      "pendingComments": "Pending comments"
+    },
+    "contacts": {
+      "recentUnread": "Recent unread contact forms",
+      "noneUnread": "No unread contact forms."
+    },
+    "comments": {
+      "pending": "Pending blog comments",
+      "nonePending": "No pending comments.",
+      "postNumber": "Post #{id}"
+    },
+    "status": {
+      "unread": "Unread",
+      "pending": "Pending"
+    },
+    "settings": {
+      "saved": "Settings saved.",
+      "tabs": {
+        "general": "General",
+        "appearance": "Appearance"
+      },
+      "position": {
+        "none": "No site name",
+        "noneInTitles": "No site name in titles",
+        "beginning": "Beginning",
+        "endDefault": "End (default)"
+      },
+      "site": {
+        "title": "Site settings",
+        "description": "Website name, favicon, description, indexing, and robots.txt",
+        "websiteName": "Website name",
+        "websiteNamePlaceholder": "e.g. Your Site",
+        "shortDescription": "Short description",
+        "shortDescriptionPlaceholder": "A brief description of your website",
+        "shortDescriptionHelper": "Fallback meta description when a page has no SEO description. Homepage title and description come from SEO data.",
+        "titleSeparator": "Title separator",
+        "sitenameInTitles": "Sitename in page titles",
+        "allowIndexing": "Allow search engines to index the site (Index)",
+        "discourageIndexing": "Discourage indexing (Noindex default)",
+        "favicon": "Favicon",
+        "uploadFavicon": "Upload favicon",
+        "robotsHelper": "Served at /robots.txt on your public site",
+        "save": "Save settings"
+      },
+      "appearance": {
+        "title": "Appearance",
+        "description": "Configure layout direction for the dashboard and public website.",
+        "saved": "Appearance saved. Refresh the public site to see changes.",
+        "rtlTitle": "Right-to-left (RTL) layout",
+        "rtlDescription": "Enable RTL for the dashboard and public website. Applies MUI theme direction and document layout.",
+        "save": "Save appearance"
+      }
+    }
+  },
+  "website": {
+    "siteLogo": "Site logo",
+    "aiImagePrompt": "AI Image Prompt: {prompt}",
+    "cms": {
+      "legal": "Legal",
+      "lastUpdated": "Last updated: {date}"
+    },
+    "header": {
+      "home": "Home",
+      "about": "About Gerdalo",
+      "contact": "Contact",
+      "categories": "Categories",
+      "learning": "Learning",
+      "travel": "Travel Ideas",
+      "food": "Food & Drink",
+      "homeAriaLabel": "Gerdalo home",
+      "search": "Search",
+      "getInTouch": "Get in Touch",
+      "signIn": "Sign In",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "toggleDark": "Switch to dark mode",
+      "toggleLight": "Switch to light mode",
+      "language": "Language",
+      "languages": {
+        "fa": "فا",
+        "en": "EN"
+      }
+    },
+    "footer": {
+      "aboutTitle": "About Gerdalo",
+      "description": "Here we write about what we have read, learned, or lived — hoping these pieces help others too, and add something to what they know or where they are headed.",
+      "getInTouch": "Get in Touch",
+      "copyright": "All rights reserved for the Gerdalo website.",
+      "links": {
+        "privacy": "Privacy Policy",
+        "terms": "Terms & Conditions"
+      },
+      "columns": {
+        "quickLinks": {
+          "title": "Quick links",
+          "about": "About Gerdalo",
+          "contact": "Ways to reach us",
+          "writeRequest": "Request to write on Gerdalo"
+        }
+      }
+    },
+    "home": {
+      "hero": {
+        "badge": "Note",
+        "title": "Gerdalo",
+        "description": "Here we write about books, films, experiences, and the paths of work and life — about things worth thinking through and sharing.",
+        "subtitle": "A reusable website boilerplate. Replace this text with your own."
+      },
+      "heroImageAlt": "Gerdalo homepage hero image",
+      "intro": {
+        "title": "It all started with a note",
+        "body": "Replace this introduction with a short description of your project.",
+        "aboutLink": "About Gerdalo"
+      },
+      "introImageAlt": "Gerdalo introduction image",
+      "latestPosts": "Latest posts",
+      "categories": "Categories",
+      "latestComments": "Latest comments",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {totalPages}"
+    },
+    "about": {
+      "eyebrow": "About Gerdalo",
+      "title": "It all started with a note",
+      "body": "Replace this about page content with your own project description.",
+      "topicsTitle": "What you can write about",
+      "topicsBody": "Replace this section with topics relevant to your project.",
+      "whyTitle": "Why do we write?",
+      "whyBody": "Replace this section with your own reasons and story.",
+      "closing": "Replace this closing with your own message.",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "authorSectionTitle": "Author",
+      "authorViewProfile": "View profile",
+      "ctaTitle": "Maybe the next piece is yours",
+      "ctaDescription": "Contact us if you would like to contribute or learn more.",
+      "ctaHighlight": "",
+      "telegramCta": "Message on Telegram",
+      "imageAlt": "About Gerdalo"
+    },
+    "contact": {
+      "demoRequestSubject": "Message to Gerdalo",
+      "successMessage": "Thanks for your message. We’ll get back to you soon.",
+      "genericError": "Something went wrong. Please try again.",
+      "heroLabel": "Contact",
+      "pageTitle": "Contact Gerdalo",
+      "pageDescription": "Write to us about collaborations, story ideas, or anything else.",
+      "pageBody": "Replace this contact page text with your own.",
+      "waysToReachUs": "Ways to reach us",
+      "bookDemo": "Message on Telegram",
+      "telegramCta": "Message on Telegram",
+      "sendMessageEyebrow": "Send a message",
+      "sending": "Sending…",
+      "sendMessage": "Send message",
+      "officeLocation": "Location",
+      "fields": {
+        "name": "Name",
+        "email": "Email",
+        "company": "Company (optional)",
+        "phone": "Phone (optional)",
+        "message": "Message"
+      }
+    },
+    "blog": {
+      "noImage": "No image",
+      "defaultDescription": "Insights, updates, and stories from our team.",
+      "defaultBrandName": "Our",
+      "blog": "Blog",
+      "postCount": "{count, plural, one {# post} other {# posts}}",
+      "noPostsFound": "No posts found",
+      "checkBackSoon": "Check back soon for new articles.",
+      "tableOfContents": "Table of contents",
+      "read": "Read",
+      "publishedOn": "Published on {date}",
+      "publishedAndUpdated": "Published on {publishedAt} | Last update {updatedAt}",
+      "frequentlyAskedQuestions": "Frequently asked questions",
+      "relatedArticles": "Related articles",
+      "categories": {
+        "category": "Category",
+        "allCategories": "All categories"
+      },
+      "sidebar": {
+        "searchPlaceholder": "Search articles…",
+        "categories": "Categories",
+        "allPosts": "All posts",
+        "recentPosts": "Recent posts",
+        "tags": "Tags"
+      },
+      "comments": {
+        "loadError": "Failed to load comments",
+        "writeCommentError": "Please write a comment.",
+        "nameRequired": "Please enter your name.",
+        "emailRequired": "Please enter your email.",
+        "emailInvalid": "Please enter a valid email address with a proper domain.",
+        "genericError": "Something went wrong. Please try again later.",
+        "comments": "Comments",
+        "previous": "Previous",
+        "pageOf": "Page {page} of {totalPages}",
+        "next": "Next",
+        "leaveComment": "Leave a comment",
+        "submitSuccess": "Thank you for your comment. It will be reviewed before publishing.",
+        "nameLabel": "Name",
+        "emailLabel": "Email",
+        "commentLabel": "Comment",
+        "commentPlaceholder": "Write your comment…",
+        "submitting": "Submitting…",
+        "postComment": "Post comment",
+        "postReply": "Post reply",
+        "reply": "Reply",
+        "replyTo": "Reply to {name}",
+        "replyingTo": "Replying to {name}",
+        "showLess": "Show less",
+        "showMore": "Show more"
+      }
+    },
+    "author": {
+      "postsTitle": "Author's posts",
+      "backToAbout": "Back to About",
+      "metaFallback": "{name} profile"
+    }
+  },
+  "shared": {
+    "yes": "Yes",
+    "no": "No",
+    "selectField": "Select {field}",
+    "sections": {
+      "general": "General Information",
+      "basic": "Basic Information",
+      "contact": "Contact Details",
+      "system": "System Information",
+      "security": "Security & Access",
+      "additional": "Additional Information",
+      "information": "Information"
+    },
+    "validation": {
+      "required": "{field} is required",
+      "invalidEmail": "Please enter a valid email address",
+      "passwordMinLength": "Password must be at least {count} characters",
+      "passwordMismatch": "Passwords do not match"
+    },
+    "actions": {
+      "edit": "Edit",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving...",
+      "saveChanges": "Save Changes",
+      "delete": "Delete",
+      "deleting": "Deleting...",
+      "creating": "Creating..."
+    },
+    "viewEdit": {
+      "editTitle": "Edit {title}",
+      "editingDescription": "Editing {title} information",
+      "viewDescription": "View {title} details"
+    },
+    "delete": {
+      "itemLabel": "Item to be deleted:",
+      "warningLabel": "Warning:",
+      "warningMessage": "This action cannot be undone. All data associated with this item will be permanently removed."
+    },
+    "addEdit": {
+      "description": "Fill in the information below to create a new {title}"
+    },
+    "errors": {
+      "generic": "An error occurred"
+    },
+    "accessibility": {
+      "mainContent": "Main content"
+    },
+    "richText": {
+      "writeContent": "Write content…",
+      "loading": "Loading editor…",
+      "errors": {
+        "uploadFailed": "Upload failed.",
+        "invalidImageType": "Please choose a JPEG, PNG, GIF or WebP image.",
+        "imageTooLarge": "Image must be 10 MB or smaller."
+      },
+      "dialog": {
+        "titles": {
+          "link": "Insert or edit link",
+          "image": "Insert image",
+          "youtube": "Insert YouTube video"
+        },
+        "actions": {
+          "apply": "Apply",
+          "insertImage": "Insert image",
+          "insertVideo": "Insert video"
+        }
+      },
+      "linkTargets": {
+        "sameWindow": "Same window (default)",
+        "newTab": "New tab (_blank)",
+        "sameFrame": "Same frame (_self)",
+        "parentFrame": "Parent frame (_parent)",
+        "fullWindow": "Full window (_top)"
+      },
+      "upload": {
+        "instructions": "Upload image (JPEG, PNG, GIF, WebP · max 10 MB)",
+        "dropOrBrowse": "Drop a file or click to browse",
+        "orPasteUrl": "— or paste URL below —"
+      },
+      "fields": {
+        "url": "URL",
+        "imageUrl": "Image URL",
+        "imageCaption": "Image caption",
+        "imageCaptionPlaceholder": "Optional caption under the image",
+        "target": "Target",
+        "rel": "Rel"
+      },
+      "actions": {
+        "cancel": "Cancel",
+        "uploading": "Uploading…",
+        "uploadAndInsert": "Upload and insert",
+        "insertFromUrl": "Insert from URL"
+      },
+      "toolbar": {
+        "bold": "Bold (Ctrl+B)",
+        "italic": "Italic (Ctrl+I)",
+        "strikethrough": "Strikethrough",
+        "underline": "Underline",
+        "inlineCode": "Inline code",
+        "subscript": "Subscript",
+        "superscript": "Superscript",
+        "heading": "Heading {level}",
+        "bulletList": "Bullet list",
+        "numberedList": "Numbered list",
+        "blockquote": "Blockquote",
+        "codeBlock": "Code block",
+        "alignLeft": "Align left",
+        "alignCenter": "Align center",
+        "alignRight": "Align right",
+        "justify": "Justify",
+        "directionLtr": "Left to right (LTR)",
+        "directionRtl": "Right to left (RTL)",
+        "insertEditLink": "Insert/edit link",
+        "removeLink": "Remove link",
+        "highlight": "Highlight",
+        "textColor": "Text color",
+        "removeTextColor": "Remove color",
+        "customTextColor": "Custom color",
+        "insertImage": "Insert image",
+        "insertTable": "Insert table",
+        "insertYoutube": "Insert YouTube video",
+        "horizontalRule": "Horizontal rule",
+        "undo": "Undo (Ctrl+Z)",
+        "redo": "Redo (Ctrl+Y)"
+      }
+    }
+  },
+  "app": {
+    "siteNameFallback": "Gerdalo",
+    "images": {
+      "notFound": "Page not found",
+      "internalError": "Internal error"
+    },
+    "metadata": {
+      "logout": "Logout"
+    },
+    "blog": {
+      "blog": "Blog",
+      "category": "Category",
+      "article": "Article",
+      "defaultBrandName": "Our",
+      "loadPostsError": "Failed to load posts.",
+      "loadCategoryError": "Failed to load category.",
+      "loadPostError": "Failed to load post.",
+      "tryAgain": "Try again",
+      "allPosts": "All posts",
+      "categoryNotFound": "Category not found.",
+      "postNotFound": "Post not found",
+      "postNotFoundDescription": "This article doesn't exist or has been removed.",
+      "backToBlog": "Back to Blog"
+    },
+    "dashboard": {
+      "dashboard": "Dashboard",
+      "siteSettings": "Site settings",
+      "settings": "Settings",
+      "appearance": "Appearance",
+      "seo": "SEO",
+      "seoSettings": "SEO settings",
+      "redirects": "Redirects",
+      "seoData": "SEO data",
+      "pages": "Pages",
+      "editPage": "Edit Page",
+      "contactForms": "Contact forms",
+      "contact": "Contact",
+      "blog": "Blog",
+      "editBlog": "Edit Blog",
+      "blogComments": "Blog comments",
+      "comments": "Comments",
+      "comment": "Comment",
+      "blogTags": "Blog tags",
+      "tags": "Tags",
+      "blogCategories": "Blog categories",
+      "categories": "Categories",
+      "admins": "Admins",
+      "addAdmin": "Add Admin",
+      "edit": "Edit",
+      "view": "View",
+      "invalidPageId": "Invalid page ID.",
+      "invalidContactId": "Invalid contact ID.",
+      "invalidBlogId": "Invalid blog ID.",
+      "invalidCommentId": "Invalid comment ID.",
+      "backToPages": "Back to Pages",
+      "backToContactForms": "Back to Contact forms",
+      "backToBlog": "Back to Blog",
+      "backToComments": "Back to Comments",
+      "metadata": {
+        "dashboard": "Dashboard - Website Admin",
+        "siteSettings": "Site settings - Website Dashboard",
+        "appearance": "Appearance - Website Dashboard",
+        "seo": "SEO - Website Dashboard",
+        "seoSettings": "SEO settings - Website Dashboard",
+        "seoRedirects": "SEO redirects - Website Dashboard",
+        "seoData": "SEO data - Website Dashboard",
+        "pages": "Pages - Website Dashboard",
+        "editPage": "Edit Page - Website Dashboard",
+        "contactForms": "Contact forms - Website Dashboard",
+        "contact": "Contact - Website Dashboard",
+        "blog": "Blog - Website Dashboard",
+        "editBlog": "Edit Blog - Website Dashboard",
+        "blogComments": "Blog comments - Website Dashboard",
+        "comment": "Comment - Website Dashboard",
+        "blogTags": "Blog tags - Website Dashboard",
+        "blogCategories": "Blog categories - Website Dashboard",
+        "admins": "Admins - Website Dashboard",
+        "addAdmin": "Add Admin - Website Dashboard",
+        "blogAuthors": "Blog authors"
+      },
+      "blogAuthors": "Blog authors",
+      "authors": "Authors",
+      "add": "Add",
+      "sidebar": {
+        "authors": "Authors"
+      },
+      "authorAdmin": {
+        "loadError": "Failed to load authors",
+        "selectImage": "Please select an image file",
+        "saved": "Saved",
+        "saveFailed": "Save failed",
+        "deleted": "Deleted",
+        "deleteFailed": "Delete failed",
+        "editTitle": "Edit author",
+        "newTitle": "New author",
+        "photoLabel": "Profile photo (square)",
+        "uploadHint": "Upload 1:1",
+        "name": "Name",
+        "slug": "Slug",
+        "slugHelper": "e.g. content-team",
+        "jobTitle": "Job title",
+        "shortBio": "Short bio",
+        "bio": "Bio",
+        "metaTitle": "Meta title",
+        "metaDescription": "Meta description",
+        "save": "Save",
+        "deleteTitle": "Delete author",
+        "deleteMessage": "Are you sure you want to delete this author?",
+        "photo": "Photo",
+        "posts": "Posts",
+        "logoAlt": "Gerdalo"
+      }
+    },
+    "logoAlt": "Gerdalo"
+  }
+}

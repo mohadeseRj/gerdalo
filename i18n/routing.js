@@ -1,0 +1,21 @@
+import { createNavigation } from "next-intl/navigation";
+import { defineRouting } from "next-intl/routing";
+
+export const locales = ["fa", "en"];
+export const localePrefix = "never";
+export const defaultLocale = "fa";
+
+export const routing = defineRouting({
+  locales,
+  localePrefix,
+  defaultLocale,
+});
+
+export const {
+  Link,
+  redirect,
+  usePathname,
+  useRouter,
+  permanentRedirect,
+  getPathname,
+} = createNavigation(routing);
