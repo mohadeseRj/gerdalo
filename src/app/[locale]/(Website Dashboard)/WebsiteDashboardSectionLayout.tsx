@@ -3,6 +3,7 @@
 import React, { ReactNode, useMemo } from "react";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
+import { useLocale } from "next-intl";
 import { createDashboardTheme } from "@/themeWebsiteDashboard";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import { DirectionProvider, useDirection } from "@/contexts/DirectionContext";
@@ -37,7 +38,8 @@ export default function WebsiteDashboardSectionLayout({
   children,
   settings,
 }: WebsiteDashboardSectionLayoutProps) {
-  const direction = resolveTextDirection(settings?.text_direction);
+  const locale = useLocale();
+  const direction = resolveTextDirection(settings?.text_direction, locale);
 
   return (
     <DirectionProvider direction={direction}>

@@ -1,6 +1,9 @@
 import type { TextDirection } from "@/types/seo";
 
-export function resolveTextDirection(_value?: string | null, _locale?: string | null): TextDirection {
+export function resolveTextDirection(value?: string | null, locale?: string | null): TextDirection {
+  if (locale === "en") return "ltr";
+  if (locale === "fa") return "rtl";
+  if (value === "ltr" || value === "rtl") return value;
   return "rtl";
 }
 

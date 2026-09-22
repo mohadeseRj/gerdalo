@@ -19,6 +19,7 @@ import { blogService } from "@/services/blogService";
 import type { BlogCategory } from "@/types/blog";
 import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
+import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { BORDER, contentContainerSx, INK, MUTED, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 
 export default function PublicHeader() {
@@ -285,11 +286,13 @@ export default function PublicHeader() {
               </Box>
             </Stack>
 
-            <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center" }}>
+            <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center", gap: 0.5 }}>
+              <LanguageSwitcher variant="public" />
               <DarkMode variant="public" />
             </Box>
 
             <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 0.5 }}>
+              <LanguageSwitcher variant="public" />
               <DarkMode variant="public" />
               <IconButton
                 onClick={() => setMobileOpen(true)}
@@ -307,17 +310,24 @@ export default function PublicHeader() {
       </Box>
 
       <Drawer
-        anchor="right"
+        anchor={isRtl ? "left" : "right"}
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        SlideProps={{ direction: "left" }}
+        SlideProps={{ direction: isRtl ? "right" : "left" }}
         PaperProps={{
-          style: {
-            right: 0,
-            left: "auto",
-            borderTopLeftRadius: 20,
-            borderBottomLeftRadius: 20,
-          },
+          style: isRtl
+            ? {
+                left: 0,
+                right: "auto",
+                borderTopRightRadius: 20,
+                borderBottomRightRadius: 20,
+              }
+            : {
+                right: 0,
+                left: "auto",
+                borderTopLeftRadius: 20,
+                borderBottomLeftRadius: 20,
+              },
           sx: { width: 320, p: 3, bgcolor: WHITE, color: INK },
         }}>
         <Stack
@@ -328,6 +338,7 @@ export default function PublicHeader() {
           sx={{ mb: 4 }}>
           <SiteLogo imageHeight={40} />
           <Stack direction="row" alignItems="center" spacing={0.5}>
+            <LanguageSwitcher variant="public" />
             <DarkMode variant="public" />
             <IconButton onClick={() => setMobileOpen(false)} aria-label={t("closeMenu")} sx={{ color: INK }}>
               <CloseIcon />

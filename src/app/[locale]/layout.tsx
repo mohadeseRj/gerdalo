@@ -80,7 +80,7 @@ export default async function RootLayout(props: RootLayoutProps) {
       </head>
       <body className={vazirmatn.className}>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <MuiRtlCacheProvider>
+          <MuiRtlCacheProvider direction={direction}>
             <AuthProvider>
               <RootThemeProvider direction={direction}>{children}</RootThemeProvider>
             </AuthProvider>
