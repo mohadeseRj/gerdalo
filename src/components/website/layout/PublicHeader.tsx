@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
+import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Collapse from "@mui/material/Collapse";
 import Container from "@mui/material/Container";
@@ -9,140 +10,207 @@ import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import MenuIcon from "@mui/icons-material/Menu";
-import { useLocale, useTranslations } from "next-intl";
+import SearchIcon from "@mui/icons-material/Search";
+import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
+import { useTranslations } from "next-intl";
 import { useTheme } from "@mui/material/styles";
 import { PageUrls } from "@/lib/pages";
-import { blogService } from "@/services/blogService";
-import type { BlogCategory } from "@/types/blog";
 import SiteLogo from "@/components/website/SiteLogo";
-import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
-import { BORDER, contentContainerSx, INK, MUTED, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import {
+  BORDER,
+  contentContainerSx,
+  INK,
+  MUTED,
+  ON_ACCENT,
+  radii,
+  softShadow,
+  WHITE,
+  YELLOW,
+} from "@/components/website/GerdaloUI";
+import HeaderAccount from "./HeaderAccount";
+import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
+import HeaderSearch from "./HeaderSearch";
+import {
+  buyerAccountMenu,
+  designerAccountMenu,
+  HEADER_MAIN_NAV,
+  MOCK_CART_COUNT,
+  MOCK_HEADER_AUTH_STATE,
+  MOCK_HEADER_USER,
+  productsMenu,
+} from "./headerData";
+
+const MEGA_CLOSE_DELAY_MS = 180;
 
 export default function PublicHeader() {
   const t = useTranslations("common.website.header");
   const pathname = usePathname();
-  const locale = useLocale();
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
-  const [categories, setCategories] = useState<BlogCategory[]>([]);
-  const megaRef = useRef<HTMLDivElement | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await blogService.listCategories(locale, { per_page: 50, page: 1 });
-        if (!cancelled) setCategories(res.data?.data ?? []);
-      } catch {
-        if (!cancelled) setCategories([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [locale]);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [productsMegaOpen, setProductsMegaOpen] = useState(false);
+  const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  const authState = MOCK_HEADER_AUTH_STATE;
+  const isLoggedIn = authState !== "guest";
+  const accountMenu = authState === "designer" ? designerAccountMenu : buyerAccountMenu;
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
-      if (!megaRef.current?.contains(event.target as Node)) {
-        setCategoriesOpen(false);
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setProductsMegaOpen(false);
       }
     };
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  const openMega = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    setCategoriesOpen(true);
+  useEffect(() => {
+    setProductsMegaOpen(false);
+    setMobileOpen(false);
+    setMobileSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1200px)");
+    const onChange = () => {
+      if (media.matches) setMobileSearchOpen(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  const clearCloseTimer = () => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
   };
 
-  const scheduleCloseMega = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setCategoriesOpen(false), 160);
+  const openProductsMega = () => {
+    clearCloseTimer();
+    setProductsMegaOpen(true);
   };
 
-  const navLinks = [
-    { key: "home", label: t("home"), href: PageUrls.Website.Home },
-    { key: "about", label: t("about"), href: PageUrls.Website.About },
-    { key: "contact", label: t("contact"), href: PageUrls.Website.Contact },
-  ];
+  const scheduleCloseProductsMega = () => {
+    clearCloseTimer();
+    closeTimer.current = setTimeout(() => setProductsMegaOpen(false), MEGA_CLOSE_DELAY_MS);
+  };
 
   const isActive = (href: string) => {
     const clean = pathname?.replace(/^\/[a-z]{2}(?=\/)/, "") ?? "/";
     return href === "/" ? clean === "/" : clean.startsWith(href.replace(/\/$/, ""));
   };
 
-  const categoriesActive = pathname?.includes("/blog/category/") ?? false;
-
-  const linkSx = (href: string) => ({
-    color: isActive(href) ? INK : MUTED,
+  const navItemSx = (active: boolean) => ({
+    color: active ? INK : MUTED,
     fontSize: 14,
     fontWeight: 700,
     textDecoration: "none",
     position: "relative" as const,
     display: "inline-flex",
     alignItems: "center",
-    transition: "color 0.2s",
-    "&:hover": { color: INK },
-    "&::after": isActive(href)
-      ? {
-          content: '""',
-          position: "absolute",
-          left: "50%",
-          bottom: -10,
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          bgcolor: YELLOW,
-          transform: "translateX(-50%)",
-        }
-      : undefined,
-  });
-
-  const categoriesTriggerSx = {
-    color: categoriesActive || categoriesOpen ? INK : MUTED,
-    fontSize: 14,
-    fontWeight: 700,
-    textDecoration: "none",
-    position: "relative" as const,
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 0.4,
-    cursor: "pointer",
+    gap: 0.35,
+    py: 1.1,
+    px: 0,
     background: "none",
     border: "none",
-    p: 0,
+    cursor: "pointer",
     fontFamily: "inherit",
-    transition: "color 0.2s",
+    transition: "color 0.18s ease",
     "&:hover": { color: INK },
-    "&::after":
-      categoriesActive || categoriesOpen
-        ? {
-            content: '""',
-            position: "absolute",
-            left: "50%",
-            bottom: -10,
-            width: 6,
-            height: 6,
-            borderRadius: "50%",
-            bgcolor: YELLOW,
-            transform: "translateX(-50%)",
-          }
-        : undefined,
+    "&::after": {
+      content: '""',
+      position: "absolute",
+      insetInline: 0,
+      bottom: 0,
+      height: 2,
+      borderRadius: radii.pill,
+      bgcolor: YELLOW,
+      transform: active ? "scaleX(1)" : "scaleX(0)",
+      transformOrigin: "center",
+      transition: "transform 0.18s ease",
+    },
+    "&:hover::after": { transform: "scaleX(1)" },
+  });
+
+  const iconBtnSx = {
+    color: INK,
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    border: `1px solid transparent`,
+    transition: "background 0.18s ease, border-color 0.18s ease",
+    "&:hover": {
+      bgcolor: "var(--paper-100)",
+      borderColor: BORDER,
+    },
+  };
+
+  const handleLogout = () => {
+    // Mock until auth roles are wired for marketplace users.
+  };
+
+  const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
+    if (item.id !== "products") {
+      return (
+        <Box key={item.id} component={Link} href={item.href} sx={navItemSx(isActive(item.href))}>
+          {item.label}
+        </Box>
+      );
+    }
+
+    const active = isActive(item.href) || productsMegaOpen;
+
+    return (
+      <Box
+        key={item.id}
+        onMouseEnter={openProductsMega}
+        onMouseLeave={scheduleCloseProductsMega}
+        sx={{ position: "relative" }}>
+        <Box
+          component="button"
+          type="button"
+          aria-expanded={productsMegaOpen}
+          aria-haspopup="true"
+          onClick={() => setProductsMegaOpen((current) => !current)}
+          sx={navItemSx(active)}>
+          {item.label}
+          <ExpandMoreIcon
+            sx={{
+              fontSize: 16,
+              transition: "transform 0.18s ease",
+              transform: productsMegaOpen ? "rotate(180deg)" : "none",
+            }}
+          />
+        </Box>
+        <HeaderMegaMenuPanel
+          open={productsMegaOpen}
+          onMouseEnter={openProductsMega}
+          onMouseLeave={scheduleCloseProductsMega}
+          categories={productsMenu.categories}
+          viewAll={productsMenu.viewAll}
+          banner={productsMenu.banner}
+          onNavigate={() => setProductsMegaOpen(false)}
+        />
+      </Box>
+    );
   };
 
   return (
     <>
       <Box
+        ref={headerRef}
         component="header"
         sx={{
           position: "sticky",
@@ -150,161 +218,129 @@ export default function PublicHeader() {
           zIndex: 1100,
           bgcolor: WHITE,
           borderBottom: `1px solid ${BORDER}`,
+          boxShadow: softShadow,
         }}>
         <Container maxWidth={false} sx={contentContainerSx}>
+          {mobileSearchOpen && (
+            <Stack
+              direction="row"
+              alignItems="center"
+              dir={isRtl ? "rtl" : "ltr"}
+              sx={{
+                minHeight: { xs: 64, md: 76 },
+                width: "100%",
+                display: { xs: "flex", lg: "none" },
+              }}>
+              <HeaderSearch
+                compact
+                autoFocus
+                placeholder={t("searchPlaceholder")}
+                ariaLabel={t("search")}
+                submitLabel={t("search")}
+                onSubmitSearch={() => setMobileSearchOpen(false)}
+                onCancel={() => setMobileSearchOpen(false)}
+              />
+            </Stack>
+          )}
+
           <Stack
             direction="row"
             alignItems="center"
             justifyContent="space-between"
             dir={isRtl ? "rtl" : "ltr"}
-            sx={{ minHeight: { xs: 64, md: 76 } }}
-            spacing={2}>
+            sx={{
+              minHeight: { xs: 64, md: 76 },
+              gap: { xs: 1, md: 2 },
+              display: mobileSearchOpen ? { xs: "none", lg: "flex" } : "flex",
+            }}>
+            <IconButton
+              onClick={() => setMobileOpen(true)}
+              aria-label={t("openMenu")}
+              sx={{ ...iconBtnSx, display: { xs: "inline-flex", lg: "none" } }}>
+              <MenuIcon />
+            </IconButton>
+
             <Link href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
-              <SiteLogo imageHeight={42} />
+              <SiteLogo imageHeight={40} />
             </Link>
 
             <Stack
               component="nav"
               direction="row"
-              spacing={{ md: 3, lg: 4 }}
+              spacing={{ md: 2.5, lg: 3.5 }}
               alignItems="center"
               dir={isRtl ? "rtl" : "ltr"}
-              sx={{ display: { xs: "none", md: "flex" } }}>
-              <Box component={Link} href={PageUrls.Website.Home} sx={linkSx(PageUrls.Website.Home)}>
-                {t("home")}
-              </Box>
-              <Box component={Link} href={PageUrls.Website.About} sx={linkSx(PageUrls.Website.About)}>
-                {t("about")}
-              </Box>
-
-              <Box
-                ref={megaRef}
-                onMouseEnter={openMega}
-                onMouseLeave={scheduleCloseMega}
-                sx={{ position: "relative" }}>
-                <Box
-                  component="button"
-                  type="button"
-                  aria-expanded={categoriesOpen}
-                  aria-haspopup="true"
-                  onClick={() => setCategoriesOpen((v) => !v)}
-                  sx={categoriesTriggerSx}>
-                  {t("categories")}
-                  <ExpandMoreIcon
-                    sx={{
-                      fontSize: 18,
-                      transition: "transform 0.2s",
-                      transform: categoriesOpen ? "rotate(180deg)" : "none",
-                    }}
-                  />
-                </Box>
-
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: "calc(100% + 14px)",
-                    insetInlineStart: 0,
-                    width: { md: 360, lg: 440 },
-                    maxWidth: "calc(100vw - 32px)",
-                    bgcolor: WHITE,
-                    border: `1px solid ${BORDER}`,
-                    borderRadius: radii.lg,
-                    boxShadow: "var(--gerdalo-shadow)",
-                    p: 2,
-                    opacity: categoriesOpen ? 1 : 0,
-                    visibility: categoriesOpen ? "visible" : "hidden",
-                    pointerEvents: categoriesOpen ? "auto" : "none",
-                    transition: "opacity 0.18s ease, visibility 0.18s ease",
-                    zIndex: 1200,
-                  }}>
-                  <Typography
-                    sx={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      color: MUTED,
-                      mb: 1.5,
-                      px: 0.5,
-                    }}>
-                    {t("categories")}
-                  </Typography>
-                  {categories.length > 0 ? (
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns: categories.length > 1 ? "1fr 1fr" : "1fr",
-                        gap: 0.5,
-                      }}>
-                      {categories.map((cat) => (
-                        <Box
-                          key={cat.id}
-                          component={Link}
-                          href={PageUrls.Website.BlogCategory(cat.slug)}
-                          onClick={() => setCategoriesOpen(false)}
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: 1,
-                            px: 1.5,
-                            py: 1.1,
-                            borderRadius: radii.md,
-                            textDecoration: "none",
-                            color: INK,
-                            fontWeight: 700,
-                            fontSize: 14,
-                            transition: "background 0.15s, color 0.15s",
-                            "&:hover": { bgcolor: "rgba(233,162,59,0.12)", color: YELLOW },
-                          }}>
-                          <Box component="span" sx={{ minWidth: 0 }}>
-                            {cat.name}
-                          </Box>
-                          {typeof cat.blogs_count === "number" && (
-                            <Box
-                              component="span"
-                              sx={{
-                                color: MUTED,
-                                fontSize: 12,
-                                fontWeight: 600,
-                                flexShrink: 0,
-                                minWidth: 22,
-                                textAlign: "center",
-                              }}>
-                              {cat.blogs_count}
-                            </Box>
-                          )}
-                        </Box>
-                      ))}
-                    </Box>
-                  ) : (
-                    <Typography sx={{ color: MUTED, fontSize: 13, px: 0.5 }}>—</Typography>
-                  )}
-                </Box>
-              </Box>
-
-              <Box component={Link} href={PageUrls.Website.Contact} sx={linkSx(PageUrls.Website.Contact)}>
-                {t("contact")}
-              </Box>
+              sx={{ display: { xs: "none", lg: "flex" }, flexShrink: 0 }}>
+              {HEADER_MAIN_NAV.map(renderDesktopNavItem)}
             </Stack>
 
-            <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center", gap: 0.5 }}>
-              <LanguageSwitcher variant="public" />
-              <DarkMode variant="public" />
+            <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1 }}>
+              <HeaderSearch
+                placeholder={t("searchPlaceholder")}
+                ariaLabel={t("search")}
+                submitLabel={t("search")}
+              />
             </Box>
 
-            <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 0.5 }}>
-              <LanguageSwitcher variant="public" />
-              <DarkMode variant="public" />
+            <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0 }}>
               <IconButton
-                onClick={() => setMobileOpen(true)}
-                aria-label={t("openMenu")}
-                sx={{
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 2,
-                  color: INK,
-                }}>
-                <MenuIcon />
+                onClick={() => setMobileSearchOpen(true)}
+                aria-label={t("search")}
+                sx={{ ...iconBtnSx, display: { xs: "inline-flex", lg: "none" } }}>
+                <SearchIcon />
               </IconButton>
-            </Box>
+
+              <Box sx={{ display: { xs: "none", lg: "block" } }}>
+                <LanguageSwitcher variant="public" />
+              </Box>
+
+              {isLoggedIn && (
+                <>
+                  <IconButton
+                    component={Link}
+                    href={PageUrls.Website.Wishlist}
+                    aria-label={t("wishlist")}
+                    sx={{ ...iconBtnSx, display: { xs: "none", lg: "inline-flex" } }}>
+                    <FavoriteBorderIcon />
+                  </IconButton>
+
+                  <IconButton
+                    component={Link}
+                    href={PageUrls.Website.Cart}
+                    aria-label={t("cart")}
+                    sx={iconBtnSx}>
+                    <Badge
+                      badgeContent={MOCK_CART_COUNT}
+                      sx={{
+                        "& .MuiBadge-badge": {
+                          bgcolor: YELLOW,
+                          color: ON_ACCENT,
+                          fontWeight: 800,
+                          fontSize: 10,
+                          minWidth: 18,
+                          height: 18,
+                          border: `1px solid ${WHITE}`,
+                        },
+                      }}>
+                      <ShoppingBagOutlinedIcon />
+                    </Badge>
+                  </IconButton>
+                </>
+              )}
+
+              <Box sx={{ display: { xs: "none", lg: "block" }, ms: 0.5 }}>
+                <HeaderAccount
+                  authState={authState}
+                  userName={MOCK_HEADER_USER.name}
+                  avatarUrl={MOCK_HEADER_USER.avatarUrl}
+                  buyerLabel={t("myAccount")}
+                  designerLabel={t("myStore")}
+                  guestLabel={t("signInRegister")}
+                  menuItems={accountMenu}
+                  onLogout={handleLogout}
+                />
+              </Box>
+            </Stack>
           </Stack>
         </Container>
       </Box>
@@ -328,36 +364,131 @@ export default function PublicHeader() {
                 borderTopLeftRadius: 20,
                 borderBottomLeftRadius: 20,
               },
-          sx: { width: 320, p: 3, bgcolor: WHITE, color: INK },
+          sx: { width: "min(340px, 100vw)", p: 2.5, bgcolor: WHITE, color: INK },
         }}>
         <Stack
           direction="row"
           alignItems="center"
           justifyContent="space-between"
           dir={isRtl ? "rtl" : "ltr"}
-          sx={{ mb: 4 }}>
-          <SiteLogo imageHeight={40} />
+          sx={{ mb: 3 }}>
+          <SiteLogo imageHeight={36} />
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <LanguageSwitcher variant="public" />
-            <DarkMode variant="public" />
             <IconButton onClick={() => setMobileOpen(false)} aria-label={t("closeMenu")} sx={{ color: INK }}>
               <CloseIcon />
             </IconButton>
           </Stack>
         </Stack>
+
         <Stack spacing={0.5} dir={isRtl ? "rtl" : "ltr"}>
-          {navLinks
-            .filter((item) => item.key !== "contact")
-            .map((item) => (
+          {HEADER_MAIN_NAV.map((item) => {
+            if (item.id === "products") {
+              return (
+                <Box key={item.id}>
+                  <Box
+                    component="button"
+                    type="button"
+                    onClick={() => setMobileProductsOpen((current) => !current)}
+                    sx={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      color: mobileProductsOpen ? INK : MUTED,
+                      bgcolor: mobileProductsOpen
+                        ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)"
+                        : "transparent",
+                      borderRadius: radii.md,
+                      px: 2,
+                      py: 1.5,
+                      fontWeight: 700,
+                      fontSize: 14,
+                      border: "none",
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                    }}>
+                    {item.label}
+                    <ExpandMoreIcon
+                      sx={{
+                        fontSize: 18,
+                        transform: mobileProductsOpen ? "rotate(180deg)" : "none",
+                        transition: "transform 0.2s",
+                      }}
+                    />
+                  </Box>
+                  <Collapse in={mobileProductsOpen}>
+                    <Stack spacing={0.25} sx={{ pt: 0.5, pb: 1, ps: 1 }}>
+                      {productsMenu.categories.flatMap((category) => [
+                        <Typography
+                          key={`cat-${category.id}`}
+                          sx={{
+                            px: 2,
+                            pt: 1.25,
+                            pb: 0.5,
+                            color: INK,
+                            fontSize: 12,
+                            fontWeight: 800,
+                          }}>
+                          {category.title}
+                        </Typography>,
+                        ...category.items.map((link) => (
+                          <Box
+                            key={link.id}
+                            component={Link}
+                            href={link.href}
+                            onClick={() => setMobileOpen(false)}
+                            sx={{
+                              color: MUTED,
+                              borderRadius: radii.md,
+                              px: 2,
+                              py: 1.05,
+                              fontWeight: 600,
+                              fontSize: 13.5,
+                              textDecoration: "none",
+                              "&:hover": { color: INK, bgcolor: "var(--paper-100)" },
+                            }}>
+                            {link.label}
+                          </Box>
+                        )),
+                      ])}
+                      <Box
+                        component={Link}
+                        href={productsMenu.viewAll.href}
+                        onClick={() => setMobileOpen(false)}
+                        sx={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 0.75,
+                          color: INK,
+                          borderRadius: radii.md,
+                          px: 2,
+                          py: 1.15,
+                          fontWeight: 700,
+                          fontSize: 13.5,
+                          textDecoration: "none",
+                        }}>
+                        {productsMenu.viewAll.label}
+                        <ArrowBackIosNewIcon sx={{ fontSize: 11, color: YELLOW }} />
+                      </Box>
+                    </Stack>
+                  </Collapse>
+                </Box>
+              );
+            }
+
+            return (
               <Box
-                key={item.key}
+                key={item.id}
                 component={Link}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 sx={{
                   color: isActive(item.href) ? INK : MUTED,
-                  bgcolor: isActive(item.href) ? "rgba(233,162,59,0.16)" : "transparent",
-                  borderRadius: 2,
+                  bgcolor: isActive(item.href)
+                    ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)"
+                    : "transparent",
+                  borderRadius: radii.md,
                   px: 2,
                   py: 1.5,
                   fontWeight: 700,
@@ -366,82 +497,120 @@ export default function PublicHeader() {
                 }}>
                 {item.label}
               </Box>
-            ))}
+            );
+          })}
 
-          <Box>
+          {isLoggedIn && (
+            <>
+              <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
+              <Box
+                component={Link}
+                href={PageUrls.Website.Wishlist}
+                onClick={() => setMobileOpen(false)}
+                sx={{
+                  color: MUTED,
+                  borderRadius: radii.md,
+                  px: 2,
+                  py: 1.5,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  textDecoration: "none",
+                }}>
+                {t("wishlist")}
+              </Box>
+              <Box
+                component={Link}
+                href={PageUrls.Website.Cart}
+                onClick={() => setMobileOpen(false)}
+                sx={{
+                  color: MUTED,
+                  borderRadius: radii.md,
+                  px: 2,
+                  py: 1.5,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  textDecoration: "none",
+                }}>
+                {t("cart")}
+              </Box>
+            </>
+          )}
+
+          {authState === "guest" ? (
             <Box
-              component="button"
-              type="button"
-              onClick={() => setMobileCategoriesOpen((v) => !v)}
+              component={Link}
+              href={PageUrls.Authentication.SignIn}
+              onClick={() => setMobileOpen(false)}
               sx={{
-                width: "100%",
+                mt: 1,
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "space-between",
-                color: categoriesActive || mobileCategoriesOpen ? INK : MUTED,
-                bgcolor: categoriesActive || mobileCategoriesOpen ? "rgba(233,162,59,0.16)" : "transparent",
-                borderRadius: 2,
+                justifyContent: "center",
+                gap: 1,
+                bgcolor: YELLOW,
+                color: ON_ACCENT,
+                border: "1px solid var(--yellow-600)",
+                borderRadius: radii.md,
                 px: 2,
-                py: 1.5,
-                fontWeight: 700,
+                py: 1.4,
+                fontWeight: 800,
                 fontSize: 14,
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "inherit",
+                textDecoration: "none",
               }}>
-              {t("categories")}
-              <ExpandMoreIcon
-                sx={{
-                  fontSize: 18,
-                  transform: mobileCategoriesOpen ? "rotate(180deg)" : "none",
-                  transition: "transform 0.2s",
-                }}
-              />
+              {t("signInRegister")}
             </Box>
-            <Collapse in={mobileCategoriesOpen}>
-              <Stack spacing={0.5} sx={{ pt: 0.5, pb: 1, ps: 1 }}>
-                {categories.map((cat) => (
+          ) : (
+            <>
+              <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
+              <Typography sx={{ px: 2, pt: 1, pb: 0.5, color: MUTED, fontSize: 12, fontWeight: 700 }}>
+                {authState === "designer" ? t("myStore") : t("myAccount")}
+              </Typography>
+              {accountMenu.map((item) =>
+                item.danger ? (
                   <Box
-                    key={cat.id}
+                    key={item.id}
+                    component="button"
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      handleLogout();
+                    }}
+                    sx={{
+                      textAlign: "start",
+                      border: "none",
+                      background: "none",
+                      color: "var(--danger)",
+                      borderRadius: radii.md,
+                      px: 2,
+                      py: 1.35,
+                      fontWeight: 700,
+                      fontSize: 14,
+                      fontFamily: "inherit",
+                      cursor: "pointer",
+                    }}>
+                    {item.label}
+                  </Box>
+                ) : (
+                  <Box
+                    key={item.id}
                     component={Link}
-                    href={PageUrls.Website.BlogCategory(cat.slug)}
+                    href={item.href}
                     onClick={() => setMobileOpen(false)}
                     sx={{
                       color: MUTED,
-                      borderRadius: 2,
+                      borderRadius: radii.md,
                       px: 2,
-                      py: 1.1,
-                      fontWeight: 600,
-                      fontSize: 13.5,
+                      py: 1.35,
+                      fontWeight: 700,
+                      fontSize: 14,
                       textDecoration: "none",
-                      "&:hover": { color: INK, bgcolor: "rgba(41,37,29,0.04)" },
                     }}>
-                    {cat.name}
+                    {item.label}
                   </Box>
-                ))}
-                {categories.length === 0 && (
-                  <Typography sx={{ px: 2, py: 1, color: MUTED, fontSize: 13 }}>—</Typography>
-                )}
-              </Stack>
-            </Collapse>
-          </Box>
-
-          <Box
-            component={Link}
-            href={PageUrls.Website.Contact}
-            onClick={() => setMobileOpen(false)}
-            sx={{
-              color: isActive(PageUrls.Website.Contact) ? INK : MUTED,
-              bgcolor: isActive(PageUrls.Website.Contact) ? "rgba(233,162,59,0.16)" : "transparent",
-              borderRadius: 2,
-              px: 2,
-              py: 1.5,
-              fontWeight: 700,
-              fontSize: 14,
-              textDecoration: "none",
-            }}>
-            {t("contact")}
-          </Box>
+                )
+              )}
+            </>
+          )}
         </Stack>
       </Drawer>
     </>
