@@ -31,9 +31,13 @@ export const PageUrls = {
     Author: (slug: string) => `/author/${slug}/`,
     /** Listing removed — points to home for legacy links. */
     Blog: "/",
+    BlogList: "/blog/",
     BlogPost: (slug: string) => `/blog/${slug}/`,
     BlogCategory: (slug: string) => `/blog/category/${slug}/`,
     Contact: "/contact/",
     CookiePolicy: "/cookie-policy/",
+    Products: "/products/",
+    PrivacyPolicy: "/privacy-policy/",
+    Terms: "/terms/",
   },
 };

@@ -905,15 +905,40 @@
       }
     },
     "footer": {
+      "brandName": "Gerdalo",
+      "brandHomeAria": "Gerdalo home",
       "aboutTitle": "About Gerdalo",
-      "description": "Here we write about what we have read, learned, or lived — hoping these pieces help others too, and add something to what they know or where they are headed.",
+      "description": "Gerdalo connects makers and buyers with curated products, thoughtful stories, and a simple shopping experience — built for clarity, trust, and everyday discovery.",
       "getInTouch": "Get in Touch",
       "copyright": "All rights reserved for the Gerdalo website.",
+      "copyrightLine": "© {year} {brand}. All Rights Reserved.",
+      "nav": {
+        "home": "Home",
+        "products": "Products",
+        "blogs": "Blogs",
+        "terms": "Terms & Conditions",
+        "privacy": "Privacy Policy"
+      },
+      "social": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "x": "X (Twitter)"
+      },
+      "badges": {
+        "ssl": "SSL Secured",
+        "gdpr": "GDPR Ready",
+        "iso": "ISO 9001",
+        "trusted": "Trusted Shop"
+      },
       "links": {
         "privacy": "Privacy Policy",
         "terms": "Terms & Conditions"
       },
       "columns": {
+        "explore": "Explore",
+        "contact": "Contact",
+        "certifications": "Certifications",
         "quickLinks": {
           "title": "Quick links",
           "about": "About Gerdalo",

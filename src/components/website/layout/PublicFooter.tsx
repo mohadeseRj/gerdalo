@@ -1,144 +1,206 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link } from "@/i18n/routing";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
+import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useLocale, useTranslations } from "next-intl";
+import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
+import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
+import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
+import InstagramIcon from "@mui/icons-material/Instagram";
+import FacebookIcon from "@mui/icons-material/Facebook";
+import LinkedInIcon from "@mui/icons-material/LinkedIn";
+import XIcon from "@mui/icons-material/X";
+import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
+import { useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
-import { formatBlogDate } from "@/lib/blog-utils";
-import { blogService } from "@/services/blogService";
-import type { Blog } from "@/types/blog";
 import SiteLogo from "@/components/website/SiteLogo";
 import { FOOTER_LOGO_SRC } from "@/lib/branding";
 import { Section } from "@/components/website/ds";
-import { CREAM, CREAM_MUTED, PINE, radii, YELLOW } from "@/components/website/GerdaloUI";
+import { radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import {
+  FOOTER_BADGES,
+  FOOTER_CONTACT,
+  FOOTER_LEGAL_LINKS,
+  FOOTER_NAV_LINKS,
+  FOOTER_SOCIAL_LINKS,
+  type FooterSocialLink,
+} from "./footerData";
 
-const HEADING_SX = { color: CREAM, fontWeight: 800, fontSize: 15, mb: 2.5 } as const;
-
-const LINK_SX = {
-  color: CREAM_MUTED,
+const HEADING_SX = {
+  color: WHITE,
+  fontWeight: 700,
   fontSize: 14,
-  textDecoration: "none",
-  width: "fit-content",
-  transition: "color 0.2s",
-  "&:hover": { color: YELLOW },
+  letterSpacing: "0.04em",
+  textTransform: "uppercase",
+  mb: 2,
 } as const;
 
-const FOOTER_LATEST_COUNT = 5;
+const LINK_SX = {
+  color: WHITE,
+  fontSize: 14,
+  fontWeight: 500,
+  textDecoration: "none",
+  width: "fit-content",
+  opacity: 0.92,
+  transition: "opacity 0.2s ease",
+  "&:hover": { opacity: 1, textDecoration: "underline", textUnderlineOffset: 3 },
+} as const;
+
+const BODY_SX = {
+  color: WHITE,
+  fontSize: 14,
+  lineHeight: 1.8,
+  opacity: 0.92,
+} as const;
+
+function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
+  switch (id) {
+    case "instagram":
+      return <InstagramIcon />;
+    case "facebook":
+      return <FacebookIcon />;
+    case "linkedin":
+      return <LinkedInIcon />;
+    case "x":
+      return <XIcon />;
+    default:
+      return null;
+  }
+}
 
 export default function PublicFooter() {
   const t = useTranslations("common.website.footer");
-  const tHome = useTranslations("common.website.home");
-  const locale = useLocale();
-  const [latestPosts, setLatestPosts] = useState<Blog[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await blogService.list(locale, { per_page: FOOTER_LATEST_COUNT, page: 1 });
-        if (!cancelled) setLatestPosts(res.data?.data ?? []);
-      } catch {
-        if (!cancelled) setLatestPosts([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [locale]);
-
-  const quickLinks = [
-    { label: t("columns.quickLinks.about"), href: PageUrls.Website.About },
-    { label: t("columns.quickLinks.contact"), href: PageUrls.Website.Contact },
-    { label: t("columns.quickLinks.writeRequest"), href: PageUrls.Website.Contact },
-  ];
+  const year = new Date().getFullYear();
 
   return (
-    <Box component="footer" sx={{ bgcolor: PINE, mt: 8 }}>
-      <Section component="div" sx={{ pt: { xs: 6, md: 8 }, pb: 3.5 }}>
-        <Grid container spacing={{ xs: 5, md: 6 }}>
-          <Grid size={{ xs: 12, md: 5 }}>
+    <Box
+      component="footer"
+      sx={{
+        bgcolor: YELLOW,
+        mt: 8,
+        color: WHITE,
+      }}>
+      <Section component="div" sx={{ pt: { xs: 5, md: 7 }, pb: { xs: 3, md: 4 } }}>
+        <Grid container spacing={{ xs: 4, md: 5 }}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Box
               component={Link}
               href={PageUrls.Website.Home}
-              aria-label={t("aboutTitle")}
+              aria-label={t("brandHomeAria")}
               sx={{
-                display: "inline-block",
-                bgcolor: CREAM,
+                display: "inline-flex",
+                bgcolor: WHITE,
                 borderRadius: radii.md,
                 px: 2,
-                py: 1.2,
-                mb: 3,
-                transform: "rotate(-2deg)",
-                boxShadow: "0 8px 22px rgba(0,0,0,0.25)",
+                py: 1.1,
+                mb: 2.5,
               }}>
-              <SiteLogo src={FOOTER_LOGO_SRC} imageHeight={44} />
+              <SiteLogo src={FOOTER_LOGO_SRC} imageHeight={40} />
             </Box>
-            <Typography sx={{ color: CREAM_MUTED, fontSize: 14, lineHeight: 2.1, maxWidth: 380 }}>
-              {t("description")}
-            </Typography>
+            <Typography sx={{ ...BODY_SX, maxWidth: 360, mb: 2.5 }}>{t("description")}</Typography>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              {FOOTER_SOCIAL_LINKS.map((social) => (
+                <IconButton
+                  key={social.id}
+                  component="a"
+                  href={social.href}
+                  aria-label={t(`social.${social.labelKey}`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    border: `1.5px solid ${WHITE}`,
+                    color: WHITE,
+                    borderRadius: radii.pill,
+                    "&:hover": {
+                      bgcolor: WHITE,
+                      color: YELLOW,
+                    },
+                    "& svg": { fontSize: 18 },
+                  }}>
+                  <SocialIcon id={social.id} />
+                </IconButton>
+              ))}
+            </Stack>
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Typography sx={HEADING_SX}>{t("columns.quickLinks.title")}</Typography>
-            <Stack spacing={1.6}>
-              {quickLinks.map((link) => (
-                <Typography key={link.label} component={Link} href={link.href} sx={LINK_SX}>
-                  {link.label}
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+            <Typography sx={HEADING_SX}>{t("columns.explore")}</Typography>
+            <Stack spacing={1.5}>
+              {FOOTER_NAV_LINKS.map((link) => (
+                <Typography key={link.id} component={Link} href={link.href} sx={LINK_SX}>
+                  {t(`nav.${link.labelKey}`)}
                 </Typography>
               ))}
             </Stack>
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-            <Typography sx={{ ...HEADING_SX, color: YELLOW }}>{tHome("latestPosts")}</Typography>
-            <Stack>
-              {latestPosts.map((post, index) => (
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Typography sx={HEADING_SX}>{t("columns.contact")}</Typography>
+            <Stack spacing={1.75}>
+              <Stack direction="row" spacing={1.25} alignItems="flex-start">
+                <EmailOutlinedIcon sx={{ fontSize: 18, color: WHITE, mt: 0.35, opacity: 0.95 }} />
+                <Typography
+                  component="a"
+                  href={FOOTER_CONTACT.emailHref}
+                  sx={{ ...LINK_SX, wordBreak: "break-word" }}>
+                  {FOOTER_CONTACT.email}
+                </Typography>
+              </Stack>
+              <Stack direction="row" spacing={1.25} alignItems="flex-start">
+                <PhoneOutlinedIcon sx={{ fontSize: 18, color: WHITE, mt: 0.35, opacity: 0.95 }} />
+                <Typography component="a" href={FOOTER_CONTACT.phoneHref} sx={LINK_SX} dir="ltr">
+                  {FOOTER_CONTACT.phone}
+                </Typography>
+              </Stack>
+              <Stack direction="row" spacing={1.25} alignItems="flex-start">
+                <PlaceOutlinedIcon sx={{ fontSize: 18, color: WHITE, mt: 0.35, opacity: 0.95 }} />
+                <Typography sx={BODY_SX}>{FOOTER_CONTACT.address}</Typography>
+              </Stack>
+            </Stack>
+          </Grid>
+
+          <Grid size={{ xs: 12, md: 3 }}>
+            <Typography sx={HEADING_SX}>{t("columns.certifications")}</Typography>
+            <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1}>
+              {FOOTER_BADGES.map((badge) => (
                 <Box
-                  key={post.id}
+                  key={badge.id}
                   sx={{
-                    py: 1.25,
-                    borderBottom:
-                      index < latestPosts.length - 1 ? "1px dashed rgba(248,241,226,0.18)" : "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 0.75,
+                    px: 1.25,
+                    py: 0.75,
+                    borderRadius: radii.pill,
+                    bgcolor: WHITE,
+                    color: YELLOW,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    lineHeight: 1.2,
                   }}>
-                  <Typography
-                    component={Link}
-                    href={PageUrls.Website.BlogPost(post.slug)}
-                    sx={{
-                      color: "rgba(186, 214, 232, 0.95)",
-                      fontSize: 13.5,
-                      fontWeight: 600,
-                      lineHeight: 1.7,
-                      textDecoration: "none",
-                      display: "block",
-                      "&:hover": { color: YELLOW },
-                    }}>
-                    {post.title}
-                  </Typography>
-                  <Typography sx={{ color: "rgba(248,241,226,0.45)", fontSize: 12, mt: 0.35 }}>
-                    {formatBlogDate(post.published_at || post.last_modified || null, locale)}
-                  </Typography>
+                  <VerifiedOutlinedIcon sx={{ fontSize: 15 }} />
+                  {t(`badges.${badge.labelKey}`)}
                 </Box>
               ))}
-              {latestPosts.length === 0 && (
-                <Typography sx={{ color: CREAM_MUTED, fontSize: 13 }}>—</Typography>
-              )}
             </Stack>
           </Grid>
         </Grid>
 
         <Box
           sx={{
-            borderTop: "1px solid rgba(248,241,226,0.12)",
-            mt: { xs: 5, md: 6 },
-            pt: 3,
+            borderTop: `1px solid ${WHITE}`,
+            mt: { xs: 4.5, md: 5.5 },
+            pt: 2.5,
             textAlign: "center",
           }}>
-          <Typography sx={{ color: CREAM_MUTED, fontSize: 12.5 }}>
-            {t("copyright")}
+          <Typography sx={{ ...BODY_SX, fontSize: 13 }}>
+            {t("copyrightLine", { year, brand: t("brandName") })}
           </Typography>
         </Box>
       </Section>
