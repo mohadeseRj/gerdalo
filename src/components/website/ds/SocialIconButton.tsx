@@ -26,12 +26,13 @@ export default function SocialIconButton({ href, label, tone = "light", children
       sx={{
         width: 42,
         height: 42,
-        border: `1px solid ${onDark ? "rgba(248,241,226,0.22)" : BORDER}`,
-        color: onDark ? "rgba(248,241,226,0.85)" : INK,
+        border: `1px solid ${onDark ? "color-mix(in srgb, var(--paper-0) 22%, transparent)" : BORDER}`,
+        color: onDark ? "var(--paper-0)" : INK,
+        borderRadius: "var(--radius-pill)",
         "&:hover": {
           borderColor: YELLOW,
           color: onDark ? YELLOW : INK,
-          bgcolor: "rgba(233,162,59,0.12)",
+          bgcolor: "var(--yellow-100)",
         },
         "& svg": { fontSize: 20 },
       }}>

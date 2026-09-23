@@ -1,3 +1,4 @@
+import "@/styles/design-tokens.css";
 import "../../../styles/vendor-libs.css";
 import "../../../styles/globals.css";
 import "../../../styles/rich-text.css";
@@ -70,7 +71,7 @@ export default async function RootLayout(props: RootLayoutProps) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("theme");var d=s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var h=document.documentElement;h.classList.toggle("dark-theme",d);h.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("theme");var d=s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var h=document.documentElement;h.classList.toggle("dark-theme",d);h.setAttribute("data-theme",d?"dark":"light");h.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
           }}
         />
         <link

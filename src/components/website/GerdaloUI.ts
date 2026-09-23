@@ -1,52 +1,50 @@
 /**
  * Gerdalo design-system tokens.
- * Single source of truth for colors, radii, shadows, layout constants
- * and shared sx presets used across the public website.
- * Color values are CSS variables so light/dark can switch without rewriting sx.
+ * Maps to canonical CSS variables in `src/styles/design-tokens.css`.
  */
 
 /* ---------------------------------- Colors --------------------------------- */
 
-/** Warm near-black used for headings and body text */
-export const INK = "var(--gerdalo-ink)";
-/** Brand gold (logo mark, solid tags) */
-export const GREEN = "var(--gerdalo-green)";
+/** Primary text / dark chrome */
+export const INK = "var(--ink-900)";
+/** Brand accent (logo mark, solid tags, primary fills) */
+export const GREEN = "var(--yellow-500)";
 export const TEAL = GREEN;
 export const FOREST = GREEN;
-/** Warm amber accent (badges, markers, active states) */
-export const YELLOW = "var(--gerdalo-yellow)";
+/** Brand yellow accent (badges, markers, active states) */
+export const YELLOW = "var(--yellow-500)";
 export const ORANGE = YELLOW;
-/** Warm cream surface for cards */
-export const CREAM = "var(--gerdalo-cream)";
-/** Lighter cream used for footer / large soft areas */
-export const SOFT = "var(--gerdalo-soft)";
-/** Page / elevated surface (white in light, warm charcoal in dark) */
-export const WHITE = "var(--gerdalo-page)";
-/** Text on gold/yellow accent fills */
-export const ON_ACCENT = "var(--gerdalo-on-accent)";
-/** Warm gray for secondary text */
-export const MUTED = "var(--gerdalo-muted)";
-/** Deep pine surface for dark blocks (footer) */
-export const PINE = "var(--gerdalo-pine)";
-/** Muted cream text used on dark surfaces */
-export const CREAM_MUTED = "var(--gerdalo-cream-muted)";
-/** Subtle warm border color */
-export const BORDER = "var(--gerdalo-border)";
-/** Dashed divider used inside cream cards */
-export const DASHED_DIVIDER = "var(--gerdalo-dashed)";
+/** Soft paper surface for cards / soft sections */
+export const CREAM = "var(--paper-100)";
+/** Soft paper used for large soft areas */
+export const SOFT = "var(--paper-100)";
+/** Page / elevated surface */
+export const WHITE = "var(--paper-0)";
+/** Text on yellow accent fills */
+export const ON_ACCENT = "var(--ink-900)";
+/** Secondary / muted text */
+export const MUTED = "var(--ink-400)";
+/** Dark chrome surface (header/footer in light theme) */
+export const PINE = "var(--ink-900)";
+/** Muted text on dark chrome */
+export const CREAM_MUTED = "color-mix(in srgb, var(--paper-0) 70%, transparent)";
+/** Subtle border */
+export const BORDER = "var(--line)";
+/** Dashed divider inside cards */
+export const DASHED_DIVIDER = "1px dashed var(--line)";
 
 /* ------------------------------ Radii & shadows ---------------------------- */
 
 export const radii = {
-  sm: "8px",
-  md: "14px",
-  lg: "20px",
-  xl: "28px",
-  pill: "999px",
+  sm: "var(--radius-sm)",
+  md: "var(--radius-md)",
+  lg: "var(--radius-lg)",
+  xl: "var(--radius-lg)",
+  pill: "var(--radius-pill)",
 } as const;
 
 export const cardRadius = radii.lg;
-export const softShadow = "var(--gerdalo-shadow)";
+export const softShadow = "var(--shadow-card)";
 
 /* --------------------------------- Layout ---------------------------------- */
 
@@ -60,9 +58,10 @@ export const contentContainerSx = {
 /* ------------------------------- Sx presets -------------------------------- */
 
 export const primaryButtonSx = {
-  bgcolor: GREEN,
+  bgcolor: YELLOW,
   color: ON_ACCENT,
-  borderRadius: radii.pill,
+  border: "1px solid var(--yellow-600)",
+  borderRadius: radii.md,
   px: 4,
   py: 1.5,
   fontWeight: 700,
@@ -74,7 +73,7 @@ export const primaryButtonSx = {
     m: 0,
     marginInline: 0,
   },
-  "&:hover": { bgcolor: "var(--gerdalo-green-hover)", boxShadow: "none" },
+  "&:hover": { bgcolor: "var(--yellow-600)", boxShadow: "none" },
 };
 
 export const sectionHeadingDotSx = {
@@ -96,10 +95,10 @@ export const yellowUnderlineSx = {
 export type CategoryTagColors = { bg: string; fg: string };
 
 export const categoryTagPalette: CategoryTagColors[] = [
-  { bg: "var(--gerdalo-tag-1-bg)", fg: "var(--gerdalo-tag-1-fg)" },
-  { bg: GREEN, fg: ON_ACCENT },
-  { bg: YELLOW, fg: "var(--gerdalo-tag-3-fg)" },
-  { bg: "var(--gerdalo-tag-4-bg)", fg: GREEN },
+  { bg: "var(--yellow-100)", fg: "var(--ink-700)" },
+  { bg: YELLOW, fg: ON_ACCENT },
+  { bg: "var(--yellow-400)", fg: "var(--ink-900)" },
+  { bg: "var(--paper-100)", fg: "var(--yellow-700)" },
 ];
 
 export function getCategoryTagColors(seed: number): CategoryTagColors {

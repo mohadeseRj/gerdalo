@@ -30,7 +30,7 @@ const DarkMode: React.FC<DarkModeProps> = ({ variant = "dashboard" }) => {
           width: 40,
           height: 40,
           position: "relative",
-          color: isPublic ? "var(--gerdalo-ink)" : "#fe7a36",
+          color: isPublic ? "var(--ink-900)" : "var(--yellow-600)",
           "& .th-toggle-mode-icon": {
             position: "absolute",
             transition: "opacity 0.2s",

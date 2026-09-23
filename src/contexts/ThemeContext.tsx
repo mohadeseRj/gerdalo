@@ -25,6 +25,7 @@ function applyThemeToDocument(isDark: boolean) {
   if (typeof document === "undefined") return;
   const html = document.documentElement;
   html.classList.toggle("dark-theme", isDark);
+  html.setAttribute("data-theme", isDark ? "dark" : "light");
   html.style.colorScheme = isDark ? "dark" : "light";
 }
 
