@@ -3,6 +3,7 @@
 namespace Modules\Website\Contact\Http\Requests\Api\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 use Modules\Website\Contact\Repositories\ContactRepo;
 
 class SubmitContactRequest extends FormRequest
@@ -21,12 +22,24 @@ class SubmitContactRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:200'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255', 'required_without:phone_number'],
             'body' => ['required', 'string', 'max:' . ContactRepo::getMaxBodyLength()],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'phone_number' => ['nullable', 'string', 'max:50'],
+            'phone_number' => ['nullable', 'string', 'max:50', 'required_without:email'],
             self::HONEYPOT_FIELD => ['nullable', 'string', 'max:0'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $email = trim((string) $this->input('email', ''));
+            $phone = trim((string) $this->input('phone_number', ''));
+
+            if ($email === '' && $phone === '') {
+                $validator->errors()->add('email', 'Please provide an email or phone number.');
+            }
+        });
     }
 
     /**

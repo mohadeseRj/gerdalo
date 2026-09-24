@@ -35,10 +35,12 @@ class ContactRepo
     public function submit(Request $request): JsonResponse
     {
         $ip = $request->ip() ?? '0.0.0.0';
-        $email = $request->input('email');
+        $email = trim((string) $request->input('email', ''));
+        $phone = trim((string) $request->input('phone_number', ''));
+        $contactIdentity = $email !== '' ? strtolower($email) : ('phone:' . preg_replace('/\D+/', '', $phone));
 
         $ipKey = 'contact:ip:' . $ip;
-        $emailKey = 'contact:email:' . strtolower($email);
+        $contactKey = 'contact:identity:' . $contactIdentity;
 
         if (RateLimiter::tooManyAttempts($ipKey, self::RATE_LIMIT_IP_ATTEMPTS)) {
             return $this->errorResponse(
@@ -48,10 +50,10 @@ class ContactRepo
             );
         }
 
-        if (RateLimiter::tooManyAttempts($emailKey, self::RATE_LIMIT_EMAIL_ATTEMPTS)) {
+        if (RateLimiter::tooManyAttempts($contactKey, self::RATE_LIMIT_EMAIL_ATTEMPTS)) {
             return $this->errorResponse(
                 'TOO_MANY_REQUESTS',
-                'Too many contact requests for this email. Please try again later.',
+                'Too many contact requests for this contact. Please try again later.',
                 429
             );
         }
@@ -59,15 +61,15 @@ class ContactRepo
         try {
             $contact = Contact::create([
                 'name' => $request->input('name'),
-                'email' => $request->input('email'),
+                'email' => $email !== '' ? $email : null,
                 'company_name' => $request->input('company_name'),
-                'phone_number' => $request->input('phone_number'),
+                'phone_number' => $phone !== '' ? $phone : null,
                 'body' => $request->input('body'),
                 'ip_address' => $ip,
             ]);
 
             RateLimiter::hit($ipKey, self::RATE_LIMIT_IP_DECAY);
-            RateLimiter::hit($emailKey, self::RATE_LIMIT_EMAIL_DECAY);
+            RateLimiter::hit($contactKey, self::RATE_LIMIT_EMAIL_DECAY);
 
             return $this->successResponse(
                 ['id' => $contact->id],
