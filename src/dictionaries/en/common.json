@@ -1007,10 +1007,18 @@
         "email": "Email",
         "phone": "Phone",
         "address": "Address",
-        "hours": "Response hours"
+        "hours": "Response hours",
+        "social": "Social channels"
+      },
+      "social": {
+        "telegram": "Telegram",
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "bale": "Bale"
       },
       "hoursDays": "Monday to Friday",
       "hoursTime": "09:00 to 18:00",
+      "hoursValue": "Monday to Friday, 09:00 to 18:00",
       "formTitle": "Send us your message",
       "formSubtitle": "If you reach us outside business hours, leave a message through the form below. Our team will review it and get back to you as soon as possible.",
       "sending": "Sending…",
