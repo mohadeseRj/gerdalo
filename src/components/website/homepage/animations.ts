@@ -29,7 +29,7 @@ export const heroTagPulse = keyframes`
 
 /** Returns sx for scroll-triggered animation; respects reduced motion. */
 export function animate(visible: boolean, reduced: boolean, delay = 0) {
-  if (!visible) return { opacity: 0 };
   if (reduced) return { opacity: 1 };
+  if (!visible) return { opacity: 0 };
   return { animation: `${fadeUp} 0.65s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms both` };
 }

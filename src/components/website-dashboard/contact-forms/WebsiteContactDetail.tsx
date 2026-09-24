@@ -207,7 +207,7 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
           <Box sx={{ mt: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
             <Box>
               <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>{t("common.email")}</Typography>
-              <Typography sx={{ fontSize: "0.9375rem" }}>{contact.email}</Typography>
+              <Typography sx={{ fontSize: "0.9375rem" }}>{contact.email || "—"}</Typography>
             </Box>
             <Box>
               <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>{t("common.company")}</Typography>

@@ -21,7 +21,7 @@ export function buildContactChannels(t: ContactChannelsTranslate): ContactChanne
     {
       icon: TelegramIcon,
       label: t("telegram"),
-      value: t("telegram"),
+      value: CONTACT_INFO.telegram || t("telegram"),
       href: CONTACT_INFO.telegramHref || null,
     },
     {

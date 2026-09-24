@@ -995,25 +995,61 @@
     },
     "contact": {
       "demoRequestSubject": "Message to Gerdalo",
-      "successMessage": "Thanks for your message. We’ll get back to you soon.",
+      "successTitle": "Message sent successfully.",
+      "successMessage": "Thanks for reaching out. We'll get back to you shortly.",
       "genericError": "Something went wrong. Please try again.",
-      "heroLabel": "Contact",
-      "pageTitle": "Contact Gerdalo",
-      "pageDescription": "Write to us about collaborations, story ideas, or anything else.",
-      "pageBody": "Replace this contact page text with your own.",
-      "waysToReachUs": "Ways to reach us",
-      "bookDemo": "Message on Telegram",
-      "telegramCta": "Message on Telegram",
-      "sendMessageEyebrow": "Send a message",
+      "heroLabel": "Contact Gerdalo",
+      "pageTitle": "Let's stay in touch",
+      "pageDescription": "Have a question, suggestion, or need guidance?\nWe're here to help you enjoy a simple and trusted Gerdalo experience.",
+      "mainTitle": "We'd love to stay connected with you",
+      "mainBody": "If you have a question about products, orders, or how to shop, reach us through the channels below.\nThe Gerdalo team is ready to help during business hours.",
+      "details": {
+        "email": "Email",
+        "phone": "Phone",
+        "address": "Address",
+        "hours": "Response hours"
+      },
+      "hoursDays": "Monday to Friday",
+      "hoursTime": "09:00 to 18:00",
+      "formTitle": "Send us your message",
+      "formSubtitle": "If you reach us outside business hours, leave a message through the form below. Our team will review it and get back to you as soon as possible.",
       "sending": "Sending…",
       "sendMessage": "Send message",
-      "officeLocation": "Location",
+      "sendAgain": "Send another message",
+      "locationTitle": "Find Gerdalo",
+      "locationSubtitle": "We're always happy to hear from you.",
+      "addressCity": "Kyiv, Ukraine",
+      "mapLabel": "Kyiv, Ukraine",
+      "validation": {
+        "required": "{field} is required",
+        "email": "Please enter a valid email address",
+        "contact": "Please enter a valid email or phone number",
+        "message": "Please write a message"
+      },
       "fields": {
-        "name": "Name",
+        "name": "Full name",
         "email": "Email",
+        "contact": "Email or phone number",
+        "subject": "Subject",
         "company": "Company (optional)",
         "phone": "Phone (optional)",
         "message": "Message"
+      },
+      "placeholders": {
+        "name": "Enter your full name",
+        "contact": "A way for us to reach you",
+        "subject": "Select the subject of your message",
+        "message": "Write your question or request for us…"
+      },
+      "subjects": {
+        "orderTracking": "Order tracking",
+        "productQuestion": "Product question",
+        "prePurchaseHelp": "Pre-purchase guidance",
+        "paymentBilling": "Payment and billing",
+        "shippingDelivery": "Shipping and delivery",
+        "returnsExchange": "Returns and exchanges",
+        "partnership": "Suggestion or partnership",
+        "other": "Other"
       }
     },
     "blog": {

@@ -7,7 +7,7 @@
 export interface Contact {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
   body: string;
   company_name: string | null;
   phone_number: string | null;
@@ -19,10 +19,10 @@ export interface Contact {
   updated_at: string;
 }
 
-/** Public form submission body */
+/** Public form submission body — provide email and/or phone_number */
 export interface ContactSubmitRequest {
   name: string;
-  email: string;
+  email?: string;
   body: string;
   company_name?: string;
   phone_number?: string;

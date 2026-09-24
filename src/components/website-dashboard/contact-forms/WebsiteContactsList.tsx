@@ -356,7 +356,9 @@ export default function WebsiteContactsList() {
                       </Typography>
                     </TableCell>
                     <TableCell sx={{ py: "8px", px: 2 }}>
-                      <Typography sx={{ fontSize: "0.8125rem", color: "text.secondary" }}>{c.email}</Typography>
+                      <Typography sx={{ fontSize: "0.8125rem", color: "text.secondary" }}>
+                        {c.email || c.phone_number || "—"}
+                      </Typography>
                     </TableCell>
                     <TableCell sx={{ py: "8px", px: 2 }}>
                       <Typography sx={{ fontSize: "0.8125rem", color: "text.secondary" }}>{c.company_name || "—"}</Typography>
