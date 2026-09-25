@@ -975,23 +975,92 @@
       "pageOf": "Page {page} of {totalPages}"
     },
     "about": {
-      "eyebrow": "About Gerdalo",
-      "title": "It all started with a note",
-      "body": "Replace this about page content with your own project description.",
-      "topicsTitle": "What you can write about",
-      "topicsBody": "Replace this section with topics relevant to your project.",
-      "whyTitle": "Why do we write?",
-      "whyBody": "Replace this section with your own reasons and story.",
-      "closing": "Replace this closing with your own message.",
-      "showMore": "Show more",
-      "showLess": "Show less",
-      "authorSectionTitle": "Author",
-      "authorViewProfile": "View profile",
-      "ctaTitle": "Maybe the next piece is yours",
-      "ctaDescription": "Contact us if you would like to contribute or learn more.",
-      "ctaHighlight": "",
-      "telegramCta": "Message on Telegram",
-      "imageAlt": "About Gerdalo"
+      "heroLabel": "About Gerdalo",
+      "title": "Any design can\nbecome a product.",
+      "heroDescription": "Gerdalo is a platform for turning ideas and designs into usable products — where designers can offer their work, and customers can find products that match their taste.",
+      "imageAlt": "3D illustration of global shipping and ecommerce",
+      "origin": {
+        "title": "From an idea to a product you can hold.",
+        "body": "Many ideas stay as a file, an image, or a sketch. Gerdalo was built to shorten that gap — so a design can land on a real product and reach the person who wants it.\n\nWe shape this path by bringing together the designer, the product, and production — simpler, more accessible, and tailored to each order.",
+        "imageAlt": "3D illustration of global shipping and ecommerce"
+      },
+      "howItWorks": {
+        "title": "How does Gerdalo work?",
+        "subtitle": "From choosing a design to receiving the product, we’ve kept the path simple.",
+        "steps": {
+          "1": {
+            "number": "01",
+            "title": "Choose a design",
+            "description": "Pick the design you want from the available designs and products."
+          },
+          "2": {
+            "number": "02",
+            "title": "Choose a product",
+            "description": "See the design on the product you want and select the right option."
+          },
+          "3": {
+            "number": "03",
+            "title": "Place your order",
+            "description": "Review the order details and complete the purchase."
+          },
+          "4": {
+            "number": "04",
+            "title": "Receive your product",
+            "description": "Your product is produced and shipped to you."
+          }
+        }
+      },
+      "bridge": {
+        "title": "Gerdalo is built for both sides of one path.",
+        "body": "On one side are designers with ideas; on the other are people who want to see those ideas on a real product.",
+        "forDesignerTitle": "For designers",
+        "forDesignerBody": "Bring your designs closer to real products and give customers a chance to find them.",
+        "forBuyerTitle": "For buyers",
+        "forBuyerBody": "Choose from different designs and products and find something that fits your taste and needs."
+      },
+      "nationwide": {
+        "title": "Your design, your product — closer to the customer",
+        "body": "Gerdalo aims to shorten the distance between design, production, and the customer. Our goal is for orders to enter production more simply, and in line with what each customer needs.",
+        "imageAlt": "3D illustration of global shipping and ecommerce",
+        "features": {
+          "1": {
+            "title": "Made to order",
+            "description": "A product enters production only when an order has been placed for it."
+          },
+          "2": {
+            "title": "More variety",
+            "description": "Different designs can be placed on a wide range of products."
+          },
+          "3": {
+            "title": "Closer to the customer",
+            "description": "The aim is to shorten the path from order to production to customer."
+          }
+        }
+      },
+      "valueStrip": {
+        "title": "At a glance",
+        "items": {
+          "1": {
+            "title": "For designers",
+            "description": "A place to turn ideas and designs into products."
+          },
+          "2": {
+            "title": "For buyers",
+            "description": "A range of products you can personalize."
+          },
+          "3": {
+            "title": "For everyone",
+            "description": "A simpler path from design to product."
+          }
+        }
+      },
+      "future": {
+        "title": "We’re still building.",
+        "body": "Gerdalo started from a simple idea: that turning a design into a product shouldn’t be a complicated path.\n\nWe’re still early on, and step by step we’re developing products, working with designers, and building a better experience for customers.\n\nWhat matters to us is building a trustworthy path — one that grows with real user needs."
+      },
+      "ctaTitle": "Now it’s your idea’s turn.",
+      "ctaDescription": "Whether you have a ready design or just an idea, you can start your path with Gerdalo.",
+      "ctaPrimary": "Browse products"
     },
     "contact": {
       "demoRequestSubject": "Message to Gerdalo",
