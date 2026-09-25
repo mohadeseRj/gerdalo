@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Link } from "@/i18n/routing";
+import { Link, usePathname } from "@/i18n/routing";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
@@ -30,6 +30,18 @@ import {
   type FooterSocialLink,
 } from "./footerData";
 
+function normalizePath(pathname: string | null): string {
+  const clean = pathname?.replace(/^\/[a-z]{2}(?=\/)/, "") ?? "/";
+  if (clean.length > 1 && clean.endsWith("/")) return clean.slice(0, -1);
+  return clean || "/";
+}
+
+function isCurrentPath(pathname: string | null, href: string): boolean {
+  const current = normalizePath(pathname);
+  const target = normalizePath(href);
+  return current === target || current.startsWith(`${target}/`);
+}
+
 function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
   switch (id) {
     case "instagram":
@@ -48,6 +60,7 @@ function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
 export default function PublicFooter() {
   const t = useTranslations("common.website.footer");
   const { isDarkMode } = useThemeMode();
+  const pathname = usePathname();
   const year = new Date().getFullYear();
 
   const chromeBg = isDarkMode ? "var(--paper-100)" : "var(--ink-900)";
@@ -73,6 +86,15 @@ export default function PublicFooter() {
     transition: "color 0.2s ease",
     "&:hover": { color: "var(--yellow-500)" },
   } as const;
+
+  const linkSxFor = (href: string) => {
+    const active = isCurrentPath(pathname, href);
+    return {
+      ...linkSx,
+      color: active ? "var(--yellow-500)" : chromeMuted,
+      fontWeight: active ? 700 : 500,
+    } as const;
+  };
 
   const bodySx = {
     color: chromeMuted,
@@ -139,7 +161,12 @@ export default function PublicFooter() {
             <Typography sx={headingSx}>{t("columns.explore")}</Typography>
             <Stack spacing={1.5}>
               {FOOTER_NAV_LINKS.map((link) => (
-                <Typography key={link.id} component={Link} href={link.href} sx={linkSx}>
+                <Typography
+                  key={link.id}
+                  component={Link}
+                  href={link.href}
+                  aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}
+                  sx={linkSxFor(link.href)}>
                   {t(`nav.${link.labelKey}`)}
                 </Typography>
               ))}
@@ -204,11 +231,27 @@ export default function PublicFooter() {
             borderTop: `1px solid ${chromeLine}`,
             mt: { xs: 4.5, md: 5.5 },
             pt: 2.5,
-            textAlign: "center",
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
           }}>
-          <Typography sx={{ ...bodySx, fontSize: 13 }}>
+          <Typography sx={{ ...bodySx, fontSize: 13, textAlign: { xs: "center", sm: "start" } }}>
             {t("copyrightLine", { year, brand: t("brandName") })}
           </Typography>
+          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap justifyContent="center">
+            {FOOTER_LEGAL_LINKS.map((link) => (
+              <Typography
+                key={link.id}
+                component={Link}
+                href={link.href}
+                aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}
+                sx={{ ...linkSxFor(link.href), fontSize: 13 }}>
+                {t(`links.${link.labelKey}`)}
+              </Typography>
+            ))}
+          </Stack>
         </Box>
       </Section>
     </Box>

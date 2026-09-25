@@ -1130,6 +1130,166 @@
         "other": "Other"
       }
     },
+    "privacy": {
+      "metaTitle": "Privacy Policy",
+      "metaDescription": "At Gerdalo, protecting your privacy and the security of your information matters to us. This page explains what information we collect, how we use it, and what rights you have regarding your data.",
+      "eyebrow": "Privacy & Security",
+      "title": "Privacy Policy",
+      "description": "At Gerdalo, protecting your privacy and the security of your information matters to us. This page explains what information we collect, how we use it, and what rights you have regarding your data.",
+      "lastUpdated": "Last updated: {date}",
+      "lastUpdatedIso": "2026-09-26",
+      "tocTitle": "On this page",
+      "tocExpand": "Open table of contents",
+      "tocCollapse": "Close table of contents",
+      "toc": {
+        "informationWeCollect": "Information we collect",
+        "howWeUse": "How we use information",
+        "designerContent": "Designer information and submitted content",
+        "buyers": "Buyer information",
+        "sharing": "Information sharing",
+        "cookies": "Cookies",
+        "security": "Information security",
+        "retention": "Data retention",
+        "yourRights": "Your rights",
+        "marketing": "Marketing communications",
+        "children": "Children’s information",
+        "transfers": "Data transfers",
+        "externalLinks": "External links",
+        "changes": "Changes to this policy",
+        "contact": "Contact us"
+      },
+      "sections": {
+        "informationWeCollect": {
+          "title": "1. Information we collect",
+          "providedTitle": "Information you provide directly",
+          "providedIntro": "Depending on how you use Gerdalo, we may collect information such as the following when you create an account, place an order, submit a partnership request, or contact us:",
+          "providedItems": [
+            "Full name",
+            "Email address",
+            "Phone number",
+            "Shipping address and delivery details",
+            "Account information",
+            "Order and purchase information",
+            "Information you share when contacting support or submitting forms",
+            "Files, designs, and content you submit to use Gerdalo services"
+          ],
+          "technicalTitle": "Technical information",
+          "technicalBody": "When you use the website, we may collect technical information such as device type, browser, operating system, IP address, pages viewed, usage time, and information related to errors and site performance."
+        },
+        "howWeUse": {
+          "title": "2. How we use information",
+          "intro": "Collected information may be used for:",
+          "items": [
+            "Creating and managing accounts",
+            "Processing orders",
+            "Coordinating production and shipping",
+            "Responding to requests and providing support",
+            "Sending essential messages related to orders and accounts",
+            "Improving site performance, design, and user experience",
+            "Detecting unauthorized activity and maintaining security",
+            "Developing new services and features",
+            "Meeting legal obligations"
+          ],
+          "marketingNote": "If you have consented to receive marketing messages, we may also use your contact details to send those messages."
+        },
+        "designerContent": {
+          "title": "3. Designer information and submitted content",
+          "p1": "If you use Gerdalo as a designer or partner, we may receive and process information such as your name, contact details, account information, and files or designs you submit for use in Gerdalo services.",
+          "p2": "Your submitted content is used within the scope of providing services, processing orders, displaying products, or other purposes specified when you use the service.",
+          "p3": "Responsibility for rights related to designs and content you provide to Gerdalo rests, under the terms of service, with the person or organization that submitted that content."
+        },
+        "buyers": {
+          "title": "4. Buyer information",
+          "p1": "To fulfill an order, information such as name, contact details, and shipping address may be shared with teams involved in production and delivery.",
+          "p2": "This information is used only to the extent necessary to fulfill the order, provide services, or meet legal obligations."
+        },
+        "sharing": {
+          "title": "5. Information sharing",
+          "p1": "Gerdalo does not sell or rent your personal information to others.",
+          "p2": "However, to provide services correctly, we may share necessary information with service providers related to Gerdalo’s operations, including:",
+          "items": [
+            "Payment service providers",
+            "Companies and services related to order shipping",
+            "Manufacturers and partners involved in fulfilling orders",
+            "Technical, hosting, and infrastructure providers",
+            "Analytics and website performance improvement services",
+            "Support service providers"
+          ],
+          "p3": "Information is shared only to the extent necessary to perform the related task or service.",
+          "p4": "Where there is a valid legal requirement, necessary information may also be disclosed to competent authorities."
+        },
+        "cookies": {
+          "title": "6. Cookies",
+          "p1": "Gerdalo may use cookies and similar technologies for correct website operation, account management, saving preferences, and analyzing how users interact with the site.",
+          "p2": "Some cookies are essential for site functionality, while others may be used for analytics and service improvement.",
+          "p3": "You can manage or block cookies through your browser settings. Disabling some cookies may cause parts of the site not to work properly."
+        },
+        "security": {
+          "title": "7. Information security",
+          "p1": "We take appropriate technical and organizational measures to protect users’ personal information against unauthorized access, loss, misuse, or unauthorized alteration.",
+          "p2": "However, no method of transmission or storage over the internet can guarantee absolute security.",
+          "p3": "Users should also protect their account login details and not share them with others."
+        },
+        "retention": {
+          "title": "8. Data retention",
+          "p1": "We retain personal information for as long as it is necessary to provide services, meet legal obligations, resolve disputes, or maintain records.",
+          "p2": "Retention periods vary depending on the type of information and the reason it is used.",
+          "p3": "After the legal or practical need for the information ends, the relevant data will be deleted, anonymized, or otherwise managed appropriately."
+        },
+        "yourRights": {
+          "title": "9. Your rights",
+          "intro": "Depending on the laws applicable where you live, you may have rights regarding your personal information, including:",
+          "items": [
+            "Requesting information about the data we hold about you",
+            "Requesting correction of inaccurate or incomplete information",
+            "Requesting deletion of personal information where legally possible",
+            "Requesting restriction of how information is processed",
+            "Objecting to certain types of processing",
+            "Requesting a copy or transfer of personal information where applicable",
+            "Withdrawing consent where processing is based on your consent"
+          ],
+          "p1": "To exercise these rights, you can contact us using the details at the end of this page.",
+          "p2": "To prevent unauthorized access, we may need to verify your identity before fulfilling some requests."
+        },
+        "marketing": {
+          "title": "10. Marketing communications",
+          "p1": "If you have signed up to receive promotional or marketing messages, your contact details may be used to send those messages.",
+          "p2": "You can stop receiving marketing messages at any time.",
+          "p3": "Stopping marketing messages will not prevent you from receiving essential messages related to orders, account activity, security, or required services."
+        },
+        "children": {
+          "title": "11. Children’s information",
+          "p1": "Gerdalo services are designed for general use, and we do not knowingly collect children’s personal information without a legal basis and required consent.",
+          "p2": "If you become aware that a child’s personal information has been provided to us without appropriate permission, please contact us so we can review the matter."
+        },
+        "transfers": {
+          "title": "12. Data transfers and processing",
+          "p1": "Depending on Gerdalo’s infrastructure and service providers, some information may be processed or stored by providers outside your country of residence.",
+          "p2": "In such cases, we seek to ensure processing complies with applicable laws and is supported by appropriate contractual and security measures."
+        },
+        "externalLinks": {
+          "title": "13. External links",
+          "p1": "The Gerdalo website may include links to websites or services owned by other people or companies.",
+          "p2": "This privacy policy applies only to Gerdalo’s services and website.",
+          "p3": "If you visit other websites, we recommend reviewing that service’s privacy policy as well."
+        },
+        "changes": {
+          "title": "14. Changes to this privacy policy",
+          "p1": "As Gerdalo’s services develop, laws change, or how we provide services evolves, this privacy policy may also be updated.",
+          "p2": "If material changes are made, the updated policy will be published on this page and the last-updated date at the top of the page will change."
+        },
+        "contact": {
+          "title": "15. Contact us",
+          "intro": "If you have a question or request about how your personal information is collected or used, you can reach us through the channels below:",
+          "emailLabel": "Email",
+          "email": "privacy@yourdomain.com",
+          "phoneLabel": "Phone",
+          "phone": "[Phone number]",
+          "addressLabel": "Address",
+          "address": "[Company legal address]"
+        }
+      }
+    },
     "blog": {
       "noImage": "No image",
       "defaultDescription": "Insights, updates, and stories from our team.",
