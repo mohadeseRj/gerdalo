@@ -1346,6 +1346,294 @@
       "postsTitle": "Author's posts",
       "backToAbout": "Back to About",
       "metaFallback": "{name} profile"
+    },
+    "terms": {
+      "metaTitle": "Terms of Service",
+      "metaDescription": "Read Gardalo's Terms of Service to understand the rules and conditions for using our platform, placing orders, and working with designers and production providers.",
+      "title": "Terms of Service",
+      "description": "Rules and conditions for using Gardalo’s services",
+      "lastUpdated": "Last updated: {date}",
+      "lastUpdatedIso": "2026-09-26",
+      "tocTitle": "Table of contents",
+      "tocExpand": "Open table of contents",
+      "tocCollapse": "Close table of contents",
+      "intro": {
+        "welcome": "Welcome to Gardalo.",
+        "p1": "These Terms of Service (the “Terms”) set out the rules and conditions for using Gardalo’s website, platform, services, and features (“Gardalo,” “we,” “us,” the “Site,” or the “Platform”).",
+        "p2": "Gardalo is a platform that connects buyers with designers and providers of design, printing, and custom product manufacturing services. Using Gardalo, creating an account, placing an order, or offering services through the Platform means you have read and accepted these Terms and Gardalo’s related policies.",
+        "p3": "If you do not agree with any part of these Terms, please do not use Gardalo’s services."
+      },
+      "closing": "By using Gardalo, you confirm that you have read these Terms and, to the extent permitted by applicable law, agree to them.",
+      "toc": {
+        "definitions": "Definitions",
+        "acceptance": "Acceptance of the Terms",
+        "useOfServices": "Use of Gardalo’s services",
+        "userAccount": "User accounts",
+        "placingOrders": "Placing orders",
+        "customProducts": "Custom products and made-to-order production",
+        "paymentPrices": "Payment and pricing",
+        "cancellationRefunds": "Order cancellation, returns, and refunds",
+        "productionShipping": "Production and shipping times",
+        "designerProviderResponsibility": "Designer and provider responsibilities",
+        "intellectualProperty": "Intellectual property and user content",
+        "prohibitedContent": "Prohibited content",
+        "orderContentResponsibility": "Responsibility for order content",
+        "platformOwnership": "Ownership of the Gardalo platform",
+        "buyerDesignerRelationship": "Communication between buyers and designers",
+        "prohibitedUse": "Prohibited use of the Platform",
+        "thirdPartyServices": "Third-party services and links",
+        "serviceAvailability": "Service availability",
+        "limitationOfLiability": "Limitation of liability",
+        "indemnification": "Indemnification",
+        "suspensionTermination": "Account suspension or termination",
+        "changesToTerms": "Changes to these Terms",
+        "privacy": "Privacy",
+        "severability": "Severability",
+        "noWaiver": "No waiver",
+        "governingLaw": "Governing law and dispute resolution",
+        "contact": "Contact Gardalo"
+      },
+      "sections": {
+        "definitions": {
+          "title": "1. Definitions",
+          "intro": "In these Terms:",
+          "items": [
+            {
+              "term": "“Gardalo”",
+              "body": "means the platform and services provided by [Legal name of the company/organization]."
+            },
+            {
+              "term": "“User”",
+              "body": "means any person who uses Gardalo’s website or services."
+            },
+            {
+              "term": "“Buyer”",
+              "body": "means a User who purchases, orders, or requests production of a product or service through Gardalo."
+            },
+            {
+              "term": "“Designer”",
+              "body": "means a User who offers designs, files, graphic artwork, or other creative services through Gardalo."
+            },
+            {
+              "term": "“Provider”",
+              "body": "means a person or organization responsible for manufacturing, printing, producing, or preparing a product."
+            },
+            {
+              "term": "“Product”",
+              "body": "means any physical goods or custom product offered or ordered through Gardalo."
+            },
+            {
+              "term": "“Content”",
+              "body": "includes text, images, designs, logos, files, product information, order specifications, and any other content uploaded or submitted by Users on the Platform."
+            },
+            {
+              "term": "“Order”",
+              "body": "means a request to purchase or produce a product or service that has been placed through the Platform."
+            }
+          ]
+        },
+        "acceptance": {
+          "title": "2. Acceptance of the Terms",
+          "intro": "By using Gardalo, you confirm that:",
+          "items": [
+            "The information you provide to Gardalo is accurate and up to date.",
+            "You will protect your account credentials responsibly.",
+            "You are responsible for activities carried out through your account.",
+            "You will use Gardalo in accordance with applicable laws and regulations.",
+            "You will respect the rights of other Users, Designers, Providers, and Gardalo."
+          ],
+          "p1": "If Gardalo observes a violation of these Terms or applicable law, it may limit or suspend a User’s access to some or all services."
+        },
+        "useOfServices": {
+          "title": "3. Use of Gardalo’s services",
+          "p1": "Gardalo aims to provide a reliable platform for offering and ordering custom products and services.",
+          "p2": "Depending on the Order, however, production or delivery of a Product may be carried out by independent Designers, manufacturers, or Providers.",
+          "p3": "Information such as product images, specifications, pricing, lead times, and other details is displayed on the product page by the relevant Provider or by Gardalo.",
+          "p4": "Gardalo strives to keep displayed information as accurate as possible, but differences between displayed information and the final Product may arise due to changes in materials, production processes, display variations, manufacturing conditions, or other factors."
+        },
+        "userAccount": {
+          "title": "4. User accounts",
+          "p1": "Creating an account may be required to use certain Gardalo features.",
+          "p2": "Users are responsible for keeping their login credentials confidential and must not share account information with unauthorized persons.",
+          "p3": "If you notice any unauthorized use of your account, you must notify Gardalo as soon as possible.",
+          "p4": "Gardalo may limit, suspend, or block an account in cases of unlawful use, misuse of the Platform, provision of false information, or breach of these Terms."
+        },
+        "placingOrders": {
+          "title": "5. Placing orders",
+          "p1": "Before an Order is finalized, information about the Product, specifications, price, and related charges is made available to the Buyer to the extent reasonably possible.",
+          "p2": "By placing an Order, the Buyer confirms that they have reviewed the Order details, including product specifications, design, size, quantity, address, and other information provided.",
+          "p3": "For custom Products, production is typically based on the information and files submitted when the Order is placed. The Buyer is therefore responsible for carefully reviewing that information before confirming the Order.",
+          "p4": "Gardalo may cancel an Order before production begins in circumstances such as an obvious pricing error, inability to manufacture, violation of law or third-party rights, problems with Order information, or other unusual circumstances."
+        },
+        "customProducts": {
+          "title": "6. Custom products and made-to-order production",
+          "p1": "Some Products offered on Gardalo are made to order for each customer.",
+          "p2": "For that reason, cancellation, return, or exchange options for these Products may differ from those for standard goods.",
+          "p3": "The exact terms for cancellation, returns, exchanges, and remedies are determined by the type of Product and Order and in accordance with <refundPolicy>Gardalo’s Return and Refund Policy</refundPolicy>.",
+          "p4": "Nothing in these Terms limits any non-waivable consumer rights that exist under the laws of the Buyer’s place of residence."
+        },
+        "paymentPrices": {
+          "title": "7. Payment and pricing",
+          "p1": "Product and service prices are displayed at the time an Order is placed.",
+          "p2": "The User is responsible for paying the amount shown when the Order is finalized, unless otherwise expressly stated.",
+          "p3": "Charges such as production, shipping, taxes, or other related fees may apply depending on the Order type and delivery location.",
+          "p4": "Gardalo may change product and service prices at any time. A price change after an Order has been placed and confirmed will not affect that Order’s amount, unless applicable law or the Order terms require otherwise."
+        },
+        "cancellationRefunds": {
+          "title": "8. Order cancellation, returns, and refunds",
+          "p1": "Cancellation, return, and refund conditions depend on the Product type and Order status.",
+          "p2": "If production has not yet started, cancellation may be possible where circumstances allow.",
+          "p3": "After production of a custom Product has begun, cancellation or return may not be available, except where the Product is defective, incorrectly produced, or applicable law gives the Buyer another right.",
+          "p4": "If there is a problem with a Product, the Buyer must notify support within the time frame set out in Gardalo’s Return and Refund Policy and, if needed, provide images or other information for review.",
+          "p5": "After review, Gardalo or the relevant Provider may, in accordance with the Order terms and applicable law, replace the Product, correct the Order, issue a refund, or take another appropriate remedy."
+        },
+        "productionShipping": {
+          "title": "9. Production and shipping times",
+          "p1": "Stated production and shipping times are usually estimates, unless expressly described as firm deadlines.",
+          "p2": "Final delivery timing may be affected by factors such as production capacity, material availability, carriers, customs conditions, holidays, weather, or other circumstances beyond Gardalo’s control.",
+          "p3": "Gardalo strives to process and ship Orders within the stated timeframe, but cannot fully guarantee or predict delays outside its direct control.",
+          "p4": "The Buyer is responsible for providing a correct and complete address. Costs or problems arising from an incorrect address may be borne by the Buyer."
+        },
+        "designerProviderResponsibility": {
+          "title": "10. Designer and provider responsibilities",
+          "p1": "A Designer or Provider who offers a Product or service on Gardalo is responsible for the accuracy of the information they provide about that Product or service.",
+          "intro": "Designers and Providers must:",
+          "items": [
+            "Provide product information that is as accurate and clear as reasonably possible.",
+            "Not misuse the intellectual property rights of others.",
+            "Offer only designs, images, text, and files they have the right to use.",
+            "Comply with legal requirements applicable to their products and services.",
+            "Fulfill accepted Orders in accordance with the stated specifications."
+          ],
+          "p2": "Where a Product is manufactured by an independent person or organization, Gardalo’s role may be limited to providing the platform for connection, ordering, and coordination between the parties; nevertheless, Gardalo will, in accordance with its policies, review Order issues and cooperate to resolve them where reasonably possible."
+        },
+        "intellectualProperty": {
+          "title": "11. Intellectual property and user content",
+          "p1": "Rights in designs, images, logos, writing, and other Content uploaded by Users to Gardalo remain with the lawful owner of that Content.",
+          "intro": "By uploading Content to Gardalo, the User confirms that:",
+          "items": [
+            "They own the Content or have the legal permission required to use it;",
+            "Using and producing a Product based on that Content does not infringe others’ rights;",
+            "Any necessary licenses from rights holders have been obtained where required."
+          ],
+          "p2": "The User grants Gardalo a limited, non-exclusive license as needed to use the submitted Content solely to provide services, process Orders, manufacture, display, and ship Products, and perform related Platform activities.",
+          "p3": "This license does not transfer ownership of the Content to Gardalo."
+        },
+        "prohibitedContent": {
+          "title": "12. Prohibited content",
+          "intro": "Users must not upload, produce, or submit for printing or manufacturing on Gardalo any Content that:",
+          "items": [
+            "Violates applicable law;",
+            "Infringes others’ intellectual property rights;",
+            "Contains private or confidential information about others without authorization;",
+            "Involves forgery, deception, or misleading information;",
+            "Causes infringement of others’ rights;",
+            "Is used for unlawful activities;",
+            "Or otherwise violates Gardalo’s content rules and standards."
+          ],
+          "p1": "If Gardalo observes or receives a report about Content that appears unlawful or otherwise prohibited, it may review, restrict, or remove that Content or the related Order.",
+          "p2": "In cases of serious or repeated violations, Gardalo may limit access or suspend or block the User’s account."
+        },
+        "orderContentResponsibility": {
+          "title": "13. Responsibility for order content",
+          "p1": "A User who provides Content or files needed to produce a Product is responsible for ensuring that use of that Content is lawful.",
+          "p2": "For example, submitting a company logo, a person’s image, a copyrighted character, a trademark, or another person’s design without permission may infringe third-party rights.",
+          "p3": "Gardalo is not required to verify ownership of, or permission to use, all Content submitted by Users before every Order.",
+          "p4": "If a valid claim of infringement is received, Gardalo may take appropriate action under applicable law and its policies."
+        },
+        "platformOwnership": {
+          "title": "14. Ownership of the Gardalo platform",
+          "p1": "All rights in the Gardalo Platform itself—including website design, Gardalo’s name and trademarks, user interface, code, structure, proprietary text, graphics, and other elements—belong to Gardalo or their lawful owners.",
+          "p2": "Use of these materials without Gardalo’s written permission is not allowed.",
+          "p3": "Nothing in these Terms transfers ownership of, or grants a commercial right to use, Gardalo’s intellectual property."
+        },
+        "buyerDesignerRelationship": {
+          "title": "15. Communication between buyers and designers",
+          "p1": "Gardalo aims to make communication and Order fulfillment between Buyers and Designers simple and transparent.",
+          "p2": "Users must provide accurate information when interacting with one another and must not engage in deceptive conduct, misuse, or any action that harms other Users or the Platform.",
+          "p3": "To protect security and service quality, Gardalo may review communications or activities carried out through the Platform to the extent permitted by law."
+        },
+        "prohibitedUse": {
+          "title": "16. Prohibited use of the Platform",
+          "intro": "Users must not:",
+          "items": [
+            "Interfere with the security or performance of the Platform;",
+            "Access non-public parts of the system without authorization;",
+            "Use bots, scrapers, or automated tools to collect information at scale;",
+            "Collect or use other Users’ information without permission;",
+            "Use Gardalo for unlawful activities;",
+            "Impersonate another person or misrepresent identity or information;",
+            "Attempt to circumvent the Platform’s technical or security restrictions;",
+            "Or use Gardalo’s services in a way that harms Gardalo, Users, or third parties."
+          ]
+        },
+        "thirdPartyServices": {
+          "title": "17. Third-party services and links",
+          "p1": "Gardalo may use third-party services, payment gateways, carriers, or other providers to deliver certain features.",
+          "p2": "Those services may have separate terms and policies, and use of them may be subject to the relevant provider’s terms.",
+          "p3": "Gardalo is not responsible for the policies or performance of independent services operating outside its direct control, except where applicable law assigns a specific responsibility to Gardalo."
+        },
+        "serviceAvailability": {
+          "title": "18. Service availability",
+          "p1": "Gardalo strives to keep its Platform and services reliably available, but cannot guarantee uninterrupted or error-free access.",
+          "p2": "Services may be temporarily limited due to maintenance, updates, technical issues, infrastructure disruptions, or factors beyond Gardalo’s control.",
+          "p3": "In such cases, we will work to restore normal service as quickly as reasonably possible."
+        },
+        "limitationOfLiability": {
+          "title": "19. Limitation of liability",
+          "p1": "To the extent permitted by law, Gardalo will not be liable for damages arising directly from circumstances outside its reasonable control, including disruptions of third-party services, carrier delays, inaccurate information provided by Users, or Content created or uploaded by Users.",
+          "p2": "Nothing in this section excludes or limits consumer rights that cannot be waived or limited under applicable law.",
+          "p3": "Gardalo’s liability in any case is subject to applicable law and the specific terms of the relevant service or Order."
+        },
+        "indemnification": {
+          "title": "20. Indemnification",
+          "p1": "If a User’s breach of these Terms, applicable law, or third-party rights results in claims, damages, costs, or liability for Gardalo, the User will be responsible for indemnifying Gardalo for the resulting lawful and direct losses to the extent permitted by law.",
+          "p2": "This includes, for example, infringement of third-party intellectual property rights by Content that the User uploaded or submitted for production without the required permission."
+        },
+        "suspensionTermination": {
+          "title": "21. Account suspension or termination",
+          "p1": "A User may stop using their account at any time.",
+          "p2": "Gardalo may also limit, suspend, or terminate access to an account in cases of breach of these Terms, misuse of services, unlawful activity, risk to other Users, or legal or security reasons.",
+          "p3": "If Orders are in progress, how they continue or are cancelled will be determined by Order status, Gardalo’s policies, and applicable law."
+        },
+        "changesToTerms": {
+          "title": "22. Changes to these Terms",
+          "p1": "Gardalo may update these Terms to reflect changes in services, laws, legal requirements, or how the Platform operates.",
+          "p2": "The updated version will be available on this page after publication.",
+          "p3": "For material changes, Gardalo may provide notice through customary means such as a website notice or a message to Users.",
+          "p4": "Continued use of the services after changes take effect will, where permitted by law, constitute acceptance of the updated Terms."
+        },
+        "privacy": {
+          "title": "23. Privacy",
+          "p1": "How User information is collected, used, stored, and processed is described in <privacyLink>Gardalo’s Privacy Policy</privacyLink>.",
+          "p2": "Using Gardalo’s services means you accept the terms relating to information processing under the Privacy Policy and applicable law."
+        },
+        "severability": {
+          "title": "24. Severability",
+          "p1": "If any provision of these Terms is held unenforceable or invalid by a competent authority, the remaining provisions will continue in force to the fullest extent permitted by law."
+        },
+        "noWaiver": {
+          "title": "25. No waiver",
+          "p1": "Gardalo’s failure or delay in exercising any right under these Terms does not constitute a waiver of that right."
+        },
+        "governingLaw": {
+          "title": "26. Governing law and dispute resolution",
+          "p1": "These Terms and the relationship between the User and Gardalo are, to the extent permitted by law, governed by the laws of <strong>[Country/jurisdiction of Gardalo’s legal registration]</strong>.",
+          "p2": "Any dispute relating to use of Gardalo’s services will first be pursued, where reasonably possible, through contact with support and good-faith efforts to resolve the matter amicably.",
+          "p3": "If the dispute cannot be resolved that way, it will be handled under applicable law by the competent authority.",
+          "note": "[This section should be completed by legal counsel once Gardalo’s country of registration, legal structure, and target markets are confirmed.]"
+        },
+        "contact": {
+          "title": "27. Contact Gardalo",
+          "intro": "If you have questions about these Terms, Orders, or how to use our services, you can contact us through:",
+          "emailLabel": "Email",
+          "email": "[Official Gardalo email]",
+          "phoneLabel": "Phone",
+          "phone": "[Phone number]",
+          "addressLabel": "Address",
+          "address": "[Gardalo legal/administrative address]"
+        }
+      }
     }
   },
   "shared": {
