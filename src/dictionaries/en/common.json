@@ -999,8 +999,9 @@
       "successMessage": "Thanks for reaching out. We'll get back to you shortly.",
       "genericError": "Something went wrong. Please try again.",
       "heroLabel": "Contact Gerdalo",
-      "pageTitle": "Let's stay in touch",
-      "pageDescription": "Have a question, suggestion, or need guidance?\nWe're here to help you enjoy a simple and trusted Gerdalo experience.",
+      "pageTitle": "Get in touch with us",
+      "pageDescription": "Have a question, suggestion, or need some guidance?\nWe're here to help you and make your experience with Gerdalo simple and reliable.",
+      "heroImageAlt": "Yellow envelope with chat bubble",
       "mainTitle": "We'd love to stay connected with you",
       "mainBody": "If you have a question about products, orders, or how to shop, reach us through the channels below.\nThe Gerdalo team is ready to help during business hours.",
       "details": {

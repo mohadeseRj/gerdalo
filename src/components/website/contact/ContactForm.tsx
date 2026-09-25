@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
@@ -9,6 +9,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "@mui/material/styles";
+import Image from "next/image";
 import { contactService } from "@/services/contactService";
 import { ApiError } from "@/lib/api-client";
 import type { ContactSubmitRequest } from "@/types/contact";
@@ -22,6 +23,8 @@ import {
   WHITE,
   YELLOW,
 } from "@/components/website/GerdaloUI";
+
+const PROMO_IMAGE = "/images/contact_us/paper-plane-chat-illustration.webp";
 
 const SUBJECT_KEYS = [
   "orderTracking",
@@ -43,6 +46,8 @@ type FormState = {
   message: string;
   website_url: string;
 };
+
+type FieldErrors = Partial<Record<keyof FormState, string>>;
 
 const initialForm: FormState = {
   name: "",
@@ -68,23 +73,35 @@ function isEmailOrPhone(value: string): boolean {
   return isEmail(value) || isPhone(value);
 }
 
+function mapApiFieldErrors(errors: Record<string, string | string[]>): FieldErrors {
+  const next: FieldErrors = {};
+  for (const [key, value] of Object.entries(errors)) {
+    const mapped =
+      key === "body" ? "message" : key === "email" || key === "phone_number" ? "contact" : key;
+    next[mapped as keyof FormState] = Array.isArray(value) ? value[0] : String(value);
+  }
+  return next;
+}
+
 const fieldBaseSx = {
   width: "100%",
   fontFamily: "var(--fontFamily)",
-  fontSize: 15,
+  fontSize: 14.5,
+  lineHeight: 1.5,
   color: INK,
   bgcolor: WHITE,
-  border: `1px solid ${BORDER}`,
-  borderRadius: radii.md,
+  border: "1px solid color-mix(in srgb, var(--line) 92%, var(--ink-900))",
+  borderRadius: "12px",
   px: 1.75,
-  py: 1.5,
+  py: 0,
+  minHeight: 48,
   outline: "none",
   transition: "border-color 0.2s ease, box-shadow 0.2s ease",
   "&::placeholder": { color: MUTED, opacity: 1 },
-  "&:hover": { borderColor: "color-mix(in srgb, var(--ink-900) 28%, var(--line))" },
+  "&:hover": { borderColor: "color-mix(in srgb, var(--ink-900) 22%, var(--line))" },
   "&:focus": {
     borderColor: YELLOW,
-    boxShadow: "0 0 0 3px color-mix(in srgb, var(--yellow-500) 28%, transparent)",
+    boxShadow: "0 0 0 3px color-mix(in srgb, var(--yellow-500) 24%, transparent)",
   },
   "&.error": {
     borderColor: "var(--danger)",
@@ -92,44 +109,82 @@ const fieldBaseSx = {
   },
 } as const;
 
+const labelSx = { display: "block", color: INK, fontWeight: 600, fontSize: 13, mb: 1 } as const;
+const errorSx = { color: "var(--danger)", fontSize: 12.5, mt: 0.75, fontWeight: 600 } as const;
+
+const arrowButtonSx = (isRtl: boolean) =>
+  ({
+    ...primaryButtonSx,
+    borderRadius: radii.pill,
+    minHeight: 50,
+    "& .arrow": { transition: "transform 0.2s ease" },
+    "&:hover .arrow": { transform: isRtl ? "translateX(-3px)" : "translateX(3px)" },
+  }) as const;
+
+function SubmitArrow({ isRtl }: { isRtl: boolean }) {
+  return (
+    <ArrowForwardIcon className="arrow" sx={{ fontSize: 18, transform: isRtl ? "scaleX(-1)" : "none" }} />
+  );
+}
+
+function FieldLabel({ id, label, required }: { id: string; label: string; required?: boolean }) {
+  return (
+    <Typography component="label" htmlFor={id} id={`${id}-label`} sx={labelSx}>
+      {label}
+      {required && (
+        <Box component="span" sx={{ color: "var(--danger)", marginInlineStart: "4px" }} aria-hidden>
+          *
+        </Box>
+      )}
+    </Typography>
+  );
+}
+
+function FieldError({ id, error }: { id: string; error?: string }) {
+  if (!error) return null;
+  return (
+    <Typography id={`${id}-error`} role="alert" sx={errorSx}>
+      {error}
+    </Typography>
+  );
+}
+
 export default function ContactForm() {
   const t = useTranslations("common.website.contact");
   const locale = useLocale();
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
+  const dir = isRtl ? "rtl" : "ltr";
 
   const [form, setForm] = useState<FormState>(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
-  const handleChange =
-    (field: Exclude<keyof FormState, "subject">) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setForm((prev) => ({ ...prev, [field]: e.target.value }));
-      setSubmitError(null);
-      setFieldErrors((prev) => {
-        if (!prev[field]) return prev;
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    };
-
-  const handleSubjectChange = (value: string) => {
-    setForm((prev) => ({ ...prev, subject: value as SubjectKey | "" }));
-    setSubmitError(null);
+  const clearFieldError = (field: keyof FormState) => {
     setFieldErrors((prev) => {
-      if (!prev.subject) return prev;
+      if (!prev[field]) return prev;
       const next = { ...prev };
-      delete next.subject;
+      delete next[field];
       return next;
     });
   };
 
-  const validate = (): Record<string, string> => {
-    const errors: Record<string, string> = {};
+  const setFieldValue = <K extends keyof FormState>(field: K, value: FormState[K]) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setSubmitError(null);
+    clearFieldError(field);
+  };
+
+  const handleTextChange =
+    (field: Exclude<keyof FormState, "subject">) =>
+    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setFieldValue(field, e.target.value);
+    };
+
+  const validate = (): FieldErrors => {
+    const errors: FieldErrors = {};
     if (!form.name.trim()) errors.name = t("validation.required", { field: t("fields.name") });
     if (!form.contact.trim()) {
       errors.contact = t("validation.required", { field: t("fields.contact") });
@@ -141,7 +196,7 @@ export default function ContactForm() {
     return errors;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
     setSuccess(false);
@@ -159,14 +214,11 @@ export default function ContactForm() {
     setSubmitting(true);
     try {
       const subjectLabel = form.subject ? t(`subjects.${form.subject}`) : form.subject;
-      const body = `${subjectLabel}\n\n${form.message.trim()}`;
       const contactValue = form.contact.trim();
       const payload: ContactSubmitRequest = {
         name: form.name.trim(),
-        body,
-        ...(isEmail(contactValue)
-          ? { email: contactValue }
-          : { phone_number: contactValue }),
+        body: `${subjectLabel}\n\n${form.message.trim()}`,
+        ...(isEmail(contactValue) ? { email: contactValue } : { phone_number: contactValue }),
       };
       await contactService.submit(locale, payload);
       setSuccess(true);
@@ -174,19 +226,7 @@ export default function ContactForm() {
     } catch (err) {
       if (err instanceof ApiError) {
         setSubmitError(err.message);
-        if (err.errors) {
-          const next: Record<string, string> = {};
-          for (const [k, v] of Object.entries(err.errors)) {
-            const mapped =
-              k === "body"
-                ? "message"
-                : k === "email" || k === "phone_number"
-                  ? "contact"
-                  : k;
-            next[mapped] = Array.isArray(v) ? v[0] : String(v);
-          }
-          setFieldErrors(next);
-        }
+        if (err.errors) setFieldErrors(mapApiFieldErrors(err.errors));
       } else {
         setSubmitError(t("genericError"));
       }
@@ -201,10 +241,11 @@ export default function ContactForm() {
         role="status"
         aria-live="polite"
         sx={{
-          p: { xs: 3, md: 4 },
-          borderRadius: radii.lg,
+          p: { xs: 3.5, md: 5 },
+          borderRadius: "20px",
           bgcolor: WHITE,
           border: `1px solid ${BORDER}`,
+          boxShadow: softShadow,
           textAlign: "center",
           minHeight: 320,
           display: "flex",
@@ -230,167 +271,258 @@ export default function ContactForm() {
         <Typography sx={{ color: MUTED, fontSize: 15, lineHeight: 1.8, maxWidth: 360, mb: 3 }}>
           {t("successMessage")}
         </Typography>
-        <Button
-          type="button"
-          onClick={() => setSuccess(false)}
-          sx={{
-            ...primaryButtonSx,
-            px: 3,
-            "& .arrow": { transition: "transform 0.2s ease" },
-            "&:hover .arrow": { transform: isRtl ? "translateX(-3px)" : "translateX(3px)" },
-          }}>
+        <Button type="button" onClick={() => setSuccess(false)} sx={{ ...arrowButtonSx(isRtl), px: 3.5 }}>
           {t("sendAgain")}
-          <ArrowForwardIcon
-            className="arrow"
-            sx={{ fontSize: 18, transform: isRtl ? "scaleX(-1)" : "none" }}
-          />
+          <SubmitArrow isRtl={isRtl} />
         </Button>
       </Box>
     );
   }
+
+  const subjectOptions = SUBJECT_KEYS.map((key) => ({
+    value: key,
+    label: t(`subjects.${key}`),
+  }));
 
   return (
     <Box
       component="form"
       onSubmit={handleSubmit}
       noValidate
-      dir={isRtl ? "rtl" : "ltr"}
+      dir={dir}
       sx={{
         position: "relative",
-        p: { xs: 2.5, sm: 3.5 },
-        borderRadius: radii.lg,
+        p: { xs: 2, sm: 2.5, md: 2.75 },
+        borderRadius: "20px",
         bgcolor: WHITE,
         border: `1px solid ${BORDER}`,
-        boxShadow: "var(--shadow-card)",
+        boxShadow: softShadow,
       }}>
-      <Typography component="h3" sx={{ color: INK, fontWeight: 800, fontSize: { xs: 20, md: 22 }, mb: 0.75 }}>
-        {t("formTitle")}
-      </Typography>
-      <Typography sx={{ color: MUTED, fontSize: 14, lineHeight: 1.8, mb: 3.5 }}>{t("formSubtitle")}</Typography>
-
-      {submitError && (
-        <Box
-          role="alert"
-          sx={{
-            mb: 2.5,
-            px: 2,
-            py: 1.5,
-            borderRadius: radii.sm,
-            bgcolor: "var(--danger-bg)",
-            color: "var(--danger)",
-            fontSize: 14,
-            fontWeight: 600,
-          }}>
-          {submitError}
-        </Box>
-      )}
-
       <Box
-        component="span"
         sx={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          p: 0,
-          m: "-1px",
-          overflow: "hidden",
-          clip: "rect(0, 0, 0, 0)",
-          whiteSpace: "nowrap",
-          border: 0,
+          display: "flex",
+          flexDirection: { xs: "column", md: "row" },
+          alignItems: "stretch",
+          gap: { xs: 2.5, md: 3 },
         }}>
-        <input
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden
-          name="website_url"
-          value={form.website_url}
-          onChange={(e) => setForm((p) => ({ ...p, website_url: e.target.value }))}
-        />
-      </Box>
-
-      <Box sx={{ display: "grid", gap: 2.5 }}>
         <Box
           sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "repeat(3, minmax(0, 1fr))" },
-            gap: 2.5,
+            flex: { md: "1 1 70%" },
+            minWidth: 0,
+            order: { xs: 2, md: 0 },
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            py: { md: 1.5 },
+            px: { xs: 0.5, sm: 1, md: 1.5 },
           }}>
-          <Field
-            id="contact-name"
-            label={t("fields.name")}
-            placeholder={t("placeholders.name")}
-            autoComplete="name"
-            value={form.name}
-            onChange={handleChange("name")}
-            error={fieldErrors.name}
-            required
-            dir={isRtl ? "rtl" : "ltr"}
-          />
+          {submitError && (
+            <Box
+              role="alert"
+              sx={{
+                mb: 2.5,
+                px: 2,
+                py: 1.5,
+                borderRadius: radii.sm,
+                bgcolor: "var(--danger-bg)",
+                color: "var(--danger)",
+                fontSize: 14,
+                fontWeight: 600,
+              }}>
+              {submitError}
+            </Box>
+          )}
 
-          <Field
-            id="contact-method"
-            label={t("fields.contact")}
-            placeholder={t("placeholders.contact")}
-            type="text"
-            autoComplete="on"
-            value={form.contact}
-            onChange={handleChange("contact")}
-            error={fieldErrors.contact}
-            required
-            dir="ltr"
-            inputAlign={isRtl ? "right" : "left"}
-          />
+          <Box
+            component="span"
+            sx={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              p: 0,
+              m: "-1px",
+              overflow: "hidden",
+              clip: "rect(0, 0, 0, 0)",
+              whiteSpace: "nowrap",
+              border: 0,
+            }}>
+            <input
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden
+              name="website_url"
+              value={form.website_url}
+              onChange={handleTextChange("website_url")}
+            />
+          </Box>
 
-          <SelectField
-            id="contact-subject"
-            label={t("fields.subject")}
-            placeholder={t("placeholders.subject")}
-            value={form.subject}
-            onChange={handleSubjectChange}
-            error={fieldErrors.subject}
-            required
-            dir={isRtl ? "rtl" : "ltr"}
-            options={SUBJECT_KEYS.map((key) => ({
-              value: key,
-              label: t(`subjects.${key}`),
-            }))}
-          />
+          <Box sx={{ display: "grid", gap: { xs: 2.25, md: 2.75 } }}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                  md: "repeat(3, minmax(0, 1fr))",
+                },
+                gap: { xs: 2.25, md: 2 },
+              }}>
+              <Field
+                id="contact-name"
+                label={t("fields.name")}
+                placeholder={t("placeholders.name")}
+                autoComplete="name"
+                value={form.name}
+                onChange={handleTextChange("name")}
+                error={fieldErrors.name}
+                required
+                dir={dir}
+              />
+
+              <Field
+                id="contact-method"
+                label={t("fields.contact")}
+                placeholder={t("placeholders.contact")}
+                autoComplete="on"
+                value={form.contact}
+                onChange={handleTextChange("contact")}
+                error={fieldErrors.contact}
+                required
+                dir="ltr"
+                inputAlign={isRtl ? "right" : "left"}
+              />
+
+              <SelectField
+                id="contact-subject"
+                label={t("fields.subject")}
+                placeholder={t("placeholders.subject")}
+                value={form.subject}
+                onChange={(value) => setFieldValue("subject", value as SubjectKey | "")}
+                error={fieldErrors.subject}
+                required
+                dir={dir}
+                options={subjectOptions}
+              />
+            </Box>
+
+            <Field
+              id="contact-message"
+              label={t("fields.message")}
+              placeholder={t("placeholders.message")}
+              value={form.message}
+              onChange={handleTextChange("message")}
+              error={fieldErrors.message}
+              required
+              multiline
+              rows={6}
+              dir={dir}
+            />
+
+            <Button
+              type="submit"
+              disabled={submitting}
+              disableElevation
+              sx={{
+                ...arrowButtonSx(isRtl),
+                mt: { xs: 0.5, md: 1 },
+                alignSelf: { xs: "stretch", sm: "flex-end" },
+                px: { xs: 3, sm: 4.5 },
+                fontSize: 15,
+                fontWeight: 700,
+                "&:hover": {
+                  bgcolor: "var(--yellow-600)",
+                  boxShadow: "none",
+                  "& .arrow": { transform: isRtl ? "translateX(-3px)" : "translateX(3px)" },
+                },
+              }}>
+              {submitting ? t("sending") : t("sendMessage")}
+              {!submitting && <SubmitArrow isRtl={isRtl} />}
+            </Button>
+          </Box>
         </Box>
 
-        <Field
-          id="contact-message"
-          label={t("fields.message")}
-          placeholder={t("placeholders.message")}
-          value={form.message}
-          onChange={handleChange("message")}
-          error={fieldErrors.message}
-          required
-          multiline
-          rows={5}
-          dir={isRtl ? "rtl" : "ltr"}
-        />
-
-        <Button
-          type="submit"
-          disabled={submitting}
-          disableElevation
+        <Box
           sx={{
-            ...primaryButtonSx,
-            mt: 0.5,
-            py: 1.6,
-            width: { xs: "100%", sm: "auto" },
-            justifySelf: "end",
-            "& .arrow": { transition: "transform 0.2s ease" },
-            "&:hover .arrow": { transform: isRtl ? "translateX(-3px)" : "translateX(3px)" },
+            flex: { md: "0 0 28%" },
+            order: { xs: 1, md: 0 },
+            minWidth: 0,
+            display: "flex",
+            flexDirection: { xs: "row-reverse", md: "column" },
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: { xs: "right", md: "center" },
+            bgcolor: "var(--paper-100)",
+            borderRadius: "18px",
+            px: { xs: 2, md: 2.75 },
+            py: { xs: 2, md: 4 },
+            gap: { xs: 1.5, md: 2.25 },
           }}>
-          {submitting ? t("sending") : t("sendMessage")}
-          {!submitting && (
-            <ArrowForwardIcon
-              className="arrow"
-              sx={{ fontSize: 18, transform: isRtl ? "scaleX(-1)" : "none" }}
+          <Box
+            sx={{
+              position: "relative",
+              width: { xs: 120, sm: 140, md: 150 },
+              height: { xs: 120, sm: 140, md: 150 },
+              flexShrink: 0,
+              minWidth: 80,
+              flex: { xs: 1, md: "initial" },
+            }}>
+            <Image
+              src={PROMO_IMAGE}
+              alt=""
+              fill
+              sizes="(max-width: 900px) 140px, 150px"
+              style={{ objectFit: "contain" }}
             />
-          )}
-        </Button>
+          </Box>
+
+          <Box sx={{ textAlign: { xs: "start", md: "center" } }}>
+            <Typography
+              component="h3"
+              sx={{
+                color: INK,
+                fontWeight: 800,
+                fontSize: { xs: 17, md: 18 },
+                lineHeight: 1.45,
+                maxWidth: 240,
+                mb: 1,
+              }}>
+              {t("formTitle")}
+            </Typography>
+            <Typography
+              sx={{
+                color: MUTED,
+                fontSize: { xs: 12.5, md: 13 },
+                lineHeight: 1.85,
+                maxWidth: 240,
+                mx: "auto",
+              }}>
+              {t("formSubtitle")}
+            </Typography>
+          </Box>
+
+          <Box
+            aria-hidden
+            sx={{
+              display: { xs: "none", md: "flex" },
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 0.75,
+              mt: { xs: 0.5, md: 1 },
+            }}>
+            {[0, 1, 2].map((i) => (
+              <Box
+                key={i}
+                sx={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  bgcolor: YELLOW,
+                  opacity: i === 1 ? 1 : 0.45,
+                }}
+              />
+            ))}
+          </Box>
+        </Box>
       </Box>
     </Box>
   );
@@ -401,7 +533,7 @@ type FieldProps = {
   label: string;
   placeholder?: string;
   value: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   error?: string;
   required?: boolean;
   type?: string;
@@ -427,22 +559,11 @@ function Field({
   dir,
   inputAlign,
 }: FieldProps) {
-  const errorId = `${id}-error`;
   const InputTag = multiline ? "textarea" : "input";
 
   return (
     <Box>
-      <Typography
-        component="label"
-        htmlFor={id}
-        sx={{ display: "block", color: INK, fontWeight: 600, fontSize: 13.5, mb: 1 }}>
-        {label}
-        {required && (
-          <Box component="span" sx={{ color: "var(--danger)", ml: 0.35 }} aria-hidden>
-            *
-          </Box>
-        )}
-      </Typography>
+      <FieldLabel id={id} label={label} required={required} />
       <Box
         component={InputTag}
         id={id}
@@ -454,22 +575,20 @@ function Field({
         type={multiline ? undefined : type}
         rows={multiline ? rows : undefined}
         aria-invalid={!!error}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         placeholder={placeholder ?? label}
         dir={dir}
         className={error ? "error" : undefined}
         sx={{
           ...fieldBaseSx,
           resize: multiline ? "vertical" : undefined,
-          minHeight: multiline ? rows * 24 : undefined,
+          minHeight: multiline ? 148 : 48,
+          py: multiline ? 1.5 : "12px",
+          lineHeight: multiline ? 1.75 : 1.45,
           textAlign: inputAlign,
         }}
       />
-      {error && (
-        <Typography id={errorId} role="alert" sx={{ color: "var(--danger)", fontSize: 12.5, mt: 0.75, fontWeight: 600 }}>
-          {error}
-        </Typography>
-      )}
+      <FieldError id={id} error={error} />
     </Box>
   );
 }
@@ -497,7 +616,6 @@ function SelectField({
   dir,
   options,
 }: SelectFieldProps) {
-  const errorId = `${id}-error`;
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -505,7 +623,6 @@ function SelectField({
   const selectedIndex = options.findIndex((option) => option.value === value);
   const [activeIndex, setActiveIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
   const selectedLabel = options.find((option) => option.value === value)?.label;
-  const isEmpty = !value;
 
   useEffect(() => {
     if (!open) return;
@@ -527,8 +644,9 @@ function SelectField({
 
   useEffect(() => {
     if (!open) return;
-    const optionEl = listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`);
-    optionEl?.scrollIntoView({ block: "nearest" });
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, open]);
 
   const selectOption = (nextValue: string) => {
@@ -541,7 +659,7 @@ function SelectField({
     setOpen(true);
   };
 
-  const onTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     switch (event.key) {
       case "ArrowDown":
       case "ArrowUp":
@@ -563,7 +681,7 @@ function SelectField({
     }
   };
 
-  const onListKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
@@ -600,18 +718,7 @@ function SelectField({
 
   return (
     <Box ref={rootRef} sx={{ position: "relative" }}>
-      <Typography
-        component="label"
-        id={`${id}-label`}
-        htmlFor={id}
-        sx={{ display: "block", color: INK, fontWeight: 600, fontSize: 13.5, mb: 1 }}>
-        {label}
-        {required && (
-          <Box component="span" sx={{ color: "var(--danger)", ml: 0.35 }} aria-hidden>
-            *
-          </Box>
-        )}
-      </Typography>
+      <FieldLabel id={id} label={label} required={required} />
 
       <input type="hidden" name={id} value={value} />
 
@@ -624,7 +731,7 @@ function SelectField({
         aria-controls={open ? listboxId : undefined}
         aria-labelledby={`${id}-label`}
         aria-invalid={!!error}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         aria-required={required}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onTriggerKeyDown}
@@ -638,10 +745,11 @@ function SelectField({
           gap: 1,
           cursor: "pointer",
           textAlign: "start",
-          color: isEmpty ? MUTED : INK,
+          color: value ? INK : MUTED,
+          py: 0,
           ...(open && {
             borderColor: YELLOW,
-            boxShadow: "0 0 0 3px color-mix(in srgb, var(--yellow-500) 28%, transparent)",
+            boxShadow: "0 0 0 3px color-mix(in srgb, var(--yellow-500) 24%, transparent)",
           }),
         }}>
         <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -737,11 +845,7 @@ function SelectField({
         </Box>
       )}
 
-      {error && (
-        <Typography id={errorId} role="alert" sx={{ color: "var(--danger)", fontSize: 12.5, mt: 0.75, fontWeight: 600 }}>
-          {error}
-        </Typography>
-      )}
+      <FieldError id={id} error={error} />
     </Box>
   );
 }
