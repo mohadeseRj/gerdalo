@@ -17,6 +17,11 @@ export const floatY = keyframes`
   50%       { transform: translateY(-10px); }
 `;
 
+export const floatSubtle = keyframes`
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-5px); }
+`;
+
 export const shimmer = keyframes`
   0%, 100% { opacity: 0.5; transform: scale(1); }
   50%       { opacity: 0.8; transform: scale(1.05); }

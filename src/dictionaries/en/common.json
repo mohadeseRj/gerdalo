@@ -920,6 +920,7 @@
       "copyrightLine": "© {year} {brand}. All Rights Reserved.",
       "nav": {
         "home": "Home",
+        "about": "About Us",
         "products": "Products",
         "blogs": "Blogs",
         "terms": "Terms & Conditions",
@@ -955,12 +956,20 @@
     },
     "home": {
       "hero": {
-        "badge": "Note",
-        "title": "Gerdalo",
-        "description": "Here we write about books, films, experiences, and the paths of work and life — about things worth thinking through and sharing.",
-        "subtitle": "A reusable website boilerplate. Replace this text with your own."
+        "eyebrow": "Your taste, your style",
+        "titleLine1": "Design your life",
+        "titleLine2": "the way",
+        "titleAccent": "you love",
+        "description": "From the first morning coffee to the things you carry every day — let them be a piece of your world.",
+        "primaryCta": "Find your product",
+        "secondaryCta": "Or start from a design",
+        "footerNote": "Because no one is like you.",
+        "speechBubble": "One vibe.\nAll you!",
+        "slideIndex": "01 / 03",
+        "collectionLabel": "This week’s collection",
+        "collectionTitle": "A bit of sunshine"
       },
-      "heroImageAlt": "Gerdalo homepage hero image",
+      "heroImageAlt": "Tote bag, phone case, and mug with a yellow flower print",
       "intro": {
         "title": "It all started with a note",
         "body": "Replace this introduction with a short description of your project.",

@@ -2,7 +2,7 @@ import { PageUrls } from "@/lib/pages";
 
 export type FooterNavLink = {
   id: string;
-  labelKey: "home" | "products" | "blogs" | "terms" | "privacy";
+  labelKey: "home" | "about" | "products" | "blogs" | "terms" | "privacy";
   href: string;
 };
 
@@ -28,6 +28,7 @@ export type FooterBadge = {
 /** Editable nav links shown in the main footer. */
 export const FOOTER_NAV_LINKS: FooterNavLink[] = [
   { id: "home", labelKey: "home", href: PageUrls.Website.Home },
+  { id: "about", labelKey: "about", href: PageUrls.Website.About },
   { id: "products", labelKey: "products", href: PageUrls.Website.Products },
   { id: "blogs", labelKey: "blogs", href: PageUrls.Website.BlogList },
   { id: "terms", labelKey: "terms", href: PageUrls.Website.Terms },
