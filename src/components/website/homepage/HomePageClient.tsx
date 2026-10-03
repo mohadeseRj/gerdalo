@@ -5,7 +5,6 @@ import { INK, WHITE } from "@/components/website/GerdaloUI";
 import type { Blog, BlogCategory, BlogLatestComment } from "@/types/blog";
 import HeroSection from "./sections/HeroSection";
 import StudioComboSection from "./sections/StudioComboSection";
-import IntroSection from "./sections/IntroSection";
 import FeedSection from "./sections/FeedSection";
 
 type HomePageClientProps = {
@@ -34,7 +33,6 @@ export default function HomePageClient({
       }}>
       <HeroSection />
       <StudioComboSection />
-      <IntroSection />
       <FeedSection
         posts={blogPosts}
         page={postsPage}
