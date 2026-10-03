@@ -970,18 +970,37 @@
         "collectionTitle": "A bit of sunshine"
       },
       "heroImageAlt": "Tote bag, phone case, and mug with a yellow flower print",
-      "intro": {
-        "title": "It all started with a note",
-        "body": "Replace this introduction with a short description of your project.",
-        "aboutLink": "About Gerdalo"
-      },
-      "introImageAlt": "Gerdalo introduction image",
-      "latestPosts": "Latest posts",
-      "categories": "Categories",
-      "latestComments": "Latest comments",
-      "previous": "Previous",
-      "next": "Next",
-      "pageOf": "Page {page} of {totalPages}"
+      "studio": {
+        "eyebrow": "Your little studio",
+        "title": "The best combo? Your taste.",
+        "guide": "Pick a design, grab a product — see how it becomes yours.",
+        "designStep": "Choose design",
+        "productStep": "Choose product",
+        "resultStep": "Your final result",
+        "yourDesign": "Your design",
+        "yourCanvas": "Your canvas",
+        "resultCaption": "{product}, with your taste signed on it!",
+        "saveCta": "Save my combo",
+        "footer": "With every choice, create something new.",
+        "prevDesign": "Previous design",
+        "nextDesign": "Next design",
+        "prevProduct": "Previous product",
+        "nextProduct": "Next product",
+        "continue": "Continue",
+        "back": "Back",
+        "designs": {
+          "butterfly": "Calm Flight",
+          "flower": "Sunny Bloom",
+          "cat": "Night Cat",
+          "checker": "Yellow Check"
+        },
+        "products": {
+          "tshirt": "White T-shirt",
+          "mug": "Ceramic mug",
+          "phone": "Phone case",
+          "tote": "Tote bag"
+        }
+      }
     },
     "about": {
       "heroLabel": "About Gerdalo",

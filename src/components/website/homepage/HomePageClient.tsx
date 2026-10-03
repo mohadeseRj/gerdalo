@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { INK, WHITE } from "@/components/website/GerdaloUI";
 import type { Blog, BlogCategory, BlogLatestComment } from "@/types/blog";
 import HeroSection from "./sections/HeroSection";
+import StudioComboSection from "./sections/StudioComboSection";
 import IntroSection from "./sections/IntroSection";
 import FeedSection from "./sections/FeedSection";
 
@@ -32,6 +33,7 @@ export default function HomePageClient({
         "& .MuiTypography-root, & .MuiButton-root": { fontFamily: "var(--fontFamily)" },
       }}>
       <HeroSection />
+      <StudioComboSection />
       <IntroSection />
       <FeedSection
         posts={blogPosts}

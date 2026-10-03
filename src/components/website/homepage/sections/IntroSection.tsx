@@ -17,7 +17,7 @@ export default function IntroSection() {
   const t = useTranslations("common.website.home");
 
   return (
-    <Section sx={{ mt: { xs: -5, md: -8 }, position: "relative", zIndex: 2 }}>
+    <Section sx={{ mt: { xs: 4, md: 6 }, position: "relative", zIndex: 2 }}>
       <SurfaceCard
         sx={{
           position: "relative",

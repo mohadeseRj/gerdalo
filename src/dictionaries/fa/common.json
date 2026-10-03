@@ -970,18 +970,37 @@
         "collectionTitle": "یه ذره آفتاب"
       },
       "heroImageAlt": "کیف، قاب موبایل و ماگ با طرح گل زرد",
-      "intro": {
-        "title": "همه‌چیز از یک یادداشت شروع شد",
-        "body": "این معرفی را با توضیح کوتاهی درباره پروژه خود جایگزین کنید.",
-        "aboutLink": "درباره گردالو"
-      },
-      "introImageAlt": "فضای معرفی گردالو",
-      "latestPosts": "آخرین نوشته‌ها",
-      "categories": "دسته‌بندی‌ها",
-      "latestComments": "آخرین دیدگاه‌ها",
-      "previous": "قبلی",
-      "next": "بعدی",
-      "pageOf": "صفحه {page} از {totalPages}"
+      "studio": {
+        "eyebrow": "استودیوی کوچیک تو",
+        "title": "قشنگ‌ترین ترکیب؟ سلیقه‌ی تو.",
+        "guide": "یه طرح انتخاب کن، یه محصول بردار؛ ببین چطور مال تو می‌شه.",
+        "designStep": "انتخاب طرح",
+        "productStep": "انتخاب محصول",
+        "resultStep": "نتیجه نهایی شما",
+        "yourDesign": "طرح تو",
+        "yourCanvas": "بوم تو",
+        "resultCaption": "{product}، با امضای سلیقه‌ی تو!",
+        "saveCta": "ذخیره‌ی ترکیب من",
+        "footer": "با هر انتخاب، یه چیز تازه خلق کن.",
+        "prevDesign": "طرح قبلی",
+        "nextDesign": "طرح بعدی",
+        "prevProduct": "محصول قبلی",
+        "nextProduct": "محصول بعدی",
+        "continue": "ادامه",
+        "back": "قبلی",
+        "designs": {
+          "butterfly": "پرواز آروم",
+          "flower": "گل آفتابی",
+          "cat": "گربه شب",
+          "checker": "شطرنجی زرد"
+        },
+        "products": {
+          "tshirt": "تیشرت سفید",
+          "mug": "ماگ سرامیکی",
+          "phone": "قاب گوشی",
+          "tote": "ساک پارچه‌ای"
+        }
+      }
     },
     "about": {
       "heroLabel": "درباره گردالو",
