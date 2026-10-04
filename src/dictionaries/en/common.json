@@ -1000,6 +1000,39 @@
           "phone": "Phone case",
           "tote": "Tote bag"
         }
+      },
+      "popularDesigns": {
+        "badge": "Gerdalo picks",
+        "title": "Designs that are popular these days",
+        "description": "From the visual signatures of independent artists — see each work on different products and choose your own combination.",
+        "viewAll": "All designs",
+        "artistCredit": "by {name}",
+        "items": {
+          "slantedSun": {
+            "title": "Slanted Sun",
+            "artist": "Kian Ahmadi",
+            "tag": "Abstract / Colorful",
+            "imageAlt": "Abstract Slanted Sun design by Kian Ahmadi"
+          },
+          "restlessGarden": {
+            "title": "Restless Garden",
+            "artist": "Maryam Nikpey",
+            "tag": "Floral / Retro",
+            "imageAlt": "Floral Restless Garden design by Maryam Nikpey"
+          },
+          "midnightCat": {
+            "title": "Midnight Cat",
+            "artist": "Raha Farahmand",
+            "tag": "Minimal / Fantasy",
+            "imageAlt": "Fantasy Midnight Cat design by Raha Farahmand"
+          },
+          "goldenWings": {
+            "title": "Golden Wings",
+            "artist": "Sara Mousavi",
+            "tag": "Graphic / Minimal",
+            "imageAlt": "Graphic Golden Wings design by Sara Mousavi"
+          }
+        }
       }
     },
     "about": {
