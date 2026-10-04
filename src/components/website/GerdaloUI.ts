@@ -30,8 +30,6 @@ export const PINE = "var(--ink-900)";
 export const CREAM_MUTED = "color-mix(in srgb, var(--paper-0) 70%, transparent)";
 /** Subtle border */
 export const BORDER = "var(--line)";
-/** Dashed divider inside cards */
-export const DASHED_DIVIDER = "1px dashed var(--line)";
 
 /* ------------------------------ Radii & shadows ---------------------------- */
 
@@ -89,18 +87,3 @@ export const yellowUnderlineSx = {
   borderBottom: `2px solid ${YELLOW}`,
   pb: 0.5,
 };
-
-/* ----------------------------- Category tags ------------------------------- */
-
-export type CategoryTagColors = { bg: string; fg: string };
-
-export const categoryTagPalette: CategoryTagColors[] = [
-  { bg: "var(--yellow-100)", fg: "var(--ink-700)" },
-  { bg: YELLOW, fg: ON_ACCENT },
-  { bg: "var(--yellow-400)", fg: "var(--ink-900)" },
-  { bg: "var(--paper-100)", fg: "var(--yellow-700)" },
-];
-
-export function getCategoryTagColors(seed: number): CategoryTagColors {
-  return categoryTagPalette[Math.abs(seed) % categoryTagPalette.length];
-}

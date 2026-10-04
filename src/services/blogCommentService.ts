@@ -124,16 +124,4 @@ export const blogCommentService = {
       { method: "DELETE", requiresAuth: true }
     );
   },
-
-  async latest(locale: string, limit = 5): Promise<import("@/types/blog").BlogLatestComment[]> {
-    try {
-      const res = await apiClient<{
-        success: boolean;
-        data: import("@/types/blog").BlogLatestComment[];
-      }>(`${PUBLIC_BASE(locale)}/comments/latest?limit=${limit}`, { method: "GET" });
-      return res?.data ?? [];
-    } catch {
-      return [];
-    }
-  },
 };

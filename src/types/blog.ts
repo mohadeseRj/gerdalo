@@ -81,15 +81,6 @@ export interface BlogAuthor extends BlogAuthorRef {
   updated_at?: string;
 }
 
-export interface BlogLatestComment {
-  id: number;
-  name: string;
-  last_name: string;
-  body: string;
-  created_at: string;
-  blog?: { id: number; title: string; slug: string } | null;
-}
-
 export interface BlogTag {
   id: number;
   name: string;
