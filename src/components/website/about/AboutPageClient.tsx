@@ -31,7 +31,12 @@ import {
 } from "@/components/website/GerdaloUI";
 
 const HERO_IMAGE = "/images/about_us/global-shipping-ecommerce-3d-illustration.webp";
-const HOW_IT_WORKS_STEPS = ["1", "2", "3", "4"] as const;
+const HOW_IT_WORKS_STEPS = [
+  { id: "1", image: "/images/about_us/minimal-laptop-T-shirt-mockup-scene.webp" },
+  { id: "2", image: "/images/about_us/golden-yellow-hoodie-on-cream-backdrop.webp" },
+  { id: "3", image: "/images/about_us/golden-shipping-box-with-oversized-cursor.webp" },
+  { id: "4", image: "/images/about_us/globe-delivery-route-and-truck.webp" },
+] as const;
 const VALUE_ITEMS = ["1", "2", "3"] as const;
 const SECTION_PY = { xs: 5, md: 9 } as const;
 
@@ -280,7 +285,7 @@ export default function AboutPageClient() {
               position: "relative",
             }}>
             <Image
-              src={HERO_IMAGE}
+              src={"/images/about_us/botanical-sketchbook-and-daisy-mug.webp"}
               alt={t("origin.imageAlt")}
               fill
               sizes="(max-width: 900px) 100vw, 44vw"
@@ -334,7 +339,7 @@ export default function AboutPageClient() {
 
             {HOW_IT_WORKS_STEPS.map((step, index) => (
               <Box
-                key={step}
+                key={step.id}
                 sx={{
                   display: "flex",
                   flexDirection: "column",
@@ -352,8 +357,8 @@ export default function AboutPageClient() {
                     mb: { xs: 2, md: 0 },
                   }}>
                   <Image
-                    src={HERO_IMAGE}
-                    alt={t(`howItWorks.steps.${step}.title`)}
+                    src={step.image}
+                    alt={t(`howItWorks.steps.${step.id}.title`)}
                     fill
                     sizes="120px"
                     style={{ objectFit: "contain" }}
@@ -395,7 +400,7 @@ export default function AboutPageClient() {
                     mb: 0.85,
                     mt: { xs: 0.25, md: 0.25 },
                   }}>
-                  {t(`howItWorks.steps.${step}.number`)}
+                  {t(`howItWorks.steps.${step.id}.number`)}
                 </Typography>
 
                 <Typography
@@ -407,7 +412,7 @@ export default function AboutPageClient() {
                     lineHeight: 1.4,
                     mb: 0.65,
                   }}>
-                  {t(`howItWorks.steps.${step}.title`)}
+                  {t(`howItWorks.steps.${step.id}.title`)}
                 </Typography>
 
                 <Typography
@@ -418,7 +423,7 @@ export default function AboutPageClient() {
                     lineHeight: 1.7,
                     maxWidth: 200,
                   }}>
-                  {t(`howItWorks.steps.${step}.description`)}
+                  {t(`howItWorks.steps.${step.id}.description`)}
                 </Typography>
               </Box>
             ))}
@@ -489,30 +494,32 @@ export default function AboutPageClient() {
           sx={{
             display: "flex",
             flexDirection: { xs: "column", md: "row" },
-            alignItems: { xs: "stretch", md: "center" },
-            gap: { xs: 3, md: 5 },
+            alignItems: "stretch",
+            gap: { xs: 3, md: 2 },
             maxWidth: 1080,
             mx: "auto",
             width: "100%",
           }}>
           <Box
             sx={{
-              flex: { md: "0 0 44%" },
-              width: { xs: "100%", md: "44%" },
+              flex: { md: "0 0 46%" },
+              width: { xs: "100%", md: "46%" },
+              maxWidth: { md: 480 },
               order: { xs: 1, md: 2 },
               borderRadius: radii.lg,
               overflow: "hidden",
               position: "relative",
-              height: { xs: 220, md: 300 },
+              height: { xs: 240, md: "auto" },
+              minHeight: { xs: 240, md: 0 },
               border: `1px solid ${BORDER}`,
               bgcolor: SOFT,
             }}>
             <Image
-              src={HERO_IMAGE}
+              src={"/images/about_us/blue-abstract-artwork-on-laptop-and-mug.webp"}
               alt={t("nationwide.imageAlt")}
               fill
-              sizes="(max-width: 900px) 100vw, 44vw"
-              style={{ objectFit: "contain" }}
+              sizes="(max-width: 900px) 100vw, 480px"
+              style={{ objectFit: "cover" }}
             />
           </Box>
 
