@@ -814,20 +814,6 @@ export default function StudioComboSection() {
             </>
           )}
         </Box>
-
-        <Box
-          sx={{
-            mt: { xs: 3.5, md: 4.5 },
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 1,
-          }}>
-          <SparkIcon size={15} />
-          <Typography sx={{ m: 0, color: MUTED, fontSize: 13, fontWeight: 500 }}>
-            {t("footer")}
-          </Typography>
-        </Box>
       </Section>
     </Box>
   );

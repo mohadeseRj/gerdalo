@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
-import SentimentSatisfiedAltRoundedIcon from "@mui/icons-material/SentimentSatisfiedAltRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -269,27 +268,6 @@ export default function HeroSection() {
                 "&:hover": { color: "var(--ink-700)" },
               }}>
               {t("hero.secondaryCta")}
-            </Typography>
-          </Box>
-
-          <Box
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 0.75,
-              mt: { xs: 3, md: 4 },
-              color: MUTED,
-            }}>
-            <SentimentSatisfiedAltRoundedIcon sx={{ fontSize: 16, color: "var(--yellow-600)" }} />
-            <Typography
-              component="span"
-              sx={{
-                fontWeight: 500,
-                fontSize: { xs: 12, md: 13 },
-                lineHeight: 1.4,
-                color: MUTED,
-              }}>
-              {t("hero.footerNote")}
             </Typography>
           </Box>
         </Box>
