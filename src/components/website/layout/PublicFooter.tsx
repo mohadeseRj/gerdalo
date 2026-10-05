@@ -15,7 +15,7 @@ import FacebookIcon from "@mui/icons-material/Facebook";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import XIcon from "@mui/icons-material/X";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
 import { FOOTER_LOGO_SRC } from "@/lib/branding";
@@ -28,6 +28,14 @@ import {
   FOOTER_SOCIAL_LINKS,
   type FooterSocialLink,
 } from "./footerData";
+
+function copyrightYear(locale: string): string {
+  const isFa = locale.startsWith("fa");
+  return new Intl.DateTimeFormat(isFa ? "fa-IR" : "en-US", {
+    year: "numeric",
+    ...(isFa ? { calendar: "persian" as const } : {}),
+  }).format(new Date());
+}
 
 function normalizePath(pathname: string | null): string {
   const clean = pathname?.replace(/^\/[a-z]{2}(?=\/)/, "") ?? "/";
@@ -58,9 +66,10 @@ function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
 
 export default function PublicFooter() {
   const t = useTranslations("common.website.footer");
+  const locale = useLocale();
   const { isDarkMode } = useThemeMode();
   const pathname = usePathname();
-  const year = new Date().getFullYear();
+  const year = copyrightYear(locale);
 
   const chromeBg = isDarkMode ? "var(--paper-100)" : "var(--ink-900)";
   const chromeFg = isDarkMode ? "var(--ink-900)" : "var(--paper-0)";
