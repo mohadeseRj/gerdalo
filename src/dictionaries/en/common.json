@@ -938,10 +938,6 @@
         "iso": "ISO 9001",
         "trusted": "Trusted Shop"
       },
-      "links": {
-        "privacy": "Privacy Policy",
-        "terms": "Terms & Conditions"
-      },
       "columns": {
         "explore": "Explore",
         "contact": "Contact",

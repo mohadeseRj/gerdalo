@@ -24,7 +24,6 @@ import { useThemeMode } from "@/contexts/ThemeContext";
 import {
   FOOTER_BADGES,
   FOOTER_CONTACT,
-  FOOTER_LEGAL_LINKS,
   FOOTER_NAV_LINKS,
   FOOTER_SOCIAL_LINKS,
   type FooterSocialLink,
@@ -232,26 +231,12 @@ export default function PublicFooter() {
             mt: { xs: 4.5, md: 5.5 },
             pt: 2.5,
             display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1.5,
+            justifyContent: "center",
           }}>
-          <Typography sx={{ ...bodySx, fontSize: 13, textAlign: { xs: "center", sm: "start" } }}>
+          <Typography sx={{ ...bodySx, fontSize: 13, textAlign: "center" }}>
             {t("copyrightLine", { year, brand: t("brandName") })}
           </Typography>
-          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap justifyContent="center">
-            {FOOTER_LEGAL_LINKS.map((link) => (
-              <Typography
-                key={link.id}
-                component={Link}
-                href={link.href}
-                aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}
-                sx={{ ...linkSxFor(link.href), fontSize: 13 }}>
-                {t(`links.${link.labelKey}`)}
-              </Typography>
-            ))}
-          </Stack>
         </Box>
       </Section>
     </Box>

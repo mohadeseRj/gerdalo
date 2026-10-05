@@ -75,8 +75,3 @@ export const FOOTER_BADGES: FooterBadge[] = [
   { id: "iso", labelKey: "iso" },
   { id: "trusted", labelKey: "trusted" },
 ];
-
-export const FOOTER_LEGAL_LINKS: FooterNavLink[] = [
-  { id: "privacy-legal", labelKey: "privacy", href: PageUrls.Website.PrivacyPolicy },
-  { id: "terms-legal", labelKey: "terms", href: PageUrls.Website.Terms },
-];
