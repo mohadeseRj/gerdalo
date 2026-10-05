@@ -11,31 +11,30 @@ export const MOCK_HEADER_AUTH_STATE: HeaderAuthState = "guest";
 export const MOCK_CART_COUNT = 2;
 
 export const MOCK_HEADER_USER = {
-  name: "کاربر گردالو",
   avatarUrl: null as string | null,
 };
 
 export type HeaderNavLink = {
   id: string;
-  label: string;
+  labelKey: "products" | "designers" | "collections" | "blog";
   href: string;
 };
 
 export type HeaderMenuItem = {
   id: string;
-  label: string;
+  labelKey: string;
   href: string;
 };
 
 export type HeaderMenuCategory = {
   id: string;
-  title: string;
+  titleKey: string;
   items: HeaderMenuItem[];
 };
 
 export type HeaderMegaBanner = {
-  title: string;
-  ctaLabel: string;
+  titleKey: string;
+  ctaLabelKey: string;
   ctaHref: string;
   imageSrc?: string;
 };
@@ -43,7 +42,6 @@ export type HeaderMegaBanner = {
 export type ProductsMenuData = {
   categories: HeaderMenuCategory[];
   viewAll: HeaderMenuItem;
-  banner: HeaderMegaBanner;
 };
 
 export type LinksMenuData = {
@@ -54,82 +52,96 @@ export type LinksMenuData = {
 
 export type AccountMenuItem = {
   id: string;
+  labelKey: string;
+  href: string;
+  danger?: boolean;
+};
+
+export type HeaderMenuItemView = {
+  id: string;
+  label: string;
+  href: string;
+};
+
+export type HeaderMenuCategoryView = {
+  id: string;
+  title: string;
+  items: HeaderMenuItemView[];
+};
+
+export type AccountMenuItemView = {
+  id: string;
   label: string;
   href: string;
   danger?: boolean;
 };
 
 export const HEADER_MAIN_NAV: HeaderNavLink[] = [
-  { id: "products", label: "محصولات", href: PageUrls.Website.Products },
-  { id: "designers", label: "طراحان", href: PageUrls.Website.Designers },
-  { id: "collections", label: "کالکشن‌ها", href: PageUrls.Website.Collections },
-  { id: "blog", label: "بلاگ", href: PageUrls.Website.BlogList },
+  { id: "products", labelKey: "products", href: PageUrls.Website.Products },
+  { id: "designers", labelKey: "designers", href: PageUrls.Website.Designers },
+  { id: "collections", labelKey: "collections", href: PageUrls.Website.Collections },
+  { id: "blog", labelKey: "blog", href: PageUrls.Website.BlogList },
 ];
 
 export const productsMenu: ProductsMenuData = {
   categories: [
     {
       id: "apparel",
-      title: "پوشاک",
+      titleKey: "apparel",
       items: [
-        { id: "tshirt", label: "تیشرت", href: PageUrls.Website.ProductCategory("tshirt") },
-        { id: "hoodie", label: "هودی", href: PageUrls.Website.ProductCategory("hoodie") },
-        { id: "sweatshirt", label: "سویشرت", href: PageUrls.Website.ProductCategory("sweatshirt") },
-        { id: "kids", label: "پوشاک کودک", href: PageUrls.Website.ProductCategory("kids") },
+        { id: "tshirt", labelKey: "tshirt", href: PageUrls.Website.ProductCategory("tshirt") },
+        { id: "hoodie", labelKey: "hoodie", href: PageUrls.Website.ProductCategory("hoodie") },
+        { id: "sweatshirt", labelKey: "sweatshirt", href: PageUrls.Website.ProductCategory("sweatshirt") },
+        { id: "kids", labelKey: "kids", href: PageUrls.Website.ProductCategory("kids") },
       ],
     },
     {
       id: "accessories",
-      title: "اکسسوری",
+      titleKey: "accessories",
       items: [
-        { id: "bag", label: "کیف", href: PageUrls.Website.ProductCategory("bag") },
-        { id: "hat", label: "کلاه", href: PageUrls.Website.ProductCategory("hat") },
-        { id: "scarf", label: "شال", href: PageUrls.Website.ProductCategory("scarf") },
+        { id: "bag", labelKey: "bag", href: PageUrls.Website.ProductCategory("bag") },
+        { id: "hat", labelKey: "hat", href: PageUrls.Website.ProductCategory("hat") },
+        { id: "scarf", labelKey: "scarf", href: PageUrls.Website.ProductCategory("scarf") },
         {
           id: "misc-accessories",
-          label: "اکسسوری‌های مختلف",
+          labelKey: "miscAccessories",
           href: PageUrls.Website.ProductCategory("accessories"),
         },
       ],
     },
     {
       id: "decor",
-      title: "دکور و چاپ",
+      titleKey: "decor",
       items: [
-        { id: "poster", label: "پوستر", href: PageUrls.Website.ProductCategory("poster") },
-        { id: "canvas", label: "تابلو", href: PageUrls.Website.ProductCategory("canvas") },
-        { id: "frame", label: "قاب", href: PageUrls.Website.ProductCategory("frame") },
+        { id: "poster", labelKey: "poster", href: PageUrls.Website.ProductCategory("poster") },
+        { id: "canvas", labelKey: "canvas", href: PageUrls.Website.ProductCategory("canvas") },
+        { id: "frame", labelKey: "frame", href: PageUrls.Website.ProductCategory("frame") },
         {
           id: "decorative",
-          label: "محصولات دکوراتیو",
+          labelKey: "decorative",
           href: PageUrls.Website.ProductCategory("decorative"),
         },
       ],
     },
     {
       id: "other",
-      title: "محصولات دیگر",
+      titleKey: "other",
       items: [
-        { id: "mug", label: "ماگ", href: PageUrls.Website.ProductCategory("mug") },
-        { id: "candle", label: "شمع", href: PageUrls.Website.ProductCategory("candle") },
+        { id: "mug", labelKey: "mug", href: PageUrls.Website.ProductCategory("mug") },
+        { id: "candle", labelKey: "candle", href: PageUrls.Website.ProductCategory("candle") },
         {
           id: "phone-case",
-          label: "قاب موبایل",
+          labelKey: "phoneCase",
           href: PageUrls.Website.ProductCategory("phone-case"),
         },
-        { id: "sticker", label: "استیکر", href: PageUrls.Website.ProductCategory("sticker") },
+        { id: "sticker", labelKey: "sticker", href: PageUrls.Website.ProductCategory("sticker") },
       ],
     },
   ],
   viewAll: {
     id: "products-all",
-    label: "مشاهده همه محصولات",
+    labelKey: "viewAll",
     href: PageUrls.Website.Products,
-  },
-  banner: {
-    title: "محصول مورد علاقه‌ات را پیدا کن",
-    ctaLabel: "مشاهده همه محصولات",
-    ctaHref: PageUrls.Website.Products,
   },
 };
 
@@ -137,33 +149,33 @@ export const designersMenu: LinksMenuData = {
   links: [
     {
       id: "popular-designers",
-      label: "طراحان محبوب",
+      labelKey: "popular",
       href: `${PageUrls.Website.Designers}?sort=popular`,
     },
     {
       id: "newest-designers",
-      label: "جدیدترین طراحان",
+      labelKey: "newest",
       href: `${PageUrls.Website.Designers}?sort=newest`,
     },
     {
       id: "designer-products",
-      label: "محصولات طراحان",
+      labelKey: "products",
       href: PageUrls.Website.Products,
     },
     {
       id: "designer-search",
-      label: "جستجوی طراح",
+      labelKey: "search",
       href: PageUrls.Website.DesignerSearch,
     },
   ],
   viewAll: {
     id: "designers-all",
-    label: "مشاهده همه طراحان",
+    labelKey: "viewAll",
     href: PageUrls.Website.Designers,
   },
   banner: {
-    title: "با طراحان خلاق آشنا شوید",
-    ctaLabel: "مشاهده طراحان",
+    titleKey: "bannerTitle",
+    ctaLabelKey: "bannerCta",
     ctaHref: PageUrls.Website.Designers,
   },
 };
@@ -172,57 +184,57 @@ export const collectionsMenu: LinksMenuData = {
   links: [
     {
       id: "newest-collections",
-      label: "جدیدترین کالکشن‌ها",
+      labelKey: "newest",
       href: `${PageUrls.Website.Collections}?sort=newest`,
     },
     {
       id: "popular-collections",
-      label: "محبوب‌ترین‌ها",
+      labelKey: "popular",
       href: `${PageUrls.Website.Collections}?sort=popular`,
     },
     {
       id: "seasonal",
-      label: "کالکشن‌های فصلی",
+      labelKey: "seasonal",
       href: `${PageUrls.Website.Collections}?type=seasonal`,
     },
     {
       id: "special",
-      label: "کالکشن‌های ویژه",
+      labelKey: "special",
       href: `${PageUrls.Website.Collections}?type=special`,
     },
     {
       id: "art",
-      label: "کالکشن‌های هنری",
+      labelKey: "art",
       href: `${PageUrls.Website.Collections}?type=art`,
     },
   ],
   viewAll: {
     id: "collections-all",
-    label: "مشاهده همه کالکشن‌ها",
+    labelKey: "viewAll",
     href: PageUrls.Website.Collections,
   },
   banner: {
-    title: "کالکشن‌های خاص را کشف کنید",
-    ctaLabel: "مشاهده کالکشن‌ها",
+    titleKey: "bannerTitle",
+    ctaLabelKey: "bannerCta",
     ctaHref: PageUrls.Website.Collections,
   },
 };
 
 export const buyerAccountMenu: AccountMenuItem[] = [
-  { id: "account", label: "حساب من", href: PageUrls.Website.Account },
-  { id: "orders", label: "سفارش‌های من", href: PageUrls.Website.Orders },
-  { id: "wishlist", label: "علاقه‌مندی‌ها", href: PageUrls.Website.Wishlist },
-  { id: "settings", label: "تنظیمات", href: PageUrls.Website.AccountSettings },
-  { id: "logout", label: "خروج", href: "#logout", danger: true },
+  { id: "account", labelKey: "account", href: PageUrls.Website.Account },
+  { id: "orders", labelKey: "orders", href: PageUrls.Website.Orders },
+  { id: "wishlist", labelKey: "wishlist", href: PageUrls.Website.Wishlist },
+  { id: "settings", labelKey: "settings", href: PageUrls.Website.AccountSettings },
+  { id: "logout", labelKey: "logout", href: "#logout", danger: true },
 ];
 
 export const designerAccountMenu: AccountMenuItem[] = [
-  { id: "dashboard", label: "داشبورد", href: PageUrls.Website.DesignerDashboard },
-  { id: "products", label: "محصولات من", href: PageUrls.Website.DesignerProducts },
-  { id: "orders", label: "سفارش‌ها", href: PageUrls.Website.DesignerOrders },
-  { id: "earnings", label: "درآمد", href: PageUrls.Website.DesignerEarnings },
-  { id: "settings", label: "تنظیمات فروشگاه", href: PageUrls.Website.DesignerSettings },
-  { id: "logout", label: "خروج", href: "#logout", danger: true },
+  { id: "dashboard", labelKey: "dashboard", href: PageUrls.Website.DesignerDashboard },
+  { id: "products", labelKey: "products", href: PageUrls.Website.DesignerProducts },
+  { id: "orders", labelKey: "orders", href: PageUrls.Website.DesignerOrders },
+  { id: "earnings", labelKey: "earnings", href: PageUrls.Website.DesignerEarnings },
+  { id: "settings", labelKey: "settings", href: PageUrls.Website.DesignerSettings },
+  { id: "logout", labelKey: "logout", href: "#logout", danger: true },
 ];
 
 export type MegaMenuId = "products";

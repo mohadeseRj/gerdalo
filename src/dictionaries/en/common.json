@@ -908,6 +908,70 @@
       "languages": {
         "fa": "فا",
         "en": "EN"
+      },
+      "mockUser": "Gerdalo user",
+      "nav": {
+        "products": "Products",
+        "designers": "Designers",
+        "collections": "Collections",
+        "blog": "Blog"
+      },
+      "productsMenu": {
+        "apparel": "Apparel",
+        "tshirt": "T-shirt",
+        "hoodie": "Hoodie",
+        "sweatshirt": "Sweatshirt",
+        "kids": "Kids' apparel",
+        "accessories": "Accessories",
+        "bag": "Bag",
+        "hat": "Hat",
+        "scarf": "Scarf",
+        "miscAccessories": "More accessories",
+        "decor": "Decor and print",
+        "poster": "Poster",
+        "canvas": "Canvas print",
+        "frame": "Frame",
+        "decorative": "Decorative products",
+        "other": "Other products",
+        "mug": "Mug",
+        "candle": "Candle",
+        "phoneCase": "Phone case",
+        "sticker": "Sticker",
+        "viewAll": "View all products"
+      },
+      "designersMenu": {
+        "popular": "Popular designers",
+        "newest": "Newest designers",
+        "products": "Designer products",
+        "search": "Search designers",
+        "viewAll": "View all designers",
+        "bannerTitle": "Meet creative designers",
+        "bannerCta": "View designers"
+      },
+      "collectionsMenu": {
+        "newest": "Newest collections",
+        "popular": "Most popular",
+        "seasonal": "Seasonal collections",
+        "special": "Special collections",
+        "art": "Art collections",
+        "viewAll": "View all collections",
+        "bannerTitle": "Discover unique collections",
+        "bannerCta": "View collections"
+      },
+      "buyerMenu": {
+        "account": "My account",
+        "orders": "My orders",
+        "wishlist": "Wishlist",
+        "settings": "Settings",
+        "logout": "Log out"
+      },
+      "designerMenu": {
+        "dashboard": "Dashboard",
+        "products": "My products",
+        "orders": "Orders",
+        "earnings": "Earnings",
+        "settings": "Store settings",
+        "logout": "Log out"
       }
     },
     "footer": {

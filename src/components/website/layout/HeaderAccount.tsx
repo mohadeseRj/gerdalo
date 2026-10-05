@@ -20,7 +20,7 @@ import {
   YELLOW,
 } from "@/components/website/GerdaloUI";
 import { PageUrls } from "@/lib/pages";
-import type { AccountMenuItem, HeaderAuthState } from "./headerData";
+import type { AccountMenuItemView, HeaderAuthState } from "./headerData";
 
 type HeaderAccountProps = {
   authState: HeaderAuthState;
@@ -29,7 +29,7 @@ type HeaderAccountProps = {
   buyerLabel: string;
   designerLabel: string;
   guestLabel: string;
-  menuItems: AccountMenuItem[];
+  menuItems: AccountMenuItemView[];
   onLogout: () => void;
 };
 

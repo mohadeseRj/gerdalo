@@ -15,16 +15,15 @@ import {
   WHITE,
   YELLOW,
 } from "@/components/website/GerdaloUI";
-import type { HeaderMegaBanner, HeaderMenuCategory, HeaderMenuItem } from "./headerData";
+import type { HeaderMenuCategoryView, HeaderMenuItemView } from "./headerData";
 
 type HeaderMegaMenuPanelProps = {
   open: boolean;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
-  categories?: HeaderMenuCategory[];
-  links?: HeaderMenuItem[];
-  viewAll: HeaderMenuItem;
-  banner: HeaderMegaBanner;
+  categories?: HeaderMenuCategoryView[];
+  links?: HeaderMenuItemView[];
+  viewAll: HeaderMenuItemView;
   onNavigate: () => void;
 };
 
@@ -33,7 +32,7 @@ function MegaLink({
   onNavigate,
   strong,
 }: {
-  item: HeaderMenuItem;
+  item: HeaderMenuItemView;
   onNavigate: () => void;
   strong?: boolean;
 }) {
@@ -60,69 +59,6 @@ function MegaLink({
   );
 }
 
-function MegaBanner({
-  banner,
-  onNavigate,
-}: {
-  banner: HeaderMegaBanner;
-  onNavigate: () => void;
-}) {
-  return (
-    <Box
-      sx={{
-        mt: 2.5,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 2,
-        p: 2,
-        borderRadius: radii.md,
-        border: `1px solid ${BORDER}`,
-        background: `linear-gradient(135deg, var(--paper-100) 0%, var(--yellow-100) 100%)`,
-        overflow: "hidden",
-      }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ color: INK, fontWeight: 800, fontSize: 15, mb: 1, lineHeight: 1.4 }}>
-          {banner.title}
-        </Typography>
-        <Box
-          component={Link}
-          href={banner.ctaHref}
-          onClick={onNavigate}
-          sx={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 0.75,
-            color: INK,
-            fontWeight: 700,
-            fontSize: 13.5,
-            textDecoration: "none",
-            transition: "color 0.18s ease",
-            "&:hover": { color: "var(--yellow-700)" },
-          }}>
-          {banner.ctaLabel}
-          <ArrowBackIosNewIcon sx={{ fontSize: 11, color: YELLOW }} />
-        </Box>
-      </Box>
-      <Box
-        aria-hidden
-        sx={{
-          width: 72,
-          height: 72,
-          flexShrink: 0,
-          borderRadius: radii.sm,
-          bgcolor: WHITE,
-          border: `1px solid ${BORDER}`,
-          backgroundImage: banner.imageSrc ? `url(${banner.imageSrc})` : undefined,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          boxShadow: softShadow,
-        }}
-      />
-    </Box>
-  );
-}
-
 export default function HeaderMegaMenuPanel({
   open,
   onMouseEnter,
@@ -130,7 +66,6 @@ export default function HeaderMegaMenuPanel({
   categories,
   links,
   viewAll,
-  banner,
   onNavigate,
 }: HeaderMegaMenuPanelProps) {
   return (
@@ -194,8 +129,6 @@ export default function HeaderMegaMenuPanel({
       <Box sx={{ mt: 2.25 }}>
         <MegaLink item={viewAll} onNavigate={onNavigate} strong />
       </Box>
-
-      <MegaBanner banner={banner} onNavigate={onNavigate} />
     </Box>
   );
 }

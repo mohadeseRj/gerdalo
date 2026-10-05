@@ -64,7 +64,28 @@ export default function PublicHeader() {
 
   const authState = MOCK_HEADER_AUTH_STATE;
   const isLoggedIn = authState !== "guest";
-  const accountMenu = authState === "designer" ? designerAccountMenu : buyerAccountMenu;
+  const accountMenuKey = authState === "designer" ? "designerMenu" : "buyerMenu";
+  const accountSource = authState === "designer" ? designerAccountMenu : buyerAccountMenu;
+  const accountMenu = accountSource.map((item) => ({
+    ...item,
+    label: t(`${accountMenuKey}.${item.labelKey}`),
+  }));
+  const localizedProducts = {
+    categories: productsMenu.categories.map((category) => ({
+      id: category.id,
+      title: t(`productsMenu.${category.titleKey}`),
+      items: category.items.map((item) => ({
+        id: item.id,
+        href: item.href,
+        label: t(`productsMenu.${item.labelKey}`),
+      })),
+    })),
+    viewAll: {
+      id: productsMenu.viewAll.id,
+      href: productsMenu.viewAll.href,
+      label: t(`productsMenu.${productsMenu.viewAll.labelKey}`),
+    },
+  };
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -166,7 +187,7 @@ export default function PublicHeader() {
     if (item.id !== "products") {
       return (
         <Box key={item.id} component={Link} href={item.href} sx={navItemSx(isActive(item.href))}>
-          {item.label}
+          {t(`nav.${item.labelKey}`)}
         </Box>
       );
     }
@@ -186,7 +207,7 @@ export default function PublicHeader() {
           aria-haspopup="true"
           onClick={() => setProductsMegaOpen((current) => !current)}
           sx={navItemSx(active)}>
-          {item.label}
+          {t(`nav.${item.labelKey}`)}
           <ExpandMoreIcon
             sx={{
               fontSize: 16,
@@ -199,9 +220,8 @@ export default function PublicHeader() {
           open={productsMegaOpen}
           onMouseEnter={openProductsMega}
           onMouseLeave={scheduleCloseProductsMega}
-          categories={productsMenu.categories}
-          viewAll={productsMenu.viewAll}
-          banner={productsMenu.banner}
+          categories={localizedProducts.categories}
+          viewAll={localizedProducts.viewAll}
           onNavigate={() => setProductsMegaOpen(false)}
         />
       </Box>
@@ -333,7 +353,7 @@ export default function PublicHeader() {
               <Box sx={{ display: { xs: "none", lg: "block" }, ms: 0.5 }}>
                 <HeaderAccount
                   authState={authState}
-                  userName={MOCK_HEADER_USER.name}
+                  userName={t("mockUser")}
                   avatarUrl={MOCK_HEADER_USER.avatarUrl}
                   buyerLabel={t("myAccount")}
                   designerLabel={t("myStore")}
@@ -411,7 +431,7 @@ export default function PublicHeader() {
                       cursor: "pointer",
                       fontFamily: "inherit",
                     }}>
-                    {item.label}
+                    {t(`nav.${item.labelKey}`)}
                     <ExpandMoreIcon
                       sx={{
                         fontSize: 18,
@@ -422,7 +442,7 @@ export default function PublicHeader() {
                   </Box>
                   <Collapse in={mobileProductsOpen}>
                     <Stack spacing={0.25} sx={{ pt: 0.5, pb: 1, ps: 1 }}>
-                      {productsMenu.categories.flatMap((category) => [
+                      {localizedProducts.categories.flatMap((category) => [
                         <Typography
                           key={`cat-${category.id}`}
                           sx={{
@@ -457,7 +477,7 @@ export default function PublicHeader() {
                       ])}
                       <Box
                         component={Link}
-                        href={productsMenu.viewAll.href}
+                        href={localizedProducts.viewAll.href}
                         onClick={() => setMobileOpen(false)}
                         sx={{
                           display: "inline-flex",
@@ -471,7 +491,7 @@ export default function PublicHeader() {
                           fontSize: 13.5,
                           textDecoration: "none",
                         }}>
-                        {productsMenu.viewAll.label}
+                        {localizedProducts.viewAll.label}
                         <ArrowBackIosNewIcon sx={{ fontSize: 11, color: YELLOW }} />
                       </Box>
                     </Stack>
@@ -498,7 +518,7 @@ export default function PublicHeader() {
                   fontSize: 14,
                   textDecoration: "none",
                 }}>
-                {item.label}
+                {t(`nav.${item.labelKey}`)}
               </Box>
             );
           })}

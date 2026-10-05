@@ -908,6 +908,70 @@
       "languages": {
         "fa": "فا",
         "en": "EN"
+      },
+      "mockUser": "کاربر گردالو",
+      "nav": {
+        "products": "محصولات",
+        "designers": "طراحان",
+        "collections": "کالکشن‌ها",
+        "blog": "بلاگ"
+      },
+      "productsMenu": {
+        "apparel": "پوشاک",
+        "tshirt": "تیشرت",
+        "hoodie": "هودی",
+        "sweatshirt": "سویشرت",
+        "kids": "پوشاک کودک",
+        "accessories": "اکسسوری",
+        "bag": "کیف",
+        "hat": "کلاه",
+        "scarf": "شال",
+        "miscAccessories": "اکسسوری‌های مختلف",
+        "decor": "دکور و چاپ",
+        "poster": "پوستر",
+        "canvas": "تابلو",
+        "frame": "قاب",
+        "decorative": "محصولات دکوراتیو",
+        "other": "محصولات دیگر",
+        "mug": "ماگ",
+        "candle": "شمع",
+        "phoneCase": "قاب موبایل",
+        "sticker": "استیکر",
+        "viewAll": "مشاهده همه محصولات"
+      },
+      "designersMenu": {
+        "popular": "طراحان محبوب",
+        "newest": "جدیدترین طراحان",
+        "products": "محصولات طراحان",
+        "search": "جستجوی طراح",
+        "viewAll": "مشاهده همه طراحان",
+        "bannerTitle": "با طراحان خلاق آشنا شوید",
+        "bannerCta": "مشاهده طراحان"
+      },
+      "collectionsMenu": {
+        "newest": "جدیدترین کالکشن‌ها",
+        "popular": "محبوب‌ترین‌ها",
+        "seasonal": "کالکشن‌های فصلی",
+        "special": "کالکشن‌های ویژه",
+        "art": "کالکشن‌های هنری",
+        "viewAll": "مشاهده همه کالکشن‌ها",
+        "bannerTitle": "کالکشن‌های خاص را کشف کنید",
+        "bannerCta": "مشاهده کالکشن‌ها"
+      },
+      "buyerMenu": {
+        "account": "حساب من",
+        "orders": "سفارش‌های من",
+        "wishlist": "علاقه‌مندی‌ها",
+        "settings": "تنظیمات",
+        "logout": "خروج"
+      },
+      "designerMenu": {
+        "dashboard": "داشبورد",
+        "products": "محصولات من",
+        "orders": "سفارش‌ها",
+        "earnings": "درآمد",
+        "settings": "تنظیمات فروشگاه",
+        "logout": "خروج"
       }
     },
     "footer": {
