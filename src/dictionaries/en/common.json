@@ -905,9 +905,13 @@
       "toggleDark": "Switch to dark mode",
       "toggleLight": "Switch to light mode",
       "language": "Language",
-      "languages": {
+      "languageShort": {
         "fa": "فا",
         "en": "EN"
+      },
+      "languages": {
+        "fa": "فارسی",
+        "en": "English"
       },
       "mockUser": "Gerdalo user",
       "nav": {

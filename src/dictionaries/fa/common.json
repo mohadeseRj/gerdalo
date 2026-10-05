@@ -905,9 +905,13 @@
       "toggleDark": "رفتن به حالت تیره",
       "toggleLight": "رفتن به حالت روشن",
       "language": "زبان",
-      "languages": {
+      "languageShort": {
         "fa": "فا",
         "en": "EN"
+      },
+      "languages": {
+        "fa": "فارسی",
+        "en": "English"
       },
       "mockUser": "کاربر گردالو",
       "nav": {
