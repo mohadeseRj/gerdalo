@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "@mui/material/styles";
 import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
+import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import {
   BORDER,
@@ -290,8 +291,9 @@ export default function PublicHeader() {
                 <SearchIcon />
               </IconButton>
 
-              <Box sx={{ display: { xs: "none", lg: "block" } }}>
+              <Box sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center", gap: 0.5 }}>
                 <LanguageSwitcher variant="public" />
+                <DarkMode variant="public" />
               </Box>
 
               {isLoggedIn && (
@@ -375,6 +377,7 @@ export default function PublicHeader() {
           <SiteLogo imageHeight={36} />
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <LanguageSwitcher variant="public" />
+            <DarkMode variant="public" />
             <IconButton onClick={() => setMobileOpen(false)} aria-label={t("closeMenu")} sx={{ color: INK }}>
               <CloseIcon />
             </IconButton>
