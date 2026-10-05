@@ -17,6 +17,7 @@ import Divider from "@mui/material/Divider";
 import Collapse from "@mui/material/Collapse";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import { withLocalePrefix } from "@/lib/redirects";
 import { useLocale, useTranslations } from "next-intl";
 import { blogCommentService } from "@/services/blogCommentService";
 import { ApiError } from "@/lib/api-client";
@@ -301,7 +302,7 @@ export default function WebsiteBlogCommentDetail({ id }: WebsiteBlogCommentDetai
       await blogCommentService.delete(locale, id);
       setSnack({ open: true, message: t("blog.comments.deleted"), severity: "success" });
       setDeleteDialogOpen(false);
-      window.location.href = PageUrls.WebsiteDashboard.BlogComments;
+      window.location.href = withLocalePrefix(PageUrls.WebsiteDashboard.BlogComments, locale);
     } catch (err) {
       setSnack({ open: true, message: err instanceof ApiError ? err.message : t("common.deleteFailed"), severity: "error" });
     } finally {

@@ -71,6 +71,15 @@ function normalizePath(path: string) {
   return withSlash;
 }
 
+function localizePath(path: string, locale: string): string {
+  const clean = normalizePath(path);
+  if (locale === defaultLocale) {
+    return clean === "/" ? "/" : `${clean}/`;
+  }
+  if (clean === "/") return `/${locale}/`;
+  return `/${locale}${clean}/`;
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
@@ -109,7 +118,7 @@ export async function proxy(request: NextRequest) {
 
   if (!isAuthenticated && isWebsiteDashboardRoute(normalizedPath)) {
     const url = request.nextUrl.clone();
-    url.pathname = SIGN_IN_PATH + "/";
+    url.pathname = localizePath(SIGN_IN_PATH, locale);
     url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale)}`;
     const response = NextResponse.redirect(url);
     if (token) {
@@ -128,14 +137,14 @@ export async function proxy(request: NextRequest) {
       targetPath = getPostLoginPath(userTypeFromToken!);
     }
     const url = request.nextUrl.clone();
-    url.pathname = targetPath;
+    url.pathname = localizePath(targetPath, locale);
     url.search = "";
     return NextResponse.redirect(url);
   }
 
   if (userTypeFromToken && isWebsiteDashboardRoute(normalizedPath) && userTypeFromToken !== "website_editor") {
     const url = request.nextUrl.clone();
-    url.pathname = PageUrls.Website.Home;
+    url.pathname = localizePath(PageUrls.Website.Home, locale);
     url.search = "";
     return NextResponse.redirect(url);
   }

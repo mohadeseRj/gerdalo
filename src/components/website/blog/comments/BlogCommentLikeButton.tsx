@@ -10,7 +10,7 @@ import { Link } from "@/i18n/routing";
 import { useAuth } from "@/contexts/AuthContext";
 import { blogCommentService } from "@/services/blogCommentService";
 import { ApiError } from "@/lib/api-client";
-import { buildSignInUrl } from "@/lib/redirects";
+import { buildSignInUrl, withLocalePrefix } from "@/lib/redirects";
 
 interface BlogCommentLikeButtonProps {
   commentId: number;
@@ -52,7 +52,7 @@ export function BlogCommentLikeButton({
       applyUpdate(res.data.liked_by_current_user, res.data.likes_count);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        window.location.href = buildSignInUrl(pathname);
+        window.location.href = withLocalePrefix(buildSignInUrl(pathname), locale);
       }
     } finally {
       setLoading(false);

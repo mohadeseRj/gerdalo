@@ -1,5 +1,5 @@
 import { ApiResponse } from '@/types/auth';
-import { SIGN_IN_PATH } from '@/lib/redirects';
+import { SIGN_IN_PATH, getLocaleFromPathname, withLocalePrefix } from '@/lib/redirects';
 import { API_ERROR_MESSAGES } from '@/lib/api-messages';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
@@ -72,7 +72,8 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
         // Use dynamic import to avoid circular dependency
         const { authService } = await import('@/services/auth.service');
         authService.clearAuth();
-        window.location.href = `${SIGN_IN_PATH}/`;
+        const locale = getLocaleFromPathname(window.location.pathname);
+        window.location.href = withLocalePrefix(`${SIGN_IN_PATH}/`, locale);
         return Promise.reject(new ApiError(401, API_ERROR_MESSAGES.sessionExpired, undefined, 'SESSION_EXPIRED'));
       }
 
