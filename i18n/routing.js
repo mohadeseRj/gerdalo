@@ -9,6 +9,7 @@ export const routing = defineRouting({
   locales,
   localePrefix,
   defaultLocale,
+  localeDetection: false,
 });
 
 export const {
