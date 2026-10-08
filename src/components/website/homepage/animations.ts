@@ -32,6 +32,35 @@ export const heroTagPulse = keyframes`
   50% { opacity: 0.5; transform: scale(0.8); }
 `;
 
+export const resultPop = keyframes`
+  0% { opacity: 0; transform: scale(0.78); }
+  55% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+`;
+
+export const printSettle = keyframes`
+  0% { opacity: 0; transform: scale(0.35) rotate(-8deg); }
+  55% { opacity: 1; transform: scale(1.14) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+`;
+
+export const sparkCelebrate = keyframes`
+  0% { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+  35% { opacity: 1; transform: scale(1.35) rotate(12deg); }
+  100% { opacity: 0.9; transform: scale(1) rotate(0deg); }
+`;
+
+export const resultGlow = keyframes`
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--yellow-500) 0%, transparent); }
+  40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--yellow-500) 28%, transparent); }
+  100% { box-shadow: 0 8px 24px color-mix(in srgb, var(--ink-900) 8%, transparent); }
+`;
+
+export const cardSwap = keyframes`
+  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+`;
+
 /** Returns sx for scroll-triggered animation; respects reduced motion. */
 export function animate(visible: boolean, reduced: boolean, delay = 0) {
   if (reduced) return { opacity: 1 };

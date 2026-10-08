@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
@@ -10,11 +10,21 @@ import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
 import { Section } from "@/components/website/ds";
-import { fadeIn, shimmer } from "@/components/website/homepage/animations";
+import {
+  cardSwap,
+  fadeIn,
+  printSettle,
+  resultGlow,
+  resultPop,
+  shimmer,
+  sparkCelebrate,
+} from "@/components/website/homepage/animations";
+import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import {
   BORDER,
   INK,
@@ -27,8 +37,23 @@ import {
 
 type WizardStep = 1 | 2 | 3;
 
-const DESIGN_IDS = ["flower", "butterfly", "cat", "checker"] as const;
-const PRODUCT_IDS = ["mug", "tshirt", "phone", "tote"] as const;
+const DESIGN_IDS = ["peony", "marble", "sticker", "butterfly"] as const;
+const PRODUCT_IDS = ["mug", "tshirt", "phone", "tote", "sweatshirt"] as const;
+
+const DESIGN_IMAGES: Record<(typeof DESIGN_IDS)[number], string> = {
+  peony: "/images/homepage/Blush Peony and Rose Bouquet.webp",
+  marble: "/images/homepage/Cracked Gold Marble Bust Collage.webp",
+  sticker: "/images/homepage/Good Things Ahead Sticker.webp",
+  butterfly: "/images/homepage/Symmetrical Monarch Butterfly Sticker.webp",
+};
+
+const PRODUCT_IMAGES: Record<(typeof PRODUCT_IDS)[number], string> = {
+  phone: "/images/homepage/Minimalist White Smartphone Case Mockup.webp",
+  tote: "/images/homepage/White Canvas Tote Bag Mockup.webp",
+  mug: "/images/homepage/Glossy White Ceramic Coffee Mug.webp",
+  tshirt: "/images/homepage/White crew-neck T-shirt on transparent background.webp",
+  sweatshirt: "/images/homepage/White Crewneck Sweatshirt Mockup.webp",
+};
 
 type DesignId = (typeof DESIGN_IDS)[number];
 type ProductId = (typeof PRODUCT_IDS)[number];
@@ -59,151 +84,41 @@ function SparkIcon({ size = 16 }: { size?: number }) {
 }
 
 function DesignArt({ id, size = 140 }: { id: DesignId; size?: number }) {
-  if (id === "flower") {
-    return (
-      <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-        <circle cx="60" cy="60" r="14" fill="var(--yellow-500)" />
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-          <ellipse
-            key={deg}
-            cx="60"
-            cy="34"
-            rx="12"
-            ry="20"
-            fill="var(--yellow-400)"
-            transform={`rotate(${deg} 60 60)`}
-            opacity="0.95"
-          />
-        ))}
-        <circle cx="60" cy="60" r="8" fill="var(--ink-900)" opacity="0.15" />
-      </Box>
-    );
-  }
-
-  if (id === "cat") {
-    return (
-      <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-        <path
-          d="M30 78c0-22 13-40 30-40s30 18 30 40v8H30v-8Z"
-          fill="var(--ink-900)"
-        />
-        <path d="M38 40 28 18l22 14Z" fill="var(--ink-900)" />
-        <path d="M82 40 92 18 70 32Z" fill="var(--ink-900)" />
-        <circle cx="48" cy="62" r="4" fill="var(--paper-0)" />
-        <circle cx="72" cy="62" r="4" fill="var(--paper-0)" />
-        <path d="M56 74h8l-4 6Z" fill="var(--yellow-500)" />
-      </Box>
-    );
-  }
-
-  if (id === "checker") {
-    return (
-      <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-        {[0, 1, 2, 3].map((row) =>
-          [0, 1, 2, 3].map((col) => {
-            const on = (row + col) % 2 === 0;
-            return (
-              <rect
-                key={`${row}-${col}`}
-                x={18 + col * 21}
-                y={18 + row * 21}
-                width="21"
-                height="21"
-                rx="3"
-                fill={on ? "var(--yellow-500)" : "var(--ink-900)"}
-              />
-            );
-          }),
-        )}
-      </Box>
-    );
-  }
-
   return (
-    <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-      <path
-        d="M60 52c-4-18-18-28-28-28-8 0-12 8-10 18 3 14 18 28 38 36 20-8 35-22 38-36 2-10-2-18-10-18-10 0-24 10-28 28Z"
-        fill="var(--yellow-500)"
-      />
-      <path
-        d="M42 48c6 4 12 14 18 22M78 48c-6 4-12 14-18 22"
-        stroke="var(--yellow-700)"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-      <ellipse cx="60" cy="70" rx="5" ry="16" fill="var(--yellow-600)" />
-      <circle cx="60" cy="52" r="4" fill="var(--ink-900)" opacity="0.18" />
-      <path
-        d="M54 88c4 6 8 6 12 0"
-        stroke="var(--yellow-700)"
-        strokeWidth="2.5"
-        fill="none"
-        strokeLinecap="round"
+    <Box
+      aria-hidden
+      sx={{
+        position: "relative",
+        width: size,
+        height: size,
+      }}>
+      <Image
+        src={DESIGN_IMAGES[id]}
+        alt=""
+        fill
+        sizes={`${size}px`}
+        style={{ objectFit: "contain" }}
       />
     </Box>
   );
 }
 
 function ProductShell({ id, size = 150 }: { id: ProductId; size?: number }) {
-  if (id === "mug") {
-    return (
-      <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-        <rect x="28" y="34" width="52" height="58" rx="10" fill="var(--paper-0)" stroke="var(--line)" strokeWidth="2" />
-        <path
-          d="M80 48h10c6 0 10 5 10 12s-4 12-10 12H80"
-          fill="none"
-          stroke="var(--line)"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </Box>
-    );
-  }
-
-  if (id === "phone") {
-    return (
-      <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-        <rect x="38" y="22" width="44" height="76" rx="10" fill="var(--paper-0)" stroke="var(--line)" strokeWidth="2.5" />
-        <rect x="44" y="30" width="32" height="52" rx="4" fill="var(--paper-100)" />
-        <circle cx="60" cy="90" r="3" fill="var(--line)" />
-      </Box>
-    );
-  }
-
-  if (id === "tote") {
-    return (
-      <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-        <path
-          d="M30 48h60l-6 48H36L30 48Z"
-          fill="var(--paper-0)"
-          stroke="var(--line)"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M44 48V36c0-8 6-14 16-14s16 6 16 14v12"
-          fill="none"
-          stroke="var(--ink-400)"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </Box>
-    );
-  }
-
   return (
-    <Box component="svg" width={size} height={size} viewBox="0 0 120 120" aria-hidden>
-      <path
-        d="M40 34 30 48v48c0 4 3 7 7 7h46c4 0 7-3 7-7V48L80 34H40Z"
-        fill="var(--paper-0)"
-        stroke="var(--line)"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
+    <Box
+      aria-hidden
+      sx={{
+        position: "relative",
+        width: size,
+        height: size,
+      }}>
+      <Image
+        src={PRODUCT_IMAGES[id]}
+        alt=""
+        fill
+        sizes={`${size}px`}
+        style={{ objectFit: "contain" }}
       />
-      <path d="M40 34c4-10 10-14 20-14s16 4 20 14" fill="none" stroke="var(--line)" strokeWidth="2.5" />
-      <path d="M30 48h60" stroke="var(--line)" strokeWidth="2" />
     </Box>
   );
 }
@@ -213,34 +128,60 @@ function ProductArt({
   designId,
   withPrint = false,
   size = 150,
+  animate = false,
 }: {
   id: ProductId;
   designId?: DesignId;
   withPrint?: boolean;
   size?: number;
+  animate?: boolean;
 }) {
-  const printOffset: Record<ProductId, { top: string; size: number }> = {
-    tshirt: { top: "42%", size: Math.round(size * 0.28) },
-    mug: { top: "46%", size: Math.round(size * 0.24) },
-    phone: { top: "40%", size: Math.round(size * 0.22) },
-    tote: { top: "52%", size: Math.round(size * 0.24) },
+  const printOffset: Record<ProductId, { top: string; left: string; size: number }> = {
+    tshirt: { top: "50%", left: "50%", size: Math.round(size * 0.42) },
+    mug: { top: "48%", left: "37%", size: Math.round(size * 0.38) },
+    phone: { top: "52%", left: "50%", size: Math.round(size * 0.36) },
+    tote: { top: "68%", left: "50%", size: Math.round(size * 0.4) },
+    sweatshirt: { top: "44%", left: "50%", size: Math.round(size * 0.4) },
   };
 
   return (
-    <Box sx={{ position: "relative", width: size, height: size }}>
+    <Box
+      dir="ltr"
+      sx={{
+        position: "relative",
+        width: size,
+        height: size,
+        ...(animate
+          ? {
+              animation: `${resultPop} 0.7s cubic-bezier(0.22, 1, 0.36, 1) both`,
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            }
+          : null),
+      }}>
       <ProductShell id={id} size={size} />
       {withPrint && designId ? (
         <Box
-          sx={{
+          dir="ltr"
+          style={{
             position: "absolute",
             top: printOffset[id].top,
-            left: "50%",
+            left: printOffset[id].left,
             transform: "translate(-50%, -50%)",
-            display: "grid",
-            placeItems: "center",
-            pointerEvents: "none",
-          }}>
-          <DesignArt id={designId} size={printOffset[id].size} />
+          }}
+          sx={{ pointerEvents: "none" }}>
+          <Box
+            sx={{
+              display: "grid",
+              placeItems: "center",
+              ...(animate
+                ? {
+                    animation: `${printSettle} 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both`,
+                    "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                  }
+                : null),
+            }}>
+            <DesignArt id={designId} size={printOffset[id].size} />
+          </Box>
         </Box>
       ) : null}
     </Box>
@@ -339,6 +280,12 @@ function WizardSteps({ active }: { active: WizardStep }) {
   );
 }
 
+const THUMB_SIZE = 48;
+const THUMB_GAP = 6;
+const THUMB_VISIBLE = 4;
+const THUMB_STRIP_SPAN =
+  THUMB_VISIBLE * THUMB_SIZE + (THUMB_VISIBLE - 1) * THUMB_GAP;
+
 function ThumbStrip<T extends string>({
   ids,
   active,
@@ -357,10 +304,40 @@ function ThumbStrip<T extends string>({
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const index = ids.indexOf(active);
+  const maxStart = Math.max(0, ids.length - THUMB_VISIBLE);
+  const [windowStart, setWindowStart] = useState(0);
+
+  useEffect(() => {
+    setWindowStart((prev) => {
+      if (ids.length <= THUMB_VISIBLE) return 0;
+      if (index < 0) return Math.min(prev, maxStart);
+      if (index < prev) return index;
+      if (index >= prev + THUMB_VISIBLE) return index - THUMB_VISIBLE + 1;
+      return Math.min(prev, maxStart);
+    });
+  }, [index, ids.length, maxStart]);
+
+  const visibleIds = ids.slice(windowStart, windowStart + THUMB_VISIBLE);
+
   const step = (delta: number) => {
-    const next = (index + delta + ids.length) % ids.length;
-    onSelect(ids[next]);
+    if (ids.length === 0) return;
+    if (ids.length <= THUMB_VISIBLE) {
+      const next = (index + delta + ids.length) % ids.length;
+      onSelect(ids[next]);
+      return;
+    }
+    const nextStart = Math.min(Math.max(0, windowStart + delta), maxStart);
+    if (nextStart === windowStart) return;
+    setWindowStart(nextStart);
+    const visible = ids.slice(nextStart, nextStart + THUMB_VISIBLE);
+    if (!visible.includes(active)) {
+      onSelect(delta > 0 ? visible[0] : visible[visible.length - 1]);
+    }
   };
+
+  const canStepPrev = ids.length > THUMB_VISIBLE ? windowStart > 0 : ids.length > 1;
+  const canStepNext =
+    ids.length > THUMB_VISIBLE ? windowStart < maxStart : ids.length > 1;
 
   const arrowBtnSx = {
     width: 28,
@@ -370,6 +347,7 @@ function ThumbStrip<T extends string>({
     borderRadius: radii.sm,
     flexShrink: 0,
     "&:hover": { bgcolor: "var(--paper-100)", color: INK },
+    "&.Mui-disabled": { opacity: 0.35 },
   };
 
   const PrevIconMobile = isRtl ? KeyboardArrowRightRoundedIcon : KeyboardArrowLeftRoundedIcon;
@@ -386,7 +364,12 @@ function ThumbStrip<T extends string>({
         width: { xs: "100%", lg: "auto" },
         minWidth: 0,
       }}>
-      <IconButton size="small" aria-label={labelPrev} onClick={() => step(-1)} sx={arrowBtnSx}>
+      <IconButton
+        size="small"
+        aria-label={labelPrev}
+        onClick={() => step(-1)}
+        disabled={!canStepPrev}
+        sx={arrowBtnSx}>
         <KeyboardArrowUpRoundedIcon sx={{ fontSize: 18, display: { xs: "none", lg: "block" } }} />
         <PrevIconMobile sx={{ fontSize: 18, display: { xs: "block", lg: "none" } }} />
       </IconButton>
@@ -395,15 +378,13 @@ function ThumbStrip<T extends string>({
         sx={{
           display: "flex",
           flexDirection: { xs: "row", lg: "column" },
-          gap: 0.75,
-          flex: { xs: 1, lg: "none" },
-          minWidth: 0,
-          overflowX: { xs: "auto", lg: "visible" },
-          WebkitOverflowScrolling: "touch",
-          scrollbarWidth: "none",
-          "&::-webkit-scrollbar": { display: "none" },
+          gap: `${THUMB_GAP}px`,
+          flex: { xs: "0 0 auto", lg: "none" },
+          width: { xs: THUMB_STRIP_SPAN, lg: THUMB_SIZE },
+          height: { xs: THUMB_SIZE, lg: THUMB_STRIP_SPAN },
+          overflow: "hidden",
         }}>
-        {ids.map((id) => {
+        {visibleIds.map((id) => {
           const selected = id === active;
           return (
             <Box
@@ -413,8 +394,8 @@ function ThumbStrip<T extends string>({
               aria-pressed={selected}
               onClick={() => onSelect(id)}
               sx={{
-                width: 48,
-                height: 48,
+                width: THUMB_SIZE,
+                height: THUMB_SIZE,
                 p: 0,
                 m: 0,
                 flexShrink: 0,
@@ -434,7 +415,12 @@ function ThumbStrip<T extends string>({
         })}
       </Box>
 
-      <IconButton size="small" aria-label={labelNext} onClick={() => step(1)} sx={arrowBtnSx}>
+      <IconButton
+        size="small"
+        aria-label={labelNext}
+        onClick={() => step(1)}
+        disabled={!canStepNext}
+        sx={arrowBtnSx}>
         <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, display: { xs: "none", lg: "block" } }} />
         <NextIconMobile sx={{ fontSize: 18, display: { xs: "block", lg: "none" } }} />
       </IconButton>
@@ -447,12 +433,23 @@ function ComboCard({
   highlighted = false,
   mobileVisible = true,
   dir = "ltr",
+  animateIn = false,
+  glow = false,
 }: {
   children: ReactNode;
   highlighted?: boolean;
   mobileVisible?: boolean;
   dir?: "ltr" | "rtl";
+  animateIn?: boolean;
+  glow?: boolean;
 }) {
+  const animations = [
+    animateIn ? `${cardSwap} 0.45s cubic-bezier(0.22, 1, 0.36, 1) both` : null,
+    glow ? `${resultGlow} 0.9s ease both` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <Box
       dir={dir}
@@ -470,13 +467,26 @@ function ComboCard({
         boxShadow: softShadow,
         p: { xs: 2, md: 2.25 },
         minHeight: { xs: 340, md: 380 },
+        ...(animations
+          ? {
+              animation: animations,
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            }
+          : null),
       }}>
       {children}
     </Box>
   );
 }
 
-function ResultDecor() {
+function ResultDecor({ celebrate = false }: { celebrate?: boolean }) {
+  const celebrateSx = celebrate
+    ? {
+        animation: `${sparkCelebrate} 0.7s cubic-bezier(0.22, 1, 0.36, 1) both`,
+        "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+      }
+    : null;
+
   return (
     <Box aria-hidden sx={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <Box
@@ -489,6 +499,8 @@ function ResultDecor() {
           bgcolor: YELLOW,
           clipPath:
             "polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)",
+          ...celebrateSx,
+          ...(celebrate ? { animationDelay: "0.05s" } : null),
         }}
       />
       <Box
@@ -496,7 +508,14 @@ function ResultDecor() {
         width={28}
         height={18}
         viewBox="0 0 28 18"
-        sx={{ position: "absolute", top: 18, insetInlineEnd: 16, color: YELLOW }}>
+        sx={{
+          position: "absolute",
+          top: 18,
+          insetInlineEnd: 16,
+          color: YELLOW,
+          ...celebrateSx,
+          ...(celebrate ? { animationDelay: "0.15s" } : null),
+        }}>
         <path
           d="M2 12c4-8 8-8 12 0s8 8 12 0"
           fill="none"
@@ -515,12 +534,28 @@ function ResultDecor() {
           borderRadius: "1px",
           bgcolor: YELLOW,
           transform: "rotate(20deg)",
+          ...celebrateSx,
+          ...(celebrate ? { animationDelay: "0.22s" } : null),
         }}
       />
-      <Box sx={{ position: "absolute", top: 28, insetInlineStart: 28 }}>
+      <Box
+        sx={{
+          position: "absolute",
+          top: 28,
+          insetInlineStart: 28,
+          ...celebrateSx,
+          ...(celebrate ? { animationDelay: "0.1s" } : null),
+        }}>
         <SparkIcon size={14} />
       </Box>
-      <Box sx={{ position: "absolute", bottom: 16, insetInlineStart: 20 }}>
+      <Box
+        sx={{
+          position: "absolute",
+          bottom: 16,
+          insetInlineStart: 20,
+          ...celebrateSx,
+          ...(celebrate ? { animationDelay: "0.28s" } : null),
+        }}>
         <SparkIcon size={12} />
       </Box>
     </Box>
@@ -561,14 +596,30 @@ export default function StudioComboSection() {
   const t = useTranslations("common.website.home.studio");
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
-  const [designId, setDesignId] = useState<DesignId>("butterfly");
+  const reducedMotion = useReducedMotion();
+  const [designId, setDesignId] = useState<DesignId>("peony");
   const [productId, setProductId] = useState<ProductId>("tshirt");
   const [wizardStep, setWizardStep] = useState<WizardStep>(1);
+  const [resultReveal, setResultReveal] = useState(0);
+  const [stepEnter, setStepEnter] = useState(0);
+
+  const goToStep = (next: WizardStep) => {
+    setWizardStep(next);
+    setStepEnter((n) => n + 1);
+    if (next === 3 && !reducedMotion) {
+      setResultReveal((n) => n + 1);
+    }
+  };
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    setResultReveal((n) => n + 1);
+  }, [productId, designId, reducedMotion]);
 
   const backButton = wizardStep > 1 ? (
     <Button
       type="button"
-      onClick={() => setWizardStep((s) => (s === 1 ? 1 : ((s - 1) as WizardStep)))}
+      onClick={() => goToStep((wizardStep - 1) as WizardStep)}
       sx={{
         flex: 1,
         minHeight: 46,
@@ -589,7 +640,7 @@ export default function StudioComboSection() {
   const continueButton = wizardStep < 3 ? (
     <Button
       type="button"
-      onClick={() => setWizardStep((s) => (s === 3 ? 3 : ((s + 1) as WizardStep)))}
+      onClick={() => goToStep((wizardStep + 1) as WizardStep)}
       sx={{
         flex: 1,
         minHeight: 46,
@@ -673,7 +724,13 @@ export default function StudioComboSection() {
             alignItems: { xs: "stretch", lg: "stretch" },
             gap: { xs: 2, lg: 1.25 },
           }}>
-          <ComboCard highlighted mobileVisible={wizardStep === 3} dir={isRtl ? "rtl" : "ltr"}>
+          <ComboCard
+            key={`result-${resultReveal}`}
+            highlighted
+            mobileVisible={wizardStep === 3}
+            dir={isRtl ? "rtl" : "ltr"}
+            animateIn={wizardStep === 3 && !reducedMotion}
+            glow={!reducedMotion && resultReveal > 0}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
               <StepBadge n={3} />
               <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
@@ -689,8 +746,14 @@ export default function StudioComboSection() {
                 placeItems: "center",
                 minHeight: { xs: 170, md: 200 },
               }}>
-              <ResultDecor />
-              <ProductArt id={productId} designId={designId} withPrint size={150} />
+              <ResultDecor celebrate={!reducedMotion && resultReveal > 0} />
+              <ProductArt
+                id={productId}
+                designId={designId}
+                withPrint
+                size={150}
+                animate={!reducedMotion && resultReveal > 0}
+              />
             </Box>
 
             <Typography
@@ -703,6 +766,12 @@ export default function StudioComboSection() {
                 fontSize: 13,
                 lineHeight: 1.7,
                 fontWeight: 500,
+                ...(resultReveal > 0 && !reducedMotion
+                  ? {
+                      animation: `${fadeIn} 0.5s ease 0.35s both`,
+                      "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                    }
+                  : null),
               }}>
               {t("resultCaption", { product: t(`products.${productId}`) })}
             </Typography>
@@ -729,50 +798,26 @@ export default function StudioComboSection() {
 
           <Operator>=</Operator>
 
-          <ComboCard mobileVisible={wizardStep === 2} dir={isRtl ? "rtl" : "ltr"}>
+          <ComboCard
+            key={wizardStep === 2 ? `design-${stepEnter}` : "design"}
+            mobileVisible={wizardStep === 2}
+            dir={isRtl ? "rtl" : "ltr"}
+            animateIn={wizardStep === 2 && !reducedMotion}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
               <StepBadge n={2} />
-              <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
-                {t("productStep")}
-              </Typography>
-            </Box>
-
-            <Box sx={pickerBodySx}>
-              <Box sx={pickerPreviewSx}>
-                <ProductArt id={productId} size={150} />
-              </Box>
-              <ThumbStrip
-                ids={PRODUCT_IDS}
-                active={productId}
-                onSelect={setProductId}
-                labelPrev={t("prevProduct")}
-                labelNext={t("nextProduct")}
-                renderThumb={(id) => <ProductArt id={id} size={36} />}
-              />
-            </Box>
-
-            <Box sx={cardMetaSx}>
-              <Typography sx={{ m: 0, color: MUTED, fontSize: 12.5, fontWeight: 500 }}>
-                {t("yourCanvas")}
-              </Typography>
-              <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
-                {t(`products.${productId}`)}
-              </Typography>
-            </Box>
-          </ComboCard>
-
-          <Operator>+</Operator>
-
-          <ComboCard mobileVisible={wizardStep === 1} dir={isRtl ? "rtl" : "ltr"}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-              <StepBadge n={1} />
               <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
                 {t("designStep")}
               </Typography>
             </Box>
 
             <Box sx={pickerBodySx}>
-              <Box sx={pickerPreviewSx}>
+              <Box
+                sx={{
+                  ...pickerPreviewSx,
+                  animation: `${fadeIn} 0.35s ease both`,
+                  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                }}
+                key={designId}>
                 <DesignArt id={designId} size={148} />
               </Box>
               <ThumbStrip
@@ -791,6 +836,50 @@ export default function StudioComboSection() {
               </Typography>
               <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
                 {t(`designs.${designId}`)}
+              </Typography>
+            </Box>
+          </ComboCard>
+
+          <Operator>+</Operator>
+
+          <ComboCard
+            key={wizardStep === 1 ? `product-${stepEnter}` : "product"}
+            mobileVisible={wizardStep === 1}
+            dir={isRtl ? "rtl" : "ltr"}
+            animateIn={wizardStep === 1 && !reducedMotion}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+              <StepBadge n={1} />
+              <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
+                {t("productStep")}
+              </Typography>
+            </Box>
+
+            <Box sx={pickerBodySx}>
+              <Box
+                sx={{
+                  ...pickerPreviewSx,
+                  animation: `${fadeIn} 0.35s ease both`,
+                  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                }}
+                key={productId}>
+                <ProductArt id={productId} size={150} />
+              </Box>
+              <ThumbStrip
+                ids={PRODUCT_IDS}
+                active={productId}
+                onSelect={setProductId}
+                labelPrev={t("prevProduct")}
+                labelNext={t("nextProduct")}
+                renderThumb={(id) => <ProductArt id={id} size={36} />}
+              />
+            </Box>
+
+            <Box sx={cardMetaSx}>
+              <Typography sx={{ m: 0, color: MUTED, fontSize: 12.5, fontWeight: 500 }}>
+                {t("yourCanvas")}
+              </Typography>
+              <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
+                {t(`products.${productId}`)}
               </Typography>
             </Box>
           </ComboCard>

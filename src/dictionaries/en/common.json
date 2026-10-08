@@ -1036,7 +1036,7 @@
       "studio": {
         "eyebrow": "Your little studio",
         "title": "The best combo? Your taste.",
-        "guide": "Pick a design, grab a product — see how it becomes yours.",
+        "guide": "Pick a product, choose a design — see how it becomes yours.",
         "designStep": "Choose design",
         "productStep": "Choose product",
         "resultStep": "Your final result",
@@ -1051,16 +1051,17 @@
         "continue": "Continue",
         "back": "Back",
         "designs": {
-          "butterfly": "Calm Flight",
-          "flower": "Sunny Bloom",
-          "cat": "Night Cat",
-          "checker": "Yellow Check"
+          "peony": "Blush Peony",
+          "marble": "Gold Marble",
+          "sticker": "Good Things Ahead",
+          "butterfly": "Monarch Butterfly"
         },
         "products": {
           "tshirt": "White T-shirt",
           "mug": "Ceramic mug",
           "phone": "Phone case",
-          "tote": "Tote bag"
+          "tote": "Tote bag",
+          "sweatshirt": "White Sweatshirt"
         }
       },
       "popularDesigns": {
