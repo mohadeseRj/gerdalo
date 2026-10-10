@@ -19,7 +19,6 @@ import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import { useLocale, useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
-import { FOOTER_LOGO_SRC } from "@/lib/branding";
 import { contentContainerSx } from "@/components/website/GerdaloUI";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import {
@@ -120,7 +119,7 @@ export default function PublicFooter() {
           mb: 2.5,
           border: "1px solid var(--line)",
         }}>
-        <SiteLogo src={FOOTER_LOGO_SRC} imageHeight={40} />
+        <SiteLogo imageHeight={40} />
       </Box>
       <Typography sx={{ ...bodySx, maxWidth: 360 }}>{t("description")}</Typography>
     </Box>

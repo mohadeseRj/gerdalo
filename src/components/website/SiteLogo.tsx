@@ -1,35 +1,33 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  DEFAULT_LOGO_SRC,
-  LOGO_INTRINSIC_HEIGHT,
-  LOGO_INTRINSIC_WIDTH,
-} from "@/lib/branding";
 
 interface SiteLogoProps {
   imageHeight?: number;
   src?: string;
 }
 
-export default function SiteLogo({ imageHeight = 36, src = DEFAULT_LOGO_SRC }: SiteLogoProps) {
+export default function SiteLogo({ imageHeight = 36 }: SiteLogoProps) {
   const t = useTranslations("common.app");
-  const width = Math.round((imageHeight * LOGO_INTRINSIC_WIDTH) / LOGO_INTRINSIC_HEIGHT);
+  const brand = t("logoAlt");
+  const fontSize = Math.round(imageHeight * 0.72);
 
   return (
-    <img
-      src={src}
-      alt={t("logoAlt")}
-      width={width}
-      height={imageHeight}
-      decoding="async"
+    <span
+      aria-label={brand}
       style={{
-        display: "block",
+        display: "inline-block",
         height: imageHeight,
-        width: "auto",
-        maxWidth: "100%",
-        objectFit: "contain",
-      }}
-    />
+        lineHeight: `${imageHeight}px`,
+        fontFamily: "var(--fontFamily)",
+        fontSize,
+        fontWeight: 800,
+        letterSpacing: "-0.02em",
+        color: "var(--ink-900)",
+        whiteSpace: "nowrap",
+        userSelect: "none",
+      }}>
+      {brand}
+    </span>
   );
 }
