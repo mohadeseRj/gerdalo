@@ -16,6 +16,8 @@ import { Section } from "@/components/website/ds";
 import { fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import {
+  BORDER,
+  CREAM,
   INK,
   MUTED,
   primaryButtonSx,
@@ -129,11 +131,19 @@ export default function HeroSection() {
   return (
     <Section
       sx={{
-        pt: { xs: 2.5, sm: 3.5, md: 5 },
+        pt: 2,
         pb: { xs: 5, md: 8 },
       }}>
       <Box
         sx={{
+          background: `linear-gradient(180deg, ${CREAM} 0%, ${"#ffffff"} 90%)`,
+          
+          borderRadius: {
+            xs: "calc(var(--radius-lg) * 1.5)",
+            md: "calc(var(--radius-lg) * 2)",
+          },
+          px: { xs: 2.25, sm: 3, md: 4.5, lg: 5.5 },
+          pt: { xs: 2.75, sm: 3.5, md: 4.5, lg: 5 },
           display: "flex",
           flexDirection: { xs: "column", md: "row" },
           alignItems: { xs: "stretch", md: "center" },

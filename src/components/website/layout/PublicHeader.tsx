@@ -59,8 +59,10 @@ export default function PublicHeader() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [productsMegaOpen, setProductsMegaOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
+  const lastScrollY = useRef(0);
 
   const authState = MOCK_HEADER_AUTH_STATE;
   const isLoggedIn = authState !== "guest";
@@ -96,6 +98,35 @@ export default function PublicHeader() {
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+
+      if (mobileOpen || mobileSearchOpen || productsMegaOpen) {
+        setHeaderHidden(false);
+        lastScrollY.current = y;
+        return;
+      }
+
+      if (y < 8) {
+        setHeaderHidden(false);
+      } else if (delta > 8) {
+        setHeaderHidden(true);
+        setProductsMegaOpen(false);
+      } else if (delta < -8) {
+        setHeaderHidden(false);
+      }
+
+      lastScrollY.current = y;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [mobileOpen, mobileSearchOpen, productsMegaOpen]);
 
   useEffect(() => {
     setProductsMegaOpen(false);
@@ -158,7 +189,6 @@ export default function PublicHeader() {
       bottom: 0,
       height: 2,
       borderRadius: radii.pill,
-      bgcolor: YELLOW,
       transform: active ? "scaleX(1)" : "scaleX(0)",
       transformOrigin: "center",
       transition: "transform 0.18s ease",
@@ -235,11 +265,15 @@ export default function PublicHeader() {
         component="header"
         sx={{
           position: "sticky",
-          top: 0,
+          top: headerHidden ? -96 : 0,
           zIndex: 1100,
-          bgcolor: WHITE,
-          borderBottom: `1px solid ${BORDER}`,
-          boxShadow: softShadow,
+          bgcolor: "var(--whiteColor)",
+
+          transition: "top 0.22s ease",
+          pointerEvents: headerHidden ? "none" : "auto",
+          ".dark-theme &": {
+            bgcolor: "var(--paper-0)",
+          },
         }}>
         <Container maxWidth={false} sx={contentContainerSx}>
           {mobileSearchOpen && (
