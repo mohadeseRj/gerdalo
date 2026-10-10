@@ -988,11 +988,16 @@
       "copyrightLine": "© {year} {brand}. All Rights Reserved.",
       "nav": {
         "home": "Home",
-        "about": "About Us",
+        "about": "About Gerdalo",
         "products": "Products",
+        "collections": "Collections",
+        "designers": "Designers",
         "blogs": "Blogs",
+        "contact": "Contact Us",
         "terms": "Terms & Conditions",
-        "privacy": "Privacy Policy"
+        "privacy": "Privacy Policy",
+        "buyers": "Buyers",
+        "designersAuth": "Designers"
       },
       "social": {
         "instagram": "Instagram",
@@ -1007,6 +1012,9 @@
         "trusted": "Trusted Shop"
       },
       "columns": {
+        "access": "Access",
+        "gerdalo": "Gerdalo",
+        "auth": "Sign in / Register",
         "explore": "Explore",
         "contact": "Contact",
         "certifications": "Certifications",

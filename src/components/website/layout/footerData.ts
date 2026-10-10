@@ -2,16 +2,18 @@ import { PageUrls } from "@/lib/pages";
 
 export type FooterNavLink = {
   id: string;
-  labelKey: "home" | "about" | "products" | "blogs" | "terms" | "privacy";
+  labelKey:
+    | "products"
+    | "collections"
+    | "designers"
+    | "blogs"
+    | "about"
+    | "contact"
+    | "privacy"
+    | "terms"
+    | "buyers"
+    | "designersAuth";
   href: string;
-};
-
-export type FooterContactInfo = {
-  email: string;
-  emailHref: string;
-  phone: string;
-  phoneHref: string;
-  address: string;
 };
 
 export type FooterSocialLink = {
@@ -25,24 +27,39 @@ export type FooterBadge = {
   labelKey: "ssl" | "gdpr" | "iso" | "trusted";
 };
 
-/** Editable nav links shown in the main footer. */
-export const FOOTER_NAV_LINKS: FooterNavLink[] = [
-  { id: "home", labelKey: "home", href: PageUrls.Website.Home },
-  { id: "about", labelKey: "about", href: PageUrls.Website.About },
+/** Access column links. */
+export const FOOTER_ACCESS_LINKS: FooterNavLink[] = [
   { id: "products", labelKey: "products", href: PageUrls.Website.Products },
+  { id: "collections", labelKey: "collections", href: PageUrls.Website.Collections },
+  { id: "designers", labelKey: "designers", href: PageUrls.Website.Designers },
   { id: "blogs", labelKey: "blogs", href: PageUrls.Website.BlogList },
-  { id: "terms", labelKey: "terms", href: PageUrls.Website.Terms },
-  { id: "privacy", labelKey: "privacy", href: PageUrls.Website.PrivacyPolicy },
 ];
 
-/** Sample contact details — replace with real values when ready. */
-export const FOOTER_CONTACT: FooterContactInfo = {
-  email: "hello@gerdalo.com",
-  emailHref: "mailto:hello@gerdalo.com",
-  phone: "+31 20 123 4567",
-  phoneHref: "tel:+31201234567",
-  address: "Amsterdam, Netherlands",
+/** Gerdalo column links. */
+export const FOOTER_GERDALO_LINKS: FooterNavLink[] = [
+  { id: "about", labelKey: "about", href: PageUrls.Website.About },
+  { id: "contact", labelKey: "contact", href: PageUrls.Website.Contact },
+  { id: "privacy", labelKey: "privacy", href: PageUrls.Website.PrivacyPolicy },
+  { id: "terms", labelKey: "terms", href: PageUrls.Website.Terms },
+];
+
+/** Sign-in / register column links. */
+export const FOOTER_AUTH_LINKS: FooterNavLink[] = [
+  { id: "buyers", labelKey: "buyers", href: PageUrls.Authentication.SignIn },
+  { id: "designersAuth", labelKey: "designersAuth", href: PageUrls.Authentication.SignIn },
+];
+
+export type FooterColumn = {
+  id: string;
+  titleKey: "access" | "gerdalo" | "auth";
+  links: FooterNavLink[];
 };
+
+export const FOOTER_COLUMNS: FooterColumn[] = [
+  { id: "access", titleKey: "access", links: FOOTER_ACCESS_LINKS },
+  { id: "gerdalo", titleKey: "gerdalo", links: FOOTER_GERDALO_LINKS },
+  { id: "auth", titleKey: "auth", links: FOOTER_AUTH_LINKS },
+];
 
 /** Sample social profiles — replace hrefs with real accounts when ready. */
 export const FOOTER_SOCIAL_LINKS: FooterSocialLink[] = [

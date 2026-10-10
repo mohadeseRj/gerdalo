@@ -1,15 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
+import Accordion from "@mui/material/Accordion";
+import AccordionDetails from "@mui/material/AccordionDetails";
+import AccordionSummary from "@mui/material/AccordionSummary";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
-import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
-import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
@@ -19,15 +20,22 @@ import { useLocale, useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
 import { FOOTER_LOGO_SRC } from "@/lib/branding";
-import { Section } from "@/components/website/ds";
+import { contentContainerSx } from "@/components/website/GerdaloUI";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import {
   FOOTER_BADGES,
-  FOOTER_CONTACT,
-  FOOTER_NAV_LINKS,
+  FOOTER_COLUMNS,
   FOOTER_SOCIAL_LINKS,
+  type FooterNavLink,
   type FooterSocialLink,
 } from "./footerData";
+
+const SOCIAL_ICONS = {
+  instagram: InstagramIcon,
+  facebook: FacebookIcon,
+  linkedin: LinkedInIcon,
+  x: XIcon,
+} as const;
 
 function copyrightYear(locale: string): string {
   const isFa = locale.startsWith("fa");
@@ -50,18 +58,8 @@ function isCurrentPath(pathname: string | null, href: string): boolean {
 }
 
 function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
-  switch (id) {
-    case "instagram":
-      return <InstagramIcon />;
-    case "facebook":
-      return <FacebookIcon />;
-    case "linkedin":
-      return <LinkedInIcon />;
-    case "x":
-      return <XIcon />;
-    default:
-      return null;
-  }
+  const Icon = SOCIAL_ICONS[id];
+  return Icon ? <Icon /> : null;
 }
 
 export default function PublicFooter() {
@@ -70,6 +68,7 @@ export default function PublicFooter() {
   const { isDarkMode } = useThemeMode();
   const pathname = usePathname();
   const year = copyrightYear(locale);
+  const [expanded, setExpanded] = useState<string | false>(false);
 
   const chromeBg = isDarkMode ? "var(--paper-100)" : "var(--ink-900)";
   const chromeFg = isDarkMode ? "var(--ink-900)" : "var(--paper-0)";
@@ -95,159 +94,207 @@ export default function PublicFooter() {
     "&:hover": { color: "var(--yellow-500)" },
   } as const;
 
-  const linkSxFor = (href: string) => {
-    const active = isCurrentPath(pathname, href);
-    return {
-      ...linkSx,
-      color: active ? "var(--yellow-500)" : chromeMuted,
-      fontWeight: active ? 700 : 500,
-    } as const;
-  };
-
   const bodySx = {
     color: chromeMuted,
     fontSize: 14,
     lineHeight: 1.8,
   } as const;
 
+  const brandBlock = (centered = false) => (
+    <Box
+      sx={
+        centered
+          ? { display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }
+          : undefined
+      }>
+      <Box
+        component={Link}
+        href={PageUrls.Website.Home}
+        aria-label={t("brandHomeAria")}
+        sx={{
+          display: "inline-flex",
+          bgcolor: "var(--paper-0)",
+          borderRadius: "var(--radius-md)",
+          px: 2,
+          py: 1.1,
+          mb: 2.5,
+          border: "1px solid var(--line)",
+        }}>
+        <SiteLogo src={FOOTER_LOGO_SRC} imageHeight={40} />
+      </Box>
+      <Typography sx={{ ...bodySx, maxWidth: 360 }}>{t("description")}</Typography>
+    </Box>
+  );
+
+  const renderLinks = (links: FooterNavLink[]) => (
+    <Stack spacing={1.5}>
+      {links.map((link) => {
+        const active = isCurrentPath(pathname, link.href);
+        return (
+          <Typography
+            key={link.id}
+            component={Link}
+            href={link.href}
+            aria-current={active ? "page" : undefined}
+            sx={{
+              ...linkSx,
+              color: active ? "var(--yellow-500)" : chromeMuted,
+              fontWeight: active ? 700 : 500,
+            }}>
+            {t(`nav.${link.labelKey}`)}
+          </Typography>
+        );
+      })}
+    </Stack>
+  );
+
+  const socialButtons = (
+    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="center">
+      {FOOTER_SOCIAL_LINKS.map((social) => (
+        <IconButton
+          key={social.id}
+          component="a"
+          href={social.href}
+          aria-label={t(`social.${social.labelKey}`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          sx={{
+            width: 40,
+            height: 40,
+            border: `1.5px solid ${chromeLine}`,
+            color: chromeFg,
+            borderRadius: "var(--radius-pill)",
+            "&:hover": {
+              borderColor: "var(--yellow-500)",
+              bgcolor: "var(--yellow-500)",
+              color: "var(--ink-900)",
+            },
+            "& svg": { fontSize: 18 },
+          }}>
+          <SocialIcon id={social.id} />
+        </IconButton>
+      ))}
+    </Stack>
+  );
+
+  const badges = (
+    <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} justifyContent="center">
+      {FOOTER_BADGES.map((badge) => (
+        <Box
+          key={badge.id}
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 0.75,
+            px: 1.25,
+            py: 0.75,
+            borderRadius: "var(--radius-pill)",
+            bgcolor: "var(--yellow-500)",
+            color: "var(--ink-900)",
+            border: "1px solid var(--yellow-600)",
+            fontSize: 12,
+            fontWeight: 700,
+            lineHeight: 1.2,
+          }}>
+          <VerifiedOutlinedIcon sx={{ fontSize: 15 }} />
+          {t(`badges.${badge.labelKey}`)}
+        </Box>
+      ))}
+    </Stack>
+  );
+
   return (
     <Box
       component="footer"
       sx={{
+        ...contentContainerSx,
+        width: "100%",
+        mx: "auto",
+        mt: 8,
+        mb: 0,
+        px: { xs: 3.5, md: 10 },
         bgcolor: chromeBg,
         color: chromeFg,
-        mt: 8,
+        borderRadius: "var(--radius-lg) var(--radius-lg) 0 0",
+        pt: { xs: 5, md: 7 },
+        pb: { xs: 3, md: 4 },
       }}>
-      <Section component="div" sx={{ pt: { xs: 5, md: 7 }, pb: { xs: 3, md: 4 } }}>
-        <Grid container spacing={{ xs: 4, md: 5 }}>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Box
-              component={Link}
-              href={PageUrls.Website.Home}
-              aria-label={t("brandHomeAria")}
-              sx={{
-                display: "inline-flex",
-                bgcolor: "var(--paper-0)",
-                borderRadius: "var(--radius-md)",
-                px: 2,
-                py: 1.1,
-                mb: 2.5,
-                border: "1px solid var(--line)",
-              }}>
-              <SiteLogo src={FOOTER_LOGO_SRC} imageHeight={40} />
-            </Box>
-            <Typography sx={{ ...bodySx, maxWidth: 360, mb: 2.5 }}>{t("description")}</Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              {FOOTER_SOCIAL_LINKS.map((social) => (
-                <IconButton
-                  key={social.id}
-                  component="a"
-                  href={social.href}
-                  aria-label={t(`social.${social.labelKey}`)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    border: `1.5px solid ${chromeLine}`,
-                    color: chromeFg,
-                    borderRadius: "var(--radius-pill)",
-                    "&:hover": {
-                      borderColor: "var(--yellow-500)",
-                      bgcolor: "var(--yellow-500)",
-                      color: "var(--ink-900)",
-                    },
-                    "& svg": { fontSize: 18 },
-                  }}>
-                  <SocialIcon id={social.id} />
-                </IconButton>
-              ))}
-            </Stack>
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-            <Typography sx={headingSx}>{t("columns.explore")}</Typography>
-            <Stack spacing={1.5}>
-              {FOOTER_NAV_LINKS.map((link) => (
-                <Typography
-                  key={link.id}
-                  component={Link}
-                  href={link.href}
-                  aria-current={isCurrentPath(pathname, link.href) ? "page" : undefined}
-                  sx={linkSxFor(link.href)}>
-                  {t(`nav.${link.labelKey}`)}
-                </Typography>
-              ))}
-            </Stack>
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Typography sx={headingSx}>{t("columns.contact")}</Typography>
-            <Stack spacing={1.75}>
-              <Stack direction="row" spacing={1.25} alignItems="flex-start">
-                <EmailOutlinedIcon sx={{ fontSize: 18, color: "var(--yellow-500)", mt: 0.35 }} />
-                <Typography
-                  component="a"
-                  href={FOOTER_CONTACT.emailHref}
-                  sx={{ ...linkSx, wordBreak: "break-word" }}>
-                  {FOOTER_CONTACT.email}
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={1.25} alignItems="flex-start">
-                <PhoneOutlinedIcon sx={{ fontSize: 18, color: "var(--yellow-500)", mt: 0.35 }} />
-                <Typography component="a" href={FOOTER_CONTACT.phoneHref} sx={linkSx} dir="ltr">
-                  {FOOTER_CONTACT.phone}
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={1.25} alignItems="flex-start">
-                <PlaceOutlinedIcon sx={{ fontSize: 18, color: "var(--yellow-500)", mt: 0.35 }} />
-                <Typography sx={bodySx}>{FOOTER_CONTACT.address}</Typography>
-              </Stack>
-            </Stack>
-          </Grid>
-
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Typography sx={headingSx}>{t("columns.certifications")}</Typography>
-            <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1}>
-              {FOOTER_BADGES.map((badge) => (
-                <Box
-                  key={badge.id}
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 0.75,
-                    px: 1.25,
-                    py: 0.75,
-                    borderRadius: "var(--radius-pill)",
-                    bgcolor: "var(--yellow-500)",
-                    color: "var(--ink-900)",
-                    border: "1px solid var(--yellow-600)",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    lineHeight: 1.2,
-                  }}>
-                  <VerifiedOutlinedIcon sx={{ fontSize: 15 }} />
-                  {t(`badges.${badge.labelKey}`)}
-                </Box>
-              ))}
-            </Stack>
-          </Grid>
+      <Box sx={{ display: { xs: "none", md: "block" } }}>
+        <Grid container spacing={5}>
+          <Grid size={{ md: 4 }}>{brandBlock()}</Grid>
+          {FOOTER_COLUMNS.map((column) => (
+            <Grid key={column.id} size={{ md: 2.66 }}>
+              <Typography sx={headingSx}>{t(`columns.${column.titleKey}`)}</Typography>
+              {renderLinks(column.links)}
+            </Grid>
+          ))}
         </Grid>
+      </Box>
 
-        <Box
-          sx={{
-            borderTop: `1px solid ${chromeLine}`,
-            mt: { xs: 4.5, md: 5.5 },
-            pt: 2.5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}>
-          <Typography sx={{ ...bodySx, fontSize: 13, textAlign: "center" }}>
-            {t("copyrightLine", { year, brand: t("brandName") })}
-          </Typography>
-        </Box>
-      </Section>
+      <Box sx={{ display: { xs: "block", md: "none" }, textAlign: "center" }}>
+        <Box sx={{ mb: 1 }}>{brandBlock(true)}</Box>
+        {FOOTER_COLUMNS.map((column) => (
+          <Accordion
+            key={column.id}
+            disableGutters
+            elevation={0}
+            expanded={expanded === column.id}
+            onChange={(_, isExpanded) => setExpanded(isExpanded ? column.id : false)}
+            sx={{
+              bgcolor: "transparent",
+              color: chromeFg,
+              borderBottom: `1px solid ${chromeLine}`,
+              "&:before": { display: "none" },
+              "& .MuiAccordionSummary-root": {
+                px: 0,
+                minHeight: 52,
+              },
+              "& .MuiAccordionDetails-root": {
+                px: 0,
+                pb: 2.5,
+              },
+            }}>
+            <AccordionSummary
+              expandIcon={<ExpandMoreIcon sx={{ color: chromeFg }} />}
+              aria-controls={`footer-${column.id}-content`}
+              id={`footer-${column.id}-header`}>
+              <Typography sx={{ ...headingSx, mb: 0, textTransform: "none", letterSpacing: 0 }}>
+                {t(`columns.${column.titleKey}`)}
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails>{renderLinks(column.links)}</AccordionDetails>
+          </Accordion>
+        ))}
+      </Box>
+
+      <Box
+        sx={{
+          mt: { xs: 2, md: 5.5 },
+          pt: 2.5,
+          display: "flex",
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: { xs: "center", md: "space-between" },
+          gap: 2,
+        }}>
+        {socialButtons}
+        {badges}
+      </Box>
+
+      <Box
+        sx={{
+          borderTop: `1px solid ${chromeLine}`,
+          mt: 2.5,
+          pt: 2.5,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}>
+        <Typography sx={{ ...bodySx, fontSize: 13, textAlign: "center" }}>
+          {t("copyrightLine", { year, brand: t("brandName") })}
+        </Typography>
+      </Box>
     </Box>
   );
 }

@@ -988,11 +988,16 @@
       "copyrightLine": "© {year} {brand}. تمامی حقوق محفوظ است.",
       "nav": {
         "home": "خانه",
-        "about": "درباره ما",
+        "about": "درباره گردالو",
         "products": "محصولات",
+        "collections": "کالکشن‌ها",
+        "designers": "طراحان",
         "blogs": "بلاگ‌ها",
+        "contact": "تماس با ما",
         "terms": "قوانین و مقررات",
-        "privacy": "حریم خصوصی"
+        "privacy": "حریم خصوصی",
+        "buyers": "خریداران",
+        "designersAuth": "طراحان"
       },
       "social": {
         "instagram": "اینستاگرام",
@@ -1007,6 +1012,9 @@
         "trusted": "فروشگاه معتبر"
       },
       "columns": {
+        "access": "دسترسی",
+        "gerdalo": "گردالو",
+        "auth": "ورود/ثبت‌نام",
         "explore": "دسترسی‌ها",
         "contact": "تماس",
         "certifications": "مجوزها",
