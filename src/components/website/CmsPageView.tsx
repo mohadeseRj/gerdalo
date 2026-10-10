@@ -3,7 +3,6 @@ import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import { useLocale, useTranslations } from "next-intl";
 import { FullWidthLayout } from "@/components/website";
-import { WHITE } from "@/components/website/GerdaloUI";
 import { formatBlogDate } from "@/lib/blog-utils";
 import { rewriteWordpressMediaHtml, rewriteWordpressMediaUrl } from "@/lib/wordpress-media";
 import type { Page } from "@/types/page";
@@ -27,7 +26,7 @@ export default function CmsPageView({ page }: CmsPageViewProps) {
     });
 
   return (
-    <FullWidthLayout sx={{ py: { xs: 6, md: 8 }, bgcolor: WHITE, scrollMarginTop: 80 }}>
+    <FullWidthLayout sx={{ py: { xs: 6, md: 8 }, scrollMarginTop: 80 }}>
       <Container maxWidth="lg">
         <Box>
           {/* Article card — gives the page a clear “document” frame */}

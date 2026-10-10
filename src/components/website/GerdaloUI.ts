@@ -49,7 +49,9 @@ export const softShadow = "var(--shadow-card)";
 export const CONTENT_MAX_WIDTH = 1200;
 
 export const contentContainerSx = {
+  width: "100%",
   maxWidth: CONTENT_MAX_WIDTH,
+  mx: "auto",
   px: { xs: 2.5, md: 4 },
 } as const;
 

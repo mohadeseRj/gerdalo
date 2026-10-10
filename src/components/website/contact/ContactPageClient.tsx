@@ -20,7 +20,7 @@ import { CONTACT_INFO, CONTACT_SOCIAL_LINKS } from "@/lib/contact-info";
 import { useInView } from "@/hooks/useInView";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import { animate } from "@/components/website/homepage/animations";
-import { BORDER, INK, MUTED, radii, softShadow, SOFT, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import { BORDER, INK, MUTED, radii, SOFT, softShadow, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 import ContactForm from "./ContactForm";
 
 type SocialId = (typeof CONTACT_SOCIAL_LINKS)[number]["id"];
@@ -80,7 +80,6 @@ export default function ContactPageClient() {
   return (
     <Box
       sx={{
-        bgcolor: WHITE,
         overflowX: "clip",
         maxWidth: "100%",
         fontFamily: "var(--fontFamily)",

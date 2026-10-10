@@ -4,7 +4,6 @@ import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { FullWidthLayout } from "@/components/website";
-import { WHITE } from "@/components/website/GerdaloUI";
 import { PageUrls } from "@/lib/pages";
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
@@ -71,7 +70,7 @@ export default function CookiePolicyView() {
   const tCms = useTranslations("common.website.cms");
 
   return (
-    <FullWidthLayout sx={{ py: { xs: 6, md: 8 }, bgcolor: WHITE, scrollMarginTop: 80 }}>
+    <FullWidthLayout sx={{ py: { xs: 6, md: 8 }, scrollMarginTop: 80 }}>
       <Container maxWidth="lg">
         <Box
           sx={{

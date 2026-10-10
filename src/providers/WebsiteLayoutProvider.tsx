@@ -3,6 +3,7 @@
 import React, { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { PublicHeader, PublicFooter } from "@/components/website";
+import { CONTENT_MAX_WIDTH } from "@/components/website/GerdaloUI";
 import { useTranslations } from "next-intl";
 
 interface WebsiteLayoutProviderProps {
@@ -22,9 +23,10 @@ export default function WebsiteLayoutProvider({ children }: WebsiteLayoutProvide
         display: "flex",
         flexDirection: "column",
         minHeight: "100vh",
-        bgcolor: "background.default",
+        width: "100%",
+        maxWidth: CONTENT_MAX_WIDTH,
+        mx: "auto",
         overflowX: "clip",
-        maxWidth: "100%",
       }}
     >
       <PublicHeader />

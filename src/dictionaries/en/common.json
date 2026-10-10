@@ -1218,9 +1218,7 @@
         "instagram": "Instagram",
         "bale": "Bale"
       },
-      "hoursDays": "Monday to Friday",
-      "hoursTime": "09:00 to 18:00",
-      "hoursValue": "Monday to Friday, 09:00 to 18:00",
+      "hoursValue": "Saturday to wednesday, 09:00 to 18:00",
       "formTitle": "Send us your message",
       "formSubtitle": "If you reach us outside business hours, leave a message through the form below. Our team will review it and get back to you as soon as possible.",
       "sending": "Sending…",
@@ -1228,8 +1226,8 @@
       "sendAgain": "Send another message",
       "locationTitle": "Find Gerdalo",
       "locationSubtitle": "We're always happy to hear from you.",
-      "addressCity": "Kyiv, Ukraine",
-      "mapLabel": "Kyiv, Ukraine",
+      "addressCity": "Tehran, Iran",
+      "mapLabel": "Tehran, Iran",
       "validation": {
         "required": "{field} is required",
         "email": "Please enter a valid email address",

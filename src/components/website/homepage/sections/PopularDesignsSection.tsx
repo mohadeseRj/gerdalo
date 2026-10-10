@@ -237,7 +237,7 @@ export default function PopularDesignsSection() {
       component="section"
       sx={{
         py: { xs: 5, md: 7 },
-        bgcolor: "var(--paper-0)",
+        bgcolor: WHITE,
       }}>
       <Section>
         <Box

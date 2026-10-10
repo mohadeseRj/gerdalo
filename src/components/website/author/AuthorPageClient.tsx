@@ -9,7 +9,7 @@ import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
 import { formatBlogDate } from "@/lib/blog-utils";
 import { rewriteWordpressMediaUrl } from "@/lib/wordpress-media";
-import { INK, MUTED, radii, SOFT, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import { INK, MUTED, radii, SOFT, YELLOW } from "@/components/website/GerdaloUI";
 import type { Blog, BlogAuthor } from "@/types/blog";
 
 type Props = {
@@ -22,7 +22,7 @@ export default function AuthorPageClient({ author, posts }: Props) {
   const locale = useLocale();
 
   return (
-    <Box sx={{ bgcolor: WHITE, color: INK, fontFamily: "var(--fontFamily)", py: { xs: 5, md: 8 } }}>
+    <Box sx={{ color: INK, fontFamily: "var(--fontFamily)", py: { xs: 5, md: 8 } }}>
       <Container maxWidth={false} sx={{ maxWidth: 900, px: { xs: 2.5, md: 4 } }}>
         <Typography
           component={Link}

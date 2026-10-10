@@ -7,7 +7,7 @@ import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import { FullWidthLayout } from "./layout";
 import { useInView } from "@/hooks/useInView";
-import { INK, MUTED, WHITE, YELLOW, yellowUnderlineSx } from "@/components/website/GerdaloUI";
+import { INK, MUTED, YELLOW, yellowUnderlineSx } from "@/components/website/GerdaloUI";
 
 const fadeUp = keyframes`
   from { opacity: 0; transform: translateY(28px); }
@@ -64,7 +64,7 @@ export default function PageHero({
   const isCenter = variant === "center";
 
   return (
-    <FullWidthLayout sx={{ position: "relative", overflow: "hidden", bgcolor: WHITE }}>
+    <FullWidthLayout sx={{ position: "relative", overflow: "hidden" }}>
       <Box
         aria-hidden
         sx={{

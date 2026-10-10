@@ -156,7 +156,6 @@ export default function AboutPageClient() {
   return (
     <Box
       sx={{
-        bgcolor: WHITE,
         color: INK,
         overflowX: "hidden",
         fontFamily: "var(--fontFamily)",
@@ -168,7 +167,7 @@ export default function AboutPageClient() {
           position: "relative",
           overflow: "clip",
           isolation: "isolate",
-          bgcolor: SOFT,
+          bgcolor: WHITE,
         }}>
         <Section
           component="header"
@@ -564,7 +563,7 @@ export default function AboutPageClient() {
       </Section>
 
       {/* 7. Value strip */}
-      <Box sx={{ bgcolor: SOFT, py: { xs: 4, md: 5 } }}>
+      <Box sx={{bgcolor: WHITE, py: { xs: 4, md: 5 } }}>
         <Box sx={{ maxWidth: 960, mx: "auto", width: "100%", px: { xs: 2.5, md: 0 } }}>
           <Typography
             component="h2"
@@ -619,7 +618,7 @@ export default function AboutPageClient() {
       </Section>
 
       {/* 9. Final CTA */}
-      <Box sx={{ bgcolor: SOFT, py: { xs: 5, md: 7 }, textAlign: "center" }}>
+      <Box sx={{bgcolor: WHITE, py: { xs: 5, md: 7 }, textAlign: "center" }}>
         <Box sx={{ maxWidth: 480, mx: "auto", px: 2.5 }}>
           <Typography component="h2" sx={{ ...h2Sx, mb: 1.5 }}>
             {t("ctaTitle")}

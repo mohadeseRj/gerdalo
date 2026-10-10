@@ -310,7 +310,6 @@ export default function TermsOfServicePageClient() {
     <Box
       component="main"
       sx={{
-        bgcolor: WHITE,
         overflowX: "clip",
         maxWidth: "100%",
         fontFamily: "var(--fontFamily)",
@@ -360,7 +359,6 @@ export default function TermsOfServicePageClient() {
 
       <FullWidthLayout
         sx={{
-          bgcolor: WHITE,
           borderTop: `1px solid ${BORDER}`,
           pb: { xs: 7, md: 10 },
         }}>
