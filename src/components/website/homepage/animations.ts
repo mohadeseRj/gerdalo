@@ -22,6 +22,14 @@ export const floatSubtle = keyframes`
   50%       { transform: translateY(-5px); }
 `;
 
+export const ctaWiggle = keyframes`
+  0%, 82%, 100% { transform: rotate(0deg) translateY(0); }
+  86% { transform: rotate(-2.2deg) translateY(-1px); }
+  90% { transform: rotate(2deg) translateY(0); }
+  94% { transform: rotate(-1.4deg) translateY(-0.5px); }
+  97% { transform: rotate(0.8deg) translateY(0); }
+`;
+
 export const shimmer = keyframes`
   0%, 100% { opacity: 0.5; transform: scale(1); }
   50%       { opacity: 0.8; transform: scale(1.05); }

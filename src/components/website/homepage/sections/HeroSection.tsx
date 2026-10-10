@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
 import { Section } from "@/components/website/ds";
-import { fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
+import { ctaWiggle, fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import {
   BORDER,
@@ -265,6 +265,12 @@ export default function HeroSection() {
                 lineHeight: 1,
                 borderRadius: radii.xl,
                 justifyContent: "center",
+                animation: `${ctaWiggle} 3.6s ease-in-out infinite`,
+                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                "&:hover": {
+                  ...primaryButtonSx["&:hover"],
+                  animationPlayState: "paused",
+                },
                 "& .MuiButton-startIcon": {
                   m: 0,
                   marginInlineEnd: 1,
