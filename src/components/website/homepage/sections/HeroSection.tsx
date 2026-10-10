@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -212,7 +213,8 @@ export default function HeroSection() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 1.1,
-                mt: 0.35,
+                mt: 0.35, 
+                mb: 2.5,
               }}>
               <Box
                 component="span"
@@ -245,40 +247,31 @@ export default function HeroSection() {
           <Box
             sx={{
               display: "flex",
-              flexDirection: "row",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: { xs: 1.75, md: 2 },
               mt: { xs: 2.5, md: 3 },
+              maxWidth: 380,
+              width: "100%",
             }}>
             <Button
               component={Link}
               href={PageUrls.Website.Products}
+              startIcon={<SearchRoundedIcon sx={{ fontSize: { xs: 20, md: 22 } }} />}
               sx={{
                 ...primaryButtonSx,
-                minHeight: { xs: 42, md: 46 },
-                px: { xs: 2.25, md: 2.75 },
+                width: "100%",
+                minHeight: { xs: 48, md: 52 },
+                px: { xs: 2.5, md: 3 },
                 py: 0,
-                fontSize: { xs: 13.5, md: 14.5 },
+                fontSize: { xs: 14.5, md: 15.5 },
                 lineHeight: 1,
-                borderRadius: radii.md,
+                borderRadius: radii.xl,
+                justifyContent: "center",
+                "& .MuiButton-startIcon": {
+                  m: 0,
+                  marginInlineEnd: 1,
+                },
               }}>
               {t("hero.primaryCta")}
             </Button>
-            <Typography
-              component={Link}
-              href={PageUrls.Website.Collections}
-              sx={{
-                color: INK,
-                fontWeight: 600,
-                fontSize: { xs: 13.5, md: 14.5 },
-                textDecoration: "underline",
-                textUnderlineOffset: "0.28em",
-                textDecorationThickness: "1.5px",
-                "&:hover": { color: "var(--ink-700)" },
-              }}>
-              {t("hero.secondaryCta")}
-            </Typography>
           </Box>
         </Box>
 
