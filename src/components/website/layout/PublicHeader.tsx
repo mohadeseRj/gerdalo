@@ -30,7 +30,6 @@ import {
   MUTED,
   ON_ACCENT,
   radii,
-  softShadow,
   WHITE,
   YELLOW,
 } from "@/components/website/GerdaloUI";
@@ -265,24 +264,38 @@ export default function PublicHeader() {
         component="header"
         sx={{
           position: "sticky",
-          top: headerHidden ? -96 : 0,
+          top: headerHidden ? -120 : 0,
           zIndex: 1100,
-          bgcolor: "var(--whiteColor)",
-
+          pt: { xs: 1.25, md: 1.75 },
+          px: { xs: 1.5, md: 2.5 },
+          bgcolor: "transparent",
           transition: "top 0.22s ease",
           pointerEvents: headerHidden ? "none" : "auto",
-          ".dark-theme &": {
-            bgcolor: "var(--paper-0)",
-          },
         }}>
-        <Container maxWidth={false} sx={contentContainerSx}>
+        <Container
+          maxWidth={false}
+          sx={{
+            ...contentContainerSx,
+            px: { xs: 1.5, md: 2.25 },
+            bgcolor: "color-mix(in srgb, var(--paper-0) 82%, transparent)",
+            backdropFilter: "blur(14px) saturate(1.15)",
+            WebkitBackdropFilter: "blur(14px) saturate(1.15)",
+            border: "1px solid color-mix(in srgb, var(--paper-0) 70%, var(--line))",
+            borderRadius: radii.pill,
+            boxShadow: "0 1px 2px rgba(28,26,20,.04), 0 10px 28px rgba(28,26,20,.06)",
+            ".dark-theme &": {
+              bgcolor: "color-mix(in srgb, var(--paper-0) 78%, transparent)",
+              borderColor: "color-mix(in srgb, var(--line) 80%, transparent)",
+              boxShadow: "0 1px 2px rgba(0,0,0,.2), 0 12px 28px rgba(0,0,0,.22)",
+            },
+          }}>
           {mobileSearchOpen && (
             <Stack
               direction="row"
               alignItems="center"
               dir={isRtl ? "rtl" : "ltr"}
               sx={{
-                minHeight: { xs: 64, md: 76 },
+                minHeight: { xs: 56, md: 64 },
                 width: "100%",
                 display: { xs: "flex", lg: "none" },
               }}>
@@ -304,7 +317,7 @@ export default function PublicHeader() {
             justifyContent="space-between"
             dir={isRtl ? "rtl" : "ltr"}
             sx={{
-              minHeight: { xs: 64, md: 76 },
+              minHeight: { xs: 56, md: 64 },
               gap: { xs: 1, md: 2 },
               display: mobileSearchOpen ? { xs: "none", lg: "flex" } : "flex",
             }}>
@@ -316,7 +329,7 @@ export default function PublicHeader() {
             </IconButton>
 
             <Link href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
-              <SiteLogo imageHeight={40} />
+              <SiteLogo imageHeight={36} />
             </Link>
 
             <Stack
