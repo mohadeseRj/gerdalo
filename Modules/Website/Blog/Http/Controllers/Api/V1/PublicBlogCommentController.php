@@ -53,9 +53,4 @@ class PublicBlogCommentController extends BaseApiController
 
         return $repo->indexForBlog($request, $validation['id']);
     }
-
-    public function latest(Request $request, BlogCommentRepo $repo): JsonResponse
-    {
-        return $repo->latestApproved($request);
-    }
 }

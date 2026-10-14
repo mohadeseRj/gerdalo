@@ -26,7 +26,6 @@ Route::group([
 ], function () {
     Route::get('categories', [PublicBlogController::class, 'categories']);
     Route::get('tags', [PublicBlogController::class, 'tags']);
-    Route::get('comments/latest', [PublicBlogCommentController::class, 'latest']);
     Route::get('authors/{slug}/blogs', [PublicBlogAuthorController::class, 'blogs'])->where('slug', '[^/]+');
     Route::get('authors/{slug}', [PublicBlogAuthorController::class, 'showBySlug'])->where('slug', '[^/]+');
     Route::get('/', [PublicBlogController::class, 'index']);

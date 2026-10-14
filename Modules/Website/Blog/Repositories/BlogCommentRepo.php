@@ -172,45 +172,6 @@ class BlogCommentRepo
     }
 
     /**
-     * Public: latest approved comments across all published blogs (for homepage sidebar).
-     */
-    public function latestApproved(Request $request): JsonResponse
-    {
-        try {
-            $limit = min(max((int) $request->get('limit', 5), 1), 20);
-
-            $comments = BlogComment::approved()
-                ->whereHas('blog', fn ($q) => $q->published())
-                ->with(['blog:id,title,slug'])
-                ->orderByDesc('created_at')
-                ->limit($limit)
-                ->get()
-                ->map(function (BlogComment $c) {
-                    return [
-                        'id' => $c->id,
-                        'name' => $c->name,
-                        'last_name' => $c->last_name,
-                        'body' => $c->body,
-                        'created_at' => $c->created_at?->toIso8601String(),
-                        'blog' => $c->blog ? [
-                            'id' => $c->blog->id,
-                            'title' => $c->blog->title,
-                            'slug' => $c->blog->slug,
-                        ] : null,
-                    ];
-                })
-                ->values()
-                ->all();
-
-            return $this->successResponse($comments, 'SUCCESS', 'Latest comments retrieved successfully.');
-        } catch (\Exception $e) {
-            Log::error('Blog comments latestApproved failed: ' . $e->getMessage());
-
-            return $this->errorResponse('RETRIEVAL_FAILED', 'Failed to retrieve latest comments.', 500);
-        }
-    }
-
-    /**
      * Admin: list all comments with filters (blog_id, status). Excludes soft-deleted by default.
      */
     public function index(Request $request): JsonResponse
