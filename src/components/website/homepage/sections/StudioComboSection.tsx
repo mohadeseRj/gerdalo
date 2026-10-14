@@ -435,6 +435,7 @@ function ComboCard({
   dir = "ltr",
   animateIn = false,
   glow = false,
+  bgcolor,
 }: {
   children: ReactNode;
   highlighted?: boolean;
@@ -442,6 +443,7 @@ function ComboCard({
   dir?: "ltr" | "rtl";
   animateIn?: boolean;
   glow?: boolean;
+  bgcolor?: string;
 }) {
   const animations = [
     animateIn ? `${cardSwap} 0.45s cubic-bezier(0.22, 1, 0.36, 1) both` : null,
@@ -461,10 +463,10 @@ function ComboCard({
           lg: "flex",
         },
         flexDirection: "column",
-        bgcolor: WHITE,
         border: highlighted ? "1.5px solid var(--yellow-500)" : `1px solid ${BORDER}`,
         borderRadius: radii.lg,
         boxShadow: softShadow,
+        bgcolor,
         p: { xs: 2, md: 2.25 },
         minHeight: { xs: 340, md: 380 },
         ...(animations
@@ -661,26 +663,16 @@ export default function StudioComboSection() {
     <Box
       component="section"
       sx={{
-        py: { xs: 5, md: 7 },
       }}>
       <Section>
         <Box
           sx={{
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            alignItems: { xs: "stretch", md: "flex-end" },
-            justifyContent: "space-between",
-            gap: { xs: 2, md: 4 },
             mb: { xs: 3.5, md: 4.5 },
             animation: `${fadeIn} 0.7s ease both`,
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}>
-          <Box sx={{ maxWidth: 520 }}>
             <Typography
-              component="p"
               sx={{
-                m: 0,
-                mb: 1,
                 color: MUTED,
                 fontWeight: 500,
                 fontSize: { xs: 12.5, md: 13.5 },
@@ -690,25 +682,18 @@ export default function StudioComboSection() {
             <Typography
               component="h2"
               sx={{
-                m: 0,
+                my: "6px !important",
                 color: INK,
                 fontWeight: 800,
                 fontSize: { xs: 22, sm: 26, md: 30 },
-                lineHeight: 1.35,
-                letterSpacing: "-0.02em",
               }}>
               {t("title")}
             </Typography>
-          </Box>
           <Typography
             sx={{
-              m: 0,
-              maxWidth: 280,
               color: "var(--ink-700)",
               fontSize: { xs: 13, md: 13.5 },
               lineHeight: 1.85,
-              textAlign: { md: "start" },
-              ms: { md: "auto" },
             }}>
             {t("guide")}
           </Typography>
@@ -727,6 +712,7 @@ export default function StudioComboSection() {
           <ComboCard
             key={`result-${resultReveal}`}
             highlighted
+            bgcolor={WHITE}
             mobileVisible={wizardStep === 3}
             dir={isRtl ? "rtl" : "ltr"}
             animateIn={wizardStep === 3 && !reducedMotion}

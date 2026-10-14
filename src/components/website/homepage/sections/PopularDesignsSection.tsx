@@ -1,5 +1,4 @@
 "use client";
-
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import Box from "@mui/material/Box";
@@ -15,6 +14,7 @@ import { Section } from "@/components/website/ds";
 import { fadeIn, fadeUp } from "@/components/website/homepage/animations";
 import {
   BORDER,
+  CREAM,
   INK,
   MUTED,
   ON_ACCENT,
@@ -24,20 +24,45 @@ import {
   YELLOW,
 } from "@/components/website/GerdaloUI";
 
-type DesignId = "slantedSun" | "restlessGarden" | "midnightCat" | "goldenWings";
+function PopularDesignsTopCurve() {
+  return (
+    <Box
+      component="svg"
+      aria-hidden="true"
+      focusable={false}
+      viewBox="0 0 1440 190"
+      preserveAspectRatio="none"
+      sx={{
+        display: "block",
+        width: "100%",
+        height: { xs: 66, sm: 82, md: 102, lg: 114 },
+        color: CREAM,
+        flexShrink: 0,
+      }}
+    >
+      <path
+        fill="currentColor"
+        d="M0 6
+           C0 95 48 119 190 122
+           C420 126 1030 122 1250 122
+           C1372 122 1432 130 1440 185
+           V190 H0 Z"
+      />
+    </Box>
+  );
+}
 
+type DesignId = "slantedSun" | "restlessGarden" | "midnightCat" | "goldenWings";
 type DesignItem = {
   id: DesignId;
   mockups: string[];
 };
-
 const DESIGN_IMAGES: Record<DesignId, string> = {
   slantedSun: "/images/homepage/Geometric Sunset Over Layered Blue Hills.webp",
   restlessGarden: "/images/homepage/art-3.webp",
   midnightCat: "/images/homepage/Celestial Folk-Art Black Cat.webp",
   goldenWings: "/images/homepage/Retro Coral and Blue Floral Ornament.webp",
 };
-
 const DESIGNS: DesignItem[] = [
   {
     id: "slantedSun",
@@ -72,7 +97,6 @@ const DESIGNS: DesignItem[] = [
     ],
   },
 ];
-
 function DesignArt({ id }: { id: DesignId }) {
   return (
     <Box sx={{ position: "relative", width: "100%", height: "100%" }} aria-hidden>
@@ -86,7 +110,6 @@ function DesignArt({ id }: { id: DesignId }) {
     </Box>
   );
 }
-
 function DesignCard({
   item,
   index,
@@ -95,7 +118,6 @@ function DesignCard({
   index: number;
 }) {
   const t = useTranslations("common.website.home.popularDesigns");
-
   return (
     <Box
       component={Link}
@@ -154,7 +176,6 @@ function DesignCard({
           {t(`items.${item.id}.tag`)}
         </Box>
       </Box>
-
       <Box
         sx={{
           px: 0.25,
@@ -190,7 +211,6 @@ function DesignCard({
           {t("artistCredit", { name: t(`items.${item.id}.artist`) })}
         </Typography>
       </Box>
-
       <Box
         sx={{
           display: "grid",
@@ -225,147 +245,145 @@ function DesignCard({
     </Box>
   );
 }
-
 export default function PopularDesignsSection() {
   const t = useTranslations("common.website.home.popularDesigns");
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const ArrowIcon = isRtl ? KeyboardArrowLeftRoundedIcon : KeyboardArrowRightRoundedIcon;
-
   return (
-    <Box
-      component="section"
-      sx={{
-        py: { xs: 5, md: 7 },
-        bgcolor: WHITE,
-      }}>
-      <Section>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            alignItems: { xs: "stretch", md: "flex-end" },
-            justifyContent: "space-between",
-            gap: { xs: 2.5, md: 4 },
-            mb: { xs: 3.5, md: 4.5 },
-            animation: `${fadeIn} 0.7s ease both`,
-            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-          }}>
-          <Box sx={{ maxWidth: 560 }}>
-            <Box
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                px: 1.4,
-                py: 0.55,
-                mb: 1.25,
-                borderRadius: radii.pill,
-                bgcolor: YELLOW,
-                color: ON_ACCENT,
-                fontSize: 12,
-                fontWeight: 700,
-                lineHeight: 1.2,
-                border: "1px solid var(--yellow-600)",
-              }}>
-              {t("badge")}
-            </Box>
-            <Typography
-              component="h2"
-              sx={{
-                m: 0,
-                color: INK,
-                fontWeight: 800,
-                fontSize: { xs: 22, sm: 26, md: 30 },
-                lineHeight: 1.35,
-                letterSpacing: "-0.02em",
-              }}>
-              {t("title")}
-            </Typography>
-            <Typography
-              sx={{
-                m: 0,
-                mt: 1.25,
-                maxWidth: 480,
-                color: MUTED,
-                fontSize: { xs: 13, md: 14 },
-                lineHeight: 1.85,
-                fontWeight: 500,
-              }}>
-              {t("description")}
-            </Typography>
-          </Box>
-
-          <Button
-            component={Link}
-            href={PageUrls.Website.Collections}
-            endIcon={<ArrowIcon sx={{ fontSize: 18 }} />}
+    <Box component="section" sx={{ position: "relative", bgcolor: "transparent", mb: -4,}}>
+      <PopularDesignsTopCurve />
+      <Box
+        sx={{
+          bgcolor: CREAM,
+          pt: { xs: 1, md: 0 },
+          pb: { xs: 5, md: 7 },
+        }}>
+        <Section>
+          <Box
             sx={{
-              alignSelf: { xs: "flex-start", md: "flex-end" },
-              flexShrink: 0,
-              minHeight: 42,
-              px: 2.25,
-              borderRadius: radii.pill,
-              bgcolor: WHITE,
-              color: INK,
-              border: `1px solid ${BORDER}`,
-              boxShadow: softShadow,
-              fontWeight: 700,
-              fontSize: 13.5,
-              textTransform: "none",
-              gap: 0.5,
-              "& .MuiButton-endIcon": { m: 0, marginInlineStart: 0.25 },
-              "&:hover": {
-                bgcolor: "var(--paper-100)",
+              display: "flex",
+              flexDirection: { xs: "column", md: "row" },
+              alignItems: { xs: "stretch", md: "flex-end" },
+              justifyContent: "space-between",
+              gap: { xs: 2.5, md: 4 },
+              mb: { xs: 3.5, md: 4.5 },
+              animation: `${fadeIn} 0.7s ease both`,
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            }}>
+            <Box sx={{ maxWidth: 560 }}>
+              <Box
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  px: 1.4,
+                  py: 0.55,
+                  mb: 1.25,
+                  borderRadius: radii.pill,
+                  bgcolor: YELLOW,
+                  color: ON_ACCENT,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  border: "1px solid var(--yellow-600)",
+                }}>
+                {t("badge")}
+              </Box>
+              <Typography
+                component="h2"
+                sx={{
+                  m: 0,
+                  color: INK,
+                  fontWeight: 800,
+                  fontSize: { xs: 22, sm: 26, md: 30 },
+                  lineHeight: 1.35,
+                  letterSpacing: "-0.02em",
+                }}>
+                {t("title")}
+              </Typography>
+              <Typography
+                sx={{
+                  m: 0,
+                  mt: 1.25,
+                  maxWidth: 480,
+                  color: MUTED,
+                  fontSize: { xs: 13, md: 14 },
+                  lineHeight: 1.85,
+                  fontWeight: 500,
+                }}>
+                {t("description")}
+              </Typography>
+            </Box>
+            <Button
+              component={Link}
+              href={PageUrls.Website.Collections}
+              endIcon={<ArrowIcon sx={{ fontSize: 18 }} />}
+              sx={{
+                alignSelf: { xs: "flex-start", md: "flex-end" },
+                flexShrink: 0,
+                minHeight: 42,
+                px: 2.25,
+                borderRadius: radii.pill,
+                bgcolor: WHITE,
+                color: INK,
+                border: `1px solid ${BORDER}`,
                 boxShadow: softShadow,
-                borderColor: "var(--ink-400)",
+                fontWeight: 700,
+                fontSize: 13.5,
+                textTransform: "none",
+                gap: 0.5,
+                "& .MuiButton-endIcon": { m: 0, marginInlineStart: 0.25 },
+                "&:hover": {
+                  bgcolor: "var(--paper-100)",
+                  boxShadow: softShadow,
+                  borderColor: "var(--ink-400)",
+                },
+              }}>
+              {t("viewAll")}
+            </Button>
+          </Box>
+          <Box
+            sx={{
+              display: { xs: "none", lg: "grid" },
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+              gap: 1.5,
+              width: "100%",
+            }}>
+            {DESIGNS.map((item, index) => (
+              <DesignCard key={item.id} item={item} index={index} />
+            ))}
+          </Box>
+          <Box
+            sx={{
+              display: { xs: "block", lg: "none" },
+              mx: -2.5,
+              px: 2.5,
+              "& .popular-designs-swiper": {
+                overflow: "visible",
+              },
+              "& .swiper-slide": {
+                width: "240px !important",
+                height: "auto",
+                boxSizing: "border-box",
               },
             }}>
-            {t("viewAll")}
-          </Button>
-        </Box>
-
-        <Box
-          sx={{
-            display: { xs: "none", lg: "grid" },
-            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            gap: 1.5,
-            width: "100%",
-          }}>
-          {DESIGNS.map((item, index) => (
-            <DesignCard key={item.id} item={item} index={index} />
-          ))}
-        </Box>
-
-        <Box
-          sx={{
-            display: { xs: "block", lg: "none" },
-            mx: -2.5,
-            px: 2.5,
-            "& .popular-designs-swiper": {
-              overflow: "visible",
-            },
-            "& .swiper-slide": {
-              width: "240px !important",
-              height: "auto",
-              boxSizing: "border-box",
-            },
-          }}>
-          <Swiper
-            key={isRtl ? "rtl" : "ltr"}
-            dir={isRtl ? "rtl" : "ltr"}
-            className="popular-designs-swiper"
-            slidesPerView="auto"
-            spaceBetween={10}
-            grabCursor
-            watchOverflow>
-            {DESIGNS.map((item, index) => (
-              <SwiperSlide key={item.id} style={{ width: 240 }}>
-                <DesignCard item={item} index={index} />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        </Box>
-      </Section>
+            <Swiper
+              key={isRtl ? "rtl" : "ltr"}
+              dir={isRtl ? "rtl" : "ltr"}
+              className="popular-designs-swiper"
+              slidesPerView="auto"
+              spaceBetween={10}
+              grabCursor
+              watchOverflow>
+              {DESIGNS.map((item, index) => (
+                <SwiperSlide key={item.id} style={{ width: 240 }}>
+                  <DesignCard item={item} index={index} />
+                </SwiperSlide>
+              ))}
+            </Swiper>
+          </Box>
+        </Section>
+      </Box>     
     </Box>
   );
 }

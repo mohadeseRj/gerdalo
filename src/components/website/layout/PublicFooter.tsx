@@ -73,6 +73,7 @@ export default function PublicFooter() {
   const chromeFg = isDarkMode ? "var(--ink-900)" : "var(--paper-0)";
   const chromeMuted = isDarkMode ? "var(--ink-700)" : "color-mix(in srgb, var(--paper-0) 72%, transparent)";
   const chromeLine = isDarkMode ? "var(--line)" : "color-mix(in srgb, var(--paper-0) 22%, transparent)";
+  const homeTopRadius = { xs: "40px", sm: "56px", md: "72px", lg: "96px" };
 
   const headingSx = {
     color: chromeFg,
@@ -206,93 +207,97 @@ export default function PublicFooter() {
     <Box
       component="footer"
       sx={{
-        ...contentContainerSx,
         width: "100%",
-        mx: "auto",
-        mt: 8,
         mb: 0,
-        px: { xs: 3.5, md: 10 },
         bgcolor: chromeBg,
         color: chromeFg,
-        borderRadius: "var(--radius-lg) var(--radius-lg) 0 0",
-        pt: { xs: 5, md: 7 },
-        pb: { xs: 3, md: 4 },
+        borderTopLeftRadius: homeTopRadius,
+        borderTopRightRadius: homeTopRadius,
+        position: "relative",
+        zIndex: 1,
       }}>
-      <Box sx={{ display: { xs: "none", md: "block" } }}>
-        <Grid container spacing={5}>
-          <Grid size={{ md: 4 }}>{brandBlock()}</Grid>
+      <Box
+        sx={{
+          ...contentContainerSx,
+          pt: { xs: 5, md: 7 },
+          pb: { xs: 3, md: 4 },
+        }}>
+        <Box sx={{ display: { xs: "none", md: "block" } }}>
+          <Grid container spacing={5}>
+            <Grid size={{ md: 4 }}>{brandBlock()}</Grid>
+            {FOOTER_COLUMNS.map((column) => (
+              <Grid key={column.id} size={{ md: 2.66 }}>
+                <Typography sx={headingSx}>{t(`columns.${column.titleKey}`)}</Typography>
+                {renderLinks(column.links)}
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+
+        <Box sx={{ display: { xs: "block", md: "none" }, textAlign: "center" }}>
+          <Box sx={{ mb: 1 }}>{brandBlock(true)}</Box>
           {FOOTER_COLUMNS.map((column) => (
-            <Grid key={column.id} size={{ md: 2.66 }}>
-              <Typography sx={headingSx}>{t(`columns.${column.titleKey}`)}</Typography>
-              {renderLinks(column.links)}
-            </Grid>
+            <Accordion
+              key={column.id}
+              disableGutters
+              elevation={0}
+              expanded={expanded === column.id}
+              onChange={(_, isExpanded) => setExpanded(isExpanded ? column.id : false)}
+              sx={{
+                bgcolor: "transparent",
+                color: chromeFg,
+                borderBottom: `1px solid ${chromeLine}`,
+                "&:before": { display: "none" },
+                "& .MuiAccordionSummary-root": {
+                  px: 0,
+                  minHeight: 52,
+                },
+                "& .MuiAccordionDetails-root": {
+                  px: 0,
+                  pb: 2.5,
+                },
+              }}>
+              <AccordionSummary
+                expandIcon={<ExpandMoreIcon sx={{ color: chromeFg }} />}
+                aria-controls={`footer-${column.id}-content`}
+                id={`footer-${column.id}-header`}>
+                <Typography sx={{ ...headingSx, mb: 0, textTransform: "none", letterSpacing: 0 }}>
+                  {t(`columns.${column.titleKey}`)}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>{renderLinks(column.links)}</AccordionDetails>
+            </Accordion>
           ))}
-        </Grid>
-      </Box>
+        </Box>
 
-      <Box sx={{ display: { xs: "block", md: "none" }, textAlign: "center" }}>
-        <Box sx={{ mb: 1 }}>{brandBlock(true)}</Box>
-        {FOOTER_COLUMNS.map((column) => (
-          <Accordion
-            key={column.id}
-            disableGutters
-            elevation={0}
-            expanded={expanded === column.id}
-            onChange={(_, isExpanded) => setExpanded(isExpanded ? column.id : false)}
-            sx={{
-              bgcolor: "transparent",
-              color: chromeFg,
-              borderBottom: `1px solid ${chromeLine}`,
-              "&:before": { display: "none" },
-              "& .MuiAccordionSummary-root": {
-                px: 0,
-                minHeight: 52,
-              },
-              "& .MuiAccordionDetails-root": {
-                px: 0,
-                pb: 2.5,
-              },
-            }}>
-            <AccordionSummary
-              expandIcon={<ExpandMoreIcon sx={{ color: chromeFg }} />}
-              aria-controls={`footer-${column.id}-content`}
-              id={`footer-${column.id}-header`}>
-              <Typography sx={{ ...headingSx, mb: 0, textTransform: "none", letterSpacing: 0 }}>
-                {t(`columns.${column.titleKey}`)}
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>{renderLinks(column.links)}</AccordionDetails>
-          </Accordion>
-        ))}
-      </Box>
+        <Box
+          sx={{
+            mt: { xs: 2, md: 5.5 },
+            pt: 2.5,
+            display: "flex",
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: { xs: "center", md: "space-between" },
+            gap: 2,
+          }}>
+          {socialButtons}
+          {badges}
+        </Box>
 
-      <Box
-        sx={{
-          mt: { xs: 2, md: 5.5 },
-          pt: 2.5,
-          display: "flex",
-          flexDirection: "row",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: { xs: "center", md: "space-between" },
-          gap: 2,
-        }}>
-        {socialButtons}
-        {badges}
-      </Box>
-
-      <Box
-        sx={{
-          borderTop: `1px solid ${chromeLine}`,
-          mt: 2.5,
-          pt: 2.5,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}>
-        <Typography sx={{ ...bodySx, fontSize: 13, textAlign: "center" }}>
-          {t("copyrightLine", { year, brand: t("brandName") })}
-        </Typography>
+        <Box
+          sx={{
+            borderTop: `1px solid ${chromeLine}`,
+            mt: 2.5,
+            pt: 2.5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}>
+          <Typography sx={{ ...bodySx, fontSize: 13, textAlign: "center" }}>
+            {t("copyrightLine", { year, brand: t("brandName") })}
+          </Typography>
+        </Box>
       </Box>
     </Box>
   );

@@ -285,8 +285,6 @@ export default function HeroSection() {
         maxWidth: "100%",
         overflow: "hidden",
         bgcolor: "transparent",
-        pt: 0,
-        pb: { xs: 3, md: 3.5, lg: 4 },
         minHeight: { xs: "auto", sm: 380, md: 440, lg: 640 },
       }}>
       <HeroAtmosphere />
