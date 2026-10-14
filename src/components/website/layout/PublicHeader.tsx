@@ -323,7 +323,6 @@ export default function PublicHeader() {
                 autoFocus
                 placeholder={t("searchPlaceholder")}
                 ariaLabel={t("search")}
-                submitLabel={t("search")}
                 onSubmitSearch={() => setMobileSearchOpen(false)}
                 onCancel={() => setMobileSearchOpen(false)}
               />
@@ -365,7 +364,6 @@ export default function PublicHeader() {
               <HeaderSearch
                 placeholder={t("searchPlaceholder")}
                 ariaLabel={t("search")}
-                submitLabel={t("search")}
               />
             </Box>
 
