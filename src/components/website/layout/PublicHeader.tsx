@@ -59,6 +59,7 @@ export default function PublicHeader() {
   const [productsMegaOpen, setProductsMegaOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
@@ -100,10 +101,12 @@ export default function PublicHeader() {
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;
+    setScrolled(window.scrollY > 12);
 
     const onScroll = () => {
       const y = window.scrollY;
       const delta = y - lastScrollY.current;
+      setScrolled(y > 12);
 
       if (mobileOpen || mobileSearchOpen || productsMegaOpen) {
         setHeaderHidden(false);
@@ -263,8 +266,11 @@ export default function PublicHeader() {
         ref={headerRef}
         component="header"
         sx={{
-          position: "sticky",
+          position: "fixed",
           top: headerHidden ? -120 : 0,
+          left: 0,
+          right: 0,
+          width: "100%",
           zIndex: 1100,
           pt: { xs: 1.25, md: 1.75 },
           px: { xs: 1.5, md: 2.5 },
@@ -277,16 +283,29 @@ export default function PublicHeader() {
           sx={{
             ...contentContainerSx,
             px: { xs: 1.5, md: 2.25 },
-            bgcolor: "color-mix(in srgb, var(--paper-0) 82%, transparent)",
-            backdropFilter: "blur(14px) saturate(1.15)",
-            WebkitBackdropFilter: "blur(14px) saturate(1.15)",
-            border: "1px solid color-mix(in srgb, var(--paper-0) 70%, var(--line))",
+            bgcolor: scrolled
+              ? "color-mix(in srgb, var(--paper-0) 82%, transparent)"
+              : "color-mix(in srgb, var(--paper-0) 35%, transparent)",
+            backdropFilter: "blur(16px) saturate(1.2)",
+            WebkitBackdropFilter: "blur(16px) saturate(1.2)",
+            border: scrolled
+              ? "1px solid color-mix(in srgb, var(--paper-0) 70%, var(--line))"
+              : "1px solid color-mix(in srgb, var(--paper-0) 40%, transparent)",
             borderRadius: radii.pill,
-            boxShadow: "0 1px 2px rgba(28,26,20,.04), 0 10px 28px rgba(28,26,20,.06)",
+            boxShadow: scrolled
+              ? "0 1px 2px rgba(28,26,20,.04), 0 10px 28px rgba(28,26,20,.06)"
+              : "none",
+            transition: "background-color 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease",
             ".dark-theme &": {
-              bgcolor: "color-mix(in srgb, var(--paper-0) 78%, transparent)",
-              borderColor: "color-mix(in srgb, var(--line) 80%, transparent)",
-              boxShadow: "0 1px 2px rgba(0,0,0,.2), 0 12px 28px rgba(0,0,0,.22)",
+              bgcolor: scrolled
+                ? "color-mix(in srgb, var(--paper-0) 78%, transparent)"
+                : "color-mix(in srgb, var(--paper-0) 40%, transparent)",
+              borderColor: scrolled
+                ? "color-mix(in srgb, var(--line) 80%, transparent)"
+                : "color-mix(in srgb, var(--line) 45%, transparent)",
+              boxShadow: scrolled
+                ? "0 1px 2px rgba(0,0,0,.2), 0 12px 28px rgba(0,0,0,.22)"
+                : "none",
             },
           }}>
           {mobileSearchOpen && (

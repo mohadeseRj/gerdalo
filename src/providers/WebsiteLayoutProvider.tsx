@@ -2,9 +2,10 @@
 
 import React, { ReactNode } from "react";
 import Box from "@mui/material/Box";
-import { PublicHeader, PublicFooter } from "@/components/website";
-import { CONTENT_MAX_WIDTH } from "@/components/website/GerdaloUI";
 import { useTranslations } from "next-intl";
+import { PublicHeader, PublicFooter } from "@/components/website";
+import { usePathname } from "@/i18n/routing";
+import { PageUrls } from "@/lib/pages";
 
 interface WebsiteLayoutProviderProps {
   children: ReactNode;
@@ -13,9 +14,13 @@ interface WebsiteLayoutProviderProps {
 /**
  * Layout provider for the Website route group (public marketing site).
  * Renders header, main content area, and footer on all pages including the homepage.
+ * Width is full viewport; sections constrain themselves via contentContainerSx.
+ * Header is fixed/overlay; homepage hero starts at the top edge under it.
  */
 export default function WebsiteLayoutProvider({ children }: WebsiteLayoutProviderProps) {
   const t = useTranslations("common.shared");
+  const pathname = usePathname();
+  const isHome = pathname === PageUrls.Website.Home;
 
   return (
     <Box
@@ -24,15 +29,20 @@ export default function WebsiteLayoutProvider({ children }: WebsiteLayoutProvide
         flexDirection: "column",
         minHeight: "100vh",
         width: "100%",
-        maxWidth: CONTENT_MAX_WIDTH,
-        mx: "auto",
+        maxWidth: "100%",
         overflowX: "clip",
       }}
     >
       <PublicHeader />
       <Box
         component="main"
-        sx={{ flex: 1, minWidth: 0, maxWidth: "100%", overflowX: "clip" }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          maxWidth: "100%",
+          overflowX: "clip",
+          pt: isHome ? 0 : { xs: 10, md: 12 },
+        }}
         role="main"
         aria-label={t("accessibility.mainContent")}
       >
