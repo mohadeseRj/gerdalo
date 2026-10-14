@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { Link, usePathname } from "@/i18n/routing";
 import Accordion from "@mui/material/Accordion";
 import AccordionDetails from "@mui/material/AccordionDetails";
@@ -15,7 +16,6 @@ import InstagramIcon from "@mui/icons-material/Instagram";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import XIcon from "@mui/icons-material/X";
-import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import { useLocale, useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
@@ -178,26 +178,31 @@ export default function PublicFooter() {
   );
 
   const badges = (
-    <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} justifyContent="center">
+    <Stack
+      direction="row"
+      flexWrap="wrap"
+      useFlexGap
+      spacing={1.5}
+      justifyContent="center"
+      alignItems="center">
       {FOOTER_BADGES.map((badge) => (
         <Box
           key={badge.id}
+          component="span"
           sx={{
             display: "inline-flex",
-            alignItems: "center",
-            gap: 0.75,
-            px: 1.25,
-            py: 0.75,
-            borderRadius: "var(--radius-pill)",
-            bgcolor: "var(--yellow-500)",
-            color: "var(--ink-900)",
-            border: "1px solid var(--yellow-600)",
-            fontSize: 12,
-            fontWeight: 700,
-            lineHeight: 1.2,
+            lineHeight: 0,
+            borderRadius: "var(--radius-sm)",
+            overflow: "hidden",
+            bgcolor: "var(--ink-900)",
           }}>
-          <VerifiedOutlinedIcon sx={{ fontSize: 15 }} />
-          {t(`badges.${badge.labelKey}`)}
+          <Image
+            src={badge.src}
+            alt={t(`badges.${badge.labelKey}`)}
+            width={badge.width}
+            height={badge.height}
+            style={{ display: "block", width: badge.width, height: "auto" }}
+          />
         </Box>
       ))}
     </Stack>

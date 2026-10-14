@@ -23,8 +23,11 @@ export type FooterSocialLink = {
 };
 
 export type FooterBadge = {
-  id: string;
-  labelKey: "ssl" | "gdpr" | "iso" | "trusted";
+  id: "enamad" | "samandehi";
+  labelKey: "enamad" | "samandehi";
+  src: string;
+  width: number;
+  height: number;
 };
 
 /** Access column links. */
@@ -85,10 +88,20 @@ export const FOOTER_SOCIAL_LINKS: FooterSocialLink[] = [
   },
 ];
 
-/** Sample certifications / trust badges — replace with real marks later. */
+/** Trust seals — wire official Enamad / Samandehi links when credentials are ready. */
 export const FOOTER_BADGES: FooterBadge[] = [
-  { id: "ssl", labelKey: "ssl" },
-  { id: "gdpr", labelKey: "gdpr" },
-  { id: "iso", labelKey: "iso" },
-  { id: "trusted", labelKey: "trusted" },
+  {
+    id: "enamad",
+    labelKey: "enamad",
+    src: "/images/trust/enamad.png",
+    width: 72,
+    height: 78,
+  },
+  {
+    id: "samandehi",
+    labelKey: "samandehi",
+    src: "/images/trust/samandehi.png",
+    width: 72,
+    height: 72,
+  },
 ];
