@@ -94,14 +94,14 @@ export const FOOTER_BADGES: FooterBadge[] = [
     id: "enamad",
     labelKey: "enamad",
     src: "/images/trust/enamad.png",
-    width: 72,
-    height: 78,
+    width: 50,
+    height: 50,
   },
   {
     id: "samandehi",
     labelKey: "samandehi",
     src: "/images/trust/samandehi.png",
-    width: 72,
-    height: 72,
+    width: 50,
+    height: 50,
   },
 ];

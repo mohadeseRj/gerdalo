@@ -194,14 +194,14 @@ export default function PublicFooter() {
             lineHeight: 0,
             borderRadius: "var(--radius-sm)",
             overflow: "hidden",
-            bgcolor: "var(--ink-900)",
+            bgcolor: "#ffffff",
           }}>
           <Image
             src={badge.src}
             alt={t(`badges.${badge.labelKey}`)}
             width={badge.width}
             height={badge.height}
-            style={{ display: "block", width: badge.width, height: "auto" }}
+            style={{ display: "block", width: badge.width, height: badge.height }}
           />
         </Box>
       ))}
