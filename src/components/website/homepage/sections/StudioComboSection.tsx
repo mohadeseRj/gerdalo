@@ -785,56 +785,12 @@ export default function StudioComboSection() {
           <Operator>=</Operator>
 
           <ComboCard
-            key={wizardStep === 2 ? `design-${stepEnter}` : "design"}
+            key={wizardStep === 2 ? `product-${stepEnter}` : "product"}
             mobileVisible={wizardStep === 2}
             dir={isRtl ? "rtl" : "ltr"}
             animateIn={wizardStep === 2 && !reducedMotion}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
               <StepBadge n={2} />
-              <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
-                {t("designStep")}
-              </Typography>
-            </Box>
-
-            <Box sx={pickerBodySx}>
-              <Box
-                sx={{
-                  ...pickerPreviewSx,
-                  animation: `${fadeIn} 0.35s ease both`,
-                  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-                }}
-                key={designId}>
-                <DesignArt id={designId} size={148} />
-              </Box>
-              <ThumbStrip
-                ids={DESIGN_IDS}
-                active={designId}
-                onSelect={setDesignId}
-                labelPrev={t("prevDesign")}
-                labelNext={t("nextDesign")}
-                renderThumb={(id) => <DesignArt id={id} size={34} />}
-              />
-            </Box>
-
-            <Box sx={cardMetaSx}>
-              <Typography sx={{ m: 0, color: MUTED, fontSize: 12.5, fontWeight: 500 }}>
-                {t("yourDesign")}
-              </Typography>
-              <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
-                {t(`designs.${designId}`)}
-              </Typography>
-            </Box>
-          </ComboCard>
-
-          <Operator>+</Operator>
-
-          <ComboCard
-            key={wizardStep === 1 ? `product-${stepEnter}` : "product"}
-            mobileVisible={wizardStep === 1}
-            dir={isRtl ? "rtl" : "ltr"}
-            animateIn={wizardStep === 1 && !reducedMotion}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-              <StepBadge n={1} />
               <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
                 {t("productStep")}
               </Typography>
@@ -869,6 +825,50 @@ export default function StudioComboSection() {
               </Typography>
             </Box>
           </ComboCard>
+
+          <Operator>+</Operator>
+
+          <ComboCard
+            key={wizardStep === 1 ? `design-${stepEnter}` : "design"}
+            mobileVisible={wizardStep === 1}
+            dir={isRtl ? "rtl" : "ltr"}
+            animateIn={wizardStep === 1 && !reducedMotion}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+              <StepBadge n={1} />
+              <Typography sx={{ m: 0, fontWeight: 700, fontSize: 14.5, color: INK }}>
+                {t("designStep")}
+              </Typography>
+            </Box>
+
+            <Box sx={pickerBodySx}>
+              <Box
+                sx={{
+                  ...pickerPreviewSx,
+                  animation: `${fadeIn} 0.35s ease both`,
+                  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                }}
+                key={designId}>
+                <DesignArt id={designId} size={148} />
+              </Box>
+              <ThumbStrip
+                ids={DESIGN_IDS}
+                active={designId}
+                onSelect={setDesignId}
+                labelPrev={t("prevDesign")}
+                labelNext={t("nextDesign")}
+                renderThumb={(id) => <DesignArt id={id} size={34} />}
+              />
+            </Box>
+
+            <Box sx={cardMetaSx}>
+              <Typography sx={{ m: 0, color: MUTED, fontSize: 12.5, fontWeight: 500 }}>
+                {t("yourDesign")}
+              </Typography>
+              <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
+                {t(`designs.${designId}`)}
+              </Typography>
+            </Box>
+          </ComboCard>
         </Box>
 
         <Box
@@ -877,17 +877,8 @@ export default function StudioComboSection() {
             gap: 1.25,
             mt: 2.5,
           }}>
-          {isRtl ? (
-            <>
-              {continueButton}
-              {backButton}
-            </>
-          ) : (
-            <>
-              {backButton}
-              {continueButton}
-            </>
-          )}
+          {backButton}
+          {continueButton}
         </Box>
       </Section>
     </Box>
