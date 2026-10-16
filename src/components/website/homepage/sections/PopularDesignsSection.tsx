@@ -257,7 +257,7 @@ export default function PopularDesignsSection() {
         sx={{
           bgcolor: CREAM,
           pt: { xs: 1, md: 0 },
-          pb: { xs: 5, md: 7 },
+          pb: { xs: 13, md: 15 },
         }}>
         <Section>
           <Box
