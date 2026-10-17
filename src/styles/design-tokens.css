@@ -27,7 +27,11 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --font-sans: 'Vazirmatn', sans-serif;
+  --font-sans: var(--font-vazirmatn), 'Vazirmatn', sans-serif;
+}
+
+html[lang="en"] {
+  --font-sans: var(--font-quicksand), 'Quicksand', sans-serif;
 }
 
 :root[data-theme="dark"] {

@@ -79,7 +79,7 @@ export default async function RootLayout(props: RootLayoutProps) {
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
         />
       </head>
-      <body className={vazirmatn.className}>
+      <body className={locale === "fa" ? vazirmatn.className : quicksand.className}>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <MuiRtlCacheProvider direction={direction}>
             <AuthProvider>

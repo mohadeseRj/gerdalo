@@ -39,6 +39,10 @@
   color-scheme: light;
 }
 
+html[lang="en"] {
+  --fontFamily: var(--font-quicksand), "Quicksand", sans-serif;
+}
+
 .text-start {
   text-align: start !important;
 }
