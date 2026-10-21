@@ -217,13 +217,13 @@ function Operator({ children }: { children: string }) {
       aria-hidden
       component="span"
       sx={{
-        display: { xs: "none", md: "flex" },
+        display: { xs: "none", xmd: "flex" },
         alignItems: "center",
         justifyContent: "center",
         alignSelf: "center",
         color: MUTED,
         fontWeight: 300,
-        fontSize: { md: 42, xl: 48 },
+        fontSize: { xmd: 42, xl: 48 },
         lineHeight: 1,
         px: 0.5,
         userSelect: "none",
@@ -243,7 +243,7 @@ function WizardSteps({ active }: { active: WizardStep }) {
     <Box
       aria-hidden
       sx={{
-        display: { xs: "flex", md: "none" },
+        display: { xs: "flex", xmd: "none" },
         alignItems: "center",
         justifyContent: "center",
         gap: 1,
@@ -385,11 +385,11 @@ function ThumbStrip<T extends string>({
     <Box
       sx={{
         display: "flex",
-        flexDirection: { xs: "row", sm: "column" },
+        flexDirection: { xs: "row", md: "column" },
         alignItems: "center",
         gap: 0.75,
         flexShrink: 0,
-        width: { xs: "100%", sm: "auto" },
+        width: { xs: "100%", md: "auto" },
         minWidth: 0,
       }}>
       <IconButton
@@ -398,18 +398,18 @@ function ThumbStrip<T extends string>({
         onClick={() => step(-1)}
         disabled={!canStepPrev}
         sx={arrowBtnSx}>
-        <KeyboardArrowUpRoundedIcon sx={{ fontSize: 18, display: { xs: "none", sm: "block" } }} />
-        <PrevIconMobile sx={{ fontSize: 18, display: { xs: "block", sm: "none" } }} />
+        <KeyboardArrowUpRoundedIcon sx={{ fontSize: 18, display: { xs: "none", md: "block" } }} />
+        <PrevIconMobile sx={{ fontSize: 18, display: { xs: "block", md: "none" } }} />
       </IconButton>
 
       <Box
         sx={{
           display: "flex",
-          flexDirection: { xs: "row", sm: "column" },
+          flexDirection: { xs: "row", md: "column" },
           gap: `${THUMB_GAP}px`,
-          flex: { xs: "0 0 auto", sm: "none" },
-          width: { xs: THUMB_STRIP_SPAN, sm: THUMB_SIZE },
-          height: { xs: THUMB_SIZE, sm: THUMB_STRIP_SPAN },
+          flex: { xs: "0 0 auto", md: "none" },
+          width: { xs: THUMB_STRIP_SPAN, md: THUMB_SIZE },
+          height: { xs: THUMB_SIZE, md: THUMB_STRIP_SPAN },
           overflow: "visible",
         }}>
         {visibleIds.map((id, visibleOffset) => {
@@ -464,8 +464,8 @@ function ThumbStrip<T extends string>({
         onClick={() => step(1)}
         disabled={!canStepNext}
         sx={arrowBtnSx}>
-        <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, display: { xs: "none", sm: "block" } }} />
-        <NextIconMobile sx={{ fontSize: 18, display: { xs: "block", sm: "none" } }} />
+        <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, display: { xs: "none", md: "block" } }} />
+        <NextIconMobile sx={{ fontSize: 18, display: { xs: "block", md: "none" } }} />
       </IconButton>
     </Box>
   );
@@ -503,15 +503,15 @@ function ComboCard({
         minWidth: 0,
         display: {
           xs: mobileVisible ? "flex" : "none",
-          md: "flex",
+          xmd: "flex",
         },
         flexDirection: "column",
         border: highlighted ? "1.5px solid var(--yellow-500)" : `1px solid ${BORDER}`,
         borderRadius: radii.lg,
         boxShadow: softShadow,
         bgcolor,
-        p: { xs: 2, md: 2.25 },
-        minHeight: { xs: 340, md: 380 },
+        p: { xs: 2, xmd: 2.25 },
+        minHeight: { xs: 340, xmd: 380 },
         ...(animations
           ? {
               animation: animations,
@@ -610,25 +610,25 @@ function ResultDecor({ celebrate = false }: { celebrate?: boolean }) {
 const pickerBodySx = {
   flex: 1,
   display: "flex",
-  flexDirection: { xs: "column", sm: "row" },
+  flexDirection: { xs: "column", md: "row" },
   alignItems: "center",
-  gap: { xs: 2, sm: 1.5 },
+  gap: { xs: 2, md: 1.5 },
   minHeight: 0,
   width: "100%",
-  pb: { xs: 1, sm: 0 },
+  pb: { xs: 1, md: 0 },
 } as const;
 
 const pickerPreviewSx = {
-  flex: { xs: "0 0 auto", sm: 1 },
+  flex: { xs: "0 0 auto", md: 1 },
   display: "grid",
   placeItems: "center",
-  minHeight: { xs: 90, md: 210 },
+  minHeight: { xs: 90, xmd: 210 },
   width: "100%",
 } as const;
 
 const cardMetaSx = {
-  mt: { xs: 2.5, sm: 2 },
-  pt: { xs: 2, sm: 1.75 },
+  mt: { xs: 2.5, md: 2 },
+  pt: { xs: 2, md: 1.75 },
   borderTop: `1px solid ${BORDER}`,
   display: "flex",
   alignItems: "baseline",
@@ -712,7 +712,7 @@ export default function StudioComboSection() {
       <Section>
         <Box
           sx={{
-            mb: { xs: 3.5, md: 4.5 },
+            mb: { xs: 3.5, xmd: 4.5 },
             animation: `${fadeIn} 0.7s ease both`,
             "@media (prefers-reduced-motion: reduce)": { animation: "none" },
           }}>
@@ -720,7 +720,7 @@ export default function StudioComboSection() {
               sx={{
                 color: MUTED,
                 fontWeight: 500,
-                fontSize: { xs: 12.5, md: 13.5 },
+                fontSize: { xs: 12.5, xmd: 13.5 },
               }}>
               {t("eyebrow")}
             </Typography>
@@ -730,14 +730,14 @@ export default function StudioComboSection() {
                 my: "6px !important",
                 color: INK,
                 fontWeight: 800,
-                fontSize: { xs: 22, sm: 26, md: 30 },
+                fontSize: { xs: 22, md: 26, xmd: 30 },
               }}>
               {t("title")}
             </Typography>
           <Typography
             sx={{
               color: "var(--ink-700)",
-              fontSize: { xs: 13, md: 13.5 },
+              fontSize: { xs: 13, xmd: 13.5 },
               lineHeight: 1.85,
             }}>
             {t("guide")}
@@ -750,9 +750,9 @@ export default function StudioComboSection() {
           dir="rtl"
           sx={{
             display: "flex",
-            flexDirection: { xs: "column", md: "row" },
+            flexDirection: { xs: "column", xmd: "row" },
             alignItems: "stretch",
-            gap: { xs: 2, md: 1.25 },
+            gap: { xs: 2, xmd: 1.25 },
           }}>
           <ComboCard
             key={`result-${resultReveal}`}
@@ -775,7 +775,7 @@ export default function StudioComboSection() {
                 flex: 1,
                 display: "grid",
                 placeItems: "center",
-                minHeight: { xs: 170, md: 200 },
+                minHeight: { xs: 170, xmd: 200 },
               }}>
               <ResultDecor celebrate={!reducedMotion && resultReveal > 0} />
               <ProductArt
@@ -922,7 +922,7 @@ export default function StudioComboSection() {
 
         <Box
           sx={{
-            display: { xs: "flex", md: "none" },
+            display: { xs: "flex", xmd: "none" },
             gap: 1.25,
             mt: 2.5,
           }}>

@@ -285,7 +285,7 @@ export default function HeroSection() {
         maxWidth: "100%",
         overflow: "hidden",
         bgcolor: "transparent",
-        minHeight: { xs: "auto", sm: 380, md: 440, lg: 640 },
+        minHeight: { xs: "auto", md: 380, xmd: 440, lg: 640 },
       }}>
       <HeroAtmosphere />
       <HeroImageWaveClip />
@@ -296,24 +296,24 @@ export default function HeroSection() {
           zIndex: 1,
           width: "100%",
           display: "flex",
-          flexDirection: { xs: "column", sm: "row" },
+          flexDirection: { xs: "column", md: "row" },
           alignItems: "stretch",
-          minHeight: { sm: 380, md: 440, lg: 640 },
+          minHeight: { md: 380, xmd: 440, lg: 640 },
         }}>
         <Box
           sx={{
-            flex: { sm: "0 0 36%", md: "0 0 34%", lg: "0 0 32%" },
-            width: { xs: "100%", sm: "36%", md: "34%", lg: "32%" },
-            maxWidth: { sm: "36%", md: "34%", lg: "32%" },
+            flex: { md: "0 0 36%", xmd: "0 0 34%", lg: "0 0 32%" },
+            width: { xs: "100%", md: "36%", xmd: "34%", lg: "32%" },
+            maxWidth: { md: "36%", xmd: "34%", lg: "32%" },
             boxSizing: "border-box",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            pt: { xs: 11, sm: 10, md: 11, lg: 14 },
-            pb: { xs: 0, sm: 2.5, md: 3, lg: 4 },
-            mb: { xs: 3, sm: 0 },
+            pt: { xs: 11, md: 10, xmd: 11, lg: 14 },
+            pb: { xs: 0, md: 2.5, xmd: 3, lg: 4 },
+            mb: { xs: 3, md: 0 },
             ps: contentGutterPad,
-            pe: { xs: 2.5, sm: 1.5, md: 2, lg: 3 },
+            pe: { xs: 2.5, md: 1.5, xmd: 2, lg: 3 },
             ...fadeInSx(0),
           }}>
           <Box
@@ -321,14 +321,14 @@ export default function HeroSection() {
               paddingInlineStart: "5%",
               display: "inline-flex",
               alignItems: "center",
-              gap: { xs: 1.1, sm: 0.75, md: 0.9, lg: 1.1 },
-              mb: { xs: 1.5, sm: 1, md: 1.25, lg: 2 },
+              gap: { xs: 1.1, md: 0.75, xmd: 0.9, lg: 1.1 },
+              mb: { xs: 1.5, md: 1, xmd: 1.25, lg: 2 },
               alignSelf: "flex-start",
             }}>
             <Box
               aria-hidden
               sx={{
-                width: { xs: 24, sm: 18, md: 20, lg: 24 },
+                width: { xs: 24, md: 18, xmd: 20, lg: 24 },
                 height: 2,
                 borderRadius: radii.pill,
                 bgcolor: "var(--yellow-600)",
@@ -341,7 +341,7 @@ export default function HeroSection() {
                 m: 0,
                 color: MUTED,
                 fontWeight: 500,
-                fontSize: { xs: 12.5, sm: 11, md: 12, lg: 13.5 },
+                fontSize: { xs: 12.5, md: 11, xmd: 12, lg: 13.5 },
                 lineHeight: 1.5,
               }}>
               {t("hero.eyebrow")}
@@ -355,8 +355,8 @@ export default function HeroSection() {
               paddingInlineStart: "5%",
               color: INK,
               fontWeight: 800,
-              fontSize: { xs: 28, sm: 22, md: 28, lg: 46 },
-              lineHeight: { xs: 1.28, sm: 1.3, md: 1.3, lg: 1.28 },
+              fontSize: { xs: 28, md: 22, xmd: 28, lg: 46 },
+              lineHeight: { xs: 1.28, md: 1.3, xmd: 1.3, lg: 1.28 },
               letterSpacing: "-0.02em",
             }}>
             <Box component="span" sx={{ display: "block" }}>
@@ -392,12 +392,12 @@ export default function HeroSection() {
           <Typography
             sx={{
               paddingInlineStart: "5%",
-              mt: { xs: 2, sm: 1.25, md: 1.5, lg: 2.5 },
+              mt: { xs: 2, md: 1.25, xmd: 1.5, lg: 2.5 },
               mb: 0,
               color: "var(--ink-700)",
-              fontSize: { xs: 13.5, sm: 12, md: 13, lg: 15 },
-              lineHeight: { xs: 1.85, sm: 1.65, md: 1.7, lg: 1.85 },
-              maxWidth: { xs: 380, sm: 220, md: 280, lg: 380 },
+              fontSize: { xs: 13.5, md: 12, xmd: 13, lg: 15 },
+              lineHeight: { xs: 1.85, md: 1.65, xmd: 1.7, lg: 1.85 },
+              maxWidth: { xs: 380, md: 220, xmd: 280, lg: 380 },
             }}>
             {t("hero.description")}
           </Typography>
@@ -405,25 +405,25 @@ export default function HeroSection() {
           <Box
             sx={{
               display: "flex",
-              paddingInlineStart: { sm: "5%" },
-              justifyContent: { xs: "center", sm: "flex-start" },
-              mt: { xs: 2.75, sm: 2, md: 2.25, lg: 3.5 },
+              paddingInlineStart: { md: "5%" },
+              justifyContent: { xs: "center", md: "flex-start" },
+              mt: { xs: 2.75, md: 2, xmd: 2.25, lg: 3.5 },
               width: "100%",
             }}>
             <Button
               component={Link}
               href={PageUrls.Website.Products}
-              startIcon={<SearchRoundedIcon sx={{ fontSize: { xs: 20, sm: 16, md: 18, lg: 22 } }} />}
+              startIcon={<SearchRoundedIcon sx={{ fontSize: { xs: 20, md: 16, xmd: 18, lg: 22 } }} />}
               sx={{
                 ...primaryButtonSx,
-                width: { xs: "min(100%, 320px)", sm: "100%" },
-                maxWidth: { xs: 320, sm: 200, md: 240, lg: 320 },
-                minHeight: { xs: 48, sm: 40, md: 44, lg: 52 },
-                px: { xs: 2.5, sm: 1.75, md: 2.25, lg: 3 },
+                width: { xs: "min(100%, 320px)", md: "100%" },
+                maxWidth: { xs: 320, md: 200, xmd: 240, lg: 320 },
+                minHeight: { xs: 48, md: 40, xmd: 44, lg: 52 },
+                px: { xs: 2.5, md: 1.75, xmd: 2.25, lg: 3 },
                 py: 0,
-                fontSize: { xs: 14.5, sm: 12.5, md: 13.5, lg: 15.5 },
+                fontSize: { xs: 14.5, md: 12.5, xmd: 13.5, lg: 15.5 },
                 lineHeight: 1,
-                borderRadius: { xs: radii.lg, sm: radii.md, md: radii.md, lg: radii.lg },
+                borderRadius: { xs: radii.lg, md: radii.md, xmd: radii.md, lg: radii.lg },
                 justifyContent: "center",
                 animation: `${ctaWiggle} 3.6s ease-in-out infinite`,
                 "@media (prefers-reduced-motion: reduce)": { animation: "none" },
@@ -433,7 +433,7 @@ export default function HeroSection() {
                 },
                 "& .MuiButton-startIcon": {
                   m: 0,
-                  marginInlineEnd: { xs: 1, sm: 0.6, md: 0.75, lg: 1 },
+                  marginInlineEnd: { xs: 1, md: 0.6, xmd: 0.75, lg: 1 },
                 },
               }}>
               {t("hero.primaryCta")}
@@ -444,9 +444,9 @@ export default function HeroSection() {
         <Box
           sx={{
             position: "relative",
-            flex: { sm: "0 0 64%", md: "0 0 66%", lg: "0 0 68%" },
-            width: { xs: "100%", sm: "64%", md: "66%", lg: "68%" },
-            maxWidth: { sm: "64%", md: "66%", lg: "68%" },
+            flex: { md: "0 0 64%", xmd: "0 0 66%", lg: "0 0 68%" },
+            width: { xs: "100%", md: "64%", xmd: "66%", lg: "68%" },
+            maxWidth: { md: "64%", xmd: "66%", lg: "68%" },
             minWidth: 0,
             alignSelf: "stretch",
             ...fadeInSx(120),
@@ -455,19 +455,19 @@ export default function HeroSection() {
             sx={{
               position: "relative",
               width: "100%",
-              height: { xs: "auto", sm: "100%" },
-              aspectRatio: { xs: "4 / 3", sm: "unset" },
-              minHeight: { sm: "100%" },
-              maxHeight: { sm: 380, md: 440, lg: "none" },
+              height: { xs: "auto", md: "100%" },
+              aspectRatio: { xs: "4 / 3", md: "unset" },
+              minHeight: { md: "100%" },
+              maxHeight: { md: 380, xmd: 440, lg: "none" },
               overflow: "hidden",
               lineHeight: 0,
               clipPath: `url(#${HERO_IMAGE_WAVE_CLIP})`,
               WebkitClipPath: `url(#${HERO_IMAGE_WAVE_CLIP})`,
               WebkitMaskImage: {
-                sm: "linear-gradient(to left, #000 88%, transparent 100%)",
+                md: "linear-gradient(to left, #000 88%, transparent 100%)",
               },
               maskImage: {
-                sm: "linear-gradient(to left, #000 88%, transparent 100%)",
+                md: "linear-gradient(to left, #000 88%, transparent 100%)",
               },
             }}>
             {HERO_SLIDES.map((src, i) => (
@@ -493,12 +493,12 @@ export default function HeroSection() {
         <Box
           sx={{
             position: "absolute",
-            bottom: { xs: "auto", sm: 80, md: 100 },
-            top: { xs: 15, sm: "auto" },
-            left: { xs: 12, sm: 40, md: 60 },
+            bottom: { xs: "auto", md: 80, xmd: 100 },
+            top: { xs: 15, md: "auto" },
+            left: { xs: 12, md: 40, xmd: 60 },
             right: "auto",
             zIndex: 2,
-            maxWidth: { xs: "64%", sm: 230 },
+            maxWidth: { xs: "64%", md: 230 },
             px: { xs: 2, md: 2.4 },
             py: { xs: 1.15, md: 1.35 },
             bgcolor: "color-mix(in srgb, var(--paper-0) 55%, transparent)",

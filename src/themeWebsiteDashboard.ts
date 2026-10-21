@@ -39,11 +39,11 @@ export function createDashboardTheme(
     breakpoints: {
       values: {
         xs: 0,
-        sm: 600,
-        md: 900,
-        xmd: 1024,
+        sm: 400,
+        md: 600,
+        xmd: 900,
         lg: 1200,
-        xl: 1536,
+        xl: 1920,
       },
     },
     palette: {

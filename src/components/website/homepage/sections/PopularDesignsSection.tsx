@@ -35,7 +35,7 @@ function PopularDesignsTopCurve() {
       sx={{
         display: "block",
         width: "100%",
-        height: { xs: 66, sm: 82, md: 102, lg: 114 },
+        height: { xs: 66, md: 82, xmd: 102, lg: 114 },
         color: CREAM,
         flexShrink: 0,
       }}
@@ -256,18 +256,18 @@ export default function PopularDesignsSection() {
       <Box
         sx={{
           bgcolor: CREAM,
-          pt: { xs: 1, md: 0 },
-          pb: { xs: 13, md: 15 },
+          pt: { xs: 1, xmd: 0 },
+          pb: { xs: 13, xmd: 15 },
         }}>
         <Section>
           <Box
             sx={{
               display: "flex",
-              flexDirection: { xs: "column", md: "row" },
-              alignItems: { xs: "stretch", md: "flex-end" },
+              flexDirection: { xs: "column", xmd: "row" },
+              alignItems: { xs: "stretch", xmd: "flex-end" },
               justifyContent: "space-between",
-              gap: { xs: 2.5, md: 4 },
-              mb: { xs: 3.5, md: 4.5 },
+              gap: { xs: 2.5, xmd: 4 },
+              mb: { xs: 3.5, xmd: 4.5 },
               animation: `${fadeIn} 0.7s ease both`,
               "@media (prefers-reduced-motion: reduce)": { animation: "none" },
             }}>
@@ -295,7 +295,7 @@ export default function PopularDesignsSection() {
                   m: 0,
                   color: INK,
                   fontWeight: 800,
-                  fontSize: { xs: 22, sm: 26, md: 30 },
+                  fontSize: { xs: 22, md: 26, xmd: 30 },
                   lineHeight: 1.35,
                   letterSpacing: "-0.02em",
                 }}>
@@ -307,7 +307,7 @@ export default function PopularDesignsSection() {
                   mt: 1.25,
                   maxWidth: 480,
                   color: MUTED,
-                  fontSize: { xs: 13, md: 14 },
+                  fontSize: { xs: 13, xmd: 14 },
                   lineHeight: 1.85,
                   fontWeight: 500,
                 }}>
@@ -319,7 +319,7 @@ export default function PopularDesignsSection() {
               href={PageUrls.Website.Collections}
               endIcon={<ArrowIcon sx={{ fontSize: 18 }} />}
               sx={{
-                alignSelf: { xs: "flex-start", md: "flex-end" },
+                alignSelf: { xs: "flex-start", xmd: "flex-end" },
                 flexShrink: 0,
                 minHeight: 42,
                 px: 2.25,
