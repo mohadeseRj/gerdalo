@@ -80,7 +80,7 @@ const HEADER_OFFSET = 96;
 
 const bodySx = {
   color: MUTED,
-  fontSize: { xs: "0.9375rem", md: "1rem" },
+  fontSize: { xs: "0.9375rem", xmd: "1rem" },
   lineHeight: 1.9,
   mb: 2,
   textAlign: "start",
@@ -91,7 +91,7 @@ const listSx = {
   mb: 2.5,
   ps: 2.75,
   color: MUTED,
-  fontSize: { xs: "0.9375rem", md: "1rem" },
+  fontSize: { xs: "0.9375rem", xmd: "1rem" },
   lineHeight: 1.9,
   "& li": { mb: 0.85, pl: 0.25 },
   "& li::marker": { color: YELLOW },
@@ -121,11 +121,11 @@ function SectionTitle({ id, children }: { id: string; children: React.ReactNode 
         scrollMarginTop: HEADER_OFFSET,
         color: INK,
         fontWeight: 700,
-        fontSize: { xs: "1.125rem", md: "1.25rem" },
+        fontSize: { xs: "1.125rem", xmd: "1.25rem" },
         letterSpacing: "-0.015em",
         lineHeight: 1.4,
         mb: 2,
-        mt: { xs: 4.5, md: 5.5 },
+        mt: { xs: 4.5, xmd: 5.5 },
         pt: 0.5,
       }}>
       {children}
@@ -319,8 +319,8 @@ export default function TermsOfServicePageClient() {
         <Section
           component="header"
           sx={{
-            pt: { xs: 5, md: 7 },
-            pb: { xs: 4, md: 5.5 },
+            pt: { xs: 5, xmd: 7 },
+            pb: { xs: 4, xmd: 5.5 },
           }}>
           <Box sx={{ maxWidth: 720 }}>
             <Typography
@@ -328,7 +328,7 @@ export default function TermsOfServicePageClient() {
               sx={{
                 color: INK,
                 fontWeight: 800,
-                fontSize: { xs: "1.625rem", sm: "1.875rem", md: "2.125rem" },
+                fontSize: { xs: "1.625rem", md: "1.875rem", xmd: "2.125rem" },
                 letterSpacing: "-0.025em",
                 lineHeight: 1.3,
                 mb: 2,
@@ -338,7 +338,7 @@ export default function TermsOfServicePageClient() {
             <Typography
               sx={{
                 color: MUTED,
-                fontSize: { xs: "0.9375rem", md: "1.0625rem" },
+                fontSize: { xs: "0.9375rem", xmd: "1.0625rem" },
                 lineHeight: 1.9,
                 mb: 2.5,
                 maxWidth: 640,
@@ -360,16 +360,16 @@ export default function TermsOfServicePageClient() {
       <FullWidthLayout
         sx={{
           borderTop: `1px solid ${BORDER}`,
-          pb: { xs: 7, md: 10 },
+          pb: { xs: 7, xmd: 10 },
         }}>
         <Section
           component="div"
           sx={{
-            pt: { xs: 3, md: 5 },
+            pt: { xs: 3, xmd: 5 },
           }}>
           <Box
             sx={{
-              display: { xs: "block", md: "none" },
+              display: { xs: "block", xmd: "none" },
               mb: 3,
               border: `1px solid ${BORDER}`,
               borderRadius: "var(--radius-md)",
@@ -421,15 +421,15 @@ export default function TermsOfServicePageClient() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                md: "200px minmax(0, 1fr)",
+                xmd: "200px minmax(0, 1fr)",
                 lg: "240px minmax(0, 1fr)",
               },
-              gap: { md: 4, lg: 6 },
+              gap: { xmd: 4, lg: 6 },
               alignItems: "start",
             }}>
             <Box
               sx={{
-                display: { xs: "none", md: "block" },
+                display: { xs: "none", xmd: "block" },
                 position: "sticky",
                 top: HEADER_OFFSET,
                 maxHeight: `calc(100vh - ${HEADER_OFFSET + 24}px)`,
@@ -455,7 +455,7 @@ export default function TermsOfServicePageClient() {
               <Box
                 component="section"
                 aria-labelledby="definitions"
-                sx={{ borderTop: `1px solid ${BORDER}`, mt: { xs: 4, md: 5 }, pt: 0.5 }}>
+                sx={{ borderTop: `1px solid ${BORDER}`, mt: { xs: 4, xmd: 5 }, pt: 0.5 }}>
                 <SectionTitle id="definitions">{t("sections.definitions.title")}</SectionTitle>
                 <Paragraph>{t("sections.definitions.intro")}</Paragraph>
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, mb: 2.5 }}>
@@ -702,7 +702,7 @@ export default function TermsOfServicePageClient() {
                     gap: 1.25,
                     mb: 2.5,
                     color: MUTED,
-                    fontSize: { xs: "0.9375rem", md: "1rem" },
+                    fontSize: { xs: "0.9375rem", xmd: "1rem" },
                     lineHeight: 1.85,
                   }}>
                   <Typography sx={{ ...bodySx, mb: 0 }}>
@@ -723,7 +723,7 @@ export default function TermsOfServicePageClient() {
               <Box
                 sx={{
                   borderTop: `1px solid ${BORDER}`,
-                  mt: { xs: 4, md: 5 },
+                  mt: { xs: 4, xmd: 5 },
                   pt: 3,
                 }}>
                 <Paragraph>

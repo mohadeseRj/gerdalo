@@ -241,7 +241,7 @@ export default function ContactForm() {
         role="status"
         aria-live="polite"
         sx={{
-          p: { xs: 3.5, md: 5 },
+          p: { xs: 3.5, xmd: 5 },
           borderRadius: "20px",
           bgcolor: WHITE,
           border: `1px solid ${BORDER}`,
@@ -265,7 +265,7 @@ export default function ContactForm() {
           }}>
           <CheckCircleOutlineIcon sx={{ color: INK, fontSize: 28 }} />
         </Box>
-        <Typography component="h3" sx={{ color: INK, fontWeight: 800, fontSize: { xs: 20, md: 22 }, mb: 1 }}>
+        <Typography component="h3" sx={{ color: INK, fontWeight: 800, fontSize: { xs: 20, xmd: 22 }, mb: 1 }}>
           {t("successTitle")}
         </Typography>
         <Typography sx={{ color: MUTED, fontSize: 15, lineHeight: 1.8, maxWidth: 360, mb: 3 }}>
@@ -292,7 +292,7 @@ export default function ContactForm() {
       dir={dir}
       sx={{
         position: "relative",
-        p: { xs: 2, sm: 2.5, md: 2.75 },
+        p: { xs: 2, md: 2.5, xmd: 2.75 },
         borderRadius: "20px",
         bgcolor: WHITE,
         border: `1px solid ${BORDER}`,
@@ -301,20 +301,20 @@ export default function ContactForm() {
       <Box
         sx={{
           display: "flex",
-          flexDirection: { xs: "column", md: "row" },
+          flexDirection: { xs: "column", xmd: "row" },
           alignItems: "stretch",
-          gap: { xs: 2.5, md: 3 },
+          gap: { xs: 2.5, xmd: 3 },
         }}>
         <Box
           sx={{
-            flex: { md: "1 1 70%" },
+            flex: { xmd: "1 1 70%" },
             minWidth: 0,
-            order: { xs: 2, md: 0 },
+            order: { xs: 2, xmd: 0 },
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            py: { md: 1.5 },
-            px: { xs: 0.5, sm: 1, md: 1.5 },
+            py: { xmd: 1.5 },
+            px: { xs: 0.5, md: 1, xmd: 1.5 },
           }}>
           {submitError && (
             <Box
@@ -356,16 +356,16 @@ export default function ContactForm() {
             />
           </Box>
 
-          <Box sx={{ display: "grid", gap: { xs: 2.25, md: 2.75 } }}>
+          <Box sx={{ display: "grid", gap: { xs: 2.25, xmd: 2.75 } }}>
             <Box
               sx={{
                 display: "grid",
                 gridTemplateColumns: {
                   xs: "1fr",
-                  sm: "repeat(2, minmax(0, 1fr))",
-                  md: "repeat(3, minmax(0, 1fr))",
+                  md: "repeat(2, minmax(0, 1fr))",
+                  xmd: "repeat(3, minmax(0, 1fr))",
                 },
-                gap: { xs: 2.25, md: 2 },
+                gap: { xs: 2.25, xmd: 2 },
               }}>
               <Field
                 id="contact-name"
@@ -424,9 +424,9 @@ export default function ContactForm() {
               disableElevation
               sx={{
                 ...arrowButtonSx(isRtl),
-                mt: { xs: 0.5, md: 1 },
-                alignSelf: { xs: "stretch", sm: "flex-end" },
-                px: { xs: 3, sm: 4.5 },
+                mt: { xs: 0.5, xmd: 1 },
+                alignSelf: { xs: "stretch", md: "flex-end" },
+                px: { xs: 3, md: 4.5 },
                 fontSize: 15,
                 fontWeight: 700,
                 "&:hover": {
@@ -443,28 +443,28 @@ export default function ContactForm() {
 
         <Box
           sx={{
-            flex: { md: "0 0 28%" },
-            order: { xs: 1, md: 0 },
+            flex: { xmd: "0 0 28%" },
+            order: { xs: 1, xmd: 0 },
             minWidth: 0,
             display: "flex",
-            flexDirection: { xs: "row-reverse", md: "column" },
+            flexDirection: { xs: "row-reverse", xmd: "column" },
             alignItems: "center",
             justifyContent: "center",
-            textAlign: { xs: "right", md: "center" },
+            textAlign: { xs: "right", xmd: "center" },
             bgcolor: "var(--paper-100)",
             borderRadius: "18px",
-            px: { xs: 2, md: 2.75 },
-            py: { xs: 2, md: 4 },
-            gap: { xs: 1.5, md: 2.25 },
+            px: { xs: 2, xmd: 2.75 },
+            py: { xs: 2, xmd: 4 },
+            gap: { xs: 1.5, xmd: 2.25 },
           }}>
           <Box
             sx={{
               position: "relative",
-              width: { xs: 120, sm: 140, md: 150 },
-              height: { xs: 120, sm: 140, md: 150 },
+              width: { xs: 120, md: 140, xmd: 150 },
+              height: { xs: 120, md: 140, xmd: 150 },
               flexShrink: 0,
               minWidth: 80,
-              flex: { xs: 1, md: "initial" },
+              flex: { xs: 1, xmd: "initial" },
             }}>
             <Image
               src={PROMO_IMAGE}
@@ -475,13 +475,13 @@ export default function ContactForm() {
             />
           </Box>
 
-          <Box sx={{ textAlign: { xs: "start", md: "center" } }}>
+          <Box sx={{ textAlign: { xs: "start", xmd: "center" } }}>
             <Typography
               component="h3"
               sx={{
                 color: INK,
                 fontWeight: 800,
-                fontSize: { xs: 17, md: 18 },
+                fontSize: { xs: 17, xmd: 18 },
                 lineHeight: 1.45,
                 maxWidth: 240,
                 mb: 1,
@@ -491,7 +491,7 @@ export default function ContactForm() {
             <Typography
               sx={{
                 color: MUTED,
-                fontSize: { xs: 12.5, md: 13 },
+                fontSize: { xs: 12.5, xmd: 13 },
                 lineHeight: 1.85,
                 maxWidth: 240,
                 mx: "auto",
@@ -503,11 +503,11 @@ export default function ContactForm() {
           <Box
             aria-hidden
             sx={{
-              display: { xs: "none", md: "flex" },
+              display: { xs: "none", xmd: "flex" },
               alignItems: "center",
               justifyContent: "center",
               gap: 0.75,
-              mt: { xs: 0.5, md: 1 },
+              mt: { xs: 0.5, xmd: 1 },
             }}>
             {[0, 1, 2].map((i) => (
               <Box

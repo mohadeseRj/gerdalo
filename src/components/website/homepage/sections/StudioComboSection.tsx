@@ -511,7 +511,7 @@ function ComboCard({
         boxShadow: softShadow,
         bgcolor,
         p: { xs: 2, xmd: 2.25 },
-        minHeight: { xs: 340, xmd: 380 },
+        minHeight: { xs: 340, md: 370, xmd: 380 },
         ...(animations
           ? {
               animation: animations,
