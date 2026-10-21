@@ -23,6 +23,7 @@ import {
   resultPop,
   shimmer,
   sparkCelebrate,
+  thumbGuidePulse,
 } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import {
@@ -283,6 +284,8 @@ function WizardSteps({ active }: { active: WizardStep }) {
 const THUMB_SIZE = 48;
 const THUMB_GAP = 6;
 const THUMB_VISIBLE = 4;
+const THUMB_GUIDE_COUNT = 4;
+const THUMB_GUIDE_SLOT_MS = 2400;
 const THUMB_STRIP_SPAN =
   THUMB_VISIBLE * THUMB_SIZE + (THUMB_VISIBLE - 1) * THUMB_GAP;
 
@@ -293,6 +296,8 @@ function ThumbStrip<T extends string>({
   renderThumb,
   labelPrev,
   labelNext,
+  guideEnabled = false,
+  onInteract,
 }: {
   ids: readonly T[];
   active: T;
@@ -300,12 +305,16 @@ function ThumbStrip<T extends string>({
   renderThumb: (id: T) => ReactNode;
   labelPrev: string;
   labelNext: string;
+  guideEnabled?: boolean;
+  onInteract?: () => void;
 }) {
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const index = ids.indexOf(active);
   const maxStart = Math.max(0, ids.length - THUMB_VISIBLE);
   const [windowStart, setWindowStart] = useState(0);
+  const guideCount = Math.min(THUMB_GUIDE_COUNT, ids.length);
+  const [guideIndex, setGuideIndex] = useState(0);
 
   useEffect(() => {
     setWindowStart((prev) => {
@@ -317,9 +326,28 @@ function ThumbStrip<T extends string>({
     });
   }, [index, ids.length, maxStart]);
 
+  useEffect(() => {
+    if (!guideEnabled || guideCount <= 0) return;
+    setGuideIndex(0);
+    const id = window.setInterval(() => {
+      setGuideIndex((prev) => (prev + 1) % guideCount);
+    }, THUMB_GUIDE_SLOT_MS);
+    return () => window.clearInterval(id);
+  }, [guideEnabled, guideCount]);
+
   const visibleIds = ids.slice(windowStart, windowStart + THUMB_VISIBLE);
 
+  const dismissGuide = () => {
+    onInteract?.();
+  };
+
+  const selectThumb = (id: T) => {
+    dismissGuide();
+    onSelect(id);
+  };
+
   const step = (delta: number) => {
+    dismissGuide();
     if (ids.length === 0) return;
     if (ids.length <= THUMB_VISIBLE) {
       const next = (index + delta + ids.length) % ids.length;
@@ -382,17 +410,20 @@ function ThumbStrip<T extends string>({
           flex: { xs: "0 0 auto", sm: "none" },
           width: { xs: THUMB_STRIP_SPAN, sm: THUMB_SIZE },
           height: { xs: THUMB_SIZE, sm: THUMB_STRIP_SPAN },
-          overflow: "hidden",
+          overflow: "visible",
         }}>
-        {visibleIds.map((id) => {
+        {visibleIds.map((id, visibleOffset) => {
           const selected = id === active;
+          const absoluteIndex = windowStart + visibleOffset;
+          const isGuided =
+            guideEnabled && absoluteIndex < guideCount && absoluteIndex === guideIndex;
           return (
             <Box
               key={id}
               component="button"
               type="button"
               aria-pressed={selected}
-              onClick={() => onSelect(id)}
+              onClick={() => selectThumb(id)}
               sx={{
                 width: THUMB_SIZE,
                 height: THUMB_SIZE,
@@ -400,14 +431,26 @@ function ThumbStrip<T extends string>({
                 m: 0,
                 flexShrink: 0,
                 borderRadius: radii.sm,
-                border: selected ? "2px solid var(--yellow-500)" : `1px solid ${BORDER}`,
-                bgcolor: WHITE,
+                border: `1px solid ${isGuided ? "var(--yellow-500)" : BORDER}`,
+                bgcolor: selected ? "var(--yellow-100)" : WHITE,
                 cursor: "pointer",
                 display: "grid",
                 placeItems: "center",
-                boxShadow: selected ? softShadow : "none",
-                transition: "border-color 160ms ease, box-shadow 160ms ease",
-                "&:hover": { borderColor: selected ? "var(--yellow-500)" : "var(--ink-400)" },
+                boxShadow: "none",
+                position: "relative",
+                zIndex: isGuided ? 2 : 1,
+                transition: isGuided
+                  ? "none"
+                  : "border-color 160ms ease, background-color 160ms ease",
+                ...(isGuided
+                  ? {
+                      animation: `${thumbGuidePulse} 2.4s cubic-bezier(0.45, 0, 0.4, 1) infinite`,
+                      "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+                    }
+                  : null),
+                "&:hover": {
+                  borderColor: isGuided ? "var(--yellow-500)" : "var(--ink-400)",
+                },
               }}>
               {renderThumb(id)}
             </Box>
@@ -604,6 +647,8 @@ export default function StudioComboSection() {
   const [wizardStep, setWizardStep] = useState<WizardStep>(1);
   const [resultReveal, setResultReveal] = useState(0);
   const [stepEnter, setStepEnter] = useState(0);
+  const [designGuideActive, setDesignGuideActive] = useState(true);
+  const [productGuideActive, setProductGuideActive] = useState(true);
 
   const goToStep = (next: WizardStep) => {
     setWizardStep(next);
@@ -812,6 +857,8 @@ export default function StudioComboSection() {
                 onSelect={setProductId}
                 labelPrev={t("prevProduct")}
                 labelNext={t("nextProduct")}
+                guideEnabled={productGuideActive && !reducedMotion}
+                onInteract={() => setProductGuideActive(false)}
                 renderThumb={(id) => <ProductArt id={id} size={36} />}
               />
             </Box>
@@ -856,6 +903,8 @@ export default function StudioComboSection() {
                 onSelect={setDesignId}
                 labelPrev={t("prevDesign")}
                 labelNext={t("nextDesign")}
+                guideEnabled={designGuideActive && !reducedMotion}
+                onInteract={() => setDesignGuideActive(false)}
                 renderThumb={(id) => <DesignArt id={id} size={34} />}
               />
             </Box>

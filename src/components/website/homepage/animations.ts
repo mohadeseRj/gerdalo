@@ -69,6 +69,44 @@ export const cardSwap = keyframes`
   100% { opacity: 1; transform: translateY(0) scale(1); }
 `;
 
+export const thumbGuidePulse = keyframes`
+  0%, 100% {
+    border-color: color-mix(in srgb, var(--yellow-500) 22%, var(--line));
+    box-shadow:
+      inset 0 0 0 0 color-mix(in srgb, var(--yellow-500) 0%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--yellow-500) 0%, transparent);
+    transform: scale(1);
+  }
+  18% {
+    border-color: var(--yellow-500);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--yellow-500) 50%, transparent),
+      0 0 6px 0 color-mix(in srgb, var(--yellow-500) 32%, transparent);
+    transform: scale(1.04);
+  }
+  32% {
+    border-color: color-mix(in srgb, var(--yellow-500) 50%, var(--line));
+    box-shadow:
+      inset 0 0 0 0 color-mix(in srgb, var(--yellow-500) 0%, transparent),
+      0 0 2px 0 color-mix(in srgb, var(--yellow-500) 12%, transparent);
+    transform: scale(1.01);
+  }
+  48% {
+    border-color: var(--yellow-500);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--yellow-500) 55%, transparent),
+      0 0 7px 1px color-mix(in srgb, var(--yellow-500) 36%, transparent);
+    transform: scale(1.05);
+  }
+  70%, 100% {
+    border-color: color-mix(in srgb, var(--yellow-500) 22%, var(--line));
+    box-shadow:
+      inset 0 0 0 0 color-mix(in srgb, var(--yellow-500) 0%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--yellow-500) 0%, transparent);
+    transform: scale(1);
+  }
+`;
+
 /** Returns sx for scroll-triggered animation; respects reduced motion. */
 export function animate(visible: boolean, reduced: boolean, delay = 0) {
   if (reduced) return { opacity: 1 };
