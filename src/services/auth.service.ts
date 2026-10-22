@@ -77,7 +77,6 @@ class AuthService {
 
   /**
    * Upload avatar for the current authenticated user.
-   * Same API works for both users and webmasters (Auth::user() on backend).
    * POST /api/{lang}/v1/users/avatar
    */
   async uploadAvatar(locale: string, file: File): Promise<User | null> {
@@ -98,7 +97,6 @@ class AuthService {
 
   /**
    * Delete avatar for the current authenticated user.
-   * Same API works for both users and webmasters.
    * DELETE /api/{lang}/v1/users/avatar
    */
   async deleteAvatar(locale: string): Promise<User | null> {
@@ -117,7 +115,6 @@ class AuthService {
   /**
    * Update current user profile (partial; only send fields you change).
    * PUT /api/{lang}/v1/users/profile
-   * Same for users and webmasters.
    */
   async updateProfile(locale: string, data: ProfileUpdateRequest): Promise<User | null> {
     const response = await apiClient<ApiResponse<User>>(`/${locale}/v1/users/profile`, {
@@ -137,10 +134,12 @@ class AuthService {
    * Get current user from API
    */
   async getCurrentUser(locale: string = "fa"): Promise<User | null> {
+    const tokenAtStart = this.getToken();
     try {
       const response = await apiClient<ApiResponse<User>>(`/${locale}/v1/auth/me`, {
         method: "GET",
         requiresAuth: true,
+        disable401Redirect: true,
       });
 
       if (response.success && response.data) {
@@ -152,10 +151,14 @@ class AuthService {
       return null;
     } catch (error: unknown) {
       console.error("Get current user error:", error);
-      // Only clear auth on 401 (invalid/expired session). Do not clear on network errors
-      // or 5xx, otherwise a transient failure would log the user out and cause subsequent
-      // API calls to run without a token.
-      if (error instanceof ApiError && error.status === 401) {
+      // Only clear when this request's token is still the active one. A newer login must not
+      // be wiped by a stale /auth/me that started before login.
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        tokenAtStart &&
+        this.getToken() === tokenAtStart
+      ) {
         this.clearAuth();
       }
       return null;

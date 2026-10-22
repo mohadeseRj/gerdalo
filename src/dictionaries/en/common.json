@@ -204,7 +204,7 @@
         "fullName": "Enter your full name",
         "email": "example@example.com",
         "password": "Type Password",
-        "phone": "0912 345 6789",
+        "phone": "09123456789",
         "counterparty": "Select company",
         "counterpartyNameOther": "Enter company name"
       },
@@ -294,7 +294,7 @@
         "customer": "Buyer",
         "designer": "Designer"
       },
-      "phonePlaceholder": "0912 345 6789",
+      "phonePlaceholder": "09123456789",
       "sendOtp": "Send verification code",
       "smsNotConnected": "SMS gateway is not connected",
       "forgotDescription": "Enter your phone number to receive a verification code.",
@@ -923,6 +923,7 @@
       "signInRegister": "Sign in / Register",
       "myAccount": "My account",
       "myStore": "My store",
+      "adminPanel": "Admin panel",
       "getInTouch": "Get in Touch",
       "signIn": "Sign In",
       "openMenu": "Open menu",
@@ -1000,6 +1001,10 @@
         "orders": "Orders",
         "earnings": "Earnings",
         "settings": "Store settings",
+        "logout": "Log out"
+      },
+      "adminMenu": {
+        "panel": "Website admin",
         "logout": "Log out"
       }
     },

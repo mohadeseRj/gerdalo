@@ -204,7 +204,7 @@
         "fullName": "نام و نام خانوادگی خود را وارد کنید",
         "email": "example@example.com",
         "password": "رمز عبور را وارد کنید",
-        "phone": "0912 345 6789",
+        "phone": "09123456789",
         "counterparty": "انتخاب شرکت",
         "counterpartyNameOther": "نام شرکت را وارد کنید"
       },
@@ -294,7 +294,7 @@
         "customer": "خریدار",
         "designer": "طراح"
       },
-      "phonePlaceholder": "0912 345 6789",
+      "phonePlaceholder": "09123456789",
       "sendOtp": "ارسال کد تأیید",
       "smsNotConnected": "پنل پیامکی متصل نشده است",
       "forgotDescription": "شماره موبایل خود را وارد کنید تا کد تأیید برایتان ارسال شود.",
@@ -923,6 +923,7 @@
       "signInRegister": "ورود / ثبت‌نام",
       "myAccount": "حساب من",
       "myStore": "فروشگاه من",
+      "adminPanel": "پنل مدیریت",
       "getInTouch": "تماس با ما",
       "signIn": "ورود",
       "openMenu": "باز کردن منو",
@@ -1000,6 +1001,10 @@
         "orders": "سفارش‌ها",
         "earnings": "درآمد",
         "settings": "تنظیمات فروشگاه",
+        "logout": "خروج"
+      },
+      "adminMenu": {
+        "panel": "مدیریت وب‌سایت",
         "logout": "خروج"
       }
     },

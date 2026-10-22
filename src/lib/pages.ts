@@ -30,7 +30,6 @@ export const PageUrls = {
     UI: "/ui/",
     About: "/about/",
     Author: (slug: string) => `/author/${slug}/`,
-    /** Listing removed — points to home for legacy links. */
     Blog: "/",
     BlogList: "/blog/",
     BlogPost: (slug: string) => `/blog/${slug}/`,
@@ -53,16 +52,6 @@ export const PageUrls = {
     StudioOrders: "/studio/orders/",
     StudioEarnings: "/studio/earnings/",
     StudioSettings: "/studio/settings/",
-    /** @deprecated Use Studio */
-    DesignerDashboard: "/studio/",
-    /** @deprecated Use StudioProducts */
-    DesignerProducts: "/studio/products/",
-    /** @deprecated Use StudioOrders */
-    DesignerOrders: "/studio/orders/",
-    /** @deprecated Use StudioEarnings */
-    DesignerEarnings: "/studio/earnings/",
-    /** @deprecated Use StudioSettings */
-    DesignerSettings: "/studio/settings/",
     PrivacyPolicy: "/privacy-policy/",
     Terms: "/terms/",
   },

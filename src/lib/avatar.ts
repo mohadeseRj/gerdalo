@@ -1,6 +1,6 @@
 /**
  * Shared avatar validation and constants.
- * Used for both users and webmasters (current user avatar via same API).
+ * Current user avatar via the shared users avatar API.
  */
 
 export const AVATAR_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];

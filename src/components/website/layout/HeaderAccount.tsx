@@ -27,6 +27,7 @@ type HeaderAccountProps = {
   avatarUrl: string | null;
   buyerLabel: string;
   designerLabel: string;
+  adminLabel: string;
   guestLabel: string;
   menuItems: AccountMenuItemView[];
   onLogout: () => void;
@@ -38,6 +39,7 @@ export default function HeaderAccount({
   avatarUrl,
   buyerLabel,
   designerLabel,
+  adminLabel,
   guestLabel,
   menuItems,
   onLogout,
@@ -74,7 +76,8 @@ export default function HeaderAccount({
     );
   }
 
-  const label = authState === "designer" ? designerLabel : buyerLabel;
+  const label =
+    authState === "admin" ? adminLabel : authState === "designer" ? designerLabel : buyerLabel;
 
   return (
     <Box ref={rootRef} sx={{ position: "relative" }}>

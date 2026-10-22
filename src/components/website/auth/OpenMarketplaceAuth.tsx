@@ -11,10 +11,7 @@ type OpenMarketplaceAuthProps = {
   view?: AuthModalView;
 };
 
-/**
- * Soft-entry for legacy marketplace auth URLs: open the auth modal, then go home.
- * Admin continues to use the dedicated /authentication/sign-in page form.
- */
+/** Opens the marketplace auth modal, then navigates home. */
 export default function OpenMarketplaceAuth({
   role = "customer",
   view = "login",

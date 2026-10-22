@@ -1,11 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useLocale } from "next-intl";
 import { User, LoginRequest, RegisterRequest } from "@/types/auth";
 import authService from "@/services/auth.service";
 import { useRouter } from "@/lib/router";
 import { ApiError } from "@/lib/api-client";
+import { normalizeAuthUser } from "@/lib/auth-user-normalize";
 import { getPostLoginPath, WEBSITE_DASHBOARD_BASE, STUDIO_BASE } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
 
@@ -25,16 +26,16 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-let initialMePromise: Promise<User | null> | null = null;
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const locale = useLocale();
+  const authEpochRef = useRef(0);
 
   useEffect(() => {
     let mounted = true;
+    const epoch = authEpochRef.current;
 
     const initAuth = async () => {
       if (authService.isTokenExpired()) {
@@ -42,37 +43,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!authService.isAuthenticated()) {
+        if (!mounted || epoch !== authEpochRef.current) return;
         setUser(null);
         setLoading(false);
         return;
       }
 
       const cachedUser = authService.getUser();
-      if (cachedUser) {
+      if (cachedUser && mounted && epoch === authEpochRef.current) {
         setUser(cachedUser);
       }
 
-      if (!initialMePromise) {
-        initialMePromise = authService.getCurrentUser(locale);
-      }
       try {
-        const currentUser = await initialMePromise;
-        if (!mounted) return;
+        const currentUser = await authService.getCurrentUser(locale);
+        if (!mounted || epoch !== authEpochRef.current) return;
         if (currentUser) {
           setUser(currentUser);
         } else {
-          authService.clearAuth();
-          setUser(null);
+          const stillCached = authService.getUser();
+          if (stillCached && authService.isAuthenticated()) {
+            setUser(stillCached);
+          } else if (!authService.isAuthenticated()) {
+            setUser(null);
+          }
         }
       } catch (error) {
         console.error("Auth initialization error:", error);
-        if (!mounted) return;
+        if (!mounted || epoch !== authEpochRef.current) return;
         if (error instanceof ApiError && error.status === 401) {
-          authService.clearAuth();
-          setUser(null);
+          if (!authService.isAuthenticated()) {
+            setUser(null);
+          }
         }
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted && epoch === authEpochRef.current) setLoading(false);
       }
     };
 
@@ -80,18 +84,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [locale]);
 
   const login = useCallback(
     async (credentials: LoginRequest, options?: LoginOptions) => {
       try {
+        authEpochRef.current += 1;
         const response = await authService.login(credentials, locale);
         if (response.success && response.data) {
-          const stored = authService.getUser();
-          if (stored) setUser(stored);
-          const userType = response.data.user?.type ?? "";
+          const nextUser = normalizeAuthUser(
+            response.data.user as unknown as Record<string, unknown>,
+          );
+          authService.setUser(nextUser);
+          setUser(nextUser);
+          setLoading(false);
+
+          const userType = nextUser.type ?? response.data.user?.type ?? "";
           const base = getPostLoginPath(userType);
-          const redirectPath = options?.redirect && options.redirect.startsWith("/") ? options.redirect : null;
+          const redirectPath =
+            options?.redirect && options.redirect.startsWith("/") ? options.redirect : null;
           const useRedirect =
             redirectPath &&
             ((userType === "admin" && redirectPath.startsWith(WEBSITE_DASHBOARD_BASE)) ||
@@ -127,7 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    initialMePromise = null;
+    authEpochRef.current += 1;
     try {
       await authService.logout(locale);
       setUser(null);

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
-import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Collapse from "@mui/material/Collapse";
 import Container from "@mui/material/Container";
@@ -24,19 +23,18 @@ import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { BORDER, contentContainerSx, INK, MUTED, ON_ACCENT, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import { useAuth } from "@/contexts/AuthContext";
 import { useAuthModal } from "@/contexts/AuthModalContext";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
 import {
-  buyerAccountMenu,
-  designerAccountMenu,
+  getAccountMenuForAuthState,
+  getAccountMenuTranslationKey,
   HEADER_MAIN_NAV,
-  MOCK_CART_COUNT,
-  MOCK_HEADER_AUTH_STATE,
-  MOCK_HEADER_USER,
   productsMenu,
+  resolveHeaderAuthState,
 } from "./headerData";
 
 const MEGA_CLOSE_DELAY_MS = 180;
@@ -47,6 +45,7 @@ export default function PublicHeader() {
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const { openAuthModal } = useAuthModal();
+  const { user, isAuthenticated, logout } = useAuth();
   const { isDarkMode } = useThemeMode();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -59,14 +58,15 @@ export default function PublicHeader() {
   const headerRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
 
-  const authState = MOCK_HEADER_AUTH_STATE;
-  const isLoggedIn = authState !== "guest";
-  const accountMenuKey = authState === "designer" ? "designerMenu" : "buyerMenu";
-  const accountSource = authState === "designer" ? designerAccountMenu : buyerAccountMenu;
-  const accountMenu = accountSource.map((item) => ({
-    ...item,
-    label: t(`${accountMenuKey}.${item.labelKey}`),
-  }));
+  const authState = resolveHeaderAuthState(isAuthenticated, user?.type);
+  const isMarketplaceUser = authState === "buyer" || authState === "designer";
+  const accountMenu =
+    authState === "guest"
+      ? []
+      : getAccountMenuForAuthState(authState).map((item) => ({
+          ...item,
+          label: t(`${getAccountMenuTranslationKey(authState)}.${item.labelKey}`),
+        }));
   const localizedProducts = {
     categories: productsMenu.categories.map((category) => ({
       id: category.id,
@@ -207,7 +207,7 @@ export default function PublicHeader() {
   };
 
   const handleLogout = () => {
-    // Mock until auth roles are wired for marketplace users.
+    void logout();
   };
 
   const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
@@ -375,7 +375,7 @@ export default function PublicHeader() {
                 <DarkMode variant="public" />
               </Box>
 
-              {isLoggedIn && (
+              {isMarketplaceUser && (
                 <>
                   <IconButton
                     component={Link}
@@ -386,21 +386,7 @@ export default function PublicHeader() {
                   </IconButton>
 
                   <IconButton component={Link} href={PageUrls.Website.Cart} aria-label={t("cart")} sx={iconBtnSx}>
-                    <Badge
-                      badgeContent={MOCK_CART_COUNT}
-                      sx={{
-                        "& .MuiBadge-badge": {
-                          bgcolor: YELLOW,
-                          color: ON_ACCENT,
-                          fontWeight: 800,
-                          fontSize: 10,
-                          minWidth: 18,
-                          height: 18,
-                          border: `1px solid ${WHITE}`,
-                        },
-                      }}>
-                      <ShoppingBagOutlinedIcon />
-                    </Badge>
+                    <ShoppingBagOutlinedIcon />
                   </IconButton>
                 </>
               )}
@@ -408,10 +394,11 @@ export default function PublicHeader() {
               <Box sx={{ display: { xs: "none", lg: "block" }, ms: 0.5 }}>
                 <HeaderAccount
                   authState={authState}
-                  userName={t("mockUser")}
-                  avatarUrl={MOCK_HEADER_USER.avatarUrl}
+                  userName={user?.full_name || user?.email || ""}
+                  avatarUrl={user?.avatar?.url ?? null}
                   buyerLabel={t("myAccount")}
                   designerLabel={t("myStore")}
+                  adminLabel={t("adminPanel")}
                   guestLabel={t("signInRegister")}
                   menuItems={accountMenu}
                   onLogout={handleLogout}
@@ -569,7 +556,7 @@ export default function PublicHeader() {
             );
           })}
 
-          {isLoggedIn && (
+          {isMarketplaceUser && (
             <>
               <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
               <Box
@@ -638,7 +625,11 @@ export default function PublicHeader() {
             <>
               <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
               <Typography sx={{ px: 2, pt: 1, pb: 0.5, color: MUTED, fontSize: 12, fontWeight: 700 }}>
-                {authState === "designer" ? t("myStore") : t("myAccount")}
+                {authState === "admin"
+                  ? t("adminPanel")
+                  : authState === "designer"
+                    ? t("myStore")
+                    : t("myAccount")}
               </Typography>
               {accountMenu.map((item) =>
                 item.danger ? (

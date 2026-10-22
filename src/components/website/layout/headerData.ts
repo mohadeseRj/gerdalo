@@ -1,18 +1,6 @@
 import { PageUrls } from "@/lib/pages";
 
-export type HeaderAuthState = "guest" | "buyer" | "designer";
-
-/**
- * Temporary mock for header account states.
- * Change to "buyer" or "designer" to preview logged-in UIs until real roles exist.
- */
-export const MOCK_HEADER_AUTH_STATE: HeaderAuthState = "guest";
-
-export const MOCK_CART_COUNT = 2;
-
-export const MOCK_HEADER_USER = {
-  avatarUrl: null as string | null,
-};
+export type HeaderAuthState = "guest" | "buyer" | "designer" | "admin";
 
 export type HeaderNavLink = {
   id: string;
@@ -236,5 +224,42 @@ export const designerAccountMenu: AccountMenuItem[] = [
   { id: "settings", labelKey: "settings", href: PageUrls.Website.StudioSettings },
   { id: "logout", labelKey: "logout", href: "#logout", danger: true },
 ];
+
+export const adminAccountMenu: AccountMenuItem[] = [
+  { id: "panel", labelKey: "panel", href: PageUrls.WebsiteDashboard.Base },
+  { id: "logout", labelKey: "logout", href: "#logout", danger: true },
+];
+
+export function resolveHeaderAuthState(
+  isAuthenticated: boolean,
+  userType: "customer" | "designer" | "admin" | undefined,
+): HeaderAuthState {
+  if (!isAuthenticated || !userType) return "guest";
+  if (userType === "admin") return "admin";
+  if (userType === "designer") return "designer";
+  if (userType === "customer") return "buyer";
+  return "guest";
+}
+
+export function getAccountMenuForAuthState(authState: HeaderAuthState): AccountMenuItem[] {
+  switch (authState) {
+    case "admin":
+      return adminAccountMenu;
+    case "designer":
+      return designerAccountMenu;
+    case "buyer":
+      return buyerAccountMenu;
+    default:
+      return [];
+  }
+}
+
+export function getAccountMenuTranslationKey(
+  authState: Exclude<HeaderAuthState, "guest">,
+): "buyerMenu" | "designerMenu" | "adminMenu" {
+  if (authState === "admin") return "adminMenu";
+  if (authState === "designer") return "designerMenu";
+  return "buyerMenu";
+}
 
 export type MegaMenuId = "products";

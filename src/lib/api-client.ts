@@ -69,11 +69,13 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
     if (!response.ok) {
       // Handle 401 Unauthorized - clear auth and redirect when we get 401 (token invalid/expired or missing)
       if (response.status === 401 && !disable401Redirect && typeof window !== 'undefined') {
-        // Use dynamic import to avoid circular dependency
         const { authService } = await import('@/services/auth.service');
-        authService.clearAuth();
-        const locale = getLocaleFromPathname(window.location.pathname);
-        window.location.href = withLocalePrefix(`${SIGN_IN_PATH}/`, locale);
+        // Do not wipe a newer session if this request used an older Bearer token.
+        if (!token || authService.getToken() === token) {
+          authService.clearAuth();
+          const locale = getLocaleFromPathname(window.location.pathname);
+          window.location.href = withLocalePrefix(`${SIGN_IN_PATH}/`, locale);
+        }
         return Promise.reject(new ApiError(401, API_ERROR_MESSAGES.sessionExpired, undefined, 'SESSION_EXPIRED'));
       }
 
