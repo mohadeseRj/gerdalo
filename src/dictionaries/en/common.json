@@ -527,6 +527,8 @@
       "dashboard": "Dashboard",
       "settings": "Settings",
       "admins": "Admins",
+      "roles": "Roles",
+      "permissions": "Permissions",
       "blog": "Blog",
       "posts": "Posts",
       "categories": "Categories",
@@ -565,10 +567,51 @@
       "loading": "Loading admins…",
       "passwordPlaceholder": "Minimum 8 characters",
       "positionPlaceholder": "E.g. Content Editor",
+      "roles": "Roles",
+      "rolesHelp": "Assign one or more roles. Permissions come from the selected roles.",
       "search": "Search admins…",
       "tableLabel": "Website Admins Table",
       "updated": "Admin updated successfully",
       "websiteAdmin": "Website Admin"
+    },
+    "roles": {
+      "add": "Add Role",
+      "deleted": "Role deleted successfully",
+      "deleteMessage": "Are you sure you want to delete this role? Admins using it will lose these permissions.",
+      "deleteTitle": "Delete Role",
+      "description": "Description",
+      "descriptionHelp": "Explain what this role is for and who should receive it.",
+      "displayName": "Display name",
+      "displayNameHelp": "Human-readable name shown in the admin panel.",
+      "empty": "No roles found.",
+      "errors": {
+        "delete": "Failed to delete role",
+        "load": "Failed to load roles",
+        "loadOne": "Failed to load role",
+        "save": "Failed to save role"
+      },
+      "formDescription": "Define the role and choose which permissions it grants. Grouped permissions include short explanations.",
+      "pageDescription": "Roles bundle permissions. Assign roles to website admins to control what they can do in the CMS.",
+      "permissions": "Permissions",
+      "permissionsCount": "Permissions",
+      "permissionsHelp": "Select permissions by group. Each item shows what the permission allows.",
+      "search": "Search roles…",
+      "slug": "Slug",
+      "slugHelp": "Optional machine name (lowercase, hyphens). Leave blank to generate from the display name.",
+      "tableLabel": "Roles table"
+    },
+    "permissions": {
+      "empty": "No permissions found.",
+      "errors": {
+        "load": "Failed to load permissions"
+      },
+      "explanation": "Explanation",
+      "noRoles": "Not assigned to any role yet.",
+      "pageDescription": "Permission catalog for the website CMS. Permissions are defined by the system and grouped by area. Open an item for full details and which roles use it.",
+      "search": "Search permissions…",
+      "slug": "Permission key",
+      "totalCount": "{count} permissions",
+      "usedByRoles": "Used by roles"
     },
     "blog": {
       "editor": {
@@ -2105,6 +2148,11 @@
       "categories": "Categories",
       "admins": "Admins",
       "addAdmin": "Add Admin",
+      "roles": "Roles",
+      "addRole": "Add Role",
+      "editRole": "Edit Role",
+      "permissions": "Permissions",
+      "invalidRoleId": "Invalid role ID.",
       "edit": "Edit",
       "view": "View",
       "invalidPageId": "Invalid page ID.",
@@ -2135,6 +2183,10 @@
         "blogCategories": "Blog categories - Website Dashboard",
         "admins": "Admins - Website Dashboard",
         "addAdmin": "Add Admin - Website Dashboard",
+        "roles": "Roles - Website Dashboard",
+        "addRole": "Add Role - Website Dashboard",
+        "editRole": "Edit Role - Website Dashboard",
+        "permissions": "Permissions - Website Dashboard",
         "blogAuthors": "Blog authors"
       },
       "blogAuthors": "Blog authors",

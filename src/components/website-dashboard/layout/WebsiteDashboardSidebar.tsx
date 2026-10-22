@@ -13,6 +13,8 @@ import MuiAccordionDetails from "@mui/material/AccordionDetails";
 import ArrowForwardIosSharpIcon from "@mui/icons-material/ArrowForwardIosSharp";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
+import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
 import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
@@ -63,6 +65,8 @@ interface WebsiteDashboardSidebarProps {
 const OVERVIEW_LINKS = [
   { href: PageUrls.WebsiteDashboard.Base, titleKey: "sidebar.dashboard", icon: "dashboard", exact: true },
   { href: PageUrls.WebsiteDashboard.Admins, titleKey: "sidebar.admins", icon: "admin_panel_settings", exact: false },
+  { href: PageUrls.WebsiteDashboard.Roles, titleKey: "sidebar.roles", icon: "security", exact: false },
+  { href: PageUrls.WebsiteDashboard.Permissions, titleKey: "sidebar.permissions", icon: "vpn_key", exact: false },
 ];
 
 const BLOG_LINKS = [
@@ -88,6 +92,10 @@ const renderIcon = (icon: string) => {
       return <DashboardOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "admin_panel_settings":
       return <AdminPanelSettingsOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
+    case "security":
+      return <SecurityOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
+    case "vpn_key":
+      return <VpnKeyOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "article":
       return <ArticleOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "category":

@@ -26,6 +26,7 @@ import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
 import { WebsiteAdminsService } from "@/services/websiteAdminsService";
+import { RolesService } from "@/services/rolesService";
 import type { WebsiteAdmin } from "@/types/websiteAdmin";
 import { ApiError } from "@/lib/api-client";
 import { useLocale, useTranslations } from "next-intl";
@@ -86,12 +87,14 @@ export default function WebsiteAdminsList() {
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const { user: currentUser } = useAuth();
+  const [roleOptions, setRoleOptions] = useState<{ value: number; label: string }[]>([]);
   const websiteAdminModalFields = [
     { key: "first_name", label: t("common.firstName"), type: "text" as const, required: true, section: "basic" as const },
     { key: "last_name", label: t("common.lastName"), type: "text" as const, required: true, section: "basic" as const },
     { key: "email", label: t("common.email"), type: "email" as const, required: true, section: "contact" as const },
     { key: "phone", label: t("common.phone"), type: "tel" as const, section: "contact" as const },
     { key: "position", label: t("common.position"), type: "text" as const, section: "basic" as const },
+    { key: "role_ids", label: t("admins.roles"), type: "multiselect" as const, section: "basic" as const, options: roleOptions, helperText: t("admins.rolesHelp") },
     { key: "is_active", label: t("common.active"), type: "switch" as const, section: "basic" as const, helperText: t("admins.activeHelp") },
     { key: "id", label: t("common.id"), type: "readonly" as const, section: "system" as const },
     { key: "created_at", label: t("common.createdAt"), type: "datetime" as const, section: "system" as const },
@@ -139,6 +142,22 @@ export default function WebsiteAdminsList() {
   }, [page, rowsPerPage, debouncedSearch, locale]);
 
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await RolesService.list(locale, { per_page: 100 });
+        if (cancelled) return;
+        setRoleOptions(res.data.data.map((role) => ({ value: role.id, label: role.display_name })));
+      } catch {
+        // Role picker stays empty if list fails
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(searchQuery);
       setPage(0);
@@ -177,6 +196,7 @@ export default function WebsiteAdminsList() {
         phone: updated.phone ?? null,
         position: updated.position ?? null,
         is_active: updated.is_active,
+        role_ids: Array.isArray(updated.role_ids) ? (updated.role_ids as number[]).map(Number) : [],
       });
       setSelectedAdmin(response.data);
       setAdmins((prev) => prev.map((a) => (a.id === selectedAdmin.id ? response.data : a)));

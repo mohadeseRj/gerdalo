@@ -19,6 +19,8 @@ export interface User {
   about?: string | null;
   type: 'customer' | 'designer' | 'admin';
   role_ids: number[];
+  roles?: { id: number; name: string; display_name: string }[];
+  permissions?: string[];
   sector_ids?: number[] | null;
   sub_sector_ids?: number[] | null;
   email_verified: boolean;

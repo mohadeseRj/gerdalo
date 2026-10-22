@@ -455,9 +455,9 @@ const AddEditForm: React.FC<AddEditFormProps> = ({
             ))}
           </Select>
 
-          {errors[field.key] && (
-            <Typography color="error" variant="caption" sx={{ mt: 0.5 }}>
-              {errors[field.key]}
+          {(errors[field.key] || field.helperText) && (
+            <Typography color={errors[field.key] ? 'error' : 'text.secondary'} variant="caption" sx={{ mt: 0.5 }}>
+              {errors[field.key] || field.helperText}
             </Typography>
           )}
         </FormControl>

@@ -12,6 +12,7 @@ export interface WebsiteAdmin {
   position?: string | null;
   is_active: boolean;
   role_ids?: number[];
+  roles?: { id: number; name: string; display_name: string; description?: string | null }[];
   email_verified_at?: string | null;
   created_at?: string;
   updated_at?: string;
