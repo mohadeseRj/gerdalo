@@ -187,7 +187,7 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
           </Typography>
 
           {listError && (
-            <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
+            <Alert severity="info" sx={{ mb: 2 }}>
               {listError}
             </Alert>
           )}
@@ -290,22 +290,18 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
         </Typography>
 
         {replyTo && (
-          <Alert
-            severity="info"
-            sx={{ mb: 2, borderRadius: 2 }}
-            onClose={() => setReplyTo(null)}
-          >
+          <Alert severity="info" sx={{ mb: 2 }} onClose={() => setReplyTo(null)}>
             {t("replyingTo", { name: [replyTo.name, replyTo.last_name].filter(Boolean).join(" ") })}
           </Alert>
         )}
 
         {submitSuccess && (
-          <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }}>
+          <Alert severity="success" sx={{ mb: 2 }}>
             {t("submitSuccess")}
           </Alert>
         )}
         {submitError && !fieldErrors.body && !fieldErrors.name && !fieldErrors.email && (
-          <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setSubmitError(null)}>
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSubmitError(null)}>
             {submitError}
           </Alert>
         )}
@@ -370,7 +366,6 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
               helperText={fieldErrors.name}
               inputProps={{ maxLength: 100, dir: "rtl", "aria-label": t("nameLabel") }}
               autoComplete="name"
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
             />
             <TextField
               placeholder={t("emailLabel")}
@@ -383,7 +378,6 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
               helperText={fieldErrors.email}
               inputProps={{ maxLength: 255, dir: "ltr", style: { textAlign: "right" }, "aria-label": t("emailLabel") }}
               autoComplete="email"
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
             />
           </Box>
           <TextField
@@ -398,7 +392,6 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
             error={!!fieldErrors.body}
             helperText={fieldErrors.body}
             inputProps={{ maxLength: 10000, dir: "rtl", "aria-label": t("commentLabel") }}
-            sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
           />
           <Button
             type="submit"

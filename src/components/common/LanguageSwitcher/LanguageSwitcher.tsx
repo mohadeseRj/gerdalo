@@ -14,6 +14,11 @@ type LanguageSwitcherProps = {
   variant?: "public" | "dashboard";
 };
 
+const localeFontFamily = (code: string) =>
+  code === "fa"
+    ? "var(--font-vazirmatn), 'Vazirmatn', sans-serif"
+    : "var(--font-quicksand), 'Quicksand', sans-serif";
+
 const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" }) => {
   const locale = useLocale();
   const router = useRouter();
@@ -69,6 +74,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
             fontWeight: 800,
             letterSpacing: 0.2,
             color: "var(--yellow-600)",
+            fontFamily: localeFontFamily(nextLocale),
           }}>
           {t(`languages.${nextLocale}`)}
         </IconButton>
@@ -100,7 +106,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
           bgcolor: "transparent",
           color: INK,
           cursor: "pointer",
-          fontFamily: "inherit",
+          fontFamily: localeFontFamily(locale),
           fontSize: 13,
           fontWeight: 800,
           letterSpacing: 0.2,
@@ -165,7 +171,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
                   color: INK,
                   fontSize: 13,
                   fontWeight: selected ? 800 : 600,
-                  fontFamily: "inherit",
+                  fontFamily: localeFontFamily(code),
                   whiteSpace: "nowrap",
                   cursor: "pointer",
                   "&:hover": {

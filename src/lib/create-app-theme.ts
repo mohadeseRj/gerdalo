@@ -1,5 +1,7 @@
 import { createTheme, PaletteOptions, type PaletteMode } from "@mui/material/styles";
 import { websiteButtonOverrides } from "@/components/website/ds/muiButtonTheme";
+import { websiteFeedbackOverrides } from "@/components/website/ds/muiFeedbackTheme";
+import { websiteFormOverrides } from "@/components/website/ds/muiFormTheme";
 import { DEFAULT_THEME_COLORS, mergeThemeColors } from "@/lib/design-system/default-colors";
 
 const fontFamily = "var(--fontFamily)";
@@ -36,55 +38,8 @@ export const muiButtonIconOverrides = {
 };
 
 const componentOverrides = {
-  MuiTextField: {
-    styleOverrides: {
-      root: {
-        "& .MuiInputBase-root::before": {
-          border: "none !important",
-          borderBottom: "none !important",
-        },
-        "& .MuiInputBase-root:hover::before": {
-          border: "none !important",
-          borderBottom: "none !important",
-        },
-        "& .MuiInputBase-root:hover:not(.Mui-disabled, .Mui-error)::before": {
-          border: "none !important",
-          borderBottom: "none !important",
-        },
-        "& .MuiInputBase-root::after": {
-          border: "none !important",
-          borderBottom: "none !important",
-        },
-        "& .MuiInputBase-root:focus::after": {
-          border: "none !important",
-          borderBottom: "none !important",
-        },
-      },
-    },
-  },
-  MuiInput: {
-    styleOverrides: {
-      root: {
-        "&::before": { border: "none !important", borderBottom: "none !important" },
-        "&:hover::before": { border: "none !important", borderBottom: "none !important" },
-        "&:hover:not(.Mui-disabled, .Mui-error)::before": { border: "none !important", borderBottom: "none !important" },
-        "&::after": { border: "none !important", borderBottom: "none !important" },
-        "&:focus::after": { border: "none !important", borderBottom: "none !important" },
-      },
-    },
-  },
-  MuiFilledInput: {
-    styleOverrides: {
-      root: {
-        "&::before": { border: "none !important", borderBottom: "none !important" },
-        "&:hover::before": { border: "none !important", borderBottom: "none !important" },
-        "&:hover:not(.Mui-disabled, .Mui-error)::before": { border: "none !important", borderBottom: "none !important" },
-        "&::after": { border: "none !important", borderBottom: "none !important" },
-        "&:focus::after": { border: "none !important", borderBottom: "none !important" },
-        "&.Mui-focused::after": { border: "none !important", borderBottom: "none !important" },
-      },
-    },
-  },
+  ...websiteFormOverrides,
+  ...websiteFeedbackOverrides,
   MuiButton: websiteButtonOverrides,
 };
 
@@ -143,6 +98,9 @@ export function createAppTheme(
     typography: {
       fontFamily,
       fontSize: 12.3,
+      allVariants: {
+        letterSpacing: 0,
+      },
     },
     components: componentOverrides,
   });

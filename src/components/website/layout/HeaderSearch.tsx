@@ -247,7 +247,7 @@ export default function HeaderSearch({
       sx={{
         position: "relative",
         width: "100%",
-        maxWidth: compact ? "100%" : 520,
+        maxWidth: compact ? "100%" : 380,
       }}>
       <Box
         component="form"

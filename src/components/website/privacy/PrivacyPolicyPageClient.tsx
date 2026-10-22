@@ -81,7 +81,6 @@ function SectionTitle({ id, children }: { id: string; children: React.ReactNode 
         color: INK,
         fontWeight: 700,
         fontSize: { xs: "1.125rem", xmd: "1.25rem" },
-        letterSpacing: "-0.015em",
         lineHeight: 1.4,
         mb: 2,
         mt: { xs: 4.5, xmd: 5.5 },
@@ -302,7 +301,6 @@ export default function PrivacyPolicyPageClient() {
                 color: INK,
                 fontWeight: 800,
                 fontSize: { xs: "1.625rem", md: "1.875rem", xmd: "2.125rem" },
-                letterSpacing: "-0.025em",
                 lineHeight: 1.3,
                 mb: 2,
               }}>

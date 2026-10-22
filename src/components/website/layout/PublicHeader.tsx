@@ -25,6 +25,7 @@ import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { BORDER, contentContainerSx, INK, MUTED, ON_ACCENT, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 import { useAuthModal } from "@/contexts/AuthModalContext";
+import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
@@ -46,6 +47,7 @@ export default function PublicHeader() {
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const { openAuthModal } = useAuthModal();
+  const { isDarkMode } = useThemeMode();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -263,37 +265,39 @@ export default function PublicHeader() {
           width: "calc(100% - 16px)",
           mx: "auto",
           mt: 0.75,
-          border: scrolled
-            ? "1px solid color-mix(in srgb, var(--yellow-500) 22%, var(--line))"
-            : "1px solid color-mix(in srgb, var(--yellow-500) 14%, var(--line))",
-          bgcolor: scrolled
-            ? "color-mix(in srgb, var(--paper-0) 82%, var(--yellow-100) 18%)"
-            : "color-mix(in srgb, var(--paper-0) 68%, var(--yellow-100) 32%)",
-          backgroundImage: scrolled
-            ? "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 55%, transparent), transparent 70%)"
-            : "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 40%, transparent), transparent 65%)",
+          ...(isDarkMode
+            ? {
+                border: scrolled
+                  ? "1px solid color-mix(in srgb, var(--yellow-500) 28%, var(--line))"
+                  : "1px solid color-mix(in srgb, var(--line) 85%, var(--yellow-500))",
+                bgcolor: scrolled
+                  ? "color-mix(in srgb, #17150F 88%, transparent)"
+                  : "color-mix(in srgb, #17150F 78%, transparent)",
+                backgroundImage:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 8%, transparent), transparent 48%)",
+                boxShadow: scrolled
+                  ? "0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 color-mix(in srgb, var(--yellow-500) 16%, transparent)"
+                  : "0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 color-mix(in srgb, var(--yellow-500) 10%, transparent)",
+              }
+            : {
+                border: scrolled
+                  ? "1px solid color-mix(in srgb, var(--yellow-500) 22%, var(--line))"
+                  : "1px solid color-mix(in srgb, var(--yellow-500) 14%, var(--line))",
+                bgcolor: scrolled
+                  ? "color-mix(in srgb, var(--paper-0) 82%, var(--yellow-100) 18%)"
+                  : "color-mix(in srgb, var(--paper-0) 68%, var(--yellow-100) 32%)",
+                backgroundImage: scrolled
+                  ? "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 55%, transparent), transparent 70%)"
+                  : "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 40%, transparent), transparent 65%)",
+                boxShadow: scrolled
+                  ? "0 10px 32px color-mix(in srgb, var(--ink-900) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 70%, transparent) inset"
+                  : "0 6px 20px color-mix(in srgb, var(--ink-900) 6%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 55%, transparent) inset",
+              }),
           backdropFilter: scrolled ? "blur(22px) saturate(1.35)" : "blur(16px) saturate(1.25)",
           WebkitBackdropFilter: scrolled ? "blur(22px) saturate(1.35)" : "blur(16px) saturate(1.25)",
           borderRadius: "24px",
-          boxShadow: scrolled
-            ? "0 10px 32px color-mix(in srgb, var(--ink-900) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 70%, transparent) inset"
-            : "0 6px 20px color-mix(in srgb, var(--ink-900) 6%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 55%, transparent) inset",
           transition: "top 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease",
           pointerEvents: headerHidden ? "none" : "auto",
-          ".dark-theme &": {
-            borderColor: scrolled
-              ? "color-mix(in srgb, var(--yellow-500) 24%, var(--line))"
-              : "color-mix(in srgb, var(--yellow-500) 14%, var(--line))",
-            bgcolor: scrolled
-              ? "color-mix(in srgb, var(--paper-100) 82%, transparent)"
-              : "color-mix(in srgb, var(--paper-100) 68%, transparent)",
-            backgroundImage: scrolled
-              ? "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 10%, transparent), transparent 55%)"
-              : "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 6%, transparent), transparent 50%)",
-            boxShadow: scrolled
-              ? "0 12px 36px rgba(0, 0, 0, 0.45), 0 1px 0 color-mix(in srgb, var(--yellow-500) 14%, transparent) inset"
-              : "0 8px 24px rgba(0, 0, 0, 0.32), 0 1px 0 color-mix(in srgb, var(--yellow-500) 10%, transparent) inset",
-          },
         }}>
         <Container maxWidth={false} sx={contentContainerSx}>
           {mobileSearchOpen && (
@@ -334,21 +338,27 @@ export default function PublicHeader() {
               <MenuIcon />
             </IconButton>
 
-            <Link href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
-              <SiteLogo imageHeight={36} />
-            </Link>
-
             <Stack
-              component="nav"
               direction="row"
-              spacing={{ md: 2.5, lg: 3.5 }}
               alignItems="center"
-              dir={isRtl ? "rtl" : "ltr"}
-              sx={{ display: { xs: "none", lg: "flex" }, flexShrink: 0 }}>
-              {HEADER_MAIN_NAV.map(renderDesktopNavItem)}
+              spacing={{ lg: 4, xl: 5 }}
+              sx={{ flexShrink: 0, display: { xs: "contents", lg: "flex" } }}>
+              <Link href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
+                <SiteLogo imageHeight={36} />
+              </Link>
+
+              <Stack
+                component="nav"
+                direction="row"
+                spacing={{ md: 2.5, lg: 3.5 }}
+                alignItems="center"
+                dir={isRtl ? "rtl" : "ltr"}
+                sx={{ display: { xs: "none", lg: "flex" }, flexShrink: 0 }}>
+                {HEADER_MAIN_NAV.map(renderDesktopNavItem)}
+              </Stack>
             </Stack>
 
-            <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1 }}>
+            <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1, minWidth: 0 }}>
               <HeaderSearch placeholder={t("searchPlaceholder")} ariaLabel={t("search")} />
             </Box>
 

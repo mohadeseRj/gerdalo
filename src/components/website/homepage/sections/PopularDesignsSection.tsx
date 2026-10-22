@@ -297,7 +297,6 @@ export default function PopularDesignsSection() {
                   fontWeight: 800,
                   fontSize: { xs: 22, md: 26, xmd: 30 },
                   lineHeight: 1.35,
-                  letterSpacing: "-0.02em",
                 }}>
                 {t("title")}
               </Typography>

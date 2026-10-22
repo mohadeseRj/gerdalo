@@ -25,7 +25,7 @@ export default function SiteLogo({ imageHeight = 36 }: SiteLogoProps) {
         fontFamily: "var(--fontFamily)",
         fontSize,
         fontWeight: 800,
-        letterSpacing: "-0.02em",
+        letterSpacing: 0,
         color: "var(--ink-900)",
         whiteSpace: "nowrap",
         userSelect: "none",

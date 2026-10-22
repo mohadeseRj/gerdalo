@@ -138,12 +138,8 @@ export default function BlogSidebar() {
           onChange={(e) => setSearchQuery(e.target.value)}
           sx={{
             "& .MuiOutlinedInput-root": {
-              borderRadius: 2,
               bgcolor: "background.paper",
               fontSize: "0.875rem",
-              "& fieldset": { borderColor: "divider" },
-              "&:hover fieldset": { borderColor: "text.disabled" },
-              "&.Mui-focused fieldset": { borderWidth: 1 },
             },
           }}
           slotProps={{

@@ -71,7 +71,6 @@ export default function CmsPageView({ page }: CmsPageViewProps) {
                 sx={{
                   fontWeight: 800,
                   color: "text.primary",
-                  letterSpacing: "-0.025em",
                   fontSize: { xs: "1.5rem", sm: "1.875rem", md: "2.125rem" },
                   lineHeight: 1.25,
                   mb: 1.5,
@@ -157,7 +156,6 @@ export default function CmsPageView({ page }: CmsPageViewProps) {
                     "& h1": {
                       fontSize: "1.375rem",
                       fontWeight: 800,
-                      letterSpacing: "-0.02em",
                       mb: 1.25,
                       mt: 3.5,
                       lineHeight: 1.3,
@@ -166,7 +164,6 @@ export default function CmsPageView({ page }: CmsPageViewProps) {
                     "& h2": {
                       fontSize: "1.1875rem",
                       fontWeight: 700,
-                      letterSpacing: "-0.015em",
                       mb: 1,
                       mt: 3,
                       lineHeight: 1.35,

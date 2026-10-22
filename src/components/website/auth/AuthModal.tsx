@@ -30,39 +30,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api-client";
 import { getFieldError, phoneValidation, requiredValidation } from "@/utils/validation";
 
-const fieldSx = {
-  "& .MuiInputBase-root": {
-    border: `1px solid ${BORDER}`,
-    backgroundColor: SOFT,
-    borderRadius: radii.md,
-    overflow: "hidden",
-  },
-  "& .MuiFilledInput-root": {
-    bgcolor: SOFT,
-    overflow: "hidden",
-    borderRadius: radii.md,
-    "&:hover": { bgcolor: CREAM },
-    "&.Mui-focused": { bgcolor: WHITE },
-    "&::before, &::after": { display: "none" },
-  },
-  "& .MuiInputBase-input": {
-    textAlign: "start",
-    py: 1.5,
-  },
-  "& .MuiInputBase-input:-webkit-autofill, & .MuiInputBase-input:-webkit-autofill:hover, & .MuiInputBase-input:-webkit-autofill:focus, & .MuiInputBase-input:-webkit-autofill:active":
-    {
-      WebkitBoxShadow: `0 0 0 1000px ${SOFT} inset`,
-      WebkitTextFillColor: INK,
-      caretColor: INK,
-      transition: "background-color 99999s ease-in-out 0s",
-    },
-  "& .MuiFormHelperText-root": {
-    textAlign: "start",
-    mx: 0,
-    mt: 0.75,
-  },
-} as const;
-
 function normalizePhone(value: string) {
   return value.replace(/[^\d+]/g, "");
 }
@@ -288,7 +255,6 @@ export default function AuthModal() {
             color: INK,
             mb: 2,
             mt: 0.5,
-            letterSpacing: "-0.02em",
             pe: 4,
           }}>
           {title}
@@ -365,12 +331,7 @@ export default function AuthModal() {
               placeholder={t("modal.phonePlaceholder")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              sx={{
-                ...fieldSx,
-                mb: 2,
-                "& .MuiInputBase-input": { ...fieldSx["& .MuiInputBase-input"], direction: "rtl" },
-              }}
-              InputProps={{ disableUnderline: true }}
+              sx={{ mb: 2, "& .MuiInputBase-input": { direction: "rtl" } }}
               inputProps={{ inputMode: "tel", dir: "rtl", "aria-label": t("fields.phone") }}
             />
             <Button fullWidth disabled variant="contained" sx={{ width: "100%" }}>
@@ -402,12 +363,7 @@ export default function AuthModal() {
               error={!!errors.phone}
               helperText={getFieldError(errors, "phone")}
               disabled={loading}
-              sx={{
-                ...fieldSx,
-                mb: 2,
-                "& .MuiInputBase-input": { ...fieldSx["& .MuiInputBase-input"], direction: "rtl" },
-              }}
-              InputProps={{ disableUnderline: true }}
+              sx={{ mb: 2, "& .MuiInputBase-input": { direction: "rtl" } }}
               inputProps={{ inputMode: "tel", dir: "rtl", "aria-label": t("fields.phone") }}
             />
             <Typography component="label" sx={{ fontWeight: 600, fontSize: 13, mb: 1, display: "block" }}>
@@ -424,8 +380,7 @@ export default function AuthModal() {
               error={!!errors.password}
               helperText={getFieldError(errors, "password")}
               disabled={loading}
-              sx={{ ...fieldSx, mb: 1 }}
-              InputProps={{ disableUnderline: true }}
+              sx={{ mb: 1 }}
               inputProps={{ "aria-label": t("fields.password") }}
             />
             <Box sx={{ textAlign: "start", mb: 2.5 }}>

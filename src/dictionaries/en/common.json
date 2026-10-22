@@ -1791,60 +1791,134 @@
     "designSystem": {
       "metaTitle": "Design system",
       "title": "Design system",
-      "subtitle": "Brand book and source of truth for the public website. Use these tokens and components — do not invent parallel styles.",
+      "subtitle": "",
+      "nav": {
+        "label": "Sections",
+        "foundations": "Basics",
+        "actions": "Buttons",
+        "forms": "Forms",
+        "navigation": "Navigation",
+        "surfaces": "Content",
+        "feedback": "Messages"
+      },
+      "foundations": {
+        "title": "Basics"
+      },
       "color": {
-        "title": "Color",
-        "lead": "Canonical CSS variables from design-tokens.css. Prefer GerdaloUI aliases in components."
+        "title": "Colors"
       },
       "typography": {
-        "title": "Typography",
-        "lead": "Site fonts via --font-sans (Vazirmatn / Quicksand by locale). Hierarchy for marketing pages.",
-        "display": "Display heading",
-        "section": "Section heading",
-        "subsection": "Subsection / emphasis",
-        "body": "Body copy for product stories, about pages, and long-form marketing. Keep line length readable and color at ink-900.",
-        "muted": "Muted / secondary text",
+        "title": "Text",
+        "display": "Main title",
+        "section": "Section title",
+        "subsection": "Subtitle",
+        "body": "Body text for product pages and longer content.",
+        "muted": "Secondary text",
+        "mixed": "Mixed: print order Gerdalo — support@gerdalo.ir · 021-91000000",
         "sectionLabel": "Section label"
       },
       "radiiShadow": {
-        "title": "Radii & shadow",
-        "lead": "Shared corner radii and the card elevation used across soft surfaces.",
-        "shadowCard": "shadow-card"
+        "title": "Corners & shadow",
+        "shadowCard": "Card shadow",
+        "sizes": {
+          "sm": "Small",
+          "md": "Medium",
+          "lg": "Large",
+          "pill": "Pill"
+        }
+      },
+      "actions": {
+        "title": "Buttons",
+        "loading": "Loading button",
+        "loadingTrigger": "Save",
+        "loadingLabel": "Saving…",
+        "iconButtons": "Icon buttons",
+        "iconSearch": "Search"
       },
       "buttons": {
         "title": "Buttons",
-        "lead": "Same MUI Button everywhere — styles from ds/muiButtonTheme (createAppTheme). Change that file to update /ui and the whole site. Variants: contained, outlined, text, dark, soft.",
         "disabled": "Disabled",
         "withIcon": "With icon",
         "variants": {
-          "contained": "contained",
-          "outlined": "outlined",
-          "text": "text",
-          "dark": "dark",
-          "soft": "soft"
+          "contained": "Primary",
+          "outlined": "Outline",
+          "text": "Text",
+          "dark": "Dark",
+          "soft": "Soft"
         },
         "sizes": {
-          "small": "small",
-          "medium": "medium",
-          "large": "large"
+          "small": "Small",
+          "medium": "Medium",
+          "large": "Large"
         }
       },
+      "forms": {
+        "title": "Forms",
+        "email": "Email",
+        "phone": "Phone",
+        "password": "Password",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "search": "Search",
+        "filled": "Name",
+        "filledValue": "Sara",
+        "error": "Email",
+        "errorHint": "Enter a valid email",
+        "disabled": "Disabled field",
+        "disabledValue": "Not editable",
+        "readonly": "Order number",
+        "readonlyValue": "Order #GRD-1042",
+        "multiline": "Message"
+      },
+      "navigation": {
+        "title": "Navigation",
+        "current": "Current page",
+        "accordion": "Expandable list",
+        "accordionOne": "Help & support",
+        "accordionTwo": "Shipping & returns",
+        "accordionBody": "Sample content."
+      },
+      "surfaces": {
+        "title": "Content"
+      },
+      "feedback": {
+        "title": "Messages",
+        "alerts": "Alerts",
+        "success": "Order saved successfully.",
+        "error": "Could not submit the form.",
+        "warning": "SMS is not connected yet.",
+        "info": "You are replying to a comment.",
+        "loading": "Loading",
+        "dialog": "Modal",
+        "openDialog": "Open modal",
+        "closeDialog": "Close",
+        "dialogTitle": "Confirm",
+        "dialogBody": "Do you want to continue?",
+        "cancel": "Cancel",
+        "confirm": "Confirm"
+      },
       "elements": {
-        "title": "Website elements",
-        "lead": "Existing public-site primitives. Compose with these before inventing new patterns.",
-        "siteLogo": "SiteLogo",
-        "breadcrumbs": "WebsiteBreadcrumbs",
-        "breadcrumbsCurrent": "Elements",
-        "socialIcon": "SocialIconButton",
-        "socialDark": "Instagram dark",
-        "section": "Section",
-        "sectionHint": "Content constrained to CONTENT_MAX_WIDTH with standard gutters.",
-        "pageHero": "PageHero",
-        "pageHeroLabel": "Brand",
-        "pageHeroTitle": "Page hero title",
-        "pageHeroSubtitle": "Short supporting line under the hero heading.",
-        "accentChip": "Accent chip",
-        "badge": "Badge / chip"
+        "siteLogo": "Logo",
+        "breadcrumbs": "Breadcrumbs",
+        "socialDark": "Instagram",
+        "section": "Content width",
+        "sectionHint": "Page content area",
+        "accentChip": "Badge",
+        "badge": "New"
+      },
+      "colors": {
+        "yellow-500": "Brand yellow",
+        "yellow-600": "Yellow dark",
+        "yellow-100": "Yellow soft",
+        "ink-900": "Ink",
+        "ink-700": "Ink mid",
+        "ink-400": "Muted",
+        "paper-0": "White",
+        "paper-100": "Cream",
+        "line": "Border",
+        "success": "Success",
+        "warning": "Warning",
+        "danger": "Error"
       },
       "breadcrumb": "Design system"
     }

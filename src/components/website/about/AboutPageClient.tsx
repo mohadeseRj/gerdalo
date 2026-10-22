@@ -58,7 +58,6 @@ const h1Sx = {
   fontWeight: 800,
   fontSize: { xs: 26, sm: 34, md: 44 },
   lineHeight: { xs: 1.35, md: 1.25 },
-  letterSpacing: "-0.015em",
 } as const;
 
 const h2Sx = {

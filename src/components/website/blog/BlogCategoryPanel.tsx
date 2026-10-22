@@ -53,7 +53,7 @@ export default function BlogCategoryPanel({ categories, activeCategory = null, c
           <CategoryOutlinedIcon sx={{ fontSize: 16 }} />
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography component="h2" sx={{ m: 0, fontSize: "0.9375rem", fontWeight: 700, color: "text.primary", letterSpacing: "-0.01em" }}>
+          <Typography component="h2" sx={{ m: 0, fontSize: "0.9375rem", fontWeight: 700, color: "text.primary", }}>
             {tSidebar("categories")}
           </Typography>
         </Box>

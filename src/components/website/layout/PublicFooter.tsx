@@ -8,7 +8,6 @@ import AccordionDetails from "@mui/material/AccordionDetails";
 import AccordionSummary from "@mui/material/AccordionSummary";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -19,6 +18,7 @@ import XIcon from "@mui/icons-material/X";
 import { useLocale, useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
+import { SocialIconButton } from "@/components/website/ds";
 import { contentContainerSx } from "@/components/website/GerdaloUI";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import { useAuthModal } from "@/contexts/AuthModalContext";
@@ -179,28 +179,13 @@ export default function PublicFooter() {
   const socialButtons = (
     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="center">
       {FOOTER_SOCIAL_LINKS.map((social) => (
-        <IconButton
+        <SocialIconButton
           key={social.id}
-          component="a"
           href={social.href}
-          aria-label={t(`social.${social.labelKey}`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          sx={{
-            width: 40,
-            height: 40,
-            border: `1.5px solid ${chromeLine}`,
-            color: chromeFg,
-            borderRadius: "var(--radius-pill)",
-            "&:hover": {
-              borderColor: "var(--yellow-500)",
-              bgcolor: "var(--yellow-500)",
-              color: "var(--ink-900)",
-            },
-            "& svg": { fontSize: 18 },
-          }}>
+          label={t(`social.${social.labelKey}`)}
+          tone="dark">
           <SocialIcon id={social.id} />
-        </IconButton>
+        </SocialIconButton>
       ))}
     </Stack>
   );

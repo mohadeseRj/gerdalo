@@ -14,6 +14,8 @@ alwaysApply: false
 |--------|-----------|
 | Colors, radii, shadows, fonts | `src/styles/design-tokens.css` (+ aliases in `GerdaloUI.ts` if needed) |
 | Buttons (all variants/sizes) | `src/components/website/ds/muiButtonTheme.ts` (wired into `createAppTheme`) |
+| Text fields / inputs | `src/components/website/ds/muiFormTheme.ts` |
+| Alert, Skeleton, IconButton, Dialog paper, Accordion | `src/components/website/ds/muiFeedbackTheme.ts` |
 | Shared primitives | `src/components/website/ds/*` or existing website components (`PageHero`, `SiteLogo`, …) |
 | Showcase copy / layout of the brand book only | `DesignSystemPage.tsx` + `common.website.designSystem` i18n |
 

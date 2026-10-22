@@ -1791,60 +1791,134 @@
     "designSystem": {
       "metaTitle": "سیستم طراحی",
       "title": "سیستم طراحی",
-      "subtitle": "کتاب برند و منبع حقیقت برای وب‌سایت عمومی. از این توکن‌ها و کامپوننت‌ها استفاده کنید — استایل موازی نسازید.",
+      "subtitle": "",
+      "nav": {
+        "label": "بخش‌ها",
+        "foundations": "پایه",
+        "actions": "دکمه‌ها",
+        "forms": "فرم‌ها",
+        "navigation": "مسیریابی",
+        "surfaces": "محتوا",
+        "feedback": "پیام‌ها"
+      },
+      "foundations": {
+        "title": "پایه"
+      },
       "color": {
-        "title": "رنگ",
-        "lead": "متغیرهای CSS استاندارد از design-tokens.css. در کامپوننت‌ها از aliasهای GerdaloUI استفاده کنید."
+        "title": "رنگ‌ها"
       },
       "typography": {
-        "title": "تایپوگرافی",
-        "lead": "فونت‌های سایت از طریق --font-sans (وزیرمتن / Quicksand بر اساس زبان). سلسله‌مراتب صفحات بازاریابی.",
-        "display": "عنوان نمایشی",
+        "title": "متن",
+        "display": "عنوان اصلی",
         "section": "عنوان بخش",
-        "subsection": "زیرعنوان / تأکید",
-        "body": "متن بدنه برای داستان محصول، درباره ما و محتوای بلند. طول خط خوانا و رنگ ink-900 باشد.",
-        "muted": "متن کم‌رنگ / ثانویه",
+        "subsection": "زیرعنوان",
+        "body": "متن بدنه برای صفحات محصول و محتوای بلند.",
+        "muted": "متن فرعی",
+        "mixed": "ترکیبی: سفارش چاپ Gerdalo — support@gerdalo.ir · ۰۲۱-۹۱۰۰۰۰۰۰",
         "sectionLabel": "برچسب بخش"
       },
       "radiiShadow": {
-        "title": "شعاع و سایه",
-        "lead": "شعاع گوشه مشترک و سایه کارت برای سطوح نرم.",
-        "shadowCard": "shadow-card"
+        "title": "گوشه‌ها و سایه",
+        "shadowCard": "سایه کارت",
+        "sizes": {
+          "sm": "کوچک",
+          "md": "متوسط",
+          "lg": "بزرگ",
+          "pill": "گرد"
+        }
+      },
+      "actions": {
+        "title": "دکمه‌ها",
+        "loading": "دکمه در حال بارگذاری",
+        "loadingTrigger": "ذخیره",
+        "loadingLabel": "در حال ذخیره…",
+        "iconButtons": "دکمه‌های آیکن",
+        "iconSearch": "جستجو"
       },
       "buttons": {
         "title": "دکمه‌ها",
-        "lead": "همان Button در همه جا — استایل از ds/muiButtonTheme (createAppTheme). با تغییر آن فایل، /ui و کل سایت به‌روز می‌شود. variants: contained، outlined، text، dark، soft.",
         "disabled": "غیرفعال",
         "withIcon": "با آیکن",
         "variants": {
-          "contained": "contained",
-          "outlined": "outlined",
-          "text": "text",
-          "dark": "dark",
-          "soft": "soft"
+          "contained": "اصلی",
+          "outlined": "حاشیه‌دار",
+          "text": "متنی",
+          "dark": "تیره",
+          "soft": "نرم"
         },
         "sizes": {
-          "small": "small",
-          "medium": "medium",
-          "large": "large"
+          "small": "کوچک",
+          "medium": "متوسط",
+          "large": "بزرگ"
         }
       },
+      "forms": {
+        "title": "فرم‌ها",
+        "email": "ایمیل",
+        "phone": "موبایل",
+        "password": "رمز عبور",
+        "showPassword": "نمایش رمز",
+        "hidePassword": "مخفی کردن رمز",
+        "search": "جستجو",
+        "filled": "نام",
+        "filledValue": "سارا",
+        "error": "ایمیل",
+        "errorHint": "ایمیل معتبر وارد کنید",
+        "disabled": "فیلد غیرفعال",
+        "disabledValue": "غیرقابل ویرایش",
+        "readonly": "شماره سفارش",
+        "readonlyValue": "سفارش #GRD-1042",
+        "multiline": "پیام"
+      },
+      "navigation": {
+        "title": "مسیریابی",
+        "current": "صفحه فعلی",
+        "accordion": "لیست بازشو",
+        "accordionOne": "راهنما و پشتیبانی",
+        "accordionTwo": "ارسال و مرجوعی",
+        "accordionBody": "نمونه محتوا."
+      },
+      "surfaces": {
+        "title": "محتوا"
+      },
+      "feedback": {
+        "title": "پیام‌ها",
+        "alerts": "هشدارها",
+        "success": "سفارش با موفقیت ذخیره شد.",
+        "error": "ارسال فرم ممکن نشد.",
+        "warning": "پیامک هنوز متصل نیست.",
+        "info": "در حال پاسخ به یک نظر هستید.",
+        "loading": "بارگذاری",
+        "dialog": "پنجره",
+        "openDialog": "باز کردن پنجره",
+        "closeDialog": "بستن",
+        "dialogTitle": "تأیید",
+        "dialogBody": "ادامه می‌دهید؟",
+        "cancel": "انصراف",
+        "confirm": "تأیید"
+      },
       "elements": {
-        "title": "عناصر وب‌سایت",
-        "lead": "پریمیتیوهای موجود سایت عمومی. قبل از ساخت الگوی جدید از این‌ها استفاده کنید.",
-        "siteLogo": "SiteLogo",
-        "breadcrumbs": "WebsiteBreadcrumbs",
-        "breadcrumbsCurrent": "عناصر",
-        "socialIcon": "SocialIconButton",
-        "socialDark": "اینستاگرام تیره",
-        "section": "Section",
-        "sectionHint": "محتوا محدود به CONTENT_MAX_WIDTH با فاصله‌های استاندارد.",
-        "pageHero": "PageHero",
-        "pageHeroLabel": "برند",
-        "pageHeroTitle": "عنوان هیرو صفحه",
-        "pageHeroSubtitle": "جمله کوتاه پشتیبان زیر عنوان هیرو.",
-        "accentChip": "چیپ تأکیدی",
-        "badge": "بج / چیپ"
+        "siteLogo": "لوگو",
+        "breadcrumbs": "مسیر صفحه",
+        "socialDark": "اینستاگرام",
+        "section": "عرض محتوا",
+        "sectionHint": "محدوده محتوای صفحه",
+        "accentChip": "نشان",
+        "badge": "جدید"
+      },
+      "colors": {
+        "yellow-500": "زرد برند",
+        "yellow-600": "زرد تیره",
+        "yellow-100": "زرد ملایم",
+        "ink-900": "مشکی",
+        "ink-700": "خاکستری تیره",
+        "ink-400": "خاکستری",
+        "paper-0": "سفید",
+        "paper-100": "کرم",
+        "line": "خط",
+        "success": "موفق",
+        "warning": "هشدار",
+        "danger": "خطا"
       },
       "breadcrumb": "سیستم طراحی"
     }

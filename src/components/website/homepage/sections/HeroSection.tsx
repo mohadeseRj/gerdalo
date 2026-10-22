@@ -16,14 +16,7 @@ import { PageUrls } from "@/lib/pages";
 import { FullWidthLayout } from "@/components/website/layout";
 import { ctaWiggle, fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
-import {
-  CONTENT_MAX_WIDTH,
-  INK,
-  MUTED,
-  YELLOW,
-  radii,
-  softShadow,
-} from "@/components/website/GerdaloUI";
+import { CONTENT_MAX_WIDTH, INK, MUTED, YELLOW, radii, softShadow } from "@/components/website/GerdaloUI";
 
 const contentGutterPad = {
   xs: 2.5,
@@ -63,12 +56,7 @@ function SparkBurst({ size = 22 }: { size?: number }) {
         animation: `${shimmer} 2.8s ease-in-out infinite`,
         "@media (prefers-reduced-motion: reduce)": { animation: "none" },
       }}>
-      <path
-        d="M12 2v20M2 12h20M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
+      <path d="M12 2v20M2 12h20M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </Box>
   );
 }
@@ -114,12 +102,7 @@ function BrushUnderline() {
 
 function HeroImageWaveClip() {
   return (
-    <Box
-      aria-hidden
-      component="svg"
-      width={0}
-      height={0}
-      sx={{ position: "absolute", overflow: "hidden" }}>
+    <Box aria-hidden component="svg" width={0} height={0} sx={{ position: "absolute", overflow: "hidden" }}>
       <defs>
         <clipPath id={HERO_IMAGE_WAVE_CLIP} clipPathUnits="objectBoundingBox">
           <path d="M0,0 H1 V0.91 C0.78,0.91 0.66,0.97 0.5,0.97 C0.34,0.97 0.22,0.91 0,0.91 Z" />
@@ -356,7 +339,6 @@ export default function HeroSection() {
               fontWeight: 800,
               fontSize: { xs: 28, md: 22, xmd: 28, lg: 46 },
               lineHeight: { xs: 1.28, md: 1.3, xmd: 1.3, lg: 1.28 },
-              letterSpacing: "-0.02em",
             }}>
             <Box component="span" sx={{ display: "block" }}>
               {t("hero.titleLine1")}
@@ -488,117 +470,109 @@ export default function HeroSection() {
             ))}
           </Box>
 
-        <Box
-          sx={{
-            position: "absolute",
-            bottom: { xs: "auto", md: 80, xmd: 100 },
-            top: { xs: 15, md: "auto" },
-            left: { xs: 12, md: 40, xmd: 60 },
-            right: "auto",
-            zIndex: 2,
-            maxWidth: { xs: "64%", md: 230 },
-            px: { xs: 2, md: 2.4 },
-            py: { xs: 1.15, md: 1.35 },
-            bgcolor: "color-mix(in srgb, var(--paper-0) 55%, transparent)",
-            backdropFilter: "blur(14px) saturate(1.15)",
-            WebkitBackdropFilter: "blur(14px) saturate(1.15)",
-            border: "1px solid color-mix(in srgb, var(--paper-0) 55%, var(--line))",
-            color: INK,
-            borderRadius: "50% / 48%",
-            boxShadow: `
+          <Box
+            sx={{
+              position: "absolute",
+              bottom: { xs: "auto", md: 80, xmd: 100 },
+              top: { xs: 15, md: "auto" },
+              left: { xs: 12, md: 40, xmd: 60 },
+              right: "auto",
+              zIndex: 2,
+              maxWidth: { xs: "64%", md: 230 },
+              px: { xs: 2, md: 2.4 },
+              py: { xs: 1.15, md: 1.35 },
+              bgcolor: "color-mix(in srgb, var(--paper-0) 55%, transparent)",
+              backdropFilter: "blur(14px) saturate(1.15)",
+              WebkitBackdropFilter: "blur(14px) saturate(1.15)",
+              border: "1px solid color-mix(in srgb, var(--paper-0) 55%, var(--line))",
+              color: INK,
+              borderRadius: "50% / 48%",
+              boxShadow: `
               0 0 0 1px color-mix(in srgb, var(--paper-0) 70%, transparent),
               0 0 18px color-mix(in srgb, var(--paper-0) 65%, transparent),
               0 0 36px color-mix(in srgb, var(--paper-0) 40%, transparent),
               ${softShadow}
             `,
-            textAlign: "center",
-            animation: `${floatSubtle} 4.8s ease-in-out infinite`,
-            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-          }}>
-          <Typography
-            component="span"
-            sx={{
-              display: "block",
-              fontWeight: 700,
-              fontSize: { xs: 11.5, md: 13 },
-              lineHeight: 1.55,
-              whiteSpace: "pre-line",
+              textAlign: "center",
+              animation: `${floatSubtle} 4.8s ease-in-out infinite`,
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
             }}>
-            {t("hero.speechBubble")}
-          </Typography>
-        </Box>
+            <Typography
+              component="span"
+              sx={{
+                display: "block",
+                fontWeight: 700,
+                fontSize: { xs: 11.5, md: 13 },
+                lineHeight: 1.55,
+                whiteSpace: "pre-line",
+              }}>
+              {t("hero.speechBubble")}
+            </Typography>
+          </Box>
 
-        <Box
-          sx={{
-            position: "absolute",
-            left: "50%",
-            bottom: { xs: 14, md: 20 },
-            transform: "translateX(-50%)",
-            zIndex: 2,
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 0.4,
-            px: 0.35,
-            py: 0.2,
-          }}>
-          <IconButton
-            aria-label="Previous slide"
-            size="small"
-            onClick={() => goTo(active - 1)}
-            sx={{ p: 0.1, color: INK, filter: "drop-shadow(0 1px 2px rgba(28,26,20,.2))" }}>
-            {isRtl ? (
-              <KeyboardArrowRightRoundedIcon sx={{ fontSize: 16 }} />
-            ) : (
-              <KeyboardArrowLeftRoundedIcon sx={{ fontSize: 16 }} />
-            )}
-          </IconButton>
           <Box
             sx={{
+              position: "absolute",
+              left: "50%",
+              bottom: { xs: 14, md: 20 },
+              transform: "translateX(-50%)",
+              zIndex: 2,
               display: "flex",
               flexDirection: "row",
               alignItems: "center",
-              gap: 0.5,
-              px: 0.15,
+              gap: 0.4,
+              px: 0.35,
+              py: 0.2,
             }}>
-            {HERO_SLIDES.map((_, i) => {
-              const isActive = i === active;
-              return (
-                <Box
-                  key={i}
-                  component="button"
-                  type="button"
-                  aria-label={`Slide ${i + 1}`}
-                  aria-current={isActive ? "true" : undefined}
-                  onClick={() => goTo(i)}
-                  sx={{
-                    width: isActive ? 14 : 6,
-                    height: 6,
-                    p: 0,
-                    border: 0,
-                    borderRadius: radii.pill,
-                    cursor: "pointer",
-                    bgcolor: isActive ? YELLOW : "color-mix(in srgb, var(--ink-400) 35%, transparent)",
-                    boxShadow: isActive ? "0 1px 2px rgba(28,26,20,.12)" : "none",
-                    transition: "width 0.28s ease, background-color 0.28s ease",
-                  }}
-                />
-              );
-            })}
+            <IconButton
+              aria-label="Previous slide"
+              size="small"
+              onClick={() => goTo(active - 1)}
+              sx={{ p: 0.1, color: INK, filter: "drop-shadow(0 1px 2px rgba(28,26,20,.2))" }}>
+              {isRtl ? <KeyboardArrowRightRoundedIcon sx={{ fontSize: 16 }} /> : <KeyboardArrowLeftRoundedIcon sx={{ fontSize: 16 }} />}
+            </IconButton>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 0.5,
+                px: 0.15,
+              }}>
+              {HERO_SLIDES.map((_, i) => {
+                const isActive = i === active;
+                return (
+                  <Box
+                    key={i}
+                    component="button"
+                    type="button"
+                    aria-label={`Slide ${i + 1}`}
+                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => goTo(i)}
+                    sx={{
+                      width: isActive ? 14 : 6,
+                      height: 6,
+                      p: 0,
+                      border: 0,
+                      borderRadius: radii.pill,
+                      cursor: "pointer",
+                      bgcolor: isActive ? YELLOW : "color-mix(in srgb, var(--ink-400) 35%, transparent)",
+                      boxShadow: isActive ? "0 1px 2px rgba(28,26,20,.12)" : "none",
+                      transition: "width 0.28s ease, background-color 0.28s ease",
+                    }}
+                  />
+                );
+              })}
+            </Box>
+            <IconButton
+              aria-label="Next slide"
+              size="small"
+              onClick={() => goTo(active + 1)}
+              sx={{ p: 0.1, color: INK, filter: "drop-shadow(0 1px 2px rgba(28,26,20,.2))" }}>
+              {isRtl ? <KeyboardArrowLeftRoundedIcon sx={{ fontSize: 16 }} /> : <KeyboardArrowRightRoundedIcon sx={{ fontSize: 16 }} />}
+            </IconButton>
           </Box>
-          <IconButton
-            aria-label="Next slide"
-            size="small"
-            onClick={() => goTo(active + 1)}
-            sx={{ p: 0.1, color: INK, filter: "drop-shadow(0 1px 2px rgba(28,26,20,.2))" }}>
-            {isRtl ? (
-              <KeyboardArrowLeftRoundedIcon sx={{ fontSize: 16 }} />
-            ) : (
-              <KeyboardArrowRightRoundedIcon sx={{ fontSize: 16 }} />
-            )}
-          </IconButton>
         </Box>
-      </Box>
       </Box>
     </FullWidthLayout>
   );

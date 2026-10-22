@@ -154,7 +154,6 @@ export default function ContactPageClient() {
                   fontWeight: 800,
                   fontSize: { xs: 20, sm: 26, md: 34, lg: 38 },
                   lineHeight: { xs: 1.35, md: 1.25 },
-                  letterSpacing: "-0.01em",
                   mb: { xs: 0.75, md: 1 },
                   maxWidth: { xs: "100%", md: 440 },
                   ...animate(heroView.inView, reduced, 80),

@@ -13,7 +13,6 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
       sx={{
         fontSize: "1.1875rem",
         fontWeight: 700,
-        letterSpacing: "-0.015em",
         mb: 1,
         mt: 3,
         lineHeight: 1.35,
@@ -104,7 +103,6 @@ export default function CookiePolicyView() {
               sx={{
                 fontWeight: 800,
                 color: "text.primary",
-                letterSpacing: "-0.025em",
                 fontSize: { xs: "1.5rem", sm: "1.875rem", md: "2.125rem" },
                 lineHeight: 1.25,
                 mb: 3,

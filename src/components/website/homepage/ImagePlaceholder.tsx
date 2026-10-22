@@ -79,7 +79,6 @@ export default function ImagePlaceholder({
             fontSize: "0.8125rem",
             color: variant === "wide" ? "rgba(255,255,255,0.7)" : "text.primary",
             mb: 0.75,
-            letterSpacing: "-0.01em",
           }}>
           {label}
         </Typography>
