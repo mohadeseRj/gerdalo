@@ -9,12 +9,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Traits\HasRoles;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
 
 class User extends Authenticatable implements MustVerifyEmail, JWTSubject
 {
-    use SoftDeletes, Notifiable, MustVerifyEmailTrait;
+    use SoftDeletes, Notifiable, MustVerifyEmailTrait, HasRoles;
+
+    protected string $guard_name = 'api';
 
     /** Marketplace buyer. */
     public const TYPE_CUSTOMER = 'customer';
@@ -218,7 +221,8 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     {
         return [
             'type' => $this->type,
-            'roles' => $this->role_ids,
+            'roles' => $this->getRoleNames()->values()->all(),
+            'permissions' => $this->getAllPermissions()->pluck('name')->values()->all(),
         ];
     }
 

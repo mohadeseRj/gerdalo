@@ -10,7 +10,7 @@ class UpdateBlogCommentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->type === 'admin';
+        return auth()->check() && (auth()->user()->can('blog.comments.moderate'));
     }
 
     public function rules(): array

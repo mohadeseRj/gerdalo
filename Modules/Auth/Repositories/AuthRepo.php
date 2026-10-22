@@ -804,6 +804,10 @@ class AuthRepo
      */
     private function userData(User $user): array
     {
+        if (! $user->relationLoaded('roles')) {
+            $user->load('roles');
+        }
+
         return [
             'id' => $user->id,
             'email' => $user->email,
@@ -814,7 +818,13 @@ class AuthRepo
             'position' => $user->position,
             'about' => $user->about,
             'type' => $user->type,
-            'role_ids' => is_array($user->role_ids) ? array_values($user->role_ids) : [],
+            'role_ids' => $user->roles->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            'roles' => $user->roles->map(fn ($role) => [
+                'id' => $role->id,
+                'name' => $role->name,
+                'display_name' => $role->display_name,
+            ])->values()->all(),
+            'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
             'avatar' => $user->getAvatarForApi(),
             'last_login_at' => $user->last_login_at?->toIso8601String(),
             'last_failed_login_at' => $user->last_failed_login_at?->toIso8601String(),

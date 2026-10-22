@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Exceptions\UnauthorizedException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'check-role' => \Modules\Auth\Http\Middleware\CheckRole::class,
             'check-user-type' => \Modules\Auth\Http\Middleware\CheckUserType::class,
             'ensure-user-active' => \Modules\Auth\Http\Middleware\EnsureUserIsActive::class,
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
         ]);
 
         // Define guest redirection logic
@@ -59,6 +63,15 @@ return Application::configure(basePath: dirname(__DIR__))
                         'code' => 'UNAUTHENTICATED',
                         'message' => 'Unauthenticated. Please provide a valid authentication token.',
                     ], 401);
+                }
+
+                // Handle Spatie permission errors (403)
+                if ($exception instanceof UnauthorizedException) {
+                    return response()->json([
+                        'success' => false,
+                        'code' => 'FORBIDDEN',
+                        'message' => $exception->getMessage() ?: 'You do not have permission to perform this action.',
+                    ], 403);
                 }
 
                 // Handle validation errors (422)

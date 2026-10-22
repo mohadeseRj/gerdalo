@@ -43,8 +43,8 @@ Route::group([
     'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
-    Route::get('/', [ContactController::class, 'index']);
-    Route::get('/{id}', [ContactController::class, 'show'])->where('id', '[0-9]+');
-    Route::put('/{id}', [ContactController::class, 'update'])->where('id', '[0-9]+');
-    Route::delete('/{id}', [ContactController::class, 'destroy'])->where('id', '[0-9]+');
+    Route::get('/', [ContactController::class, 'index'])->middleware('permission:contact.view');
+    Route::get('/{id}', [ContactController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:contact.view');
+    Route::put('/{id}', [ContactController::class, 'update'])->where('id', '[0-9]+')->middleware('permission:contact.update');
+    Route::delete('/{id}', [ContactController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:contact.delete');
 });

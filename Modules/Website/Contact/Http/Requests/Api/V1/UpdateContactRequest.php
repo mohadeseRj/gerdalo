@@ -8,7 +8,7 @@ class UpdateContactRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->type === 'admin';
+        return auth()->check() && (auth()->user()->can('contact.update'));
     }
 
     public function rules(): array

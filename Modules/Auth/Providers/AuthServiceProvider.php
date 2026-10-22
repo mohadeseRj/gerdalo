@@ -22,6 +22,7 @@ class AuthServiceProvider extends ServiceProvider
     {
         // Routes
         $this->loadRoutesFrom(__DIR__.'/../Routes/Auth_routes.php');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/Rbac_routes.php');
 
         // Migrations (module-local)
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');

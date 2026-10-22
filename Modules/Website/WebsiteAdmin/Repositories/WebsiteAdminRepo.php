@@ -34,7 +34,7 @@ class WebsiteAdminRepo
             $perPage = $this->getPerPage($request->get('per_page'));
             $search = $request->get('search');
 
-            $query = User::admins()->with('avatar');
+            $query = User::admins()->with(['avatar', 'roles']);
 
             if ($search) {
                 $search = trim($search);
@@ -59,7 +59,7 @@ class WebsiteAdminRepo
     {
         try {
             $admin = DB::transaction(function () use ($request) {
-                return User::create([
+                $admin = User::create([
                     'first_name' => $request->first_name,
                     'last_name' => $request->last_name,
                     'email' => $request->email,
@@ -69,10 +69,16 @@ class WebsiteAdminRepo
                     'user_type' => User::USER_TYPE_ADMIN,
                     'user_level_id' => null,
                     'is_active' => $request->boolean('is_active', true),
-                    'role_ids' => $request->role_ids ?? [],
+                    'role_ids' => [],
                     'notes' => $request->notes,
                     'position' => $request->position,
                 ]);
+
+                if ($request->has('role_ids')) {
+                    $admin->syncRoles($request->input('role_ids', []));
+                }
+
+                return $admin;
             });
             // $admin->sendEmailVerificationNotification();
             $admin->markEmailAsVerified();
@@ -92,7 +98,7 @@ class WebsiteAdminRepo
                 'status' => 'success',
                 'http_status' => 201,
             ]);
-            return $this->successResponse($this->formatAdmin($admin->fresh(['avatar'])), 'SUCCESS', 'Website admin created successfully', 201);
+            return $this->successResponse($this->formatAdmin($admin->fresh(['avatar', 'roles'])), 'SUCCESS', 'Website admin created successfully', 201);
         } catch (\Exception $e) {
             Log::error('WebsiteAdmin store: ' . $e->getMessage());
             return $this->errorResponse('CREATION_FAILED', 'Failed to create website admin: ' . $e->getMessage(), 500);
@@ -102,7 +108,7 @@ class WebsiteAdminRepo
     public function show(int $id): JsonResponse
     {
         try {
-            $admin = User::admins()->with('avatar')->find($id);
+            $admin = User::admins()->with(['avatar', 'roles'])->find($id);
             if (! $admin) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }
@@ -130,12 +136,15 @@ class WebsiteAdminRepo
                     'notes' => $request->notes,
                     'position' => $request->position,
                     'is_active' => $request->has('is_active') ? (bool) $request->is_active : $admin->is_active,
-                    'role_ids' => $request->has('role_ids') ? $request->role_ids : $admin->role_ids,
                 ];
                 if ($request->filled('password')) {
                     $data['password'] = Hash::make($request->password);
                 }
                 $admin->update($data);
+
+                if ($request->has('role_ids')) {
+                    $admin->syncRoles($request->input('role_ids', []));
+                }
             });
 
             Log::info('Website admin updated', ['id' => $id]);
@@ -153,7 +162,7 @@ class WebsiteAdminRepo
                 'status' => 'success',
                 'http_status' => 200,
             ]);
-            return $this->successResponse($this->formatAdmin($admin->fresh(['avatar'])), 'SUCCESS', 'Website admin updated successfully');
+            return $this->successResponse($this->formatAdmin($admin->fresh(['avatar', 'roles'])), 'SUCCESS', 'Website admin updated successfully');
         } catch (\Exception $e) {
             Log::error('WebsiteAdmin update: ' . $e->getMessage(), ['id' => $id]);
             return $this->errorResponse('UPDATE_FAILED', 'Failed to update website admin: ' . $e->getMessage(), 500);
@@ -195,8 +204,18 @@ class WebsiteAdminRepo
 
     protected function formatAdmin(User $user): array
     {
+        if (! $user->relationLoaded('roles')) {
+            $user->load('roles');
+        }
+
         $arr = $user->toArray();
-        $arr['role_ids'] = is_array($user->role_ids) ? array_values($user->role_ids) : [];
+        $arr['role_ids'] = $user->roles->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $arr['roles'] = $user->roles->map(fn ($role) => [
+            'id' => $role->id,
+            'name' => $role->name,
+            'display_name' => $role->display_name,
+            'description' => $role->description,
+        ])->values()->all();
         $arr['avatar'] = $user->getAvatarForApi();
         unset($arr['avatar_id'], $arr['password']);
         return $arr;

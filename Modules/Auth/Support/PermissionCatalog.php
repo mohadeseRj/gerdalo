@@ -1,0 +1,326 @@
+<?php
+
+namespace Modules\Auth\Support;
+
+class PermissionCatalog
+{
+    public const GUARD = 'api';
+
+    /**
+     * @return list<array{name: string, display_name: string, group: string, description: string}>
+     */
+    public static function all(): array
+    {
+        return [
+            // Access
+            [
+                'name' => 'access.admins.view',
+                'display_name' => 'View admins',
+                'group' => 'Access',
+                'description' => 'List and open website admin accounts in the CMS.',
+            ],
+            [
+                'name' => 'access.admins.create',
+                'display_name' => 'Create admins',
+                'group' => 'Access',
+                'description' => 'Add new website admin accounts and assign roles.',
+            ],
+            [
+                'name' => 'access.admins.update',
+                'display_name' => 'Edit admins',
+                'group' => 'Access',
+                'description' => 'Update admin profile details, status, and assigned roles.',
+            ],
+            [
+                'name' => 'access.admins.delete',
+                'display_name' => 'Delete admins',
+                'group' => 'Access',
+                'description' => 'Remove website admin accounts (except your own).',
+            ],
+            [
+                'name' => 'access.roles.view',
+                'display_name' => 'View roles',
+                'group' => 'Access',
+                'description' => 'Browse roles and see which permissions each role includes.',
+            ],
+            [
+                'name' => 'access.roles.create',
+                'display_name' => 'Create roles',
+                'group' => 'Access',
+                'description' => 'Create new roles and choose their permissions.',
+            ],
+            [
+                'name' => 'access.roles.update',
+                'display_name' => 'Edit roles',
+                'group' => 'Access',
+                'description' => 'Rename roles, update descriptions, and change assigned permissions.',
+            ],
+            [
+                'name' => 'access.roles.delete',
+                'display_name' => 'Delete roles',
+                'group' => 'Access',
+                'description' => 'Delete roles that are no longer needed.',
+            ],
+            [
+                'name' => 'access.permissions.view',
+                'display_name' => 'View permissions',
+                'group' => 'Access',
+                'description' => 'Browse the permission catalog with groups and explanations.',
+            ],
+
+            // Blog
+            [
+                'name' => 'blog.posts.view',
+                'display_name' => 'View blog posts',
+                'group' => 'Blog',
+                'description' => 'List and open blog posts in the CMS.',
+            ],
+            [
+                'name' => 'blog.posts.create',
+                'display_name' => 'Create blog posts',
+                'group' => 'Blog',
+                'description' => 'Create new blog posts and upload inline images.',
+            ],
+            [
+                'name' => 'blog.posts.update',
+                'display_name' => 'Edit blog posts',
+                'group' => 'Blog',
+                'description' => 'Update posts, cover photos, and post FAQs.',
+            ],
+            [
+                'name' => 'blog.posts.delete',
+                'display_name' => 'Delete blog posts',
+                'group' => 'Blog',
+                'description' => 'Delete blog posts from the CMS.',
+            ],
+            [
+                'name' => 'blog.categories.view',
+                'display_name' => 'View blog categories',
+                'group' => 'Blog',
+                'description' => 'List and open blog categories.',
+            ],
+            [
+                'name' => 'blog.categories.create',
+                'display_name' => 'Create blog categories',
+                'group' => 'Blog',
+                'description' => 'Add new blog categories.',
+            ],
+            [
+                'name' => 'blog.categories.update',
+                'display_name' => 'Edit blog categories',
+                'group' => 'Blog',
+                'description' => 'Update existing blog categories.',
+            ],
+            [
+                'name' => 'blog.categories.delete',
+                'display_name' => 'Delete blog categories',
+                'group' => 'Blog',
+                'description' => 'Delete blog categories.',
+            ],
+            [
+                'name' => 'blog.tags.view',
+                'display_name' => 'View blog tags',
+                'group' => 'Blog',
+                'description' => 'List and open blog tags.',
+            ],
+            [
+                'name' => 'blog.tags.create',
+                'display_name' => 'Create blog tags',
+                'group' => 'Blog',
+                'description' => 'Add new blog tags.',
+            ],
+            [
+                'name' => 'blog.tags.update',
+                'display_name' => 'Edit blog tags',
+                'group' => 'Blog',
+                'description' => 'Update existing blog tags.',
+            ],
+            [
+                'name' => 'blog.tags.delete',
+                'display_name' => 'Delete blog tags',
+                'group' => 'Blog',
+                'description' => 'Delete blog tags.',
+            ],
+            [
+                'name' => 'blog.authors.view',
+                'display_name' => 'View blog authors',
+                'group' => 'Blog',
+                'description' => 'List and open blog author profiles.',
+            ],
+            [
+                'name' => 'blog.authors.create',
+                'display_name' => 'Create blog authors',
+                'group' => 'Blog',
+                'description' => 'Add new blog author profiles.',
+            ],
+            [
+                'name' => 'blog.authors.update',
+                'display_name' => 'Edit blog authors',
+                'group' => 'Blog',
+                'description' => 'Update blog author profiles and photos.',
+            ],
+            [
+                'name' => 'blog.authors.delete',
+                'display_name' => 'Delete blog authors',
+                'group' => 'Blog',
+                'description' => 'Delete blog author profiles.',
+            ],
+            [
+                'name' => 'blog.comments.view',
+                'display_name' => 'View blog comments',
+                'group' => 'Blog',
+                'description' => 'List and open blog comments awaiting moderation.',
+            ],
+            [
+                'name' => 'blog.comments.moderate',
+                'display_name' => 'Moderate blog comments',
+                'group' => 'Blog',
+                'description' => 'Approve, reject, or edit blog comments.',
+            ],
+            [
+                'name' => 'blog.comments.delete',
+                'display_name' => 'Delete blog comments',
+                'group' => 'Blog',
+                'description' => 'Soft-delete blog comments from the CMS.',
+            ],
+
+            // Pages
+            [
+                'name' => 'pages.view',
+                'display_name' => 'View pages',
+                'group' => 'Pages',
+                'description' => 'List and open CMS pages.',
+            ],
+            [
+                'name' => 'pages.update',
+                'display_name' => 'Edit pages',
+                'group' => 'Pages',
+                'description' => 'Update page content and photos.',
+            ],
+
+            // Contact
+            [
+                'name' => 'contact.view',
+                'display_name' => 'View contact forms',
+                'group' => 'Contact',
+                'description' => 'List and open contact form submissions.',
+            ],
+            [
+                'name' => 'contact.update',
+                'display_name' => 'Edit contact forms',
+                'group' => 'Contact',
+                'description' => 'Mark submissions as read/replied and add notes.',
+            ],
+            [
+                'name' => 'contact.delete',
+                'display_name' => 'Delete contact forms',
+                'group' => 'Contact',
+                'description' => 'Delete contact form submissions.',
+            ],
+
+            // SEO
+            [
+                'name' => 'seo.data.view',
+                'display_name' => 'View SEO data',
+                'group' => 'SEO',
+                'description' => 'View static page SEO, patterns, and overrides.',
+            ],
+            [
+                'name' => 'seo.data.update',
+                'display_name' => 'Edit SEO data',
+                'group' => 'SEO',
+                'description' => 'Update static page SEO, patterns, and overrides.',
+            ],
+            [
+                'name' => 'seo.settings.view',
+                'display_name' => 'View SEO settings',
+                'group' => 'SEO',
+                'description' => 'View global SEO settings and favicon.',
+            ],
+            [
+                'name' => 'seo.settings.update',
+                'display_name' => 'Edit SEO settings',
+                'group' => 'SEO',
+                'description' => 'Update global SEO settings and favicon.',
+            ],
+            [
+                'name' => 'seo.redirects.view',
+                'display_name' => 'View SEO redirects',
+                'group' => 'SEO',
+                'description' => 'List and open URL redirects.',
+            ],
+            [
+                'name' => 'seo.redirects.create',
+                'display_name' => 'Create SEO redirects',
+                'group' => 'SEO',
+                'description' => 'Add new URL redirects.',
+            ],
+            [
+                'name' => 'seo.redirects.update',
+                'display_name' => 'Edit SEO redirects',
+                'group' => 'SEO',
+                'description' => 'Update existing URL redirects.',
+            ],
+            [
+                'name' => 'seo.redirects.delete',
+                'display_name' => 'Delete SEO redirects',
+                'group' => 'SEO',
+                'description' => 'Delete URL redirects.',
+            ],
+
+            // Logs
+            [
+                'name' => 'logs.view',
+                'display_name' => 'View activity logs',
+                'group' => 'Logs',
+                'description' => 'Browse CMS activity logs and action lists.',
+            ],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function names(): array
+    {
+        return array_column(self::all(), 'name');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function namesInGroups(array $groups): array
+    {
+        return collect(self::all())
+            ->whereIn('group', $groups)
+            ->pluck('name')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function contentEditorPermissions(): array
+    {
+        $allowed = [
+            'blog.posts.view', 'blog.posts.create', 'blog.posts.update',
+            'blog.categories.view', 'blog.categories.create', 'blog.categories.update',
+            'blog.tags.view', 'blog.tags.create', 'blog.tags.update',
+            'blog.authors.view', 'blog.authors.create', 'blog.authors.update',
+            'blog.comments.view', 'blog.comments.moderate',
+            'pages.view', 'pages.update',
+            'contact.view', 'contact.update',
+        ];
+
+        return array_values(array_intersect(self::names(), $allowed));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function seoManagerPermissions(): array
+    {
+        return self::namesInGroups(['SEO']);
+    }
+}

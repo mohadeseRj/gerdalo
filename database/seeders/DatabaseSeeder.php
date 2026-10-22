@@ -11,6 +11,9 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call(\Modules\Website\WebsiteAdmin\Databases\Seeders\DefaultWebsiteAdminSeeder::class);
+        $this->call([
+            \Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class,
+            \Modules\Website\WebsiteAdmin\Databases\Seeders\DefaultWebsiteAdminSeeder::class,
+        ]);
     }
 }

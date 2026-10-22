@@ -37,33 +37,33 @@ Route::group([
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     // Static pages
-    Route::get('/pages', [SeoStaticPageController::class, 'index']);
-    Route::get('/pages/{slug}', [SeoStaticPageController::class, 'show'])->where('slug', '[a-z0-9\-]+');
-    Route::put('/pages/{slug}', [SeoStaticPageController::class, 'update'])->where('slug', '[a-z0-9\-]+');
+    Route::get('/pages', [SeoStaticPageController::class, 'index'])->middleware('permission:seo.data.view');
+    Route::get('/pages/{slug}', [SeoStaticPageController::class, 'show'])->where('slug', '[a-z0-9\-]+')->middleware('permission:seo.data.view');
+    Route::put('/pages/{slug}', [SeoStaticPageController::class, 'update'])->where('slug', '[a-z0-9\-]+')->middleware('permission:seo.data.update');
 
     // Patterns (blog_category, blog_post)
-    Route::get('/patterns', [SeoPatternController::class, 'index']);
-    Route::get('/patterns/{type}', [SeoPatternController::class, 'show'])->where('type', 'blog_category|blog_post');
-    Route::put('/patterns/{type}', [SeoPatternController::class, 'update'])->where('type', 'blog_category|blog_post');
+    Route::get('/patterns', [SeoPatternController::class, 'index'])->middleware('permission:seo.data.view');
+    Route::get('/patterns/{type}', [SeoPatternController::class, 'show'])->where('type', 'blog_category|blog_post')->middleware('permission:seo.data.view');
+    Route::put('/patterns/{type}', [SeoPatternController::class, 'update'])->where('type', 'blog_category|blog_post')->middleware('permission:seo.data.update');
 
     // Overrides (per blog category or blog post)
     Route::get('/overrides/{entityType}/{entityId}', [SeoOverrideController::class, 'show'])
-        ->where('entityType', 'blog_category|blog_post')->where('entityId', '[0-9]+');
+        ->where('entityType', 'blog_category|blog_post')->where('entityId', '[0-9]+')->middleware('permission:seo.data.view');
     Route::put('/overrides/{entityType}/{entityId}', [SeoOverrideController::class, 'update'])
-        ->where('entityType', 'blog_category|blog_post')->where('entityId', '[0-9]+');
+        ->where('entityType', 'blog_category|blog_post')->where('entityId', '[0-9]+')->middleware('permission:seo.data.update');
     Route::delete('/overrides/{entityType}/{entityId}', [SeoOverrideController::class, 'destroy'])
-        ->where('entityType', 'blog_category|blog_post')->where('entityId', '[0-9]+');
+        ->where('entityType', 'blog_category|blog_post')->where('entityId', '[0-9]+')->middleware('permission:seo.data.update');
 
     // Global settings
-    Route::get('/settings', [SeoSettingsController::class, 'show']);
-    Route::put('/settings', [SeoSettingsController::class, 'update']);
-    Route::post('/settings/favicon', [SeoSettingsController::class, 'uploadFavicon']);
-    Route::delete('/settings/favicon', [SeoSettingsController::class, 'deleteFavicon']);
+    Route::get('/settings', [SeoSettingsController::class, 'show'])->middleware('permission:seo.settings.view');
+    Route::put('/settings', [SeoSettingsController::class, 'update'])->middleware('permission:seo.settings.update');
+    Route::post('/settings/favicon', [SeoSettingsController::class, 'uploadFavicon'])->middleware('permission:seo.settings.update');
+    Route::delete('/settings/favicon', [SeoSettingsController::class, 'deleteFavicon'])->middleware('permission:seo.settings.update');
 
     // Redirects
-    Route::get('/redirects', [SeoRedirectController::class, 'index']);
-    Route::post('/redirects', [SeoRedirectController::class, 'store']);
-    Route::get('/redirects/{id}', [SeoRedirectController::class, 'show'])->where('id', '[0-9]+');
-    Route::put('/redirects/{id}', [SeoRedirectController::class, 'update'])->where('id', '[0-9]+');
-    Route::delete('/redirects/{id}', [SeoRedirectController::class, 'destroy'])->where('id', '[0-9]+');
+    Route::get('/redirects', [SeoRedirectController::class, 'index'])->middleware('permission:seo.redirects.view');
+    Route::post('/redirects', [SeoRedirectController::class, 'store'])->middleware('permission:seo.redirects.create');
+    Route::get('/redirects/{id}', [SeoRedirectController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:seo.redirects.view');
+    Route::put('/redirects/{id}', [SeoRedirectController::class, 'update'])->where('id', '[0-9]+')->middleware('permission:seo.redirects.update');
+    Route::delete('/redirects/{id}', [SeoRedirectController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:seo.redirects.delete');
 });

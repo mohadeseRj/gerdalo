@@ -33,9 +33,9 @@ Route::group([
     'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
-    Route::get('/', [PageController::class, 'index']);
-    Route::get('/{id}', [PageController::class, 'show'])->where('id', '[0-9]+');
-    Route::put('/{id}', [PageController::class, 'update'])->where('id', '[0-9]+');
-    Route::post('/{id}/photo', [PageController::class, 'uploadPhoto'])->where('id', '[0-9]+');
-    Route::delete('/{id}/photo', [PageController::class, 'deletePhoto'])->where('id', '[0-9]+');
+    Route::get('/', [PageController::class, 'index'])->middleware('permission:pages.view');
+    Route::get('/{id}', [PageController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:pages.view');
+    Route::put('/{id}', [PageController::class, 'update'])->where('id', '[0-9]+')->middleware('permission:pages.update');
+    Route::post('/{id}/photo', [PageController::class, 'uploadPhoto'])->where('id', '[0-9]+')->middleware('permission:pages.update');
+    Route::delete('/{id}/photo', [PageController::class, 'deletePhoto'])->where('id', '[0-9]+')->middleware('permission:pages.update');
 });

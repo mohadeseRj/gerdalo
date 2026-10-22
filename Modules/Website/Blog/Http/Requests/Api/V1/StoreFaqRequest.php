@@ -8,7 +8,7 @@ class StoreFaqRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->type === 'admin';
+        return auth()->check() && (auth()->user()->can('blog.posts.update'));
     }
 
     public function rules(): array

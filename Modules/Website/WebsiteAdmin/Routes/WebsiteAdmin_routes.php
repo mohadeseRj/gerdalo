@@ -18,9 +18,9 @@ Route::group([
     'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
-    Route::get('/', [WebsiteAdminController::class, 'index']);
-    Route::post('/', [WebsiteAdminController::class, 'store']);
-    Route::get('/{id}', [WebsiteAdminController::class, 'show'])->where('id', '[0-9]+');
-    Route::put('/{id}', [WebsiteAdminController::class, 'update'])->where('id', '[0-9]+');
-    Route::delete('/{id}', [WebsiteAdminController::class, 'destroy'])->where('id', '[0-9]+');
+    Route::get('/', [WebsiteAdminController::class, 'index'])->middleware('permission:access.admins.view');
+    Route::post('/', [WebsiteAdminController::class, 'store'])->middleware('permission:access.admins.create');
+    Route::get('/{id}', [WebsiteAdminController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:access.admins.view');
+    Route::put('/{id}', [WebsiteAdminController::class, 'update'])->where('id', '[0-9]+')->middleware('permission:access.admins.update');
+    Route::delete('/{id}', [WebsiteAdminController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:access.admins.delete');
 });

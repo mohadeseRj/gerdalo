@@ -9,7 +9,7 @@ class UpdateSeoRedirectRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->type === 'admin';
+        return auth()->check() && (auth()->user()->can('seo.redirects.update'));
     }
 
     public function rules(): array

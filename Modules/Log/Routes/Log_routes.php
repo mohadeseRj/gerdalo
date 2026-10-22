@@ -14,6 +14,6 @@ Route::group([
     'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
-    Route::get('logs', [LogController::class, 'index'])->name('webmaster.logs.index');
-    Route::get('logs/actions', [LogController::class, 'actionList'])->name('webmaster.logs.actions');
+    Route::get('logs', [LogController::class, 'index'])->name('webmaster.logs.index')->middleware('permission:logs.view');
+    Route::get('logs/actions', [LogController::class, 'actionList'])->name('webmaster.logs.actions')->middleware('permission:logs.view');
 });

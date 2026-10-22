@@ -9,7 +9,7 @@ class UpdateBlogTagRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->type === 'admin';
+        return auth()->check() && (auth()->user()->can('blog.tags.update'));
     }
 
     public function rules(): array
