@@ -16,7 +16,7 @@ The app will be available at **http://localhost:6566** once containers are healt
 | | |
 |---|---|
 | **URL** | http://localhost:6566 |
-| **Admin** | admin@example.com / 11223344 |
+| **Admin** | admin@example.com / 09127654321 / 11223344 |
 | **Health** | http://localhost:6566/up |
 
 No host `.env` file is required. Secrets and database credentials are managed inside Docker.

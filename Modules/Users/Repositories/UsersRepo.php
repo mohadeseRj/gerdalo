@@ -93,11 +93,11 @@ class UsersRepo
     }
 
     /**
-     * Get users by type (excluding webmasters)
+     * Get marketplace customers by classification label (user_type).
      */
     public function getUsersByType(string $userType): Collection
     {
-        return User::dashboardUsers()
+        return User::customers()
             ->with([
                 'userLevel',
                 'region',
@@ -110,11 +110,11 @@ class UsersRepo
     }
 
     /**
-     * Get users by level (excluding webmasters)
+     * Get marketplace customers by level.
      */
     public function getUsersByLevel(int $levelId): Collection
     {
-        return User::dashboardUsers()
+        return User::customers()
             ->with([
                 'userLevel',
                 'region',
@@ -127,12 +127,12 @@ class UsersRepo
     }
 
     /**
-     * Get users by location (region/country).
+     * Get marketplace customers by location (region/country).
      * region_id and country_id match users.region_id and users.country_id.
      */
     public function getUsersByLocation(?int $regionId = null, ?int $countryId = null): Collection
     {
-        $query = User::dashboardUsers()->with([
+        $query = User::customers()->with([
             'userLevel',
             'region',
             'country',
@@ -152,12 +152,12 @@ class UsersRepo
     }
 
     /**
-     * Get users by sector(s). Pass a single id or array of sector ids.
+     * Get marketplace customers by sector(s). Pass a single id or array of sector ids.
      */
     public function getUsersBySector(int|array $sectorIds): Collection
     {
         $ids = is_array($sectorIds) ? $sectorIds : [$sectorIds];
-        return User::dashboardUsers()
+        return User::customers()
             ->with([
                 'userLevel',
                 'region',

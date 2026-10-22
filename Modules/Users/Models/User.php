@@ -117,18 +117,6 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         return $query->where('type', self::TYPE_ADMIN);
     }
 
-    /** @deprecated Use scopeCustomers */
-    public function scopeDashboardUsers(Builder $query): Builder
-    {
-        return $query->where('type', self::TYPE_CUSTOMER);
-    }
-
-    /** @deprecated Use scopeAdmins */
-    public function scopeWebsiteEditors(Builder $query): Builder
-    {
-        return $query->where('type', self::TYPE_ADMIN);
-    }
-
     public function isCustomer(): bool
     {
         return $this->type === self::TYPE_CUSTOMER;
@@ -142,18 +130,6 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     public function isAdmin(): bool
     {
         return $this->type === self::TYPE_ADMIN;
-    }
-
-    /** @deprecated Use isCustomer */
-    public function isDashboardUser(): bool
-    {
-        return $this->isCustomer();
-    }
-
-    /** @deprecated Use isAdmin */
-    public function isWebsiteEditor(): bool
-    {
-        return $this->isAdmin();
     }
 
     /**

@@ -10,11 +10,18 @@ class DefaultWebsiteAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $defaultPassword = env('DEFAULT_ADMIN_PASSWORD', env('DEFAULT_WEBMASTER_PASSWORD', '11223344'));
+        $defaultPassword = env('DEFAULT_ADMIN_PASSWORD', '11223344');
 
         $email = 'admin@example.com';
+        $phone = '09127654321';
 
-        if (User::where('email', $email)->exists()) {
+        $exists = User::query()
+            ->where(function ($q) use ($email, $phone) {
+                $q->where('email', $email)->orWhere('phone', $phone);
+            })
+            ->exists();
+
+        if ($exists) {
             $this->command->info('Admin already exists: ' . $email);
             return;
         }
@@ -23,6 +30,7 @@ class DefaultWebsiteAdminSeeder extends Seeder
             'first_name' => 'The',
             'last_name' => 'Admin',
             'email' => $email,
+            'phone' => $phone,
             'password' => Hash::make($defaultPassword),
             'type' => User::TYPE_ADMIN,
             'user_type' => User::USER_TYPE_ADMIN,
@@ -32,6 +40,6 @@ class DefaultWebsiteAdminSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        $this->command->info('Admin created: ' . $email . ' / Password: ' . $defaultPassword);
+        $this->command->info('Admin created: ' . $email . ' / ' . $phone . ' / Password: ' . $defaultPassword);
     }
 }

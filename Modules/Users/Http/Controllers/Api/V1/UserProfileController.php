@@ -27,7 +27,6 @@ class UserProfileController extends BaseApiController
 
     /**
      * Update the authenticated user's basic profile (name, region, country, position, phone).
-     * Works for both regular users and webmasters (self only).
      */
     public function update(UpdateMyProfileRequest $request, UserProfileRepo $repo): JsonResponse
     {

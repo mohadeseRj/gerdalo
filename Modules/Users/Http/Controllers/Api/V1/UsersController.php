@@ -57,7 +57,7 @@ class UsersController extends BaseApiController
     }
 
     /**
-     * List user levels (for webmasters).
+     * List user levels.
      */
     public function userLevels(UsersRepo $repo): JsonResponse
     {
