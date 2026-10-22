@@ -47,11 +47,21 @@ export const PageUrls = {
     Account: "/account/",
     Orders: "/account/orders/",
     AccountSettings: "/account/settings/",
-    DesignerDashboard: "/designer/",
-    DesignerProducts: "/designer/products/",
-    DesignerOrders: "/designer/orders/",
-    DesignerEarnings: "/designer/earnings/",
-    DesignerSettings: "/designer/settings/",
+    Studio: "/studio/",
+    StudioProducts: "/studio/products/",
+    StudioOrders: "/studio/orders/",
+    StudioEarnings: "/studio/earnings/",
+    StudioSettings: "/studio/settings/",
+    /** @deprecated Use Studio */
+    DesignerDashboard: "/studio/",
+    /** @deprecated Use StudioProducts */
+    DesignerProducts: "/studio/products/",
+    /** @deprecated Use StudioOrders */
+    DesignerOrders: "/studio/orders/",
+    /** @deprecated Use StudioEarnings */
+    DesignerEarnings: "/studio/earnings/",
+    /** @deprecated Use StudioSettings */
+    DesignerSettings: "/studio/settings/",
     PrivacyPolicy: "/privacy-policy/",
     Terms: "/terms/",
   },

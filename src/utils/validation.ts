@@ -32,7 +32,9 @@ export const urlValidation = (value: string, t?: TranslateFn): string | null => 
 };
 
 export const phoneValidation = (value: string, t?: TranslateFn): string | null => {
-  if (value && !/^[\+]?[1-9][\d]{0,15}$/.test(value.replace(/[\s\-\(\)]/g, ""))) {
+  const digits = value.replace(/[\s\-\(\)]/g, "");
+  // Allow IR locals (09…) and E.164 (+98… / 98…)
+  if (digits && !/^(\+?\d{8,15}|0\d{9,14})$/.test(digits)) {
     return t?.("invalidPhone") ?? "Invalid phone number format";
   }
   return null;

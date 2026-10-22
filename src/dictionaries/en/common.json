@@ -6,7 +6,7 @@
     "phone": "01 23 45 67 89"
   },
   "leftSideMenu": {
-    "website_editor": [
+    "admin": [
       {
         "type": "link",
         "title": "Website Dashboard",
@@ -204,7 +204,7 @@
         "fullName": "Enter your full name",
         "email": "example@example.com",
         "password": "Type Password",
-        "phone": "01 23 45 67 89",
+        "phone": "0912 345 6789",
         "counterparty": "Select company",
         "counterpartyNameOther": "Enter company name"
       },
@@ -213,7 +213,7 @@
       "signInPrompt": "Already have an account. <link>Sign In</link>",
       "success": {
         "title": "Account Created Successfully!",
-        "message": "Please check your email to verify your account. You'll need to verify your email before you can sign in.",
+        "message": "Your account was created. You can sign in with your phone number.",
         "button": "Got it"
       },
       "validation": {
@@ -238,7 +238,7 @@
     },
     "forgotPassword": {
       "title": "Forgot your password?",
-      "description": "Enter your email address and we’ll email you a password reset link.",
+      "description": "Enter your phone number to receive a password reset code.",
       "button": "Send",
       "backToSignIn": "Back to <link>Sign In</link>",
       "error": "Failed to send reset link",
@@ -284,6 +284,27 @@
     },
     "errors": {
       "unexpected": "An unexpected error occurred. Please try again."
+    },
+    "modal": {
+      "loginTitle": "Sign in to Gerdalo",
+      "registerTitle": "Create your Gerdalo account",
+      "forgotTitle": "Reset password",
+      "roleTabs": "Account type",
+      "roles": {
+        "customer": "Buyer",
+        "designer": "Designer"
+      },
+      "phonePlaceholder": "0912 345 6789",
+      "sendOtp": "Send verification code",
+      "smsNotConnected": "SMS gateway is not connected",
+      "forgotDescription": "Enter your phone number to receive a verification code.",
+      "backToLogin": "Back to sign in",
+      "noAccount": "Don't have an account?",
+      "hasAccount": "Already have an account?",
+      "registerSuccess": "Account created. You can sign in now.",
+      "registerDisabled": "Sign up is not available",
+      "passwordMismatch": "Password confirmation does not match.",
+      "close": "Close"
     }
   },
   "navbar": {

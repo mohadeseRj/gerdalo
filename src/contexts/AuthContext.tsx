@@ -6,7 +6,7 @@ import { User, LoginRequest, RegisterRequest } from "@/types/auth";
 import authService from "@/services/auth.service";
 import { useRouter } from "@/lib/router";
 import { ApiError } from "@/lib/api-client";
-import { getPostLoginPath, WEBSITE_DASHBOARD_BASE } from "@/lib/redirects";
+import { getPostLoginPath, WEBSITE_DASHBOARD_BASE, STUDIO_BASE } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
 
 interface LoginOptions {
@@ -94,9 +94,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const redirectPath = options?.redirect && options.redirect.startsWith("/") ? options.redirect : null;
           const useRedirect =
             redirectPath &&
-            (userType === "website_editor"
-              ? redirectPath.startsWith(WEBSITE_DASHBOARD_BASE)
-              : !redirectPath.startsWith(WEBSITE_DASHBOARD_BASE));
+            ((userType === "admin" && redirectPath.startsWith(WEBSITE_DASHBOARD_BASE)) ||
+              (userType === "designer" && redirectPath.startsWith(STUDIO_BASE)) ||
+              (userType === "customer" &&
+                !redirectPath.startsWith(WEBSITE_DASHBOARD_BASE) &&
+                !redirectPath.startsWith(STUDIO_BASE)));
           const target = useRedirect ? redirectPath : base;
           router.push(target);
         }

@@ -1,7 +1,7 @@
 /**
  * Blog FAQs API – generic by type + entity_id.
  * Public: GET /api/{lang}/v1/blog/{blogId}/faqs (no auth, type=blog).
- * Admin: CRUD /api/{lang}/v1/website/blog/faqs (Bearer, website_editor).
+ * Admin: CRUD /api/{lang}/v1/website/blog/faqs (Bearer, admin).
  */
 import apiClient from "@/lib/api-client";
 import type {

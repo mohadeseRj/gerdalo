@@ -19,7 +19,7 @@ import {
   WHITE,
   YELLOW,
 } from "@/components/website/GerdaloUI";
-import { PageUrls } from "@/lib/pages";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import type { AccountMenuItemView, HeaderAuthState } from "./headerData";
 
 type HeaderAccountProps = {
@@ -45,6 +45,7 @@ export default function HeaderAccount({
 }: HeaderAccountProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const { openAuthModal } = useAuthModal();
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -59,8 +60,8 @@ export default function HeaderAccount({
   if (authState === "guest") {
     return (
       <Button
-        component={Link}
-        href={PageUrls.Authentication.SignIn}
+        type="button"
+        onClick={() => openAuthModal({ role: "customer", view: "login" })}
         startIcon={<PersonOutlineIcon sx={{ fontSize: 18 }} />}
         sx={{
           ...primaryButtonSx,

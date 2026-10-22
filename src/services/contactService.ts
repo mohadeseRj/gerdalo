@@ -1,7 +1,7 @@
 /**
  * Contact API:
  * Public: POST api/{lang}/v1/contact (no auth)
- * Admin:  GET/PUT/DELETE api/{lang}/v1/website/contacts (Bearer, website_editor)
+ * Admin:  GET/PUT/DELETE api/{lang}/v1/website/contacts (Bearer, admin)
  */
 import apiClient from "@/lib/api-client";
 import type {

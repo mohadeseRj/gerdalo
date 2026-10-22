@@ -2,6 +2,8 @@ import { PageUrls } from "./pages";
 import { defaultLocale, locales } from "@/i18n/routing";
 
 export const WEBSITE_DASHBOARD_BASE = PageUrls.WebsiteDashboard.Base;
+export const STUDIO_BASE = PageUrls.Website.Studio;
+export const ACCOUNT_BASE = PageUrls.Website.Account;
 
 export const SIGN_IN_PATH = "/authentication/sign-in";
 
@@ -40,5 +42,13 @@ export function buildSignInUrl(redirectPath?: string): string {
 export const AUTH_ROUTES = ["/authentication/sign-in"] as const;
 
 export function getPostLoginPath(userType: string): string {
-  return userType === "website_editor" ? WEBSITE_DASHBOARD_BASE : PageUrls.Website.Home;
+  switch (userType) {
+    case "admin":
+      return WEBSITE_DASHBOARD_BASE;
+    case "designer":
+      return STUDIO_BASE;
+    case "customer":
+    default:
+      return PageUrls.Website.Home;
+  }
 }

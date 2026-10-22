@@ -1,7 +1,7 @@
 /**
  * Pages API:
  * Public: GET api/{lang}/v1/pages/slug/{slug} (no auth)
- * Admin:  GET api/{lang}/v1/website/pages, GET/PUT .../pages/{id}, POST/DELETE .../pages/{id}/photo (Bearer, website_editor)
+ * Admin:  GET api/{lang}/v1/website/pages, GET/PUT .../pages/{id}, POST/DELETE .../pages/{id}/photo (Bearer, admin)
  */
 import apiClient from "@/lib/api-client";
 import type {

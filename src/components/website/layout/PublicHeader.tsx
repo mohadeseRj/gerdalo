@@ -24,6 +24,7 @@ import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { BORDER, contentContainerSx, INK, MUTED, ON_ACCENT, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
@@ -44,6 +45,7 @@ export default function PublicHeader() {
   const pathname = usePathname();
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
+  const { openAuthModal } = useAuthModal();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -595,9 +597,12 @@ export default function PublicHeader() {
 
           {authState === "guest" ? (
             <Box
-              component={Link}
-              href={PageUrls.Authentication.SignIn}
-              onClick={() => setMobileOpen(false)}
+              component="button"
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                openAuthModal({ role: "customer", view: "login" });
+              }}
               sx={{
                 mt: 1,
                 display: "flex",
@@ -613,6 +618,9 @@ export default function PublicHeader() {
                 fontWeight: 800,
                 fontSize: 14,
                 textDecoration: "none",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                width: "100%",
               }}>
               {t("signInRegister")}
             </Box>

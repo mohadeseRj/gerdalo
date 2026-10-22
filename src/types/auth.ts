@@ -17,7 +17,7 @@ export interface User {
   last_name?: string;
   phone?: string;
   about?: string | null;
-  type: 'customer' | 'admin' | 'counterparty' | 'webmaster' | 'website_editor';
+  type: 'customer' | 'designer' | 'admin';
   role_ids: number[];
   sector_ids?: number[] | null;
   sub_sector_ids?: number[] | null;
@@ -58,21 +58,22 @@ export interface ProfileUpdateRequest {
 }
 
 export interface LoginRequest {
-  email: string;
+  /** Admin sign-in (email). Marketplace uses phone. */
+  email?: string;
+  /** Marketplace sign-in (phone). */
+  phone?: string;
   password: string;
 }
+
+export type MarketplaceUserType = "customer" | "designer";
 
 export interface RegisterRequest {
   first_name: string;
   last_name: string;
-  email: string;
-  phone?: string;
+  phone: string;
   password: string;
   password_confirmation: string;
-  /** When user selects an existing counterparty from dropdown */
-  counterparty_id?: number;
-  /** When user selects "Other" and types a name (max 255 chars); do not send counterparty_id */
-  counterparty_name?: string;
+  type: MarketplaceUserType;
 }
 
 export interface LoginResponse {

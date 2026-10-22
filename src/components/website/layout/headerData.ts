@@ -229,11 +229,11 @@ export const buyerAccountMenu: AccountMenuItem[] = [
 ];
 
 export const designerAccountMenu: AccountMenuItem[] = [
-  { id: "dashboard", labelKey: "dashboard", href: PageUrls.Website.DesignerDashboard },
-  { id: "products", labelKey: "products", href: PageUrls.Website.DesignerProducts },
-  { id: "orders", labelKey: "orders", href: PageUrls.Website.DesignerOrders },
-  { id: "earnings", labelKey: "earnings", href: PageUrls.Website.DesignerEarnings },
-  { id: "settings", labelKey: "settings", href: PageUrls.Website.DesignerSettings },
+  { id: "dashboard", labelKey: "dashboard", href: PageUrls.Website.Studio },
+  { id: "products", labelKey: "products", href: PageUrls.Website.StudioProducts },
+  { id: "orders", labelKey: "orders", href: PageUrls.Website.StudioOrders },
+  { id: "earnings", labelKey: "earnings", href: PageUrls.Website.StudioEarnings },
+  { id: "settings", labelKey: "settings", href: PageUrls.Website.StudioSettings },
   { id: "logout", labelKey: "logout", href: "#logout", danger: true },
 ];
 

@@ -1,7 +1,7 @@
 /**
  * Website Dashboard menu badges API.
  * GET api/{lang}/v1/website/menu-badges
- * Auth: Bearer + check-user-type:website_editor (same as other website admin APIs).
+ * Auth: Bearer + check-user-type:admin (same as other website admin APIs).
  */
 import apiClient from "@/lib/api-client";
 

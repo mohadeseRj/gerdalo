@@ -21,6 +21,7 @@ import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
 import { contentContainerSx } from "@/components/website/GerdaloUI";
 import { useThemeMode } from "@/contexts/ThemeContext";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import {
   FOOTER_BADGES,
   FOOTER_COLUMNS,
@@ -66,6 +67,7 @@ export default function PublicFooter() {
   const locale = useLocale();
   const { isDarkMode } = useThemeMode();
   const pathname = usePathname();
+  const { openAuthModal } = useAuthModal();
   const year = copyrightYear(locale);
   const [expanded, setExpanded] = useState<string | false>(false);
 
@@ -129,6 +131,32 @@ export default function PublicFooter() {
   const renderLinks = (links: FooterNavLink[]) => (
     <Stack spacing={1.5}>
       {links.map((link) => {
+        const openAuthRole =
+          link.id === "buyers" ? ("customer" as const) : link.id === "designersAuth" ? ("designer" as const) : null;
+
+        if (openAuthRole) {
+          return (
+            <Typography
+              key={link.id}
+              component="button"
+              type="button"
+              onClick={() => openAuthModal({ role: openAuthRole, view: "login" })}
+              sx={{
+                ...linkSx,
+                color: chromeMuted,
+                fontWeight: 500,
+                background: "none",
+                border: 0,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                p: 0,
+                textAlign: "inherit",
+              }}>
+              {t(`nav.${link.labelKey}`)}
+            </Typography>
+          );
+        }
+
         const active = isCurrentPath(pathname, link.href);
         return (
           <Typography

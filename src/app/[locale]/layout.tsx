@@ -14,6 +14,8 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthModalProvider } from "@/contexts/AuthModalContext";
+import AuthModal from "@/components/website/auth/AuthModal";
 import { fetchSiteSettings } from "@/lib/site-settings-server";
 import { resolveFaviconSrc } from "@/lib/branding";
 import { vazirmatn, quicksand, lora } from "@/lib/fonts";
@@ -83,7 +85,12 @@ export default async function RootLayout(props: RootLayoutProps) {
         <NextIntlClientProvider locale={locale} messages={messages}>
           <MuiRtlCacheProvider direction={direction}>
             <AuthProvider>
-              <RootThemeProvider direction={direction}>{children}</RootThemeProvider>
+              <AuthModalProvider>
+                <RootThemeProvider direction={direction}>
+                  {children}
+                  <AuthModal />
+                </RootThemeProvider>
+              </AuthModalProvider>
             </AuthProvider>
           </MuiRtlCacheProvider>
         </NextIntlClientProvider>

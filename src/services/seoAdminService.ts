@@ -1,6 +1,6 @@
 /**
  * Admin SEO API – api/{lang}/v1/website/seo
- * Requires JWT + website_editor.
+ * Requires JWT + admin.
  */
 import apiClient from "@/lib/api-client";
 import type {

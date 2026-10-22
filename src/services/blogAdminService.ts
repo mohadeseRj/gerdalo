@@ -1,6 +1,6 @@
 /**
  * Admin Blog API – api/{lang}/v1/website/blog
- * Requires JWT + website_editor. Full CRUD for blogs, categories, tags.
+ * Requires JWT + admin. Full CRUD for blogs, categories, tags.
  */
 import apiClient from "@/lib/api-client";
 import type { BlogListParams, BlogCategoriesListParams, BlogTagsListParams } from "@/types/blog";

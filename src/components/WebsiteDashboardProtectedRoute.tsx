@@ -28,7 +28,7 @@ export default function WebsiteDashboardProtectedRoute({
       return;
     }
 
-    if (user.type !== "website_editor") {
+    if (user.type !== "admin") {
       router.push(PageUrls.Website.Home);
     }
   }, [isAuthenticated, user, loading, router, pathname]);
@@ -47,7 +47,7 @@ export default function WebsiteDashboardProtectedRoute({
     );
   }
 
-  if (!isAuthenticated || !user || user.type !== "website_editor") {
+  if (!isAuthenticated || !user || user.type !== "admin") {
     return null;
   }
 

@@ -2,7 +2,14 @@ import createMiddleware from "next-intl/middleware";
 import { routing, locales as supportedLocales, defaultLocale } from "@/i18n/routing";
 import { NextRequest, NextResponse } from "next/server";
 import { jwtDecode, JwtPayload } from "jwt-decode";
-import { getPostLoginPath, SIGN_IN_PATH, AUTH_ROUTES, WEBSITE_DASHBOARD_BASE } from "@/lib/redirects";
+import {
+  getPostLoginPath,
+  SIGN_IN_PATH,
+  AUTH_ROUTES,
+  WEBSITE_DASHBOARD_BASE,
+  STUDIO_BASE,
+  ACCOUNT_BASE,
+} from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
 import {
   buildRedirectLocation,
@@ -16,6 +23,8 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 const SEO_REDIRECT_CACHE_MS = 60_000;
 
 let redirectCache: { rules: SEORedirectRule[]; fetchedAt: number } | null = null;
+
+type AuthUserType = "admin" | "designer" | "customer";
 
 async function getSEORedirects(locale: string): Promise<SEORedirectRule[]> {
   const now = Date.now();
@@ -45,11 +54,23 @@ function isWebsiteDashboardRoute(path: string): boolean {
   return p === base || p.startsWith(base + "/");
 }
 
-interface CustomJwtPayload extends JwtPayload {
-  type: "website_editor";
+function isStudioRoute(path: string): boolean {
+  const p = normalizePath(path);
+  const base = normalizePath(STUDIO_BASE);
+  return p === base || p.startsWith(base + "/");
 }
 
-function getValidUserTypeFromToken(token?: string | null): CustomJwtPayload["type"] | null {
+function isAccountRoute(path: string): boolean {
+  const p = normalizePath(path);
+  const base = normalizePath(ACCOUNT_BASE);
+  return p === base || p.startsWith(base + "/");
+}
+
+interface CustomJwtPayload extends JwtPayload {
+  type?: string;
+}
+
+function getValidUserTypeFromToken(token?: string | null): AuthUserType | null {
   if (!token) return null;
 
   try {
@@ -58,7 +79,10 @@ function getValidUserTypeFromToken(token?: string | null): CustomJwtPayload["typ
     if (payload.exp && payload.exp <= nowInSeconds) {
       return null;
     }
-    return payload.type === "website_editor" ? payload.type : null;
+    if (payload.type === "admin" || payload.type === "designer" || payload.type === "customer") {
+      return payload.type;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -78,6 +102,24 @@ function localizePath(path: string, locale: string): string {
   }
   if (clean === "/") return `/${locale}/`;
   return `/${locale}${clean}/`;
+}
+
+function redirectToSignIn(request: NextRequest, locale: string, pathnameWithoutLocale: string, clearToken: boolean) {
+  const url = request.nextUrl.clone();
+  url.pathname = localizePath(SIGN_IN_PATH, locale);
+  url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale)}`;
+  const response = NextResponse.redirect(url);
+  if (clearToken) {
+    response.cookies.delete("auth_token");
+  }
+  return response;
+}
+
+function redirectHome(request: NextRequest, locale: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = localizePath(PageUrls.Website.Home, locale);
+  url.search = "";
+  return NextResponse.redirect(url);
 }
 
 export async function proxy(request: NextRequest) {
@@ -113,38 +155,55 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get("auth_token")?.value;
   const userTypeFromToken = getValidUserTypeFromToken(token);
   const isAuthenticated = !!userTypeFromToken;
+  const hasStaleToken = !!token && !userTypeFromToken;
 
   const isAuthRoute = AUTH_ROUTES.some((route) => normalizedPath.startsWith(normalizePath(route)));
 
-  if (!isAuthenticated && isWebsiteDashboardRoute(normalizedPath)) {
-    const url = request.nextUrl.clone();
-    url.pathname = localizePath(SIGN_IN_PATH, locale);
-    url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale)}`;
-    const response = NextResponse.redirect(url);
-    if (token) {
-      response.cookies.delete("auth_token");
+  if (isWebsiteDashboardRoute(normalizedPath)) {
+    if (!isAuthenticated || userTypeFromToken !== "admin") {
+      if (!isAuthenticated) {
+        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken);
+      }
+      return redirectHome(request, locale);
     }
-    return response;
+  }
+
+  if (isStudioRoute(normalizedPath)) {
+    if (!isAuthenticated || userTypeFromToken !== "designer") {
+      if (!isAuthenticated) {
+        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken);
+      }
+      return redirectHome(request, locale);
+    }
+  }
+
+  if (isAccountRoute(normalizedPath)) {
+    if (!isAuthenticated || userTypeFromToken !== "customer") {
+      if (!isAuthenticated) {
+        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken);
+      }
+      return redirectHome(request, locale);
+    }
   }
 
   if (isAuthenticated && isAuthRoute) {
     const redirectParam = request.nextUrl.searchParams.get("redirect");
     const safeRedirect = redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//");
     let targetPath: string;
-    if (safeRedirect && redirectParam!.startsWith(WEBSITE_DASHBOARD_BASE)) {
-      targetPath = redirectParam!;
+    if (safeRedirect) {
+      const r = redirectParam!;
+      const allowed =
+        (userTypeFromToken === "admin" && r.startsWith(WEBSITE_DASHBOARD_BASE)) ||
+        (userTypeFromToken === "designer" && r.startsWith(STUDIO_BASE)) ||
+        (userTypeFromToken === "customer" &&
+          !r.startsWith(WEBSITE_DASHBOARD_BASE) &&
+          !r.startsWith(STUDIO_BASE));
+      targetPath = allowed ? r : getPostLoginPath(userTypeFromToken!);
     } else {
       targetPath = getPostLoginPath(userTypeFromToken!);
     }
     const url = request.nextUrl.clone();
     url.pathname = localizePath(targetPath, locale);
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
-  if (userTypeFromToken && isWebsiteDashboardRoute(normalizedPath) && userTypeFromToken !== "website_editor") {
-    const url = request.nextUrl.clone();
-    url.pathname = localizePath(PageUrls.Website.Home, locale);
     url.search = "";
     return NextResponse.redirect(url);
   }
