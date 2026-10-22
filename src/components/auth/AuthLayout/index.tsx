@@ -20,7 +20,7 @@ interface AuthLayoutProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
-  wrapperPadding?: object;
+  wrapperPadding?: number | string | { xs?: number | string; sm?: number | string; md?: number | string; lg?: number | string };
   heroOverlay?: React.ReactNode;
   mobileHero?: React.ReactNode;
   lightenHeroImage?: boolean;
@@ -42,7 +42,10 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
     <Box
       className={className}
       sx={{
-        py: { xs: 0, md: wrapperPadding },
+        py:
+          typeof wrapperPadding === "object"
+            ? { ...wrapperPadding, xs: 0 }
+            : { xs: 0, md: wrapperPadding },
         bgcolor: { xs: SOFT, md: 'transparent' },
         minHeight: { xs: '100%', md: 'auto' },
       }}>

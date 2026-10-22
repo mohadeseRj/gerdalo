@@ -31,6 +31,7 @@ export default function SiteLogo({ imageHeight = 36 }: SiteLogoProps) {
         userSelect: "none",
         lineHeight: 1,
       }}>
+      {brand}
       <span
         aria-hidden
         style={{
@@ -42,7 +43,6 @@ export default function SiteLogo({ imageHeight = 36 }: SiteLogoProps) {
           flexShrink: 0,
         }}
       />
-      {brand}
     </span>
   );
 }
