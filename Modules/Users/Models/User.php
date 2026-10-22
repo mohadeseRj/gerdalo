@@ -219,10 +219,18 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
 
     public function getJWTCustomClaims()
     {
+        // Keep claims small: auth_token is stored in a cookie (browser ~4KB limit).
+        // Full permissions stay on /auth/login and /auth/me responses only.
+        $roles = [];
+        try {
+            $roles = $this->getRoleNames()->values()->all();
+        } catch (\Throwable) {
+            // Spatie tables may be missing before migrate/seed
+        }
+
         return [
             'type' => $this->type,
-            'roles' => $this->getRoleNames()->values()->all(),
-            'permissions' => $this->getAllPermissions()->pluck('name')->values()->all(),
+            'roles' => $roles,
         ];
     }
 
