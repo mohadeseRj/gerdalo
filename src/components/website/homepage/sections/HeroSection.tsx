@@ -21,7 +21,6 @@ import {
   INK,
   MUTED,
   YELLOW,
-  primaryButtonSx,
   radii,
   softShadow,
 } from "@/components/website/GerdaloUI";
@@ -413,9 +412,9 @@ export default function HeroSection() {
             <Button
               component={Link}
               href={PageUrls.Website.Products}
+              variant="contained"
               startIcon={<SearchRoundedIcon sx={{ fontSize: { xs: 20, md: 16, xmd: 18, lg: 22 } }} />}
               sx={{
-                ...primaryButtonSx,
                 width: { xs: "min(100%, 320px)", md: "100%" },
                 maxWidth: { xs: 320, md: 200, xmd: 240, lg: 320 },
                 minHeight: { xs: 48, md: 40, xmd: 44, lg: 52 },
@@ -428,7 +427,6 @@ export default function HeroSection() {
                 animation: `${ctaWiggle} 3.6s ease-in-out infinite`,
                 "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                 "&:hover": {
-                  ...primaryButtonSx["&:hover"],
                   animationPlayState: "paused",
                 },
                 "& .MuiButton-startIcon": {

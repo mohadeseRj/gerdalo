@@ -23,7 +23,6 @@ import {
   BORDER,
   INK,
   MUTED,
-  primaryButtonSx,
   radii,
   SOFT,
   WHITE,
@@ -627,8 +626,8 @@ export default function AboutPageClient() {
           <Button
             component={Link}
             href={PageUrls.Website.Products}
+            variant="contained"
             sx={{
-              ...primaryButtonSx,
               px: { xs: 4, md: 4.5 },
               py: 1.25,
               width: { xs: "100%", sm: "auto" },

@@ -1787,6 +1787,66 @@
           "address": "[آدرس قانونی/اداری گردالو]"
         }
       }
+    },
+    "designSystem": {
+      "metaTitle": "سیستم طراحی",
+      "title": "سیستم طراحی",
+      "subtitle": "کتاب برند و منبع حقیقت برای وب‌سایت عمومی. از این توکن‌ها و کامپوننت‌ها استفاده کنید — استایل موازی نسازید.",
+      "color": {
+        "title": "رنگ",
+        "lead": "متغیرهای CSS استاندارد از design-tokens.css. در کامپوننت‌ها از aliasهای GerdaloUI استفاده کنید."
+      },
+      "typography": {
+        "title": "تایپوگرافی",
+        "lead": "فونت‌های سایت از طریق --font-sans (وزیرمتن / Quicksand بر اساس زبان). سلسله‌مراتب صفحات بازاریابی.",
+        "display": "عنوان نمایشی",
+        "section": "عنوان بخش",
+        "subsection": "زیرعنوان / تأکید",
+        "body": "متن بدنه برای داستان محصول، درباره ما و محتوای بلند. طول خط خوانا و رنگ ink-900 باشد.",
+        "muted": "متن کم‌رنگ / ثانویه",
+        "sectionLabel": "برچسب بخش"
+      },
+      "radiiShadow": {
+        "title": "شعاع و سایه",
+        "lead": "شعاع گوشه مشترک و سایه کارت برای سطوح نرم.",
+        "shadowCard": "shadow-card"
+      },
+      "buttons": {
+        "title": "دکمه‌ها",
+        "lead": "همان Button در همه جا — استایل از ds/muiButtonTheme (createAppTheme). با تغییر آن فایل، /ui و کل سایت به‌روز می‌شود. variants: contained، outlined، text، dark، soft.",
+        "disabled": "غیرفعال",
+        "withIcon": "با آیکن",
+        "variants": {
+          "contained": "contained",
+          "outlined": "outlined",
+          "text": "text",
+          "dark": "dark",
+          "soft": "soft"
+        },
+        "sizes": {
+          "small": "small",
+          "medium": "medium",
+          "large": "large"
+        }
+      },
+      "elements": {
+        "title": "عناصر وب‌سایت",
+        "lead": "پریمیتیوهای موجود سایت عمومی. قبل از ساخت الگوی جدید از این‌ها استفاده کنید.",
+        "siteLogo": "SiteLogo",
+        "breadcrumbs": "WebsiteBreadcrumbs",
+        "breadcrumbsCurrent": "عناصر",
+        "socialIcon": "SocialIconButton",
+        "socialDark": "اینستاگرام تیره",
+        "section": "Section",
+        "sectionHint": "محتوا محدود به CONTENT_MAX_WIDTH با فاصله‌های استاندارد.",
+        "pageHero": "PageHero",
+        "pageHeroLabel": "برند",
+        "pageHeroTitle": "عنوان هیرو صفحه",
+        "pageHeroSubtitle": "جمله کوتاه پشتیبان زیر عنوان هیرو.",
+        "accentChip": "چیپ تأکیدی",
+        "badge": "بج / چیپ"
+      },
+      "breadcrumb": "سیستم طراحی"
     }
   },
   "shared": {

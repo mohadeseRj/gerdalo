@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
@@ -13,11 +12,11 @@ import Image from "next/image";
 import { contactService } from "@/services/contactService";
 import { ApiError } from "@/lib/api-client";
 import type { ContactSubmitRequest } from "@/types/contact";
+import Button from "@mui/material/Button";
 import {
   BORDER,
   INK,
   MUTED,
-  primaryButtonSx,
   radii,
   softShadow,
   WHITE,
@@ -114,7 +113,6 @@ const errorSx = { color: "var(--danger)", fontSize: 12.5, mt: 0.75, fontWeight: 
 
 const arrowButtonSx = (isRtl: boolean) =>
   ({
-    ...primaryButtonSx,
     borderRadius: radii.pill,
     minHeight: 50,
     "& .arrow": { transition: "transform 0.2s ease" },
@@ -271,7 +269,11 @@ export default function ContactForm() {
         <Typography sx={{ color: MUTED, fontSize: 15, lineHeight: 1.8, maxWidth: 360, mb: 3 }}>
           {t("successMessage")}
         </Typography>
-        <Button type="button" onClick={() => setSuccess(false)} sx={{ ...arrowButtonSx(isRtl), px: 3.5 }}>
+        <Button
+          type="button"
+          variant="contained"
+          onClick={() => setSuccess(false)}
+          sx={{ ...arrowButtonSx(isRtl), px: 3.5 }}>
           {t("sendAgain")}
           <SubmitArrow isRtl={isRtl} />
         </Button>
@@ -420,18 +422,14 @@ export default function ContactForm() {
 
             <Button
               type="submit"
+              variant="contained"
               disabled={submitting}
-              disableElevation
               sx={{
                 ...arrowButtonSx(isRtl),
                 mt: { xs: 0.5, xmd: 1 },
                 alignSelf: { xs: "stretch", md: "flex-end" },
                 px: { xs: 3, md: 4.5 },
-                fontSize: 15,
-                fontWeight: 700,
                 "&:hover": {
-                  bgcolor: "var(--yellow-600)",
-                  boxShadow: "none",
                   "& .arrow": { transform: isRtl ? "translateX(-3px)" : "translateX(3px)" },
                 },
               }}>

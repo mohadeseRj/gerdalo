@@ -237,22 +237,22 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
               {totalPages > 1 && (
                 <Box sx={{ display: "flex", gap: 1, justifyContent: "center", flexWrap: "wrap" }}>
                   <Button
+                    variant="text"
                     size="small"
                     disabled={page <= 1}
                     onClick={() => fetchComments(page - 1)}
-                    sx={{ textTransform: "none", fontSize: "0.8125rem" }}
-                  >
+                    sx={{ fontSize: "0.8125rem" }}>
                     {t("previous")}
                   </Button>
                   <Typography sx={{ alignSelf: "center", fontSize: "0.8125rem", color: "text.secondary" }}>
                     {t("pageOf", { page, totalPages })}
                   </Typography>
                   <Button
+                    variant="text"
                     size="small"
                     disabled={page >= totalPages}
                     onClick={() => fetchComments(page + 1)}
-                    sx={{ textTransform: "none", fontSize: "0.8125rem" }}
-                  >
+                    sx={{ fontSize: "0.8125rem" }}>
                     {t("next")}
                   </Button>
                 </Box>
@@ -403,18 +403,13 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
           <Button
             type="submit"
             variant="contained"
+            size="small"
             disabled={submitLoading}
             startIcon={submitLoading ? <CircularProgress size={16} color="inherit" /> : undefined}
-            disableElevation
             sx={{
-              textTransform: "none",
-              fontWeight: 600,
-              fontSize: "0.875rem",
-              borderRadius: "10px",
               alignSelf: "flex-start",
               px: 3,
-            }}
-          >
+            }}>
             {submitLoading ? t("submitting") : replyTo ? t("postReply") : t("postComment")}
           </Button>
         </Box>

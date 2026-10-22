@@ -2,7 +2,6 @@
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import Image from "next/image";
@@ -10,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import Button from "@mui/material/Button";
 import { Section } from "@/components/website/ds";
 import { fadeIn, fadeUp } from "@/components/website/homepage/animations";
 import {
@@ -317,27 +317,17 @@ export default function PopularDesignsSection() {
             <Button
               component={Link}
               href={PageUrls.Website.Collections}
+              variant="soft"
+              size="small"
               endIcon={<ArrowIcon sx={{ fontSize: 18 }} />}
               sx={{
                 alignSelf: { xs: "flex-start", xmd: "flex-end" },
                 flexShrink: 0,
                 minHeight: 42,
                 px: 2.25,
-                borderRadius: radii.pill,
-                bgcolor: WHITE,
-                color: INK,
-                border: `1px solid ${BORDER}`,
-                boxShadow: softShadow,
-                fontWeight: 700,
                 fontSize: 13.5,
-                textTransform: "none",
                 gap: 0.5,
                 "& .MuiButton-endIcon": { m: 0, marginInlineStart: 0.25 },
-                "&:hover": {
-                  bgcolor: "var(--paper-100)",
-                  boxShadow: softShadow,
-                  borderColor: "var(--ink-400)",
-                },
               }}>
               {t("viewAll")}
             </Button>

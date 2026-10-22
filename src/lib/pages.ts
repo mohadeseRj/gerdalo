@@ -27,6 +27,7 @@ export const PageUrls = {
 
   Website: {
     Home: "/",
+    UI: "/ui/",
     About: "/about/",
     Author: (slug: string) => `/author/${slug}/`,
     /** Listing removed — points to home for legacy links. */

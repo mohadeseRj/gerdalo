@@ -113,7 +113,8 @@ export function BlogCommentLikeButton({
     return (
       <Button
         type="button"
-        color="inherit"
+        variant="soft"
+        size="small"
         sx={buttonSx}
         onClick={() => openAuthModal({ role: "customer", view: "login", redirect: pathname })}>
         {content}
@@ -122,7 +123,7 @@ export function BlogCommentLikeButton({
   }
 
   return (
-    <Button disabled={loading} color="inherit" onClick={handleClick} sx={buttonSx}>
+    <Button variant="soft" size="small" disabled={loading} onClick={handleClick} sx={buttonSx}>
       {content}
     </Button>
   );

@@ -6,7 +6,6 @@ import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftR
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRounded";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
@@ -14,6 +13,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import Button from "@mui/material/Button";
 import { Section } from "@/components/website/ds";
 import {
   cardSwap,
@@ -666,20 +666,9 @@ export default function StudioComboSection() {
   const backButton = wizardStep > 1 ? (
     <Button
       type="button"
+      variant="outlined"
       onClick={() => goToStep((wizardStep - 1) as WizardStep)}
-      sx={{
-        flex: 1,
-        minHeight: 46,
-        borderRadius: radii.md,
-        border: `1px solid ${BORDER}`,
-        color: INK,
-        bgcolor: "transparent",
-        fontWeight: 700,
-        fontSize: 14,
-        textTransform: "none",
-        boxShadow: "none",
-        "&:hover": { bgcolor: "var(--paper-100)", boxShadow: "none" },
-      }}>
+      sx={{ flex: 1, fontSize: 14 }}>
       {t("back")}
     </Button>
   ) : null;
@@ -687,19 +676,9 @@ export default function StudioComboSection() {
   const continueButton = wizardStep < 3 ? (
     <Button
       type="button"
+      variant="dark"
       onClick={() => goToStep((wizardStep + 1) as WizardStep)}
-      sx={{
-        flex: 1,
-        minHeight: 46,
-        borderRadius: radii.md,
-        bgcolor: INK,
-        color: WHITE,
-        fontWeight: 700,
-        fontSize: 14,
-        textTransform: "none",
-        boxShadow: "none",
-        "&:hover": { bgcolor: "var(--ink-700)", boxShadow: "none" },
-      }}>
+      sx={{ flex: 1, fontSize: 14 }}>
       {t("continue")}
     </Button>
   ) : null;
@@ -810,19 +789,9 @@ export default function StudioComboSection() {
             <Button
               component={Link}
               href={PageUrls.Website.Products}
+              variant="dark"
               fullWidth
-              sx={{
-                mt: "auto",
-                bgcolor: INK,
-                color: WHITE,
-                borderRadius: radii.md,
-                minHeight: 46,
-                fontWeight: 700,
-                fontSize: 14,
-                textTransform: "none",
-                boxShadow: "none",
-                "&:hover": { bgcolor: "var(--ink-700)", boxShadow: "none" },
-              }}>
+              sx={{ mt: "auto", fontSize: 14 }}>
               {t("saveCta")}
             </Button>
           </ComboCard>

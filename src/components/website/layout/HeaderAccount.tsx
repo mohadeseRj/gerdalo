@@ -13,7 +13,6 @@ import {
   INK,
   MUTED,
   ON_ACCENT,
-  primaryButtonSx,
   radii,
   softShadow,
   WHITE,
@@ -61,14 +60,11 @@ export default function HeaderAccount({
     return (
       <Button
         type="button"
+        variant="contained"
+        size="small"
         onClick={() => openAuthModal({ role: "customer", view: "login" })}
         startIcon={<PersonOutlineIcon sx={{ fontSize: 18 }} />}
         sx={{
-          ...primaryButtonSx,
-          px: 2,
-          py: 1,
-          fontSize: 13.5,
-          borderRadius: radii.md,
           whiteSpace: "nowrap",
           minWidth: "auto",
           "& .MuiButton-startIcon": { marginInlineEnd: 0.75, marginInlineStart: 0 },

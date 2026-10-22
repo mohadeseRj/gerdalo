@@ -57,6 +57,10 @@ export const contentContainerSx = {
 
 /* ------------------------------- Sx presets -------------------------------- */
 
+/**
+ * @deprecated Prefer MUI `Button` with theme variants from `createAppTheme`
+ * (`contained` | `outlined` | `text` | `dark` | `soft`). See `/ui`.
+ */
 export const primaryButtonSx = {
   bgcolor: YELLOW,
   color: ON_ACCENT,

@@ -48,24 +48,21 @@ export function BlogCommentCard({ comment, onLikeUpdate, onReply, isReply = fals
         }}>
         {onReply ? (
           <Button
+            variant="text"
             size="small"
-            color="inherit"
             onClick={() => onReply(comment)}
             startIcon={<ReplyOutlinedIcon sx={{ fontSize: 16, transform: "scaleX(-1)" }} />}
             sx={{
-              textTransform: "none",
-              fontWeight: 600,
               fontSize: "0.8125rem",
               color: "text.secondary",
               borderRadius: "40px",
               px: 1.5,
               flexShrink: 0,
-              gap: 0.5,
               "& .MuiButton-startIcon": {
                 marginInlineEnd: 0.5,
                 marginInlineStart: 0,
               },
-              "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+              "&:hover": { bgcolor: "action.hover", color: "text.primary", textDecoration: "none" },
             }}>
             {t("reply")}
           </Button>

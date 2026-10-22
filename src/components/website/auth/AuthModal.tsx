@@ -19,7 +19,6 @@ import {
   CREAM,
   INK,
   MUTED,
-  primaryButtonSx,
   radii,
   SOFT,
   softShadow,
@@ -221,13 +220,8 @@ export default function AuthModal() {
   };
 
   const linkButtonSx = {
-    textTransform: "none" as const,
-    fontWeight: 700,
     fontSize: 13.5,
-    color: INK,
     p: 0,
-    minWidth: 0,
-    "&:hover": { bgcolor: "transparent", textDecoration: "underline" },
   };
 
   return (
@@ -379,26 +373,14 @@ export default function AuthModal() {
               InputProps={{ disableUnderline: true }}
               inputProps={{ inputMode: "tel", dir: "rtl", "aria-label": t("fields.phone") }}
             />
-            <Button
-              fullWidth
-              disabled
-              variant="contained"
-              sx={{
-                ...primaryButtonSx,
-                width: "100%",
-                "&.Mui-disabled": {
-                  bgcolor: "color-mix(in srgb, var(--yellow-500) 35%, #ddd)",
-                  color: MUTED,
-                  borderColor: BORDER,
-                },
-              }}>
+            <Button fullWidth disabled variant="contained" sx={{ width: "100%" }}>
               {t("modal.sendOtp")}
             </Button>
             <Alert severity="warning" sx={{ mt: 2 }}>
               {t("modal.smsNotConnected")}
             </Alert>
             <Box sx={{ mt: 2.5, textAlign: "center" }}>
-              <Button type="button" onClick={() => setView("login")} sx={linkButtonSx}>
+              <Button type="button" variant="text" onClick={() => setView("login")} sx={linkButtonSx}>
                 {t("modal.backToLogin")}
               </Button>
             </Box>
@@ -447,7 +429,7 @@ export default function AuthModal() {
               inputProps={{ "aria-label": t("fields.password") }}
             />
             <Box sx={{ textAlign: "start", mb: 2.5 }}>
-              <Button type="button" onClick={() => setView("forgot")} sx={linkButtonSx}>
+              <Button type="button" variant="text" onClick={() => setView("forgot")} sx={linkButtonSx}>
                 {t("signIn.forgotPasswordLink")}
               </Button>
             </Box>
@@ -456,7 +438,7 @@ export default function AuthModal() {
               fullWidth
               variant="contained"
               disabled={loading}
-              sx={{ ...primaryButtonSx, width: "100%", minHeight: 48, position: "relative" }}>
+              sx={{ width: "100%", minHeight: 48, position: "relative" }}>
               <Box sx={{ visibility: loading ? "hidden" : "visible" }}>{t("signIn.button")}</Box>
               {loading ? (
                 <CircularProgress size={22} sx={{ color: INK, position: "absolute" }} />
@@ -474,7 +456,7 @@ export default function AuthModal() {
               <Typography component="span" sx={{ color: MUTED, fontSize: 13.5 }}>
                 {t("modal.noAccount")}
               </Typography>
-              <Button type="button" onClick={() => setView("register")} sx={linkButtonSx}>
+              <Button type="button" variant="text" onClick={() => setView("register")} sx={linkButtonSx}>
                 {t("signUp.button")}
               </Button>
             </Box>
@@ -491,16 +473,7 @@ export default function AuthModal() {
               fullWidth
               variant="contained"
               disabled
-              sx={{
-                ...primaryButtonSx,
-                width: "100%",
-                minHeight: 48,
-                "&.Mui-disabled": {
-                  bgcolor: "color-mix(in srgb, var(--yellow-500) 35%, #ddd)",
-                  color: MUTED,
-                  borderColor: BORDER,
-                },
-              }}>
+              sx={{ width: "100%", minHeight: 48 }}>
               {t("signUp.button")}
             </Button>
             <Box
@@ -515,7 +488,7 @@ export default function AuthModal() {
               <Typography component="span" sx={{ color: MUTED, fontSize: 13.5 }}>
                 {t("modal.hasAccount")}
               </Typography>
-              <Button type="button" onClick={() => setView("login")} sx={linkButtonSx}>
+              <Button type="button" variant="text" onClick={() => setView("login")} sx={linkButtonSx}>
                 {t("signIn.button")}
               </Button>
             </Box>

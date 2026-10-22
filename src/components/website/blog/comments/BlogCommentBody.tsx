@@ -46,18 +46,15 @@ export function BlogCommentBody({ comment }: BlogCommentBodyProps) {
       />
       {overflows && (
         <Button
-          onClick={() => setExpanded((v) => !v)}
+          variant="text"
           size="small"
+          onClick={() => setExpanded((v) => !v)}
           sx={{
             mt: 1,
             p: 0,
-            minWidth: 0,
-            textTransform: "none",
             fontSize: "0.8125rem",
-            fontWeight: 600,
-            color: "primary.main",
-          }}
-        >
+            color: "var(--yellow-700)",
+          }}>
           {expanded ? t("showLess") : t("showMore")}
         </Button>
       )}

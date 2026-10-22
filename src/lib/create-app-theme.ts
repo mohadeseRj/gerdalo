@@ -1,4 +1,5 @@
 import { createTheme, PaletteOptions, type PaletteMode } from "@mui/material/styles";
+import { websiteButtonOverrides } from "@/components/website/ds/muiButtonTheme";
 import { DEFAULT_THEME_COLORS, mergeThemeColors } from "@/lib/design-system/default-colors";
 
 const fontFamily = "var(--fontFamily)";
@@ -23,28 +24,14 @@ function buildPalette(colorMap: Record<string, string>): CustomPaletteOptions {
   return palette as unknown as CustomPaletteOptions;
 }
 
-const buttonIconReset = {
-  margin: 0,
-  marginLeft: "0 !important",
-  marginRight: "0 !important",
-  marginInlineStart: 0,
-  marginInlineEnd: 0,
-  "&.MuiButton-iconSizeSmall, &.MuiButton-iconSizeMedium, &.MuiButton-iconSizeLarge": {
-    margin: 0,
-    marginLeft: "0 !important",
-    marginRight: "0 !important",
-    marginInlineStart: 0,
-    marginInlineEnd: 0,
-  },
-};
-
+/** Icon-only reset for dashboard theme (website buttons live in `ds/muiButtonTheme`). */
 export const muiButtonIconOverrides = {
   styleOverrides: {
     root: {
       gap: 8,
     },
-    startIcon: buttonIconReset,
-    endIcon: buttonIconReset,
+    startIcon: websiteButtonOverrides.styleOverrides.startIcon,
+    endIcon: websiteButtonOverrides.styleOverrides.endIcon,
   },
 };
 
@@ -98,7 +85,7 @@ const componentOverrides = {
       },
     },
   },
-  MuiButton: muiButtonIconOverrides,
+  MuiButton: websiteButtonOverrides,
 };
 
 const PUBLIC_DARK_SURFACES = {

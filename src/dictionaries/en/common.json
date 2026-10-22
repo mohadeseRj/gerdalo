@@ -1787,6 +1787,66 @@
           "address": "[Gardalo legal/administrative address]"
         }
       }
+    },
+    "designSystem": {
+      "metaTitle": "Design system",
+      "title": "Design system",
+      "subtitle": "Brand book and source of truth for the public website. Use these tokens and components — do not invent parallel styles.",
+      "color": {
+        "title": "Color",
+        "lead": "Canonical CSS variables from design-tokens.css. Prefer GerdaloUI aliases in components."
+      },
+      "typography": {
+        "title": "Typography",
+        "lead": "Site fonts via --font-sans (Vazirmatn / Quicksand by locale). Hierarchy for marketing pages.",
+        "display": "Display heading",
+        "section": "Section heading",
+        "subsection": "Subsection / emphasis",
+        "body": "Body copy for product stories, about pages, and long-form marketing. Keep line length readable and color at ink-900.",
+        "muted": "Muted / secondary text",
+        "sectionLabel": "Section label"
+      },
+      "radiiShadow": {
+        "title": "Radii & shadow",
+        "lead": "Shared corner radii and the card elevation used across soft surfaces.",
+        "shadowCard": "shadow-card"
+      },
+      "buttons": {
+        "title": "Buttons",
+        "lead": "Same MUI Button everywhere — styles from ds/muiButtonTheme (createAppTheme). Change that file to update /ui and the whole site. Variants: contained, outlined, text, dark, soft.",
+        "disabled": "Disabled",
+        "withIcon": "With icon",
+        "variants": {
+          "contained": "contained",
+          "outlined": "outlined",
+          "text": "text",
+          "dark": "dark",
+          "soft": "soft"
+        },
+        "sizes": {
+          "small": "small",
+          "medium": "medium",
+          "large": "large"
+        }
+      },
+      "elements": {
+        "title": "Website elements",
+        "lead": "Existing public-site primitives. Compose with these before inventing new patterns.",
+        "siteLogo": "SiteLogo",
+        "breadcrumbs": "WebsiteBreadcrumbs",
+        "breadcrumbsCurrent": "Elements",
+        "socialIcon": "SocialIconButton",
+        "socialDark": "Instagram dark",
+        "section": "Section",
+        "sectionHint": "Content constrained to CONTENT_MAX_WIDTH with standard gutters.",
+        "pageHero": "PageHero",
+        "pageHeroLabel": "Brand",
+        "pageHeroTitle": "Page hero title",
+        "pageHeroSubtitle": "Short supporting line under the hero heading.",
+        "accentChip": "Accent chip",
+        "badge": "Badge / chip"
+      },
+      "breadcrumb": "Design system"
     }
   },
   "shared": {
