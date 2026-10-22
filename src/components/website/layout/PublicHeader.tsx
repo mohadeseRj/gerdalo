@@ -23,16 +23,7 @@ import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
-import {
-  BORDER,
-  contentContainerSx,
-  INK,
-  MUTED,
-  ON_ACCENT,
-  radii,
-  WHITE,
-  YELLOW,
-} from "@/components/website/GerdaloUI";
+import { BORDER, contentContainerSx, INK, MUTED, ON_ACCENT, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
@@ -227,11 +218,7 @@ export default function PublicHeader() {
     const active = isActive(item.href) || productsMegaOpen;
 
     return (
-      <Box
-        key={item.id}
-        onMouseEnter={openProductsMega}
-        onMouseLeave={scheduleCloseProductsMega}
-        sx={{ position: "relative" }}>
+      <Box key={item.id} onMouseEnter={openProductsMega} onMouseLeave={scheduleCloseProductsMega} sx={{ position: "relative" }}>
         <Box
           component="button"
           type="button"
@@ -262,30 +249,51 @@ export default function PublicHeader() {
 
   return (
     <>
-  <Box
-  ref={headerRef}
-  component="header"
-  sx={{
-    m: 0.25,
-    position: "fixed",
-    top: headerHidden ? -120 : 0,
-    left: 0,
-    right: 0,
-    zIndex: 1100,
-    border: "0.5px solid rgba(255, 255, 255, 0.57)",
-    bgcolor: "color-mix(in srgb, var(--paper-0) 20%, transparent)",
-    backdropFilter: "blur(16px)",
-    WebkitBackdropFilter: "blur(16px)",
-    borderRadius: radii.pill,
-    transition: "top 0.22s ease",
-    pointerEvents: headerHidden ? "none" : "auto",
-  }}
->
-        <Container
-          sx={{
-            ...contentContainerSx,
-            px: { xs: 0 },
-          }}>
+      <Box
+        ref={headerRef}
+        component="header"
+        sx={{
+          position: "fixed",
+          top: headerHidden ? -120 : 0,
+          left: 0,
+          right: 0,
+          zIndex: 1100,
+          width: "calc(100% - 16px)",
+          mx: "auto",
+          mt: 0.75,
+          border: scrolled
+            ? "1px solid color-mix(in srgb, var(--yellow-500) 22%, var(--line))"
+            : "1px solid color-mix(in srgb, var(--yellow-500) 14%, var(--line))",
+          bgcolor: scrolled
+            ? "color-mix(in srgb, var(--paper-0) 82%, var(--yellow-100) 18%)"
+            : "color-mix(in srgb, var(--paper-0) 68%, var(--yellow-100) 32%)",
+          backgroundImage: scrolled
+            ? "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 55%, transparent), transparent 70%)"
+            : "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 40%, transparent), transparent 65%)",
+          backdropFilter: scrolled ? "blur(22px) saturate(1.35)" : "blur(16px) saturate(1.25)",
+          WebkitBackdropFilter: scrolled ? "blur(22px) saturate(1.35)" : "blur(16px) saturate(1.25)",
+          borderRadius: "24px",
+          boxShadow: scrolled
+            ? "0 10px 32px color-mix(in srgb, var(--ink-900) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 70%, transparent) inset"
+            : "0 6px 20px color-mix(in srgb, var(--ink-900) 6%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 55%, transparent) inset",
+          transition: "top 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease",
+          pointerEvents: headerHidden ? "none" : "auto",
+          ".dark-theme &": {
+            borderColor: scrolled
+              ? "color-mix(in srgb, var(--yellow-500) 24%, var(--line))"
+              : "color-mix(in srgb, var(--yellow-500) 14%, var(--line))",
+            bgcolor: scrolled
+              ? "color-mix(in srgb, var(--paper-100) 82%, transparent)"
+              : "color-mix(in srgb, var(--paper-100) 68%, transparent)",
+            backgroundImage: scrolled
+              ? "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 10%, transparent), transparent 55%)"
+              : "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 6%, transparent), transparent 50%)",
+            boxShadow: scrolled
+              ? "0 12px 36px rgba(0, 0, 0, 0.45), 0 1px 0 color-mix(in srgb, var(--yellow-500) 14%, transparent) inset"
+              : "0 8px 24px rgba(0, 0, 0, 0.32), 0 1px 0 color-mix(in srgb, var(--yellow-500) 10%, transparent) inset",
+          },
+        }}>
+        <Container maxWidth={false} sx={contentContainerSx}>
           {mobileSearchOpen && (
             <Stack
               direction="row"
@@ -339,10 +347,7 @@ export default function PublicHeader() {
             </Stack>
 
             <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1 }}>
-              <HeaderSearch
-                placeholder={t("searchPlaceholder")}
-                ariaLabel={t("search")}
-              />
+              <HeaderSearch placeholder={t("searchPlaceholder")} ariaLabel={t("search")} />
             </Box>
 
             <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0 }}>
@@ -368,11 +373,7 @@ export default function PublicHeader() {
                     <FavoriteBorderIcon />
                   </IconButton>
 
-                  <IconButton
-                    component={Link}
-                    href={PageUrls.Website.Cart}
-                    aria-label={t("cart")}
-                    sx={iconBtnSx}>
+                  <IconButton component={Link} href={PageUrls.Website.Cart} aria-label={t("cart")} sx={iconBtnSx}>
                     <Badge
                       badgeContent={MOCK_CART_COUNT}
                       sx={{
@@ -430,12 +431,7 @@ export default function PublicHeader() {
               },
           sx: { width: "min(340px, 100vw)", p: 2.5, bgcolor: WHITE, color: INK },
         }}>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          dir={isRtl ? "rtl" : "ltr"}
-          sx={{ mb: 3 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" dir={isRtl ? "rtl" : "ltr"} sx={{ mb: 3 }}>
           <SiteLogo imageHeight={36} />
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <LanguageSwitcher variant="public" />
@@ -461,9 +457,7 @@ export default function PublicHeader() {
                       alignItems: "center",
                       justifyContent: "space-between",
                       color: mobileProductsOpen ? INK : MUTED,
-                      bgcolor: mobileProductsOpen
-                        ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)"
-                        : "transparent",
+                      bgcolor: mobileProductsOpen ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)" : "transparent",
                       borderRadius: radii.md,
                       px: 2,
                       py: 1.5,
@@ -550,9 +544,7 @@ export default function PublicHeader() {
                 onClick={() => setMobileOpen(false)}
                 sx={{
                   color: isActive(item.href) ? INK : MUTED,
-                  bgcolor: isActive(item.href)
-                    ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)"
-                    : "transparent",
+                  bgcolor: isActive(item.href) ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)" : "transparent",
                   borderRadius: radii.md,
                   px: 2,
                   py: 1.5,
@@ -672,7 +664,7 @@ export default function PublicHeader() {
                     }}>
                     {item.label}
                   </Box>
-                )
+                ),
               )}
             </>
           )}
