@@ -32,7 +32,7 @@ Route::group([
 */
 Route::group([
     'prefix' => 'api/{lang}/v1/website',
-    'middleware' => ['auth:api', 'check-user-type:website_editor'],
+    'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     Route::get('menu-badges', WebsiteMenuBadgesController::class);
@@ -40,7 +40,7 @@ Route::group([
 
 Route::group([
     'prefix' => 'api/{lang}/v1/website/contacts',
-    'middleware' => ['auth:api', 'check-user-type:website_editor'],
+    'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     Route::get('/', [ContactController::class, 'index']);

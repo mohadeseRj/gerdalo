@@ -34,7 +34,7 @@ class WebsiteAdminRepo
             $perPage = $this->getPerPage($request->get('per_page'));
             $search = $request->get('search');
 
-            $query = User::websiteEditors()->with('avatar');
+            $query = User::admins()->with('avatar');
 
             if ($search) {
                 $search = trim($search);
@@ -65,8 +65,8 @@ class WebsiteAdminRepo
                     'email' => $request->email,
                     'phone' => $request->phone,
                     'password' => $request->filled('password') ? Hash::make($request->password) : Hash::make(\Illuminate\Support\Str::random(64)),
-                    'type' => User::TYPE_WEBSITE_EDITOR,
-                    'user_type' => User::USER_TYPE_WEBSITE_EDITOR,
+                    'type' => User::TYPE_ADMIN,
+                    'user_type' => User::USER_TYPE_ADMIN,
                     'user_level_id' => null,
                     'is_active' => $request->boolean('is_active', true),
                     'role_ids' => $request->role_ids ?? [],
@@ -102,7 +102,7 @@ class WebsiteAdminRepo
     public function show(int $id): JsonResponse
     {
         try {
-            $admin = User::websiteEditors()->with('avatar')->find($id);
+            $admin = User::admins()->with('avatar')->find($id);
             if (! $admin) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }
@@ -116,7 +116,7 @@ class WebsiteAdminRepo
     public function update(Request $request, int $id): JsonResponse
     {
         try {
-            $admin = User::websiteEditors()->find($id);
+            $admin = User::admins()->find($id);
             if (! $admin) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }
@@ -163,7 +163,7 @@ class WebsiteAdminRepo
     public function destroy(int $id): JsonResponse
     {
         try {
-            $admin = User::websiteEditors()->find($id);
+            $admin = User::admins()->find($id);
             if (! $admin) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }

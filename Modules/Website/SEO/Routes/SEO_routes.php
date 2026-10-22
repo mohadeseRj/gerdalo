@@ -28,12 +28,12 @@ Route::group([
 
 /*
 |--------------------------------------------------------------------------
-| Admin SEO API – website_editor
+| Admin SEO API – admin
 |--------------------------------------------------------------------------
 */
 Route::group([
     'prefix' => 'api/{lang}/v1/website/seo',
-    'middleware' => ['auth:api', 'check-user-type:website_editor'],
+    'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     // Static pages

@@ -41,14 +41,12 @@ class UsersRepo
      */
     public function create(array $data): User
     {
-        $type = $data['type'] ?? 'customer';
-        if ($type !== 'webmaster') {
-            if (! isset($data['user_level_id'])) {
-                $data['user_level_id'] = $type === User::TYPE_WEBSITE_EDITOR ? null : 0;
-            }
-            if (! isset($data['user_type'])) {
-                $data['user_type'] = $type === User::TYPE_WEBSITE_EDITOR ? User::USER_TYPE_WEBSITE_EDITOR : 'Basic User';
-            }
+        $type = $data['type'] ?? User::TYPE_CUSTOMER;
+        if (! isset($data['user_level_id'])) {
+            $data['user_level_id'] = $type === User::TYPE_ADMIN ? null : 0;
+        }
+        if (! isset($data['user_type'])) {
+            $data['user_type'] = $type === User::TYPE_ADMIN ? User::USER_TYPE_ADMIN : User::USER_TYPE_BASIC;
         }
 
         $user = User::create($data);

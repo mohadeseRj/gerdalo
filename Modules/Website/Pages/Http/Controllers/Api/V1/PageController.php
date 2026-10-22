@@ -11,7 +11,7 @@ use Modules\Website\Pages\Http\Requests\Api\V1\UploadPagePhotoRequest;
 use Modules\Website\Pages\Repositories\PageRepo;
 
 /**
- * Admin API: list pages, show one, update content. Website admin (website_editor) only.
+ * Admin API: list pages, show one, update content. Platform admin only.
  */
 class PageController extends BaseApiController
 {

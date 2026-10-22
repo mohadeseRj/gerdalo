@@ -8,9 +8,8 @@ use Modules\Users\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Restricts access to dashboard section: only customer and webmaster.
- * Website editors (type = website_editor) are not allowed; they use website-only routes.
- * Use this on all dashboard route groups so the two sections do not affect each other.
+ * Restricts access to marketplace account areas: customer and designer only.
+ * Platform admins use CMS routes under check-user-type:admin.
  */
 class EnsureDashboardAccess
 {
@@ -25,11 +24,11 @@ class EnsureDashboardAccess
             ], 401);
         }
 
-        $allowed = [User::TYPE_CUSTOMER, User::TYPE_WEBMASTER];
+        $allowed = [User::TYPE_CUSTOMER, User::TYPE_DESIGNER];
         if (! in_array($user->type, $allowed, true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Forbidden. This area is for dashboard users only.',
+                'message' => 'Forbidden. This area is for marketplace users only.',
             ], 403);
         }
 

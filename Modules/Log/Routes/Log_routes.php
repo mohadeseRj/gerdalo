@@ -11,7 +11,7 @@ use Modules\Log\Http\Controllers\Api\V1\LogController;
 
 Route::group([
     'prefix' => 'api/{lang}/v1/webmaster',
-    'middleware' => ['auth:api', 'check-user-type:webmaster'],
+    'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     Route::get('logs', [LogController::class, 'index'])->name('webmaster.logs.index');

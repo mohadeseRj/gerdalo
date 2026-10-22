@@ -10,7 +10,7 @@ class UpdateBlogCommentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && auth()->user()->type === 'website_editor';
+        return auth()->check() && auth()->user()->type === 'admin';
     }
 
     public function rules(): array

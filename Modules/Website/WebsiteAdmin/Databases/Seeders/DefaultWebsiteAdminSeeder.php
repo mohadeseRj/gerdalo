@@ -10,12 +10,12 @@ class DefaultWebsiteAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $defaultPassword = env('DEFAULT_WEBMASTER_PASSWORD', '11223344');
+        $defaultPassword = env('DEFAULT_ADMIN_PASSWORD', env('DEFAULT_WEBMASTER_PASSWORD', '11223344'));
 
         $email = 'admin@example.com';
 
         if (User::where('email', $email)->exists()) {
-            $this->command->info('Website admin already exists: ' . $email);
+            $this->command->info('Admin already exists: ' . $email);
             return;
         }
 
@@ -24,14 +24,14 @@ class DefaultWebsiteAdminSeeder extends Seeder
             'last_name' => 'Admin',
             'email' => $email,
             'password' => Hash::make($defaultPassword),
-            'type' => User::TYPE_WEBSITE_EDITOR,
-            'user_type' => User::USER_TYPE_WEBSITE_EDITOR,
+            'type' => User::TYPE_ADMIN,
+            'user_type' => User::USER_TYPE_ADMIN,
             'user_level_id' => null,
             'is_active' => true,
             'role_ids' => [],
             'email_verified_at' => now(),
         ]);
 
-        $this->command->info('Website admin created: ' . $email . ' / Password: ' . $defaultPassword);
+        $this->command->info('Admin created: ' . $email . ' / Password: ' . $defaultPassword);
     }
 }

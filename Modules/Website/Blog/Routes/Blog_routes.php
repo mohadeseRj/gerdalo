@@ -52,7 +52,7 @@ Route::group([
 */
 Route::group([
     'prefix' => 'api/{lang}/v1/website/blog',
-    'middleware' => ['auth:api', 'check-user-type:website_editor'],
+    'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     // Authors

@@ -8,14 +8,14 @@ use Modules\Website\WebsiteAdmin\Http\Controllers\Api\V1\WebsiteAdminController;
 | Website Admin API Routes
 |--------------------------------------------------------------------------
 |
-| CRUD for website admins (type=website_editor). Used for public website
-| content management (e.g. blog). Only website admins can access these routes; webmasters cannot.
+| CRUD for platform admins (type=admin). Used for public website
+| content management (e.g. blog). Only admins can access these routes.
 |
 */
 
 Route::group([
     'prefix' => 'api/{lang}/v1/website/admins',
-    'middleware' => ['auth:api', 'check-user-type:website_editor'],
+    'middleware' => ['auth:api', 'check-user-type:admin'],
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     Route::get('/', [WebsiteAdminController::class, 'index']);

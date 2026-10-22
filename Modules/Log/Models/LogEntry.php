@@ -110,9 +110,9 @@ class LogEntry extends Model
     private function getActorTypeLabel(): string
     {
         return match ($this->user_type) {
-            'webmaster' => 'Webmaster',
-            'website_editor' => 'Website editor',
-            'customer' => 'User',
+            'admin' => 'Admin',
+            'designer' => 'Designer',
+            'customer' => 'Customer',
             default => 'User',
         };
     }

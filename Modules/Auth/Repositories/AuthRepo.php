@@ -58,20 +58,21 @@ class AuthRepo
     public function login(Request $request): JsonResponse
     {
         $email = $request->input('email');
+        $phone = $request->input('phone');
         $password = $request->input('password');
+        $identifier = $phone ?: $email;
 
-        $key = "login:{$email}:" . $request->ip();
+        $key = "login:{$identifier}:" . $request->ip();
 
-        // Check rate limiting
         if (RateLimiter::tooManyAttempts($key, self::RATE_LIMIT_ATTEMPTS)) {
             return $this->errorResponse('TOO_MANY_ATTEMPTS', 'Too many attempts. Please try again later.', 429);
         }
 
-        // Optimize query - select only needed columns
-        $user = User::query()
+        $query = User::query()
             ->select([
                 'id',
                 'email',
+                'phone',
                 'password',
                 'first_name',
                 'last_name',
@@ -85,9 +86,15 @@ class AuthRepo
                 'failed_login_notified',
                 'avatar_id',
             ])
-            ->with(['avatar:id,path,disk'])
-            ->where('email', $email)
-            ->first();
+            ->with(['avatar:id,path,disk']);
+
+        if ($phone) {
+            $query->where('phone', $phone);
+        } else {
+            $query->where('email', $email);
+        }
+
+        $user = $query->first();
 
         if (! $user) {
             RateLimiter::hit($key, self::RATE_LIMIT_DECAY);
@@ -103,17 +110,16 @@ class AuthRepo
                 'user_agent' => $request->userAgent(),
                 'status' => 'failure',
                 'http_status' => 401,
-                'meta' => ['reason' => 'user_not_found', 'identifier' => $email],
+                'meta' => ['reason' => 'user_not_found', 'identifier' => $identifier],
             ]);
             return $this->errorResponse("INVALID_CREDENTIALS", 'Invalid credentials.', 401);
         }
 
-        // Check if account is locked
         if ($this->isAccountLocked($user)) {
             $remainingMinutes = $this->getRemainingLockoutMinutes($user);
 
             Log::warning('Login attempt on locked account', [
-                'email' => $email,
+                'identifier' => $identifier,
                 'ip' => $request->ip(),
             ]);
             $this->logService->log([
@@ -130,7 +136,7 @@ class AuthRepo
                 'user_agent' => $request->userAgent(),
                 'status' => 'failure',
                 'http_status' => 423,
-                'meta' => ['reason' => 'account_locked', 'identifier' => $email],
+                'meta' => ['reason' => 'account_locked', 'identifier' => $identifier],
             ]);
 
             return $this->errorResponse(
@@ -140,15 +146,12 @@ class AuthRepo
             );
         }
 
-        // Attempt authentication - Check password first
-        $token = Auth::guard('api')->attempt(['email' => $email, 'password' => $password]);
-
-        if (! $token) {
+        if (! Hash::check((string) $password, (string) $user->password)) {
             $this->handleFailedLogin($user, $request);
             RateLimiter::hit($key, self::RATE_LIMIT_DECAY);
 
             Log::warning('Failed login attempt', [
-                'email' => $email,
+                'identifier' => $identifier,
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
@@ -166,7 +169,7 @@ class AuthRepo
                 'user_agent' => $request->userAgent(),
                 'status' => 'failure',
                 'http_status' => 401,
-                'meta' => ['reason' => 'invalid_credentials', 'identifier' => $email],
+                'meta' => ['reason' => 'invalid_credentials', 'identifier' => $identifier],
             ]);
 
             $user->refresh();
@@ -176,6 +179,7 @@ class AuthRepo
             ]);
         }
 
+        $token = Auth::guard('api')->login($user);
         $user->refresh();
 
         if (! $user->is_active) {
@@ -188,21 +192,20 @@ class AuthRepo
             );
         }
 
-        // Password is correct, now check if email is verified
-        if (! $user->hasVerifiedEmail()) {
+        // Email verification only for email-based admin accounts
+        if ($user->email && ! $user->hasVerifiedEmail() && $user->type === User::TYPE_ADMIN) {
             Auth::guard('api')->forgetUser();
 
             return $this->errorResponse("EMAIL_NOT_VERIFIED", 'Please verify your email first.', 403);
         }
 
-        // Successful login - reset failed attempts and record last login
         $this->resetFailedLoginAttempts($user);
         $user->update(['last_login_at' => now()]);
         RateLimiter::clear($key);
 
         Log::info('User logged in successfully', [
             'user_id' => $user->id,
-            'email' => $user->email,
+            'identifier' => $identifier,
             'ip' => $request->ip(),
         ]);
         $this->logService->log([
@@ -210,9 +213,9 @@ class AuthRepo
             'category' => 'auth',
             'action' => 'login.success',
             'description' => match ($user->type) {
-                'webmaster' => 'Webmaster logged in',
-                'website_editor' => 'Website editor logged in',
-                default => 'User logged in',
+                'admin' => 'Admin logged in',
+                'designer' => 'Designer logged in',
+                default => 'Customer logged in',
             },
             'actor_id' => $user->id,
             'actor_type' => 'user',
@@ -295,9 +298,9 @@ class AuthRepo
                 'category' => 'auth',
                 'action' => 'logout',
                 'description' => match ($user->type) {
-                'webmaster' => 'Webmaster logged out',
-                'website_editor' => 'Website editor logged out',
-                default => 'User logged out',
+                'admin' => 'Admin logged out',
+                'designer' => 'Designer logged out',
+                default => 'Customer logged out',
             },
                 'actor_id' => $user->id,
                 'actor_type' => 'user',
@@ -329,26 +332,27 @@ class AuthRepo
 
         RateLimiter::hit($key, self::RATE_LIMIT_DECAY);
 
-        $data = $request->only([
-            'first_name',
-            'last_name',
-            'email',
-            'phone',
-        ]);
+        $type = (string) $request->input('type', User::TYPE_CUSTOMER);
+        if (! in_array($type, [User::TYPE_CUSTOMER, User::TYPE_DESIGNER], true)) {
+            $type = User::TYPE_CUSTOMER;
+        }
 
         $user = User::query()->create([
-            ...$data,
+            'first_name' => $request->input('first_name'),
+            'last_name' => $request->input('last_name'),
+            'phone' => $request->input('phone'),
+            'email' => null,
             'password' => Hash::make((string) $request->input('password')),
-            'type' => 'customer',
-            'user_type' => 'Info User',
-            'is_active' => false,
+            'type' => $type,
+            'user_type' => User::USER_TYPE_INFO,
+            'is_active' => true,
+            'email_verified_at' => now(),
         ]);
-
-        $user->sendEmailVerificationNotification();
 
         Log::info('New user registered', [
             'user_id' => $user->id,
-            'email' => $user->email,
+            'phone' => $user->phone,
+            'type' => $user->type,
             'ip' => $request->ip(),
         ]);
         $this->logService->log([
@@ -365,19 +369,21 @@ class AuthRepo
             'user_agent' => $request->userAgent(),
             'status' => 'success',
             'http_status' => 201,
-            'meta' => ['email' => $user->email],
+            'meta' => ['phone' => $user->phone, 'type' => $user->type],
         ]);
 
         return $this->successResponse(
             [
                 'id' => $user->id,
+                'phone' => $user->phone,
                 'email' => $user->email,
                 'full_name' => $user->first_name . ' ' . $user->last_name,
-                'email_verified' => false,
-                'is_active' => false,
+                'type' => $user->type,
+                'email_verified' => true,
+                'is_active' => true,
             ],
             'ACCOUNT_CREATED',
-            'Account created. Please verify your email. Your account will be activated by an administrator before you can log in.',
+            'Account created successfully. You can sign in with your phone number.',
             201
         );
     }

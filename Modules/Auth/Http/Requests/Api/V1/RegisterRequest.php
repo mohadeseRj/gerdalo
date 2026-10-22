@@ -3,7 +3,9 @@
 namespace Modules\Auth\Http\Requests\Api\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Modules\Users\Models\User;
 
 class RegisterRequest extends FormRequest
 {
@@ -17,40 +19,37 @@ class RegisterRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'phone' => ['string', 'regex:/^[\+]?[1-9][\d]{0,15}$/', 'max:20'],
+            'phone' => ['required', 'string', 'regex:/^(\+?\d{8,15}|0\d{9,14})$/', 'max:20', 'unique:users,phone'],
             'password' => [
                 'required',
                 'string',
                 'confirmed',
                 Password::min(8)->letters()->numbers(),
             ],
-            'counterparty_id' => ['nullable', 'integer', 'exists:counterparties,id'],
-            'counterparty_name' => ['nullable', 'string', 'max:255', 'required_without:counterparty_id'],
+            'type' => ['required', 'string', Rule::in([User::TYPE_CUSTOMER, User::TYPE_DESIGNER])],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'phone.regex' => 'The phone number must be a valid phone number format (e.g., +1234567890 or 1234567890).',
-            'phone.required' => 'The phone number field is required.',
-            'counterparty_id.exists' => 'Selected counterparty does not exist.',
-            'counterparty_name.required_without' => 'Counterparty name is required if counterparty is not selected from list.',
+            'phone.regex' => 'The phone number must be a valid phone number format.',
+            'phone.unique' => 'This phone number is already registered.',
+            'type.in' => 'Invalid account type.',
         ];
     }
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('email')) {
-            $this->merge([
-                'email' => strtolower(trim((string) $this->input('email'))),
-            ]);
-        }
-
         if ($this->has('phone')) {
             $this->merge([
                 'phone' => preg_replace('/[^\d+]/', '', (string) $this->input('phone')),
+            ]);
+        }
+
+        if ($this->has('type')) {
+            $this->merge([
+                'type' => strtolower(trim((string) $this->input('type'))),
             ]);
         }
     }

@@ -16,23 +16,23 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
 {
     use SoftDeletes, Notifiable, MustVerifyEmailTrait;
 
-    /** User type (type column): dashboard users. */
+    /** Marketplace buyer. */
     public const TYPE_CUSTOMER = 'customer';
 
-    /** User type: webmaster/admin. */
-    public const TYPE_WEBMASTER = 'webmaster';
+    /** Marketplace designer (studio panel). */
+    public const TYPE_DESIGNER = 'designer';
 
-    /** User type: website-only (e.g. blog, content); not used in dashboard. */
-    public const TYPE_WEBSITE_EDITOR = 'website_editor';
+    /** Platform admin (CMS /grdl-pnl). */
+    public const TYPE_ADMIN = 'admin';
 
-    /** user_type enum: for dashboard user classification. */
+    /** user_type enum: classification label. */
     public const USER_TYPE_BASIC = 'Basic User';
 
-    /** user_type enum: for dashboard user classification. */
+    /** user_type enum: classification label. */
     public const USER_TYPE_INFO = 'Info User';
 
-    /** user_type enum: website-only editors; not connected to dashboard. */
-    public const USER_TYPE_WEBSITE_EDITOR = 'Website Editor';
+    /** user_type enum: platform admin. */
+    public const USER_TYPE_ADMIN = 'Admin';
 
     protected $fillable = [
         'identifier',
@@ -94,35 +94,66 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     ];
 
     /**
-     * Scope: only users that belong to the dashboard (customer). Excludes webmaster and website_editor.
+     * Scope: marketplace customers only.
      */
-    public function scopeDashboardUsers(Builder $query): Builder
+    public function scopeCustomers(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_CUSTOMER);
     }
 
     /**
-     * Scope: only website editors (type = website_editor). Use for website-only features (e.g. blog).
+     * Scope: marketplace designers only.
      */
-    public function scopeWebsiteEditors(Builder $query): Builder
+    public function scopeDesigners(Builder $query): Builder
     {
-        return $query->where('type', self::TYPE_WEBSITE_EDITOR);
+        return $query->where('type', self::TYPE_DESIGNER);
     }
 
     /**
-     * Whether this user is a dashboard user (can access dashboard, projects, counterparties). Website editors are not.
+     * Scope: platform admins (CMS).
      */
-    public function isDashboardUser(): bool
+    public function scopeAdmins(Builder $query): Builder
+    {
+        return $query->where('type', self::TYPE_ADMIN);
+    }
+
+    /** @deprecated Use scopeCustomers */
+    public function scopeDashboardUsers(Builder $query): Builder
+    {
+        return $query->where('type', self::TYPE_CUSTOMER);
+    }
+
+    /** @deprecated Use scopeAdmins */
+    public function scopeWebsiteEditors(Builder $query): Builder
+    {
+        return $query->where('type', self::TYPE_ADMIN);
+    }
+
+    public function isCustomer(): bool
     {
         return $this->type === self::TYPE_CUSTOMER;
     }
 
-    /**
-     * Whether this user is a website-only editor (blog, content); not connected to dashboard.
-     */
+    public function isDesigner(): bool
+    {
+        return $this->type === self::TYPE_DESIGNER;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->type === self::TYPE_ADMIN;
+    }
+
+    /** @deprecated Use isCustomer */
+    public function isDashboardUser(): bool
+    {
+        return $this->isCustomer();
+    }
+
+    /** @deprecated Use isAdmin */
     public function isWebsiteEditor(): bool
     {
-        return $this->type === self::TYPE_WEBSITE_EDITOR;
+        return $this->isAdmin();
     }
 
     /**
@@ -151,8 +182,11 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
                 self::assignNextIdentifier($user);
             }
 
-            if ($user->type === self::TYPE_CUSTOMER && ! array_key_exists('is_active', $user->getAttributes())) {
-                $user->is_active = false;
+            if (
+                in_array($user->type, [self::TYPE_CUSTOMER, self::TYPE_DESIGNER], true)
+                && ! array_key_exists('is_active', $user->getAttributes())
+            ) {
+                $user->is_active = true;
             }
         });
     }

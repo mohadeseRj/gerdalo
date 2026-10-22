@@ -21,10 +21,10 @@ return new class extends Migration
             $table->string('first_name', 100);
             $table->string('last_name', 100);
 
-            // Contact Information
-            $table->string('email', 190)->unique();
+            // Contact Information (email optional for phone-first marketplace users)
+            $table->string('email', 190)->nullable()->unique();
             $table->unsignedBigInteger('avatar_id')->nullable()->index();
-            $table->string('phone', 50)->nullable();
+            $table->string('phone', 50)->nullable()->unique();
 
             // Authentication
             $table->string('password');
@@ -39,27 +39,25 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->text('about')->nullable();
             
-            // Position (for webmasters)
             $table->string('position', 100)->nullable();
             
-            // User level (only for users, not webmasters) - default is level with name "0" (id 1 after seed)
+            // User level — default is level with name "0" (id 1 after seed)
             $table->unsignedBigInteger('user_level_id')->nullable()->default(1)->index();
             
-            // User type enum (dashboard: Basic User, Info User; website-only: Website Editor)
-            $table->enum('user_type', ['Basic User', 'Info User', 'Website Editor'])->default('Basic User');
+            // Classification label (not the auth role)
+            $table->enum('user_type', ['Basic User', 'Info User', 'Admin'])->default('Basic User');
             
             // Geo master data (regions / countries)
             $table->unsignedBigInteger('region_id')->nullable()->index();
             $table->unsignedBigInteger('country_id')->nullable()->index();
 
-            // User Type & Permissions
+            // Auth role: customer | designer | admin
             $table->string('type', 30)->default('customer')->index();
             $table->boolean('is_active')->default(true)->index();
             $table->json('role_ids')->nullable();
 
             // Directory access is derived from user_level_id in code (see User::$directoryAccessUserLevelIds).
 
-            // Counterparty signup fields (when user registers and selects counterparty)
             $table->string('requested_counterparty_name', 255)->nullable();
             $table->unsignedBigInteger('requested_counterparty_id')->nullable()->index();
 

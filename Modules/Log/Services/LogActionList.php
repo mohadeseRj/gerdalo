@@ -146,9 +146,9 @@ class LogActionList
     public static function userTypes(): array
     {
         return [
-            ['value' => 'webmaster', 'label' => 'Webmaster'],
-            ['value' => 'website_editor', 'label' => 'Website editor'],
-            ['value' => 'customer', 'label' => 'User'],
+            ['value' => 'admin', 'label' => 'Admin'],
+            ['value' => 'designer', 'label' => 'Designer'],
+            ['value' => 'customer', 'label' => 'Customer'],
         ];
     }
 
