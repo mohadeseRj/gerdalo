@@ -73,7 +73,13 @@ type SidebarLink = {
 };
 
 const OVERVIEW_LINKS: SidebarLink[] = [
-  { href: PageUrls.WebsiteDashboard.Base, titleKey: "sidebar.dashboard", icon: "dashboard", exact: true },
+  {
+    href: PageUrls.WebsiteDashboard.Base,
+    titleKey: "sidebar.dashboard",
+    icon: "dashboard",
+    exact: true,
+    permission: SIDEBAR_PERMISSIONS.dashboard,
+  },
   {
     href: PageUrls.WebsiteDashboard.Admins,
     titleKey: "sidebar.admins",

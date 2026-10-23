@@ -1,5 +1,6 @@
 /** Maps sidebar sections to the permission required to see them. */
 export const SIDEBAR_PERMISSIONS = {
+  dashboard: "dashboard.view",
   admins: "access.admins.view",
   roles: "access.roles.view",
   blogPosts: "blog.posts.view",

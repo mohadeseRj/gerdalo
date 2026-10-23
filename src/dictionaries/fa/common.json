@@ -601,6 +601,7 @@
     },
     "permissions": {
       "groups": {
+        "Dashboard": "داشبورد",
         "Access": "دسترسی",
         "Blog": "وبلاگ",
         "Pages": "صفحه‌ها",
@@ -609,6 +610,10 @@
         "Logs": "گزارش‌ها"
       },
       "items": {
+        "dashboard_view": {
+          "displayName": "مشاهده داشبورد",
+          "description": "باز کردن صفحه اصلی داشبورد CMS وب‌سایت."
+        },
         "access_admins_view": {
           "displayName": "مشاهده مدیران",
           "description": "فهرست و باز کردن حساب‌های مدیر وب‌سایت در CMS."
@@ -1012,6 +1017,7 @@
       }
     },
     "title": "داشبورد",
+    "placeholder": "محتوای داشبورد اینجا قرار می‌گیرد.",
     "actions": {
       "retry": "تلاش دوباره",
       "viewAll": "مشاهده همه",

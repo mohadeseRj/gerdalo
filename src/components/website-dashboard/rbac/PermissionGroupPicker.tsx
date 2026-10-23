@@ -5,10 +5,6 @@ import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Typography from "@mui/material/Typography";
-import Accordion from "@mui/material/Accordion";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useTranslations } from "next-intl";
 import type { PermissionGroup } from "@/types/rbac";
 import { permissionMessageKey } from "@/lib/permissions";
@@ -56,7 +52,14 @@ export default function PermissionGroupPicker({
   };
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+        gap: 2,
+        alignItems: "start",
+      }}
+    >
       {groups.map((group) => {
         const groupIds = group.permissions.map((p) => p.id);
         const selectedInGroup = groupIds.filter((id) => selectedSet.has(id)).length;
@@ -64,53 +67,75 @@ export default function PermissionGroupPicker({
         const someSelected = selectedInGroup > 0 && !allSelected;
 
         return (
-          <Accordion key={group.group} defaultExpanded disableGutters elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: "7px !important", "&:before": { display: "none" } }}>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", pr: 1 }}>
-                <Checkbox
-                  checked={allSelected}
-                  indeterminate={someSelected}
-                  disabled={disabled}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => toggleGroup(group, e.target.checked)}
-                />
-                <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 600, fontSize: "0.95rem" }}>{groupLabel(group.group)}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {selectedInGroup}/{groupIds.length}
-                  </Typography>
-                </Box>
+          <Box
+            key={group.group}
+            sx={{
+              border: 1,
+              borderColor: "divider",
+              borderRadius: "7px",
+              p: 2,
+              height: "100%",
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
+              <Checkbox
+                checked={allSelected}
+                indeterminate={someSelected}
+                disabled={disabled}
+                onChange={(e) => toggleGroup(group, e.target.checked)}
+                sx={{ p: 0.5 }}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 600, fontSize: "0.95rem", lineHeight: 1.3 }}>
+                  {groupLabel(group.group)}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {selectedInGroup}/{groupIds.length}
+                </Typography>
               </Box>
-            </AccordionSummary>
-            <AccordionDetails sx={{ pt: 0, pb: 2, px: 2 }}>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, pl: 1 }}>
-                {group.permissions.map((permission) => (
-                  <Box key={permission.id} sx={{ py: 0.5 }}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={selectedSet.has(permission.id)}
-                          disabled={disabled}
-                          onChange={(e) => toggleOne(permission.id, e.target.checked)}
-                        />
-                      }
-                      label={
-                        <Box>
-                          <Typography sx={{ fontSize: "0.9rem", fontWeight: 500 }}>
-                            {itemLabel(permission.name, "displayName", permission.display_name)}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                            {itemLabel(permission.name, "description", permission.description)}
-                          </Typography>
-                        </Box>
-                      }
-                      sx={{ alignItems: "flex-start", m: 0 }}
+            </Box>
+
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "1fr 1fr",
+                },
+                gap: 1,
+                columnGap: 2,
+              }}
+            >
+              {group.permissions.map((permission) => (
+                <FormControlLabel
+                  key={permission.id}
+                  control={
+                    <Checkbox
+                      checked={selectedSet.has(permission.id)}
+                      disabled={disabled}
+                      onChange={(e) => toggleOne(permission.id, e.target.checked)}
+                      sx={{ p: 0.5, alignSelf: "flex-start", mt: 0.15 }}
                     />
-                  </Box>
-                ))}
-              </Box>
-            </AccordionDetails>
-          </Accordion>
+                  }
+                  label={
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontSize: "0.875rem", fontWeight: 500, lineHeight: 1.35 }}>
+                        {itemLabel(permission.name, "displayName", permission.display_name)}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: "block", lineHeight: 1.35 }}
+                      >
+                        {itemLabel(permission.name, "description", permission.description)}
+                      </Typography>
+                    </Box>
+                  }
+                  sx={{ alignItems: "flex-start", m: 0, width: "100%" }}
+                />
+              ))}
+            </Box>
+          </Box>
         );
       })}
     </Box>

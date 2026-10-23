@@ -601,6 +601,7 @@
     },
     "permissions": {
       "groups": {
+        "Dashboard": "Dashboard",
         "Access": "Access",
         "Blog": "Blog",
         "Pages": "Pages",
@@ -609,6 +610,10 @@
         "Logs": "Logs"
       },
       "items": {
+        "dashboard_view": {
+          "displayName": "View dashboard",
+          "description": "Open the website CMS dashboard home."
+        },
         "access_admins_view": {
           "displayName": "View admins",
           "description": "List and open website admin accounts in the CMS."
@@ -1012,6 +1017,7 @@
       }
     },
     "title": "Dashboard",
+    "placeholder": "Dashboard content will be placed here.",
     "actions": {
       "retry": "Retry",
       "viewAll": "View all",
