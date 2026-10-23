@@ -2356,6 +2356,7 @@
         "authors": "Authors"
       },
       "authorAdmin": {
+        "empty": "No authors yet",
         "loadError": "Failed to load authors",
         "selectImage": "Please select an image file",
         "saved": "Saved",

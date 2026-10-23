@@ -34,6 +34,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import KeyboardArrowLeft from "@mui/icons-material/KeyboardArrowLeft";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
 import { useTheme } from "@mui/material/styles";
+import TableEmptyState from "@/components/common/TableEmptyState";
 
 function PaginationActions({
   count,
@@ -330,16 +331,15 @@ export default function WebsiteContactsList() {
                   </TableRow>
                 ))
               ) : contacts.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} sx={{ py: 8, textAlign: "center" }}>
-                    <ContactMailOutlinedIcon sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {debouncedSearch || statusFilter
-                        ? t("contactForms.emptyFilters")
-                        : t("contactForms.empty")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={7}
+                  icon={<ContactMailOutlinedIcon />}
+                  message={
+                    debouncedSearch || statusFilter
+                      ? t("contactForms.emptyFilters")
+                      : t("contactForms.empty")
+                  }
+                />
               ) : (
                 contacts.map((c) => (
                   <TableRow

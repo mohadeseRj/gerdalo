@@ -19,6 +19,8 @@ import { seoAdminService } from "@/services/seoAdminService";
 import { ApiError } from "@/lib/api-client";
 import type { SEOStaticPage, SEOPattern } from "@/types/seo";
 import { SEODataModal } from "./SEODataModal";
+import TableEmptyState from "@/components/common/TableEmptyState";
+import SearchOffOutlinedIcon from "@mui/icons-material/SearchOffOutlined";
 
 type RowItem =
   | { type: "static"; slug: string; label: string; page: SEOStaticPage }
@@ -185,13 +187,11 @@ export default function SEODataList() {
             </TableHead>
             <TableBody>
               {rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} sx={{ py: 8, textAlign: "center" }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {t("seo.data.noneFound")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={4}
+                  icon={<SearchOffOutlinedIcon />}
+                  message={t("seo.data.noneFound")}
+                />
               ) : (
                 rows.map((item) => {
                   const title = item.type === "static" ? item.page.seo_title : item.pattern.seo_title_pattern;

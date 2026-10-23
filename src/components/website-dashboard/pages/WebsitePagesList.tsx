@@ -31,6 +31,7 @@ import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import KeyboardArrowLeft from "@mui/icons-material/KeyboardArrowLeft";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
 import { useTheme } from "@mui/material/styles";
+import TableEmptyState from "@/components/common/TableEmptyState";
 
 function PaginationActions({
   count,
@@ -299,18 +300,15 @@ export default function WebsitePagesList() {
                   </TableRow>
                 ))
               ) : pages.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} sx={{ py: 8, textAlign: "center" }}>
-                    <DescriptionOutlinedIcon
-                      sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }}
-                    />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {debouncedSearch
-                        ? t("pages.emptySearch", { query: debouncedSearch })
-                        : t("pages.empty")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={4}
+                  icon={<DescriptionOutlinedIcon />}
+                  message={
+                    debouncedSearch
+                      ? t("pages.emptySearch", { query: debouncedSearch })
+                      : t("pages.empty")
+                  }
+                />
               ) : (
                 pages.map((p) => {
                   const viewUrl = getPublicPageUrl(p.slug);

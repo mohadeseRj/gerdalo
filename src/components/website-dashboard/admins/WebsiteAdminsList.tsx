@@ -32,11 +32,13 @@ import { ApiError } from "@/lib/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import ViewEditModal from "@/components/common/ViewEditModal";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import CircularProgress from "@mui/material/CircularProgress";
 import type { UpdateWebsiteAdminRequest } from "@/types/websiteAdmin";
 import { useAuth } from "@/contexts/AuthContext";
+import PeopleOutlineOutlinedIcon from "@mui/icons-material/PeopleOutlineOutlined";
 
 interface TablePaginationActionsProps {
   count: number;
@@ -360,11 +362,11 @@ export default function WebsiteAdminsList() {
                       </TableCell>
                     </TableRow>
                   ) : admins.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={tableColumns.length} sx={{ textAlign: "center", py: 6 }}>
-                        <Typography color="text.secondary">{t("admins.empty")}</Typography>
-                      </TableCell>
-                    </TableRow>
+                    <TableEmptyState
+                      colSpan={tableColumns.length}
+                      icon={<PeopleOutlineOutlinedIcon />}
+                      message={t("admins.empty")}
+                    />
                   ) : (
                     admins.map((admin) => (
                       <TableRow key={admin.id}>

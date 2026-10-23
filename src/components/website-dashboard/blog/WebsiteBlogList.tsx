@@ -43,6 +43,7 @@ import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import KeyboardArrowLeft from "@mui/icons-material/KeyboardArrowLeft";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
+import TableEmptyState from "@/components/common/TableEmptyState";
 import { useTheme } from "@mui/material/styles";
 
 function PaginationActions({
@@ -438,18 +439,17 @@ export default function WebsiteBlogList() {
                   </TableRow>
                 ))
               ) : blogs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} sx={{ py: 8, textAlign: "center" }}>
-                    <ArticleOutlinedIcon sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {debouncedSearch
-                        ? t("blog.posts.noMatch", { query: debouncedSearch })
-                        : hasFilters
-                          ? t("blog.posts.noFilterMatch")
-                          : t("blog.posts.empty")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={7}
+                  icon={<ArticleOutlinedIcon />}
+                  message={
+                    debouncedSearch
+                      ? t("blog.posts.noMatch", { query: debouncedSearch })
+                      : hasFilters
+                        ? t("blog.posts.noFilterMatch")
+                        : t("blog.posts.empty")
+                  }
+                />
               ) : (
                 blogs.map((blog) => {
                   const pub = isPublished(blog);

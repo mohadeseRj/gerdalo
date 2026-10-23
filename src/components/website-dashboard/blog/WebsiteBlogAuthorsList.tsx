@@ -27,6 +27,8 @@ import { authorService } from "@/services/authorService";
 import type { BlogAuthor } from "@/types/blog";
 import { ApiError } from "@/lib/api-client";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
+import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 
 export default function WebsiteBlogAuthorsList() {
   const t = useTranslations("common.app");
@@ -208,11 +210,11 @@ export default function WebsiteBlogAuthorsList() {
                 </TableCell>
               </TableRow>
             ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} align="center">
-                  —
-                </TableCell>
-              </TableRow>
+              <TableEmptyState
+                colSpan={5}
+                icon={<PersonOutlineOutlinedIcon />}
+                message={ta("empty")}
+              />
             ) : (
               items.map((author) => (
                 <TableRow key={author.id}>

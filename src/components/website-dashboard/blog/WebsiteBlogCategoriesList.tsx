@@ -39,6 +39,7 @@ import type { BlogCategory } from "@/types/blog";
 import { ApiError } from "@/lib/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
 import { SEOOverridePanel } from "./SEOOverridePanel";
 
 function PaginationActions({
@@ -362,14 +363,15 @@ export default function WebsiteBlogCategoriesList() {
                   </TableRow>
                 ))
               ) : items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} sx={{ py: 8, textAlign: "center" }}>
-                    <CategoryOutlinedIcon sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {debouncedSearch ? t("blog.categories.noMatch", { query: debouncedSearch }) : t("blog.categories.empty")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={4}
+                  icon={<CategoryOutlinedIcon />}
+                  message={
+                    debouncedSearch
+                      ? t("blog.categories.noMatch", { query: debouncedSearch })
+                      : t("blog.categories.empty")
+                  }
+                />
               ) : (
                 items.map((cat) => (
                   <TableRow

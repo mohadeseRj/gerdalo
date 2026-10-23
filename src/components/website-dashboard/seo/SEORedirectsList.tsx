@@ -35,6 +35,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import CompareArrowsOutlinedIcon from "@mui/icons-material/CompareArrowsOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
 
 const REDIRECT_CODES = [
   { value: 307, labelKey: "temporary" },
@@ -250,14 +251,11 @@ export default function SEORedirectsList() {
             </TableHead>
             <TableBody>
               {redirects.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} sx={{ py: 8, textAlign: "center" }}>
-                    <CompareArrowsOutlinedIcon sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {t("seo.redirects.none")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={4}
+                  icon={<CompareArrowsOutlinedIcon />}
+                  message={t("seo.redirects.none")}
+                />
               ) : (
                 redirects.map((r) => (
                   <TableRow

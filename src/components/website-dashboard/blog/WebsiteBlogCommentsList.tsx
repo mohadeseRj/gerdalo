@@ -40,6 +40,7 @@ import { formatBlogDate } from "@/lib/blog-utils";
 import type { BlogCommentAdmin } from "@/types/blog";
 import type { Blog } from "@/types/blog";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
 
 function PaginationActions({
   count,
@@ -363,14 +364,15 @@ export default function WebsiteBlogCommentsList() {
                     </TableRow>
                   ))
                 ) : comments.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} sx={{ py: "8px", textAlign: "center" }}>
-                      <ChatBubbleOutlineIcon sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }} />
-                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                        {statusFilter || blogIdFilter ? t("blog.comments.noFilterMatch") : t("blog.comments.empty")}
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
+                  <TableEmptyState
+                    colSpan={7}
+                    icon={<ChatBubbleOutlineIcon />}
+                    message={
+                      statusFilter || blogIdFilter
+                        ? t("blog.comments.noFilterMatch")
+                        : t("blog.comments.empty")
+                    }
+                  />
                 ) : (
                   comments.map((c) => (
                     <TableRow

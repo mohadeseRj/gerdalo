@@ -29,6 +29,8 @@ import type { RbacRole } from "@/types/rbac";
 import { ApiError } from "@/lib/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
+import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 
 export default function RolesList() {
   const locale = useLocale();
@@ -162,11 +164,11 @@ export default function RolesList() {
                   </TableCell>
                 </TableRow>
               ) : roles.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} sx={{ textAlign: "center", py: 6 }}>
-                    <Typography color="text.secondary">{t("roles.empty")}</Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={4}
+                  icon={<SecurityOutlinedIcon />}
+                  message={t("roles.empty")}
+                />
               ) : (
                 roles.map((role) => (
                   <TableRow key={role.id}>

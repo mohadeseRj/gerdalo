@@ -38,6 +38,7 @@ import type { BlogTag } from "@/types/blog";
 import { ApiError } from "@/lib/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import TableEmptyState from "@/components/common/TableEmptyState";
 
 function PaginationActions({
   count,
@@ -314,14 +315,15 @@ export default function WebsiteBlogTagsList() {
                   </TableRow>
                 ))
               ) : items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={3} sx={{ py: 8, textAlign: "center" }}>
-                    <LabelOutlinedIcon sx={{ fontSize: "2.5rem", color: "text.disabled", mb: 1.5 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      {debouncedSearch ? t("blog.tags.noMatch", { query: debouncedSearch }) : t("blog.tags.empty")}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableEmptyState
+                  colSpan={3}
+                  icon={<LabelOutlinedIcon />}
+                  message={
+                    debouncedSearch
+                      ? t("blog.tags.noMatch", { query: debouncedSearch })
+                      : t("blog.tags.empty")
+                  }
+                />
               ) : (
                 items.map((tag) => (
                   <TableRow
