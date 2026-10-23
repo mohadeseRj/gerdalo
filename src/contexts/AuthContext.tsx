@@ -38,7 +38,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const epoch = authEpochRef.current;
 
     const initAuth = async () => {
-      if (authService.isTokenExpired()) {
+      const expired = authService.isTokenExpired();
+      // #region agent log
+      fetch('http://127.0.0.1:7765/ingest/116d828f-79e0-42a2-9e0e-045c335cc2b6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'fb5895'},body:JSON.stringify({sessionId:'fb5895',runId:'pre-fix',hypothesisId:'C,D',location:'AuthContext.tsx:initAuth',message:'auth init start',data:{epoch,locale,isTokenExpired:expired,isAuthenticated:authService.isAuthenticated(),tokenLen:authService.getToken()?.length??0,expiryTime:authService.getTokenExpiryTime(),now:Date.now()},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      if (expired) {
         authService.clearAuth();
       }
 
