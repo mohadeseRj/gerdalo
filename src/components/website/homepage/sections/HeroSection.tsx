@@ -301,7 +301,7 @@ export default function HeroSection() {
           }}>
           <Box
             sx={{
-              paddingInlineStart: "5%",
+              paddingInlineStart: { xs: "8%", md: "10%" },
               display: "inline-flex",
               alignItems: "center",
               gap: { xs: 1.1, md: 0.75, xmd: 0.9, lg: 1.1 },
@@ -335,7 +335,7 @@ export default function HeroSection() {
             component="h1"
             sx={{
               m: 0,
-              paddingInlineStart: "5%",
+              paddingInlineStart: { xs: "8%", md: "10%" },
               color: INK,
               fontWeight: 800,
               fontSize: { xs: 28, md: 22, xmd: 28, lg: 46 },
@@ -373,7 +373,7 @@ export default function HeroSection() {
 
           <Typography
             sx={{
-              paddingInlineStart: "5%",
+              paddingInlineStart: { xs: "8%", md: "10%" },
               mt: { xs: 2, md: 1.25, xmd: 1.5, lg: 2.5 },
               mb: 0,
               color: "var(--ink-700)",
@@ -387,7 +387,7 @@ export default function HeroSection() {
           <Box
             sx={{
               display: "flex",
-              paddingInlineStart: { md: "5%" },
+              paddingInlineStart: { md: "10%" },
               justifyContent: { xs: "center", md: "flex-start" },
               mt: { xs: 2.75, md: 2, xmd: 2.25, lg: 3.5 },
               width: "100%",
