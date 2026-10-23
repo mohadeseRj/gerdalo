@@ -264,7 +264,8 @@ export default function HeroSection() {
       sx={{
         position: "relative",
         width: "100%",
-        maxWidth: "100%",
+        maxWidth: "1920px",
+        mx: "auto",
         overflow: "hidden",
         bgcolor: "transparent",
         minHeight: { xs: "auto", md: 380, xmd: 440, lg: 640 },

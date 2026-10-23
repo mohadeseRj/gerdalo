@@ -377,17 +377,10 @@ export default function DesignSystemPage() {
             </Box>
             <Box>
               <Label>{t("navigation.accordion")}</Label>
-              <Box
-                sx={{
-                  maxWidth: 440,
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: radii.md,
-                  overflow: "hidden",
-                  bgcolor: WHITE,
-                }}>
+              <Box sx={{ maxWidth: 440 }}>
                 <Accordion defaultExpanded>
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography sx={{ fontWeight: 700 }}>{t("navigation.accordionOne")}</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{t("navigation.accordionOne")}</Typography>
                   </AccordionSummary>
                   <AccordionDetails>
                     <Typography sx={{ color: MUTED, fontSize: 14, lineHeight: 1.55 }}>
@@ -397,7 +390,7 @@ export default function DesignSystemPage() {
                 </Accordion>
                 <Accordion>
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography sx={{ fontWeight: 700 }}>{t("navigation.accordionTwo")}</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{t("navigation.accordionTwo")}</Typography>
                   </AccordionSummary>
                   <AccordionDetails>
                     <Typography sx={{ color: MUTED, fontSize: 14, lineHeight: 1.55 }}>

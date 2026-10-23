@@ -29,13 +29,7 @@ import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
-import {
-  getAccountMenuForAuthState,
-  getAccountMenuTranslationKey,
-  HEADER_MAIN_NAV,
-  productsMenu,
-  resolveHeaderAuthState,
-} from "./headerData";
+import { getAccountMenuForAuthState, getAccountMenuTranslationKey, HEADER_MAIN_NAV, productsMenu, resolveHeaderAuthState } from "./headerData";
 
 const MEGA_CLOSE_DELAY_MS = 180;
 
@@ -263,18 +257,16 @@ export default function PublicHeader() {
           right: 0,
           zIndex: 1100,
           width: "calc(100% - 16px)",
+          maxWidth: "1920px",
           mx: "auto",
-          mt: 0.75,
+          mt: 0.5,
           ...(isDarkMode
             ? {
                 border: scrolled
                   ? "1px solid color-mix(in srgb, var(--yellow-500) 28%, var(--line))"
                   : "1px solid color-mix(in srgb, var(--line) 85%, var(--yellow-500))",
-                bgcolor: scrolled
-                  ? "color-mix(in srgb, #17150F 88%, transparent)"
-                  : "color-mix(in srgb, #17150F 78%, transparent)",
-                backgroundImage:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 8%, transparent), transparent 48%)",
+                bgcolor: scrolled ? "color-mix(in srgb, #17150F 88%, transparent)" : "color-mix(in srgb, #17150F 78%, transparent)",
+                backgroundImage: "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 8%, transparent), transparent 48%)",
                 boxShadow: scrolled
                   ? "0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 color-mix(in srgb, var(--yellow-500) 16%, transparent)"
                   : "0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 color-mix(in srgb, var(--yellow-500) 10%, transparent)",
@@ -338,11 +330,7 @@ export default function PublicHeader() {
               <MenuIcon />
             </IconButton>
 
-            <Stack
-              direction="row"
-              alignItems="center"
-              spacing={{ lg: 4, xl: 5 }}
-              sx={{ flexShrink: 0, display: { xs: "contents", lg: "flex" } }}>
+            <Stack direction="row" alignItems="center" spacing={{ lg: 4, xl: 5 }} sx={{ flexShrink: 0, display: { xs: "contents", lg: "flex" } }}>
               <Link href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
                 <SiteLogo imageHeight={36} />
               </Link>
@@ -625,11 +613,7 @@ export default function PublicHeader() {
             <>
               <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
               <Typography sx={{ px: 2, pt: 1, pb: 0.5, color: MUTED, fontSize: 12, fontWeight: 700 }}>
-                {authState === "admin"
-                  ? t("adminPanel")
-                  : authState === "designer"
-                    ? t("myStore")
-                    : t("myAccount")}
+                {authState === "admin" ? t("adminPanel") : authState === "designer" ? t("myStore") : t("myAccount")}
               </Typography>
               {accountMenu.map((item) =>
                 item.danger ? (

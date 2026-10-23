@@ -1,7 +1,7 @@
 "use client";
 
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
-import rtlPlugin from "stylis-plugin-rtl";
+import rtlPlugin from "@mui/stylis-plugin-rtl";
 import type { ReactNode } from "react";
 import type { TextDirection } from "@/types/seo";
 

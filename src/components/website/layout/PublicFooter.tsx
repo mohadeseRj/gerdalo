@@ -264,15 +264,25 @@ export default function PublicFooter() {
               sx={{
                 bgcolor: "transparent",
                 color: chromeFg,
+                border: "none",
+                borderRadius: "0 !important",
                 borderBottom: `1px solid ${chromeLine}`,
+                overflow: "visible",
+                "&:not(:last-of-type)": { mb: 0 },
                 "&:before": { display: "none" },
                 "& .MuiAccordionSummary-root": {
                   px: 0,
                   minHeight: 52,
+                  bgcolor: "transparent",
+                  borderBottom: "none",
+                  "&:hover": { bgcolor: "transparent" },
+                  "&.Mui-expanded": { bgcolor: "transparent", borderBottom: "none" },
+                  "&.Mui-focusVisible": { bgcolor: "transparent" },
                 },
                 "& .MuiAccordionDetails-root": {
                   px: 0,
                   pb: 2.5,
+                  bgcolor: "transparent",
                 },
               }}>
               <AccordionSummary

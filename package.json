@@ -23,6 +23,7 @@
     "@mui/lab": "^7.0.1-beta.21",
     "@mui/material": "^7.3.7",
     "@mui/material-nextjs": "^7.3.7",
+    "@mui/stylis-plugin-rtl": "^7.3.10",
     "@mui/system": "^7.0.0",
     "@mui/x-data-grid": "^8.26.0",
     "@mui/x-data-grid-generator": "^8.26.1",
@@ -74,7 +75,6 @@
     "react-svg-worldmap": "^2.0.0-alpha.16",
     "sass": "^1.97.3",
     "stylis": "^4.4.0",
-    "stylis-plugin-rtl": "^2.1.1",
     "swiper": "^12.1.0",
     "tailwindcss": "^4.1.18"
   },

@@ -112,8 +112,54 @@ export const websiteFeedbackOverrides = {
     styleOverrides: {
       root: {
         backgroundImage: "none",
+        backgroundColor: "var(--paper-0)",
         boxShadow: "none",
+        border: "1px solid var(--line)",
+        borderRadius: "var(--radius-md) !important",
+        overflow: "hidden",
         "&::before": { display: "none" },
+        "&:not(:last-of-type)": {
+          marginBottom: 10,
+        },
+      },
+    },
+  },
+
+  MuiAccordionSummary: {
+    styleOverrides: {
+      root: {
+        backgroundColor: "var(--paper-100)",
+        minHeight: 52,
+        paddingInline: 16,
+        transition: "background-color 160ms ease",
+        "&:hover": {
+          backgroundColor: "color-mix(in srgb, var(--ink-900) 4%, var(--paper-100))",
+        },
+        "&.Mui-expanded": {
+          backgroundColor: "color-mix(in srgb, var(--yellow-100) 70%, var(--paper-100))",
+          borderBottom: "1px solid var(--line)",
+        },
+        "&.Mui-focusVisible": {
+          backgroundColor: "color-mix(in srgb, var(--yellow-100) 55%, var(--paper-100))",
+        },
+      },
+      content: {
+        margin: "14px 0",
+        "&.Mui-expanded": {
+          margin: "14px 0",
+        },
+      },
+      expandIconWrapper: {
+        color: "var(--ink-700)",
+      },
+    },
+  },
+
+  MuiAccordionDetails: {
+    styleOverrides: {
+      root: {
+        padding: "16px 18px 18px",
+        backgroundColor: "var(--paper-0)",
       },
     },
   },
