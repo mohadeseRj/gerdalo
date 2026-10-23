@@ -13,14 +13,5 @@ class PermissionController extends BaseApiController
     {
         return $repo->index($request);
     }
-
-    public function show(string $id, PermissionRepo $repo): JsonResponse
-    {
-        $validation = $this->getValidatedId($id, 'id');
-        if ($validation['error']) {
-            return $validation['error'];
-        }
-
-        return $repo->show($validation['id']);
-    }
 }
+

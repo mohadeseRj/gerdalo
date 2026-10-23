@@ -33,6 +33,10 @@ class RoleRepo
                 ->withCount('permissions')
                 ->with(['permissions' => fn ($q) => $q->orderBy('group')->orderBy('display_name')]);
 
+            if (! PermissionCatalog::viewerIsSuperAdmin()) {
+                $query->where('name', '!=', PermissionCatalog::SUPER_ADMIN_ROLE);
+            }
+
             if ($search !== '') {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -112,7 +116,7 @@ class RoleRepo
                 ->withCount('permissions')
                 ->find($id);
 
-            if (! $role) {
+            if (! $role || $this->isHiddenSuperAdminRole($role)) {
                 return $this->errorResponse('NOT_FOUND', 'Role not found', 404);
             }
 
@@ -131,7 +135,7 @@ class RoleRepo
                 ->where('guard_name', PermissionCatalog::GUARD)
                 ->find($id);
 
-            if (! $role) {
+            if (! $role || $this->isHiddenSuperAdminRole($role)) {
                 return $this->errorResponse('NOT_FOUND', 'Role not found', 404);
             }
 
@@ -141,7 +145,7 @@ class RoleRepo
                     'description' => $request->has('description') ? $request->input('description') : $role->description,
                 ];
 
-                if ($request->filled('name') && $role->name !== 'super-admin') {
+                if ($request->filled('name') && $role->name !== PermissionCatalog::SUPER_ADMIN_ROLE) {
                     $data['name'] = $request->input('name');
                 }
 
@@ -193,7 +197,11 @@ class RoleRepo
                 return $this->errorResponse('NOT_FOUND', 'Role not found', 404);
             }
 
-            if ($role->name === 'super-admin') {
+            if ($this->isHiddenSuperAdminRole($role)) {
+                return $this->errorResponse('NOT_FOUND', 'Role not found', 404);
+            }
+
+            if ($role->name === PermissionCatalog::SUPER_ADMIN_ROLE) {
                 return $this->errorResponse('PROTECTED_ROLE', 'The Super Admin role cannot be deleted', 400);
             }
 
@@ -220,6 +228,12 @@ class RoleRepo
 
             return $this->errorResponse('DELETE_FAILED', 'Failed to delete role', 500);
         }
+    }
+
+    protected function isHiddenSuperAdminRole(Role $role): bool
+    {
+        return $role->name === PermissionCatalog::SUPER_ADMIN_ROLE
+            && ! PermissionCatalog::viewerIsSuperAdmin();
     }
 
     protected function formatRole(Role $role): array

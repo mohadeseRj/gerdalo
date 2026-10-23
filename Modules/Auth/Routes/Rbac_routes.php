@@ -17,6 +17,5 @@ Route::group([
     Route::delete('roles/{id}', [RoleController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:access.roles.delete');
 
     Route::get('permissions', [PermissionController::class, 'index'])
-        ->middleware('permission:access.permissions.view|access.roles.create|access.roles.update');
-    Route::get('permissions/{id}', [PermissionController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:access.permissions.view');
+        ->middleware('permission:access.roles.create|access.roles.update');
 });

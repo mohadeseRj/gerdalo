@@ -6,6 +6,15 @@ class PermissionCatalog
 {
     public const GUARD = 'api';
 
+    public const SUPER_ADMIN_ROLE = 'super-admin';
+
+    public static function viewerIsSuperAdmin(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->hasRole(self::SUPER_ADMIN_ROLE);
+    }
+
     /**
      * @return list<array{name: string, display_name: string, group: string, description: string}>
      */
@@ -60,12 +69,6 @@ class PermissionCatalog
                 'display_name' => 'Delete roles',
                 'group' => 'Access',
                 'description' => 'Delete roles that are no longer needed.',
-            ],
-            [
-                'name' => 'access.permissions.view',
-                'display_name' => 'View permissions',
-                'group' => 'Access',
-                'description' => 'Browse the permission catalog with groups and explanations.',
             ],
 
             // Blog

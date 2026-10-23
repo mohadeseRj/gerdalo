@@ -42,7 +42,7 @@ class DefaultWebsiteAdminSeeder extends Seeder
             $this->command->info('Admin already exists: ' . $email);
         }
 
-        $superAdmin = Role::findByName('super-admin', PermissionCatalog::GUARD);
+        $superAdmin = Role::findByName(PermissionCatalog::SUPER_ADMIN_ROLE, PermissionCatalog::GUARD);
         if (! $admin->hasRole($superAdmin)) {
             $admin->assignRole($superAdmin);
         }

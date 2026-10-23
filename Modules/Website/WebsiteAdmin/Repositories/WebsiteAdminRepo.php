@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Modules\Auth\Models\Role;
+use Modules\Auth\Support\PermissionCatalog;
 use Modules\Log\Services\LogService;
 use Modules\Media\Models\Media;
 use Modules\Media\Services\ImageProcessingService;
@@ -36,6 +38,13 @@ class WebsiteAdminRepo
 
             $query = User::admins()->with(['avatar', 'roles']);
 
+            if (! PermissionCatalog::viewerIsSuperAdmin()) {
+                $query->whereDoesntHave('roles', function ($q) {
+                    $q->where('name', PermissionCatalog::SUPER_ADMIN_ROLE)
+                        ->where('guard_name', PermissionCatalog::GUARD);
+                });
+            }
+
             if ($search) {
                 $search = trim($search);
                 $query->where(function ($q) use ($search) {
@@ -58,7 +67,12 @@ class WebsiteAdminRepo
     public function store(Request $request): JsonResponse
     {
         try {
-            $admin = DB::transaction(function () use ($request) {
+            $roleIds = $this->sanitizeAssignableRoleIds($request->input('role_ids', []));
+            if ($roleIds instanceof JsonResponse) {
+                return $roleIds;
+            }
+
+            $admin = DB::transaction(function () use ($request, $roleIds) {
                 $admin = User::create([
                     'first_name' => $request->first_name,
                     'last_name' => $request->last_name,
@@ -75,7 +89,7 @@ class WebsiteAdminRepo
                 ]);
 
                 if ($request->has('role_ids')) {
-                    $admin->syncRoles($request->input('role_ids', []));
+                    $admin->syncRoles($roleIds);
                 }
 
                 return $admin;
@@ -109,7 +123,7 @@ class WebsiteAdminRepo
     {
         try {
             $admin = User::admins()->with(['avatar', 'roles'])->find($id);
-            if (! $admin) {
+            if (! $admin || $this->isHiddenSuperAdmin($admin)) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }
             return $this->successResponse($this->formatAdmin($admin), 'SUCCESS', 'Website admin retrieved successfully');
@@ -122,12 +136,20 @@ class WebsiteAdminRepo
     public function update(Request $request, int $id): JsonResponse
     {
         try {
-            $admin = User::admins()->find($id);
-            if (! $admin) {
+            $admin = User::admins()->with('roles')->find($id);
+            if (! $admin || $this->isHiddenSuperAdmin($admin)) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }
 
-            DB::transaction(function () use ($request, $admin) {
+            $roleIds = null;
+            if ($request->has('role_ids')) {
+                $roleIds = $this->sanitizeAssignableRoleIds($request->input('role_ids', []));
+                if ($roleIds instanceof JsonResponse) {
+                    return $roleIds;
+                }
+            }
+
+            DB::transaction(function () use ($request, $admin, $roleIds) {
                 $data = [
                     'first_name' => $request->first_name,
                     'last_name' => $request->last_name,
@@ -142,8 +164,8 @@ class WebsiteAdminRepo
                 }
                 $admin->update($data);
 
-                if ($request->has('role_ids')) {
-                    $admin->syncRoles($request->input('role_ids', []));
+                if ($roleIds !== null) {
+                    $admin->syncRoles($roleIds);
                 }
             });
 
@@ -172,8 +194,8 @@ class WebsiteAdminRepo
     public function destroy(int $id): JsonResponse
     {
         try {
-            $admin = User::admins()->find($id);
-            if (! $admin) {
+            $admin = User::admins()->with('roles')->find($id);
+            if (! $admin || $this->isHiddenSuperAdmin($admin)) {
                 return $this->errorResponse('NOT_FOUND', 'Website admin not found', 404);
             }
             if (auth()->id() === (int) $id) {
@@ -200,6 +222,36 @@ class WebsiteAdminRepo
             Log::error('WebsiteAdmin destroy: ' . $e->getMessage(), ['id' => $id]);
             return $this->errorResponse('DELETE_FAILED', 'Failed to delete website admin', 500);
         }
+    }
+
+    protected function isHiddenSuperAdmin(User $admin): bool
+    {
+        return $admin->hasRole(PermissionCatalog::SUPER_ADMIN_ROLE)
+            && ! PermissionCatalog::viewerIsSuperAdmin();
+    }
+
+    /**
+     * @param  array<int|string>  $roleIds
+     * @return array<int>|JsonResponse
+     */
+    protected function sanitizeAssignableRoleIds(array $roleIds): array|JsonResponse
+    {
+        $ids = array_values(array_unique(array_map('intval', $roleIds)));
+
+        if (PermissionCatalog::viewerIsSuperAdmin() || $ids === []) {
+            return $ids;
+        }
+
+        $superAdminRoleId = Role::findByName(
+            PermissionCatalog::SUPER_ADMIN_ROLE,
+            PermissionCatalog::GUARD
+        )?->id;
+
+        if ($superAdminRoleId !== null && in_array((int) $superAdminRoleId, $ids, true)) {
+            return $this->errorResponse('FORBIDDEN', 'Cannot assign the Super Admin role', 403);
+        }
+
+        return $ids;
     }
 
     protected function formatAdmin(User $user): array

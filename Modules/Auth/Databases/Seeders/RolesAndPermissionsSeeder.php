@@ -30,8 +30,13 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $allPermissionNames = PermissionCatalog::names();
 
+        Permission::query()
+            ->where('guard_name', $guard)
+            ->whereNotIn('name', $allPermissionNames)
+            ->delete();
+
         $superAdmin = Role::query()->updateOrCreate(
-            ['name' => 'super-admin', 'guard_name' => $guard],
+            ['name' => PermissionCatalog::SUPER_ADMIN_ROLE, 'guard_name' => $guard],
             [
                 'display_name' => 'Super Admin',
                 'description' => 'Full access to every CMS area, including admins, roles, and permissions.',
