@@ -159,9 +159,6 @@ class AuthService {
         tokenAtStart &&
         this.getToken() === tokenAtStart
       ) {
-        // #region agent log
-        fetch('http://127.0.0.1:7765/ingest/116d828f-79e0-42a2-9e0e-045c335cc2b6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'fb5895'},body:JSON.stringify({sessionId:'fb5895',runId:'pre-fix',hypothesisId:'A,C',location:'auth.service.ts:getCurrentUser',message:'/me 401 clearing auth',data:{tokenAtStartLen:tokenAtStart.length,code:error.code,apiMessage:error.message},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         this.clearAuth();
       }
       return null;
@@ -358,9 +355,6 @@ class AuthService {
    */
   clearAuth(): void {
     if (typeof window !== "undefined") {
-      // #region agent log
-      fetch('http://127.0.0.1:7765/ingest/116d828f-79e0-42a2-9e0e-045c335cc2b6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'fb5895'},body:JSON.stringify({sessionId:'fb5895',runId:'pre-fix',hypothesisId:'C,D',location:'auth.service.ts:clearAuth',message:'clearAuth called',data:{hadToken:!!localStorage.getItem(this.TOKEN_KEY),stack:(new Error()).stack?.split('\n').slice(0,6)},timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       localStorage.removeItem(this.TOKEN_KEY);
       localStorage.removeItem(this.USER_KEY);
       localStorage.removeItem(this.TOKEN_EXPIRY_KEY);
