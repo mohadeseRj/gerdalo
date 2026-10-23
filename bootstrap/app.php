@@ -58,64 +58,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 // Handle authentication errors (401)
                 if ($exception instanceof AuthenticationException) {
-                    // #region agent log
-                    try {
-                        $authHeader = $request->header('Authorization');
-                        $jwtDetail = null;
-                        $tokenPrefix = null;
-                        if (is_string($authHeader) && str_starts_with($authHeader, 'Bearer ')) {
-                            $rawToken = substr($authHeader, 7);
-                            $tokenPrefix = substr($rawToken, 0, 16);
-                            try {
-                                $payload = \Tymon\JWTAuth\Facades\JWTAuth::setToken($rawToken)->getPayload();
-                                $jwtDetail = [
-                                    'stage' => 'payload_ok',
-                                    'sub' => $payload->get('sub'),
-                                    'jti' => $payload->get('jti'),
-                                    'exp' => $payload->get('exp'),
-                                    'iat' => $payload->get('iat'),
-                                    'prv' => $payload->get('prv'),
-                                ];
-                                try {
-                                    $authUser = \Tymon\JWTAuth\Facades\JWTAuth::setToken($rawToken)->authenticate();
-                                    $jwtDetail['authenticate'] = $authUser ? ('user:'.$authUser->id) : 'false';
-                                } catch (\Throwable $authEx) {
-                                    $jwtDetail['authenticate_err'] = get_class($authEx).':'.$authEx->getMessage();
-                                }
-                            } catch (\Throwable $jwtEx) {
-                                $jwtDetail = [
-                                    'stage' => 'payload_fail',
-                                    'error' => get_class($jwtEx).':'.$jwtEx->getMessage(),
-                                ];
-                            }
-                        }
-                        file_put_contents(
-                            dirname(base_path()) . DIRECTORY_SEPARATOR . 'debug-fb5895.log',
-                            json_encode([
-                                'sessionId' => 'fb5895',
-                                'runId' => 'pre-fix',
-                                'hypothesisId' => 'A2',
-                                'location' => 'bootstrap/app.php:AuthenticationException',
-                                'message' => 'JWT auth failed detail',
-                                'data' => [
-                                    'path' => $request->path(),
-                                    'hasAuthHeader' => is_string($authHeader) && $authHeader !== '',
-                                    'authHeaderLen' => is_string($authHeader) ? strlen($authHeader) : 0,
-                                    'tokenPrefix' => $tokenPrefix,
-                                    'exceptionMessage' => $exception->getMessage(),
-                                    'jwtSecretLen' => strlen((string) config('jwt.secret')),
-                                    'jwtSecretSha' => substr(hash('sha256', (string) config('jwt.secret')), 0, 12),
-                                    'authModel' => config('auth.providers.users.model'),
-                                    'appKeyLen' => strlen((string) config('app.key')),
-                                    'jwtDetail' => $jwtDetail,
-                                ],
-                                'timestamp' => (int) round(microtime(true) * 1000),
-                            ]) . "\n",
-                            FILE_APPEND
-                        );
-                    } catch (\Throwable) {
-                    }
-                    // #endregion
                     return response()->json([
                         'status' => false,
                         'code' => 'UNAUTHENTICATED',
