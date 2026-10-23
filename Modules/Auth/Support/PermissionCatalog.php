@@ -21,6 +21,14 @@ class PermissionCatalog
     public static function all(): array
     {
         return [
+            // Dashboard
+            [
+                'name' => 'dashboard.view',
+                'display_name' => 'View dashboard',
+                'group' => 'Dashboard',
+                'description' => 'Open the website CMS dashboard home.',
+            ],
+
             // Access
             [
                 'name' => 'access.admins.view',
@@ -307,6 +315,7 @@ class PermissionCatalog
     public static function contentEditorPermissions(): array
     {
         $allowed = [
+            'dashboard.view',
             'blog.posts.view', 'blog.posts.create', 'blog.posts.update',
             'blog.categories.view', 'blog.categories.create', 'blog.categories.update',
             'blog.tags.view', 'blog.tags.create', 'blog.tags.update',
@@ -324,6 +333,9 @@ class PermissionCatalog
      */
     public static function seoManagerPermissions(): array
     {
-        return self::namesInGroups(['SEO']);
+        return array_values(array_unique(array_merge(
+            ['dashboard.view'],
+            self::namesInGroups(['SEO'])
+        )));
     }
 }
