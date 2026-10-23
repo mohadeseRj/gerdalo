@@ -67,7 +67,9 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            // Must match the concrete class used at login (AuthRepo). App\Models\User extends
+            // this model, so JWT prv hashes differ and auth:api rejects otherwise-valid tokens.
+            'model' => env('AUTH_MODEL', \Modules\Users\Models\User::class),
         ],
 
         // 'users' => [
