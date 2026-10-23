@@ -259,7 +259,6 @@ export default function PublicHeader() {
           width: "calc(100% - 16px)",
           maxWidth: "1920px",
           mx: "auto",
-          mt: 0.5,
           ...(isDarkMode
             ? {
                 border: scrolled
@@ -283,7 +282,7 @@ export default function PublicHeader() {
               }),
           backdropFilter: scrolled ? "blur(22px) saturate(1.15)" : "blur(18px) saturate(1.1)",
           WebkitBackdropFilter: scrolled ? "blur(22px) saturate(1.15)" : "blur(18px) saturate(1.1)",
-          borderRadius: "24px",
+          borderRadius: "0 0 24px 24px",
           transition: "top 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease",
           pointerEvents: headerHidden ? "none" : "auto",
         }}>
