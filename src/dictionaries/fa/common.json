@@ -528,7 +528,6 @@
       "settings": "تنظیمات",
       "admins": "مدیران",
       "roles": "نقش‌ها",
-      "permissions": "مجوزها",
       "blog": "وبلاگ",
       "posts": "مطالب",
       "categories": "دسته‌بندی‌ها",
@@ -601,17 +600,180 @@
       "tableLabel": "جدول نقش‌ها"
     },
     "permissions": {
-      "empty": "مجوزی یافت نشد.",
-      "errors": {
-        "load": "بارگذاری مجوزها ناموفق بود"
+      "groups": {
+        "Access": "دسترسی",
+        "Blog": "وبلاگ",
+        "Pages": "صفحه‌ها",
+        "Contact": "تماس",
+        "SEO": "سئو",
+        "Logs": "گزارش‌ها"
       },
-      "explanation": "توضیح",
-      "noRoles": "هنوز به هیچ نقشی اختصاص داده نشده است.",
-      "pageDescription": "کاتالوگ مجوزهای CMS وب‌سایت. مجوزها توسط سیستم تعریف و بر اساس بخش گروه‌بندی شده‌اند. برای جزئیات کامل و نقش‌های استفاده‌کننده، یک مورد را باز کنید.",
-      "search": "جستجوی مجوزها…",
-      "slug": "کلید مجوز",
-      "totalCount": "{count} مجوز",
-      "usedByRoles": "استفاده‌شده در نقش‌ها"
+      "items": {
+        "access_admins_view": {
+          "displayName": "مشاهده مدیران",
+          "description": "فهرست و باز کردن حساب‌های مدیر وب‌سایت در CMS."
+        },
+        "access_admins_create": {
+          "displayName": "ایجاد مدیران",
+          "description": "افزودن حساب مدیر وب‌سایت جدید و اختصاص نقش."
+        },
+        "access_admins_update": {
+          "displayName": "ویرایش مدیران",
+          "description": "به‌روزرسانی مشخصات، وضعیت و نقش‌های اختصاص‌یافته مدیر."
+        },
+        "access_admins_delete": {
+          "displayName": "حذف مدیران",
+          "description": "حذف حساب‌های مدیر وب‌سایت (به‌جز حساب خودتان)."
+        },
+        "access_roles_view": {
+          "displayName": "مشاهده نقش‌ها",
+          "description": "مرور نقش‌ها و دیدن مجوزهای هر نقش."
+        },
+        "access_roles_create": {
+          "displayName": "ایجاد نقش‌ها",
+          "description": "ایجاد نقش جدید و انتخاب مجوزهای آن."
+        },
+        "access_roles_update": {
+          "displayName": "ویرایش نقش‌ها",
+          "description": "تغییر نام نقش، توضیحات و مجوزهای اختصاص‌یافته."
+        },
+        "access_roles_delete": {
+          "displayName": "حذف نقش‌ها",
+          "description": "حذف نقش‌هایی که دیگر لازم نیستند."
+        },
+        "blog_posts_view": {
+          "displayName": "مشاهده مطالب وبلاگ",
+          "description": "فهرست و باز کردن مطالب وبلاگ در CMS."
+        },
+        "blog_posts_create": {
+          "displayName": "ایجاد مطالب وبلاگ",
+          "description": "ایجاد مطلب جدید و آپلود تصاویر درون‌متنی."
+        },
+        "blog_posts_update": {
+          "displayName": "ویرایش مطالب وبلاگ",
+          "description": "به‌روزرسانی مطالب، تصویر کاور و پرسش‌های متداول مطلب."
+        },
+        "blog_posts_delete": {
+          "displayName": "حذف مطالب وبلاگ",
+          "description": "حذف مطالب وبلاگ از CMS."
+        },
+        "blog_categories_view": {
+          "displayName": "مشاهده دسته‌بندی‌های وبلاگ",
+          "description": "فهرست و باز کردن دسته‌بندی‌های وبلاگ."
+        },
+        "blog_categories_create": {
+          "displayName": "ایجاد دسته‌بندی‌های وبلاگ",
+          "description": "افزودن دسته‌بندی جدید وبلاگ."
+        },
+        "blog_categories_update": {
+          "displayName": "ویرایش دسته‌بندی‌های وبلاگ",
+          "description": "به‌روزرسانی دسته‌بندی‌های موجود وبلاگ."
+        },
+        "blog_categories_delete": {
+          "displayName": "حذف دسته‌بندی‌های وبلاگ",
+          "description": "حذف دسته‌بندی‌های وبلاگ."
+        },
+        "blog_tags_view": {
+          "displayName": "مشاهده برچسب‌های وبلاگ",
+          "description": "فهرست و باز کردن برچسب‌های وبلاگ."
+        },
+        "blog_tags_create": {
+          "displayName": "ایجاد برچسب‌های وبلاگ",
+          "description": "افزودن برچسب جدید وبلاگ."
+        },
+        "blog_tags_update": {
+          "displayName": "ویرایش برچسب‌های وبلاگ",
+          "description": "به‌روزرسانی برچسب‌های موجود وبلاگ."
+        },
+        "blog_tags_delete": {
+          "displayName": "حذف برچسب‌های وبلاگ",
+          "description": "حذف برچسب‌های وبلاگ."
+        },
+        "blog_authors_view": {
+          "displayName": "مشاهده نویسندگان وبلاگ",
+          "description": "فهرست و باز کردن پروفایل نویسندگان وبلاگ."
+        },
+        "blog_authors_create": {
+          "displayName": "ایجاد نویسندگان وبلاگ",
+          "description": "افزودن پروفایل نویسنده جدید وبلاگ."
+        },
+        "blog_authors_update": {
+          "displayName": "ویرایش نویسندگان وبلاگ",
+          "description": "به‌روزرسانی پروفایل و عکس نویسندگان وبلاگ."
+        },
+        "blog_authors_delete": {
+          "displayName": "حذف نویسندگان وبلاگ",
+          "description": "حذف پروفایل نویسندگان وبلاگ."
+        },
+        "blog_comments_view": {
+          "displayName": "مشاهده دیدگاه‌های وبلاگ",
+          "description": "فهرست و باز کردن دیدگاه‌های در انتظار تأیید."
+        },
+        "blog_comments_moderate": {
+          "displayName": "مدیریت دیدگاه‌های وبلاگ",
+          "description": "تأیید، رد یا ویرایش دیدگاه‌های وبلاگ."
+        },
+        "blog_comments_delete": {
+          "displayName": "حذف دیدگاه‌های وبلاگ",
+          "description": "حذف نرم دیدگاه‌های وبلاگ از CMS."
+        },
+        "pages_view": {
+          "displayName": "مشاهده صفحه‌ها",
+          "description": "فهرست و باز کردن صفحه‌های CMS."
+        },
+        "pages_update": {
+          "displayName": "ویرایش صفحه‌ها",
+          "description": "به‌روزرسانی محتوا و تصاویر صفحه."
+        },
+        "contact_view": {
+          "displayName": "مشاهده فرم‌های تماس",
+          "description": "فهرست و باز کردن پیام‌های فرم تماس."
+        },
+        "contact_update": {
+          "displayName": "ویرایش فرم‌های تماس",
+          "description": "علامت‌گذاری به‌عنوان خوانده‌شده/پاسخ‌داده‌شده و افزودن یادداشت."
+        },
+        "contact_delete": {
+          "displayName": "حذف فرم‌های تماس",
+          "description": "حذف پیام‌های فرم تماس."
+        },
+        "seo_data_view": {
+          "displayName": "مشاهده داده‌های سئو",
+          "description": "مشاهده سئوی صفحات ثابت، الگوها و بازنویسی‌ها."
+        },
+        "seo_data_update": {
+          "displayName": "ویرایش داده‌های سئو",
+          "description": "به‌روزرسانی سئوی صفحات ثابت، الگوها و بازنویسی‌ها."
+        },
+        "seo_settings_view": {
+          "displayName": "مشاهده تنظیمات سئو",
+          "description": "مشاهده تنظیمات سراسری سئو و فاویکون."
+        },
+        "seo_settings_update": {
+          "displayName": "ویرایش تنظیمات سئو",
+          "description": "به‌روزرسانی تنظیمات سراسری سئو و فاویکون."
+        },
+        "seo_redirects_view": {
+          "displayName": "مشاهده بازگردانی‌های سئو",
+          "description": "فهرست و باز کردن بازگردانی‌های URL."
+        },
+        "seo_redirects_create": {
+          "displayName": "ایجاد بازگردانی‌های سئو",
+          "description": "افزودن بازگردانی URL جدید."
+        },
+        "seo_redirects_update": {
+          "displayName": "ویرایش بازگردانی‌های سئو",
+          "description": "به‌روزرسانی بازگردانی‌های URL موجود."
+        },
+        "seo_redirects_delete": {
+          "displayName": "حذف بازگردانی‌های سئو",
+          "description": "حذف بازگردانی‌های URL."
+        },
+        "logs_view": {
+          "displayName": "مشاهده گزارش فعالیت",
+          "description": "مرور گزارش‌های فعالیت CMS و فهرست اقدامات."
+        }
+      }
     },
     "blog": {
       "editor": {
@@ -2151,7 +2313,6 @@
       "roles": "نقش‌ها",
       "addRole": "افزودن نقش",
       "editRole": "ویرایش نقش",
-      "permissions": "مجوزها",
       "invalidRoleId": "شناسه نقش نامعتبر است.",
       "edit": "ویرایش",
       "view": "مشاهده",
@@ -2186,7 +2347,6 @@
         "roles": "نقش‌ها - داشبورد وب‌سایت",
         "addRole": "افزودن نقش - داشبورد وب‌سایت",
         "editRole": "ویرایش نقش - داشبورد وب‌سایت",
-        "permissions": "مجوزها - داشبورد وب‌سایت",
         "blogAuthors": "نویسندگان وبلاگ"
       },
       "blogAuthors": "نویسندگان",

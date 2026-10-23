@@ -1,5 +1,5 @@
 import apiClient from "@/lib/api-client";
-import type { PermissionResponse, PermissionsCatalogResponse } from "@/types/rbac";
+import type { PermissionsCatalogResponse } from "@/types/rbac";
 
 export class PermissionsService {
   static async list(
@@ -16,12 +16,5 @@ export class PermissionsService {
         requiresAuth: true,
       }
     );
-  }
-
-  static async get(locale: string, id: number): Promise<PermissionResponse> {
-    return apiClient<PermissionResponse>(`/${locale}/v1/website/permissions/${id}`, {
-      method: "GET",
-      requiresAuth: true,
-    });
   }
 }

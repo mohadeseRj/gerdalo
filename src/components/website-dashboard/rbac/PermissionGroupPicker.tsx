@@ -9,7 +9,9 @@ import Accordion from "@mui/material/Accordion";
 import AccordionSummary from "@mui/material/AccordionSummary";
 import AccordionDetails from "@mui/material/AccordionDetails";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { useTranslations } from "next-intl";
 import type { PermissionGroup } from "@/types/rbac";
+import { permissionMessageKey } from "@/lib/permissions";
 
 interface PermissionGroupPickerProps {
   groups: PermissionGroup[];
@@ -24,6 +26,7 @@ export default function PermissionGroupPicker({
   onChange,
   disabled = false,
 }: PermissionGroupPickerProps) {
+  const t = useTranslations("common.dashboard.permissions");
   const selectedSet = new Set(selectedIds);
 
   const toggleOne = (id: number, checked: boolean) => {
@@ -40,6 +43,16 @@ export default function PermissionGroupPicker({
       else next.delete(permission.id);
     }
     onChange(Array.from(next));
+  };
+
+  const groupLabel = (group: string) => {
+    const key = `groups.${group}` as Parameters<typeof t>[0];
+    return t.has(key) ? t(key) : group;
+  };
+
+  const itemLabel = (name: string, field: "displayName" | "description", fallback: string | null) => {
+    const key = `items.${permissionMessageKey(name)}.${field}` as Parameters<typeof t>[0];
+    return t.has(key) ? t(key) : fallback ?? name;
   };
 
   return (
@@ -62,7 +75,7 @@ export default function PermissionGroupPicker({
                   onChange={(e) => toggleGroup(group, e.target.checked)}
                 />
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 600, fontSize: "0.95rem" }}>{group.group}</Typography>
+                  <Typography sx={{ fontWeight: 600, fontSize: "0.95rem" }}>{groupLabel(group.group)}</Typography>
                   <Typography variant="caption" color="text.secondary">
                     {selectedInGroup}/{groupIds.length}
                   </Typography>
@@ -84,13 +97,10 @@ export default function PermissionGroupPicker({
                       label={
                         <Box>
                           <Typography sx={{ fontSize: "0.9rem", fontWeight: 500 }}>
-                            {permission.display_name}
+                            {itemLabel(permission.name, "displayName", permission.display_name)}
                           </Typography>
                           <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                            {permission.description}
-                          </Typography>
-                          <Typography variant="caption" color="text.disabled" sx={{ fontFamily: "monospace" }}>
-                            {permission.name}
+                            {itemLabel(permission.name, "description", permission.description)}
                           </Typography>
                         </Box>
                       }

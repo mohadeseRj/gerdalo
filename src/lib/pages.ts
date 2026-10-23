@@ -10,7 +10,6 @@ export const PageUrls = {
     Roles: "/grdl-pnl/roles/",
     AddRole: "/grdl-pnl/roles/add/",
     EditRole: (id: number) => `/grdl-pnl/roles/${id}/`,
-    Permissions: "/grdl-pnl/permissions/",
     Blog: "/grdl-pnl/blog/",
     BlogEdit: (id: number) => `/grdl-pnl/blog/${id}/`,
     BlogCategories: "/grdl-pnl/blog/categories/",

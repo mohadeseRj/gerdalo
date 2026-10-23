@@ -1,6 +1,6 @@
 export { WebsiteDashboardLayout, WebsiteDashboardSidebar, WebsiteDashboardNavbar, WebsiteDashboardFooter, WebsiteDashboardProfile } from "./layout";
 export { WebsiteAdminsList, AddWebsiteAdmin } from "./admins";
-export { RolesList, RoleForm, PermissionsCatalog } from "./rbac";
+export { RolesList, RoleForm } from "./rbac";
 export {
   WebsiteBlogList,
   WebsiteBlogEdit,

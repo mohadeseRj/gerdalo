@@ -528,7 +528,6 @@
       "settings": "Settings",
       "admins": "Admins",
       "roles": "Roles",
-      "permissions": "Permissions",
       "blog": "Blog",
       "posts": "Posts",
       "categories": "Categories",
@@ -601,17 +600,180 @@
       "tableLabel": "Roles table"
     },
     "permissions": {
-      "empty": "No permissions found.",
-      "errors": {
-        "load": "Failed to load permissions"
+      "groups": {
+        "Access": "Access",
+        "Blog": "Blog",
+        "Pages": "Pages",
+        "Contact": "Contact",
+        "SEO": "SEO",
+        "Logs": "Logs"
       },
-      "explanation": "Explanation",
-      "noRoles": "Not assigned to any role yet.",
-      "pageDescription": "Permission catalog for the website CMS. Permissions are defined by the system and grouped by area. Open an item for full details and which roles use it.",
-      "search": "Search permissions…",
-      "slug": "Permission key",
-      "totalCount": "{count} permissions",
-      "usedByRoles": "Used by roles"
+      "items": {
+        "access_admins_view": {
+          "displayName": "View admins",
+          "description": "List and open website admin accounts in the CMS."
+        },
+        "access_admins_create": {
+          "displayName": "Create admins",
+          "description": "Add new website admin accounts and assign roles."
+        },
+        "access_admins_update": {
+          "displayName": "Edit admins",
+          "description": "Update admin profile details, status, and assigned roles."
+        },
+        "access_admins_delete": {
+          "displayName": "Delete admins",
+          "description": "Remove website admin accounts (except your own)."
+        },
+        "access_roles_view": {
+          "displayName": "View roles",
+          "description": "Browse roles and see which permissions each role includes."
+        },
+        "access_roles_create": {
+          "displayName": "Create roles",
+          "description": "Create new roles and choose their permissions."
+        },
+        "access_roles_update": {
+          "displayName": "Edit roles",
+          "description": "Rename roles, update descriptions, and change assigned permissions."
+        },
+        "access_roles_delete": {
+          "displayName": "Delete roles",
+          "description": "Delete roles that are no longer needed."
+        },
+        "blog_posts_view": {
+          "displayName": "View blog posts",
+          "description": "List and open blog posts in the CMS."
+        },
+        "blog_posts_create": {
+          "displayName": "Create blog posts",
+          "description": "Create new blog posts and upload inline images."
+        },
+        "blog_posts_update": {
+          "displayName": "Edit blog posts",
+          "description": "Update posts, cover photos, and post FAQs."
+        },
+        "blog_posts_delete": {
+          "displayName": "Delete blog posts",
+          "description": "Delete blog posts from the CMS."
+        },
+        "blog_categories_view": {
+          "displayName": "View blog categories",
+          "description": "List and open blog categories."
+        },
+        "blog_categories_create": {
+          "displayName": "Create blog categories",
+          "description": "Add new blog categories."
+        },
+        "blog_categories_update": {
+          "displayName": "Edit blog categories",
+          "description": "Update existing blog categories."
+        },
+        "blog_categories_delete": {
+          "displayName": "Delete blog categories",
+          "description": "Delete blog categories."
+        },
+        "blog_tags_view": {
+          "displayName": "View blog tags",
+          "description": "List and open blog tags."
+        },
+        "blog_tags_create": {
+          "displayName": "Create blog tags",
+          "description": "Add new blog tags."
+        },
+        "blog_tags_update": {
+          "displayName": "Edit blog tags",
+          "description": "Update existing blog tags."
+        },
+        "blog_tags_delete": {
+          "displayName": "Delete blog tags",
+          "description": "Delete blog tags."
+        },
+        "blog_authors_view": {
+          "displayName": "View blog authors",
+          "description": "List and open blog author profiles."
+        },
+        "blog_authors_create": {
+          "displayName": "Create blog authors",
+          "description": "Add new blog author profiles."
+        },
+        "blog_authors_update": {
+          "displayName": "Edit blog authors",
+          "description": "Update blog author profiles and photos."
+        },
+        "blog_authors_delete": {
+          "displayName": "Delete blog authors",
+          "description": "Delete blog author profiles."
+        },
+        "blog_comments_view": {
+          "displayName": "View blog comments",
+          "description": "List and open blog comments awaiting moderation."
+        },
+        "blog_comments_moderate": {
+          "displayName": "Moderate blog comments",
+          "description": "Approve, reject, or edit blog comments."
+        },
+        "blog_comments_delete": {
+          "displayName": "Delete blog comments",
+          "description": "Soft-delete blog comments from the CMS."
+        },
+        "pages_view": {
+          "displayName": "View pages",
+          "description": "List and open CMS pages."
+        },
+        "pages_update": {
+          "displayName": "Edit pages",
+          "description": "Update page content and photos."
+        },
+        "contact_view": {
+          "displayName": "View contact forms",
+          "description": "List and open contact form submissions."
+        },
+        "contact_update": {
+          "displayName": "Edit contact forms",
+          "description": "Mark submissions as read/replied and add notes."
+        },
+        "contact_delete": {
+          "displayName": "Delete contact forms",
+          "description": "Delete contact form submissions."
+        },
+        "seo_data_view": {
+          "displayName": "View SEO data",
+          "description": "View static page SEO, patterns, and overrides."
+        },
+        "seo_data_update": {
+          "displayName": "Edit SEO data",
+          "description": "Update static page SEO, patterns, and overrides."
+        },
+        "seo_settings_view": {
+          "displayName": "View SEO settings",
+          "description": "View global SEO settings and favicon."
+        },
+        "seo_settings_update": {
+          "displayName": "Edit SEO settings",
+          "description": "Update global SEO settings and favicon."
+        },
+        "seo_redirects_view": {
+          "displayName": "View SEO redirects",
+          "description": "List and open URL redirects."
+        },
+        "seo_redirects_create": {
+          "displayName": "Create SEO redirects",
+          "description": "Add new URL redirects."
+        },
+        "seo_redirects_update": {
+          "displayName": "Edit SEO redirects",
+          "description": "Update existing URL redirects."
+        },
+        "seo_redirects_delete": {
+          "displayName": "Delete SEO redirects",
+          "description": "Delete URL redirects."
+        },
+        "logs_view": {
+          "displayName": "View activity logs",
+          "description": "Browse CMS activity logs and action lists."
+        }
+      }
     },
     "blog": {
       "editor": {
@@ -2151,7 +2313,6 @@
       "roles": "Roles",
       "addRole": "Add Role",
       "editRole": "Edit Role",
-      "permissions": "Permissions",
       "invalidRoleId": "Invalid role ID.",
       "edit": "Edit",
       "view": "View",
@@ -2186,7 +2347,6 @@
         "roles": "Roles - Website Dashboard",
         "addRole": "Add Role - Website Dashboard",
         "editRole": "Edit Role - Website Dashboard",
-        "permissions": "Permissions - Website Dashboard",
         "blogAuthors": "Blog authors"
       },
       "blogAuthors": "Blog authors",

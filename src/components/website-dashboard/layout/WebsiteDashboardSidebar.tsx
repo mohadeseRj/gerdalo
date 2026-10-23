@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { Link, usePathname } from "@/i18n/routing";
@@ -14,7 +14,6 @@ import ArrowForwardIosSharpIcon from "@mui/icons-material/ArrowForwardIosSharp";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
-import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
 import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
@@ -26,6 +25,8 @@ import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import type { MenuBadgesData } from "@/services/websiteMenuBadgesService";
 import { useTranslations } from "next-intl";
+import { useAuth } from "@/contexts/AuthContext";
+import { hasPermission, SIDEBAR_PERMISSIONS } from "@/lib/permissions";
 
 const Accordion = styled((props: AccordionProps) => (
   <MuiAccordion disableGutters elevation={0} square {...props} />
@@ -62,28 +63,95 @@ interface WebsiteDashboardSidebarProps {
   menuBadges?: MenuBadgesData | null;
 }
 
-const OVERVIEW_LINKS = [
+type SidebarLink = {
+  href: string;
+  titleKey: string;
+  icon: string;
+  exact?: boolean;
+  badgeKey?: keyof MenuBadgesData;
+  permission?: string;
+};
+
+const OVERVIEW_LINKS: SidebarLink[] = [
   { href: PageUrls.WebsiteDashboard.Base, titleKey: "sidebar.dashboard", icon: "dashboard", exact: true },
-  { href: PageUrls.WebsiteDashboard.Admins, titleKey: "sidebar.admins", icon: "admin_panel_settings", exact: false },
-  { href: PageUrls.WebsiteDashboard.Roles, titleKey: "sidebar.roles", icon: "security", exact: false },
-  { href: PageUrls.WebsiteDashboard.Permissions, titleKey: "sidebar.permissions", icon: "vpn_key", exact: false },
+  {
+    href: PageUrls.WebsiteDashboard.Admins,
+    titleKey: "sidebar.admins",
+    icon: "admin_panel_settings",
+    exact: false,
+    permission: SIDEBAR_PERMISSIONS.admins,
+  },
+  {
+    href: PageUrls.WebsiteDashboard.Roles,
+    titleKey: "sidebar.roles",
+    icon: "security",
+    exact: false,
+    permission: SIDEBAR_PERMISSIONS.roles,
+  },
 ];
 
-const BLOG_LINKS = [
-  { href: PageUrls.WebsiteDashboard.Blog, titleKey: "sidebar.posts", icon: "article", exact: true },
-  { href: PageUrls.WebsiteDashboard.BlogCategories, titleKey: "sidebar.categories", icon: "category", exact: false },
-  { href: PageUrls.WebsiteDashboard.BlogTags, titleKey: "sidebar.tags", icon: "local_offer", exact: false },
-  { href: PageUrls.WebsiteDashboard.BlogAuthors, titleKey: "sidebar.authors", icon: "admin_panel_settings", exact: false },
-  { href: PageUrls.WebsiteDashboard.BlogComments, titleKey: "sidebar.comments", icon: "chat_bubble", exact: false, badgeKey: "blog_comments" as const },
+const BLOG_LINKS: SidebarLink[] = [
+  {
+    href: PageUrls.WebsiteDashboard.Blog,
+    titleKey: "sidebar.posts",
+    icon: "article",
+    exact: true,
+    permission: SIDEBAR_PERMISSIONS.blogPosts,
+  },
+  {
+    href: PageUrls.WebsiteDashboard.BlogCategories,
+    titleKey: "sidebar.categories",
+    icon: "category",
+    exact: false,
+    permission: SIDEBAR_PERMISSIONS.blogCategories,
+  },
+  {
+    href: PageUrls.WebsiteDashboard.BlogTags,
+    titleKey: "sidebar.tags",
+    icon: "local_offer",
+    exact: false,
+    permission: SIDEBAR_PERMISSIONS.blogTags,
+  },
+  {
+    href: PageUrls.WebsiteDashboard.BlogAuthors,
+    titleKey: "sidebar.authors",
+    icon: "admin_panel_settings",
+    exact: false,
+    permission: SIDEBAR_PERMISSIONS.blogAuthors,
+  },
+  {
+    href: PageUrls.WebsiteDashboard.BlogComments,
+    titleKey: "sidebar.comments",
+    icon: "chat_bubble",
+    exact: false,
+    badgeKey: "blog_comments",
+    permission: SIDEBAR_PERMISSIONS.blogComments,
+  },
 ];
 
-const CONTENT_LINKS = [
-  { href: PageUrls.WebsiteDashboard.ContactForms, titleKey: "sidebar.contactForms", icon: "contact_mail", badgeKey: "contact_form" as const },
+const CONTENT_LINKS: SidebarLink[] = [
+  {
+    href: PageUrls.WebsiteDashboard.ContactForms,
+    titleKey: "sidebar.contactForms",
+    icon: "contact_mail",
+    badgeKey: "contact_form",
+    permission: SIDEBAR_PERMISSIONS.contactForms,
+  },
 ];
 
-const SEO_ACCORDION_SUB_ITEMS = [
-  { href: PageUrls.WebsiteDashboard.SEOData, titleKey: "sidebar.seoData", icon: "seo_search" },
-  { href: PageUrls.WebsiteDashboard.SEOSettings, titleKey: "sidebar.settings", icon: "seo_settings" },
+const SEO_ACCORDION_SUB_ITEMS: SidebarLink[] = [
+  {
+    href: PageUrls.WebsiteDashboard.SEOData,
+    titleKey: "sidebar.seoData",
+    icon: "seo_search",
+    permission: SIDEBAR_PERMISSIONS.seoData,
+  },
+  {
+    href: PageUrls.WebsiteDashboard.SEOSettings,
+    titleKey: "sidebar.settings",
+    icon: "seo_settings",
+    permission: SIDEBAR_PERMISSIONS.seoSettings,
+  },
 ];
 
 const renderIcon = (icon: string) => {
@@ -94,8 +162,6 @@ const renderIcon = (icon: string) => {
       return <AdminPanelSettingsOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "security":
       return <SecurityOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
-    case "vpn_key":
-      return <VpnKeyOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "article":
       return <ArticleOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "category":
@@ -142,15 +208,34 @@ function MenuBadge({ count }: { count: number }) {
   );
 }
 
-/**
- * Website Dashboard sidebar — CMS and Admins menu. Blog is a category with Posts, Categories, and Tags.
- */
 const SEO_ACCORDION_PANEL = "panelSEO";
 
 export default function WebsiteDashboardSidebar({ toggleActive, menuBadges }: WebsiteDashboardSidebarProps) {
   const pathname = usePathname();
   const t = useTranslations("common.dashboard");
+  const { user } = useAuth();
   const [expanded, setExpanded] = useState<string | false>(false);
+
+  const permissions = user?.permissions;
+
+  const overviewLinks = useMemo(
+    () => OVERVIEW_LINKS.filter((item) => hasPermission(permissions, item.permission)),
+    [permissions]
+  );
+  const blogLinks = useMemo(
+    () => BLOG_LINKS.filter((item) => hasPermission(permissions, item.permission)),
+    [permissions]
+  );
+  const contentLinks = useMemo(
+    () => CONTENT_LINKS.filter((item) => hasPermission(permissions, item.permission)),
+    [permissions]
+  );
+  const seoSubItems = useMemo(
+    () => SEO_ACCORDION_SUB_ITEMS.filter((item) => hasPermission(permissions, item.permission)),
+    [permissions]
+  );
+  const canSeeRedirects = hasPermission(permissions, SIDEBAR_PERMISSIONS.seoRedirects);
+  const showSeoSection = seoSubItems.length > 0 || canSeeRedirects;
 
   const isSeoSectionActive =
     pathname?.replace(/\/$/, "").startsWith(PageUrls.WebsiteDashboard.SEOData.replace(/\/$/, "")) ||
@@ -201,118 +286,139 @@ export default function WebsiteDashboardSidebar({ toggleActive, menuBadges }: We
                 {t("sidebar.openWebsite")}
               </Typography>
             </Box>
-            <Typography
-              component="span"
-              className="sub-title"
-              sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
-            >
-              {t("sidebar.overview")}
-            </Typography>
-            {OVERVIEW_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`sidebar-menu-link ${isLinkActive(item.href, item.exact) ? "active" : ""}`}
-              >
-                {renderIcon(item.icon)}
-                <Typography component="span" className="title">
-                  {t(item.titleKey)}
-                </Typography>
-              </Link>
-            ))}
 
-            <Typography
-              component="span"
-              className="sub-title"
-              sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
-            >
-              {t("sidebar.blog")}
-            </Typography>
-            {BLOG_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`sidebar-menu-link ${isLinkActive(item.href, item.exact) ? "active" : ""}`}
-              >
-                {renderIcon(item.icon)}
-                <Typography component="span" className="title">
-                  {t(item.titleKey)}
+            {overviewLinks.length > 0 && (
+              <>
+                <Typography
+                  component="span"
+                  className="sub-title"
+                  sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
+                >
+                  {t("sidebar.overview")}
                 </Typography>
-                {"badgeKey" in item && item.badgeKey && menuBadges && (
-                  <MenuBadge count={menuBadges[item.badgeKey as keyof MenuBadgesData] ?? 0} />
-                )}
-              </Link>
-            ))}
+                {overviewLinks.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`sidebar-menu-link ${isLinkActive(item.href, item.exact) ? "active" : ""}`}
+                  >
+                    {renderIcon(item.icon)}
+                    <Typography component="span" className="title">
+                      {t(item.titleKey)}
+                    </Typography>
+                  </Link>
+                ))}
+              </>
+            )}
 
-            <Typography
-              component="span"
-              className="sub-title"
-              sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
-            >
-              {t("sidebar.content")}
-            </Typography>
-            {CONTENT_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`sidebar-menu-link ${isLinkActive(item.href, false) ? "active" : ""}`}
-              >
-                {renderIcon(item.icon)}
-                <Typography component="span" className="title">
-                  {t(item.titleKey)}
+            {blogLinks.length > 0 && (
+              <>
+                <Typography
+                  component="span"
+                  className="sub-title"
+                  sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
+                >
+                  {t("sidebar.blog")}
                 </Typography>
-                {"badgeKey" in item && item.badgeKey && menuBadges && (
-                  <MenuBadge count={menuBadges[item.badgeKey as keyof MenuBadgesData] ?? 0} />
-                )}
-              </Link>
-            ))}
+                {blogLinks.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`sidebar-menu-link ${isLinkActive(item.href, item.exact) ? "active" : ""}`}
+                  >
+                    {renderIcon(item.icon)}
+                    <Typography component="span" className="title">
+                      {t(item.titleKey)}
+                    </Typography>
+                    {item.badgeKey && menuBadges && (
+                      <MenuBadge count={menuBadges[item.badgeKey] ?? 0} />
+                    )}
+                  </Link>
+                ))}
+              </>
+            )}
 
-            <Typography
-              component="span"
-              className="sub-title"
-              sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
-            >
-              {t("sidebar.seo")}
-            </Typography>
-            <Accordion
-              expanded={expanded === SEO_ACCORDION_PANEL}
-              onChange={handleAccordionChange(SEO_ACCORDION_PANEL)}
-              className="mat-accordion"
-            >
-              <AccordionSummary
-                className="mat-summary"
-                aria-controls={`${SEO_ACCORDION_PANEL}d-content`}
-                id={`${SEO_ACCORDION_PANEL}d-header`}
-              >
-                {renderIcon("seo_search")}
-                <Typography component="span" className="title">
+            {contentLinks.length > 0 && (
+              <>
+                <Typography
+                  component="span"
+                  className="sub-title"
+                  sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
+                >
+                  {t("sidebar.content")}
+                </Typography>
+                {contentLinks.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`sidebar-menu-link ${isLinkActive(item.href, false) ? "active" : ""}`}
+                  >
+                    {renderIcon(item.icon)}
+                    <Typography component="span" className="title">
+                      {t(item.titleKey)}
+                    </Typography>
+                    {item.badgeKey && menuBadges && (
+                      <MenuBadge count={menuBadges[item.badgeKey] ?? 0} />
+                    )}
+                  </Link>
+                ))}
+              </>
+            )}
+
+            {showSeoSection && (
+              <>
+                <Typography
+                  component="span"
+                  className="sub-title"
+                  sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}
+                >
                   {t("sidebar.seo")}
                 </Typography>
-              </AccordionSummary>
-              <AccordionDetails className="mat-details">
-                <ul className="sidebar-sub-menu">
-                  {SEO_ACCORDION_SUB_ITEMS.map((item) => (
-                    <li key={item.href} className="sidemenu-item">
-                      <Link
-                        href={item.href}
-                        className={`sidemenu-link ${isLinkActive(item.href, false) ? "active" : ""}`}
-                      >
-                        {t(item.titleKey)}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </AccordionDetails>
-            </Accordion>
-            <Link
-              href={PageUrls.WebsiteDashboard.SEORedirects}
-              className={`sidebar-menu-link ${isLinkActive(PageUrls.WebsiteDashboard.SEORedirects, false) ? "active" : ""}`}
-            >
-              {renderIcon("seo_redirect")}
-              <Typography component="span" className="title">
-                {t("sidebar.redirects")}
-              </Typography>
-            </Link>
+                {seoSubItems.length > 0 && (
+                  <Accordion
+                    expanded={expanded === SEO_ACCORDION_PANEL}
+                    onChange={handleAccordionChange(SEO_ACCORDION_PANEL)}
+                    className="mat-accordion"
+                  >
+                    <AccordionSummary
+                      className="mat-summary"
+                      aria-controls={`${SEO_ACCORDION_PANEL}d-content`}
+                      id={`${SEO_ACCORDION_PANEL}d-header`}
+                    >
+                      {renderIcon("seo_search")}
+                      <Typography component="span" className="title">
+                        {t("sidebar.seo")}
+                      </Typography>
+                    </AccordionSummary>
+                    <AccordionDetails className="mat-details">
+                      <ul className="sidebar-sub-menu">
+                        {seoSubItems.map((item) => (
+                          <li key={item.href} className="sidemenu-item">
+                            <Link
+                              href={item.href}
+                              className={`sidemenu-link ${isLinkActive(item.href, false) ? "active" : ""}`}
+                            >
+                              {t(item.titleKey)}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </AccordionDetails>
+                  </Accordion>
+                )}
+                {canSeeRedirects && (
+                  <Link
+                    href={PageUrls.WebsiteDashboard.SEORedirects}
+                    className={`sidebar-menu-link ${isLinkActive(PageUrls.WebsiteDashboard.SEORedirects, false) ? "active" : ""}`}
+                  >
+                    {renderIcon("seo_redirect")}
+                    <Typography component="span" className="title">
+                      {t("sidebar.redirects")}
+                    </Typography>
+                  </Link>
+                )}
+              </>
+            )}
           </Box>
         </Box>
       </Box>
