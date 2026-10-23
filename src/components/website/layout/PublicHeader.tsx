@@ -263,30 +263,26 @@ export default function PublicHeader() {
           ...(isDarkMode
             ? {
                 border: scrolled
-                  ? "1px solid color-mix(in srgb, var(--yellow-500) 28%, var(--line))"
-                  : "1px solid color-mix(in srgb, var(--line) 85%, var(--yellow-500))",
-                bgcolor: scrolled ? "color-mix(in srgb, #17150F 88%, transparent)" : "color-mix(in srgb, #17150F 78%, transparent)",
-                backgroundImage: "linear-gradient(180deg, color-mix(in srgb, var(--yellow-500) 8%, transparent), transparent 48%)",
+                  ? "1px solid color-mix(in srgb, var(--paper-0) 14%, var(--line))"
+                  : "1px solid color-mix(in srgb, var(--paper-0) 10%, var(--line))",
+                bgcolor: scrolled ? "color-mix(in srgb, #17150F 90%, transparent)" : "color-mix(in srgb, #17150F 82%, transparent)",
                 boxShadow: scrolled
-                  ? "0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 color-mix(in srgb, var(--yellow-500) 16%, transparent)"
-                  : "0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 color-mix(in srgb, var(--yellow-500) 10%, transparent)",
+                  ? "0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 color-mix(in srgb, var(--paper-0) 8%, transparent)"
+                  : "0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 color-mix(in srgb, var(--paper-0) 6%, transparent)",
               }
             : {
                 border: scrolled
-                  ? "1px solid color-mix(in srgb, var(--yellow-500) 22%, var(--line))"
-                  : "1px solid color-mix(in srgb, var(--yellow-500) 14%, var(--line))",
+                  ? "1px solid color-mix(in srgb, var(--ink-900) 12%, var(--line))"
+                  : "1px solid color-mix(in srgb, var(--ink-900) 8%, var(--line))",
                 bgcolor: scrolled
-                  ? "color-mix(in srgb, var(--paper-0) 82%, var(--yellow-100) 18%)"
-                  : "color-mix(in srgb, var(--paper-0) 68%, var(--yellow-100) 32%)",
-                backgroundImage: scrolled
-                  ? "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 55%, transparent), transparent 70%)"
-                  : "linear-gradient(180deg, color-mix(in srgb, var(--yellow-100) 40%, transparent), transparent 65%)",
+                  ? "color-mix(in srgb, var(--paper-0) 88%, transparent)"
+                  : "color-mix(in srgb, var(--paper-0) 72%, transparent)",
                 boxShadow: scrolled
-                  ? "0 10px 32px color-mix(in srgb, var(--ink-900) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 70%, transparent) inset"
-                  : "0 6px 20px color-mix(in srgb, var(--ink-900) 6%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 55%, transparent) inset",
+                  ? "0 12px 36px color-mix(in srgb, var(--ink-900) 14%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 80%, transparent) inset"
+                  : "0 8px 28px color-mix(in srgb, var(--ink-900) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--paper-0) 65%, transparent) inset",
               }),
-          backdropFilter: scrolled ? "blur(22px) saturate(1.35)" : "blur(16px) saturate(1.25)",
-          WebkitBackdropFilter: scrolled ? "blur(22px) saturate(1.35)" : "blur(16px) saturate(1.25)",
+          backdropFilter: scrolled ? "blur(22px) saturate(1.15)" : "blur(18px) saturate(1.1)",
+          WebkitBackdropFilter: scrolled ? "blur(22px) saturate(1.15)" : "blur(18px) saturate(1.1)",
           borderRadius: "24px",
           transition: "top 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease",
           pointerEvents: headerHidden ? "none" : "auto",
