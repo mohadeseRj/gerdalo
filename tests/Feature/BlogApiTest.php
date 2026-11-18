@@ -24,6 +24,7 @@ class BlogApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);
         $this->websiteEditor = User::create([
             'identifier' => 'WE0001',
             'first_name' => 'Web',
@@ -37,6 +38,8 @@ class BlogApiTest extends TestCase
             'role_ids' => [],
             'email_verified_at' => now(),
         ]);
+        $this->websiteEditor->assignRole('content-editor');
+        $this->websiteEditor->givePermissionTo('blog.categories.delete');
     }
 
     protected function authHeader(): array
@@ -125,7 +128,7 @@ class BlogApiTest extends TestCase
         $create->assertJsonPath('data.slug', 'my-first-post');
         $create->assertJsonPath('data.category.id', $category->id);
         $this->assertCount(2, $create->json('data.tags'));
-        $create->assertNotNull($create->json('data.published_at'));
+        $this->assertNotNull($create->json('data.published_at'));
 
         $id = $create->json('data.id');
         $show = $this->getJson($this->url("/{$id}"), $this->authHeader());

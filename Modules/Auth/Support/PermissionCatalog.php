@@ -21,6 +21,7 @@ class PermissionCatalog
     public static function all(): array
     {
         return [
+            ['name' => 'catalog.categories.create', 'display_name' => 'Create categories', 'group' => 'Catalog', 'description' => 'Create catalog categories.'],
             // Dashboard
             [
                 'name' => 'dashboard.view',
