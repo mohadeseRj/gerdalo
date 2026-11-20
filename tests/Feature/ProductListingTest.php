@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class ProductListingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function product(string $slug, int $price, int $discount, string $type, string $date): int
+    {
+        $c = DB::table('catalog_categories')->insertGetId(['name' => $type, 'slug' => $slug]);
+        $m = DB::table('product_models')->insertGetId(['name' => $slug, 'slug' => $slug, 'category_id' => $c, 'product_type' => $type]);
+        DB::table('catalog_variants')->insert(['product_model_id' => $m, 'sku' => $slug, 'price_toman' => $price, 'stock' => 0]);
+        DB::table('catalog_variants')->insert(['product_model_id' => $m, 'sku' => $slug.'-inactive', 'price_toman' => 1, 'stock' => 9, 'is_active' => false]);
+        DB::table('products')->insert(['name' => $slug, 'title' => 'عنوان '.$slug, 'slug' => $slug,
+            'product_model_id' => $m, 'published_at' => $date, 'discount_percent' => $discount,
+            'main_image_url' => '/images/'.$slug.'.webp']);
+        return $c;
+    }
+
+    public function test_fields_single_price_source_and_half_up_discount(): void
+    {
+        $c = $this->product('mug', 101, 50, 'mug', '2020-01-01');
+        $this->getJson('/api/v1/products')->assertOk()->assertJsonPath('data.0.name', 'mug')
+            ->assertJsonPath('data.0.main_image_url', '/images/mug.webp')->assertJsonPath('data.0.category_id', $c)
+            ->assertJsonPath('data.0.category_name', 'mug')->assertJsonPath('data.0.currency', 'TOMAN')
+            ->assertJsonPath('data.0.original_price', 101)->assertJsonPath('data.0.final_price', 50)
+            ->assertJsonPath('data.0.price', 50)->assertJsonPath('data.0.discount_amount', 51)
+            ->assertJsonPath('data.0.has_discount', true);
+        DB::table('catalog_variants')->where('sku', 'mug')->update(['price_toman' => 201]);
+        $this->getJson('/api/v1/products')->assertJsonPath('data.0.final_price', 100);
+    }
+
+    public function test_search_filters_and_all_supported_orders(): void
+    {
+        $c = $this->product('alpha', 100, 0, 'mug', '2020-01-01');
+        $this->product('beta', 300, 50, 'shirt', '2021-01-01');
+        foreach (['price_asc' => 'alpha', 'price_desc' => 'beta', 'newest' => 'beta', 'discount' => 'beta'] as $sort => $slug) {
+            $this->getJson('/api/v1/products?sort='.$sort)->assertOk()->assertJsonPath('data.0.slug', $slug);
+        }
+        foreach (['q=alpha', 'q='.urlencode('عنوان alpha'), 'category_id='.$c, 'type=mug', 'category_id='.$c.'&type=mug&q=alpha'] as $query) {
+            $this->getJson('/api/v1/products?'.$query)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.slug', 'alpha');
+        }
+        $this->getJson('/api/v1/products?q=%25')->assertJsonPath('total', 0);
+        $this->getJson('/api/v1/products?category_id='.$c.'&type=shirt')->assertJsonPath('total', 0);
+        foreach (['sort=rating', 'category_id=-1', 'q[]=bad', 'type[]=bad'] as $query) {
+            $this->getJson('/api/v1/products?'.$query)->assertStatus(422);
+        }
+    }
+
+    public function test_no_discount_and_missing_active_variant(): void
+    {
+        $this->product('plain', 100, 0, 'mug', '2020-01-01');
+        $this->getJson('/api/v1/products')->assertJsonPath('data.0.final_price', 100)->assertJsonPath('data.0.has_discount', false);
+        DB::table('catalog_variants')->update(['is_active' => false]);
+        $this->getJson('/api/v1/products')->assertJsonPath('data.0.price', null);
+    }
+}
