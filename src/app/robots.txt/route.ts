@@ -4,6 +4,7 @@ import { getSiteOrigin } from "@/lib/canonical-path";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 const DEFAULT_LOCALE = "fa";
+export const dynamic = "force-dynamic";
 const ROBOTS_HEADERS = {
   "Content-Type": "text/plain; charset=utf-8",
   "Cache-Control": "public, max-age=60",
@@ -45,6 +46,7 @@ function stripPrivatePathLines(robotsTxt: string): string {
 export async function GET() {
   try {
     const res = await fetch(`${API_URL}/${DEFAULT_LOCALE}/v1/seo/robots.txt`, {
+      signal: AbortSignal.timeout(5000),
       next: { revalidate: 60 },
     });
     if (res.ok) {

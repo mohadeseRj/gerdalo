@@ -2390,5 +2390,33 @@
       }
     },
     "logoAlt": "Gerdalo"
+  },
+  "products": {
+    "title": "Products",
+    "search": "Search name or title",
+    "category": "Category",
+    "all": "All categories",
+    "type": "Product type",
+    "typeHint": "Product type, e.g. mug; leave blank for all",
+    "sort": "Sort by",
+    "newest": "Newest",
+    "price_asc": "Price: low to high",
+    "price_desc": "Price: high to low",
+    "discount": "Largest discount",
+    "apply": "Apply filters",
+    "loading": "Loading products?",
+    "count": "{count} products",
+    "retry": "Try again",
+    "error": "Could not load products.",
+    "empty": "No products found.",
+    "toman": "Toman",
+    "noImage": "No image available",
+    "original": "Original price",
+    "discountLabel": "{percent}% off",
+    "unpriced": "Price unavailable",
+    "pagination": "Product pages",
+    "page": "Page {page}",
+    "previous": "Previous page",
+    "next": "Next page"
   }
 }
