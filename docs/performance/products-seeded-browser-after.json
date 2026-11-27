@@ -1,0 +1,4432 @@
+[
+  {
+    "port": 3100,
+    "run": 0,
+    "measuredAt": "2026-11-27T13:16:46.064Z",
+    "browserCache": "cold (cleared)",
+    "ready": 3349.600000023842,
+    "lcp": 4144,
+    "navigation": {
+      "name": "http://localhost:3100/products/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 1650.2000000178814,
+      "navigationId": 1816,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0.7000000178813934,
+      "redirectEnd": 292.40000000596046,
+      "fetchStart": 292.40000000596046,
+      "domainLookupStart": 292.40000000596046,
+      "domainLookupEnd": 292.40000000596046,
+      "connectStart": 292.40000000596046,
+      "secureConnectionStart": 0,
+      "connectEnd": 292.40000000596046,
+      "requestStart": 313.40000000596046,
+      "responseStart": 916.8000000119209,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 916.8000000119209,
+      "responseEnd": 944.4000000059605,
+      "transferSize": 51103,
+      "encodedBodySize": 50803,
+      "decodedBodySize": 253118,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 0,
+      "unloadEventEnd": 0,
+      "domInteractive": 1495,
+      "domContentLoadedEventStart": 1495,
+      "domContentLoadedEventEnd": 1495.1000000238419,
+      "domComplete": 1650.1000000238419,
+      "loadEventStart": 1650.2000000178814,
+      "loadEventEnd": 1650.2000000178814,
+      "type": "navigate",
+      "redirectCount": 1,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "high"
+      }
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 1456,
+        "duration": 0,
+        "navigationId": 1816,
+        "paintTime": 1433.7000000178814,
+        "presentationTime": 1456
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 1456,
+        "duration": 0,
+        "navigationId": 1816,
+        "paintTime": 1433.7000000178814,
+        "presentationTime": 1456
+      }
+    ],
+    "resources": [
+      {
+        "name": "http://localhost:3100/_next/static/media/4a7551bcc3548e67-s.p.717db902.woff2",
+        "type": "link",
+        "start": 922.7000000178814,
+        "duration": 109.7999999821186,
+        "transfer": 28636,
+        "encoded": 28336
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/5e5dfa9e86f764b8-s.p.da6e3317.woff2",
+        "type": "link",
+        "start": 923.1000000238419,
+        "duration": 114.69999998807907,
+        "transfer": 40948,
+        "encoded": 40648
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2",
+        "type": "link",
+        "start": 923.2000000178814,
+        "duration": 116.2999999821186,
+        "transfer": 38092,
+        "encoded": 37792
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/ec8f59eafded4799-s.p.bd0c2d26.woff2",
+        "type": "link",
+        "start": 923.3000000119209,
+        "duration": 244.80000001192093,
+        "transfer": 34744,
+        "encoded": 34444
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/72810e11d042e055.css",
+        "type": "link",
+        "start": 923.4000000059605,
+        "duration": 245.5,
+        "transfer": 16844,
+        "encoded": 16544
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/f1d25eabcf1db66d-s.p.c041a43b.woff2",
+        "type": "link",
+        "start": 923.4000000059605,
+        "duration": 245,
+        "transfer": 46572,
+        "encoded": 46272
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e8da96d199ee51d6.css",
+        "type": "link",
+        "start": 923.6000000238419,
+        "duration": 245,
+        "transfer": 2161,
+        "encoded": 1861
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/f6bcd07bc9da7703.js",
+        "type": "link",
+        "start": 932.7000000178814,
+        "duration": 276.59999999403954,
+        "transfer": 3714,
+        "encoded": 3414
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8baa84cd62919ac9.js",
+        "type": "script",
+        "start": 932.8000000119209,
+        "duration": 285.69999998807907,
+        "transfer": 70408,
+        "encoded": 70108
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/935d78609d2af35c.js",
+        "type": "script",
+        "start": 932.9000000059605,
+        "duration": 283.40000000596046,
+        "transfer": 42931,
+        "encoded": 42631
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/ff1a16fafef87110.js",
+        "type": "script",
+        "start": 933,
+        "duration": 252.60000002384186,
+        "transfer": 582,
+        "encoded": 282
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/turbopack-1dec1e73f20e0849.js",
+        "type": "script",
+        "start": 933,
+        "duration": 281.10000002384186,
+        "transfer": 4298,
+        "encoded": 3998
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/694836347d1e5ef3.js",
+        "type": "script",
+        "start": 933.2000000178814,
+        "duration": 281.7999999821186,
+        "transfer": 7735,
+        "encoded": 7435
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2dd636e13309f062.js",
+        "type": "script",
+        "start": 933.3000000119209,
+        "duration": 284.09999999403954,
+        "transfer": 7732,
+        "encoded": 7432
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/a5d0dece86f58b0d.js",
+        "type": "script",
+        "start": 933.3000000119209,
+        "duration": 288.5,
+        "transfer": 8661,
+        "encoded": 8361
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/c3914a8ed2669487.js",
+        "type": "script",
+        "start": 933.3000000119209,
+        "duration": 290.19999998807907,
+        "transfer": 7587,
+        "encoded": 7287
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/708406c94ddba275.js",
+        "type": "script",
+        "start": 933.4000000059605,
+        "duration": 290.7000000178814,
+        "transfer": 10812,
+        "encoded": 10512
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/389555412e7a0dcb.js",
+        "type": "script",
+        "start": 933.5,
+        "duration": 293.5,
+        "transfer": 17331,
+        "encoded": 17031
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47e6eaa2ad5723d3.js",
+        "type": "script",
+        "start": 933.5,
+        "duration": 295.60000002384186,
+        "transfer": 10042,
+        "encoded": 9742
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47679a79a7990db0.js",
+        "type": "script",
+        "start": 933.5,
+        "duration": 296.30000001192093,
+        "transfer": 26642,
+        "encoded": 26342
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/b77863ad4d874dd3.js",
+        "type": "script",
+        "start": 933.5,
+        "duration": 313.90000000596046,
+        "transfer": 24080,
+        "encoded": 23780
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d5ae172f48c9829c.js",
+        "type": "script",
+        "start": 933.5,
+        "duration": 316.60000002384186,
+        "transfer": 8868,
+        "encoded": 8568
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8c89831bf4283456.js",
+        "type": "script",
+        "start": 933.5,
+        "duration": 317.30000001192093,
+        "transfer": 11503,
+        "encoded": 11203
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/bcde525014da40d3.js",
+        "type": "script",
+        "start": 933.7000000178814,
+        "duration": 317.40000000596046,
+        "transfer": 11743,
+        "encoded": 11443
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e872fe68f50ff342.js",
+        "type": "script",
+        "start": 933.7000000178814,
+        "duration": 328.2999999821186,
+        "transfer": 19706,
+        "encoded": 19406
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2015bcdcab6ee51f.js",
+        "type": "script",
+        "start": 933.7000000178814,
+        "duration": 329.2999999821186,
+        "transfer": 50515,
+        "encoded": 50215
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/92f9d4ecea685529.js",
+        "type": "script",
+        "start": 933.9000000059605,
+        "duration": 328.7000000178814,
+        "transfer": 6243,
+        "encoded": 5943
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d37e39cd90fd22d1.js",
+        "type": "script",
+        "start": 933.9000000059605,
+        "duration": 328.90000000596046,
+        "transfer": 6238,
+        "encoded": 5938
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/fc11381703f580e8.js",
+        "type": "script",
+        "start": 933.9000000059605,
+        "duration": 328.5,
+        "transfer": 8947,
+        "encoded": 8647
+      },
+      {
+        "name": "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0",
+        "type": "link",
+        "start": 933.9000000059605,
+        "duration": 457,
+        "transfer": 737,
+        "encoded": 437
+      },
+      {
+        "name": "http://localhost:3100/images/trust/enamad.png",
+        "type": "img",
+        "start": 1437.300000011921,
+        "duration": 31.5,
+        "transfer": 4152,
+        "encoded": 3852
+      },
+      {
+        "name": "http://localhost:3100/images/trust/samandehi.png",
+        "type": "img",
+        "start": 1437.4000000059605,
+        "duration": 211.40000000596046,
+        "transfer": 26181,
+        "encoded": 25881
+      },
+      {
+        "name": "http://localhost:8000/api/v1/products?page=1&sort=newest",
+        "type": "fetch",
+        "start": 1640.4000000059605,
+        "duration": 880.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/categories?page=1",
+        "type": "fetch",
+        "start": 1640.6000000238419,
+        "duration": 1681.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1647.7000000178814,
+        "duration": 58.400000005960464,
+        "transfer": 483,
+        "encoded": 183
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1647.9000000059605,
+        "duration": 58.900000005960464,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1648.2000000178814,
+        "duration": 59.79999998211861,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1648.300000011921,
+        "duration": 60.19999998807907,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/favicon.svg",
+        "type": "other",
+        "start": 1652.4000000059605,
+        "duration": 57.599999994039536,
+        "transfer": 539,
+        "encoded": 239
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1708.5,
+        "duration": 13.400000005960464,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1709.4000000059605,
+        "duration": 13,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1710.2000000178814,
+        "duration": 61.69999998807907,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1710.800000011921,
+        "duration": 62.19999998807907,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1722.9000000059605,
+        "duration": 51.20000001788139,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1723.4000000059605,
+        "duration": 52,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1773.1000000238419,
+        "duration": 32.099999994039536,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1773.7000000178814,
+        "duration": 32.099999994039536,
+        "transfer": 508,
+        "encoded": 208
+      },
+      {
+        "name": "http://localhost:3100/products/category/bag/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1775.5,
+        "duration": 30.600000023841858,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/kids/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1776.6000000238419,
+        "duration": 29.799999982118607,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/sweatshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1806.4000000059605,
+        "duration": 37.30000001192093,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/hoodie/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1806.9000000059605,
+        "duration": 37.099999994039536,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/tshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1807.300000011921,
+        "duration": 37.099999994039536,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1809.1000000238419,
+        "duration": 476.2999999821186,
+        "transfer": 1139,
+        "encoded": 839
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1844.9000000059605,
+        "duration": 866.3000000119209,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1845.5,
+        "duration": 1060.9000000059605,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1846.1000000238419,
+        "duration": 1245.8999999761581,
+        "transfer": 1160,
+        "encoded": 860
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2286.5,
+        "duration": 1251.300000011921,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2712,
+        "duration": 1012.3000000119209,
+        "transfer": 1167,
+        "encoded": 867
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2907.2000000178814,
+        "duration": 1017,
+        "transfer": 1162,
+        "encoded": 862
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3092.7000000178814,
+        "duration": 1011,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-10.webp",
+        "type": "img",
+        "start": 3362.800000011921,
+        "duration": 743.5999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-8.webp",
+        "type": "img",
+        "start": 3362.9000000059605,
+        "duration": 748.0999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-7.webp",
+        "type": "img",
+        "start": 3362.9000000059605,
+        "duration": 748.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-9.webp",
+        "type": "img",
+        "start": 3362.9000000059605,
+        "duration": 939.3000000119209,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-6.webp",
+        "type": "img",
+        "start": 3363,
+        "duration": 939.8000000119209,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-5.webp",
+        "type": "img",
+        "start": 3363,
+        "duration": 1142.1000000238419,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-4.webp",
+        "type": "img",
+        "start": 3363.100000023842,
+        "duration": 1356.0999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3538.800000011921,
+        "duration": 766.0999999940395,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3725,
+        "duration": 782.4000000059605,
+        "transfer": 1167,
+        "encoded": 867
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3925.2000000178814,
+        "duration": 792.7999999821186,
+        "transfer": 1162,
+        "encoded": 862
+      }
+    ],
+    "images": [
+      {
+        "src": "http://localhost:8000/demo/products/product-10.webp",
+        "width": 944,
+        "height": 1226,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-9.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-8.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-7.webp",
+        "width": 1160,
+        "height": 1198,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-6.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-5.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-4.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": true
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/enamad.png",
+        "width": 125,
+        "height": 136,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/samandehi.png",
+        "width": 150,
+        "height": 150,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      }
+    ],
+    "status": "10 محصول",
+    "articles": 10
+  },
+  {
+    "port": 3100,
+    "run": 1,
+    "measuredAt": "2026-11-27T13:16:50.981Z",
+    "browserCache": "cold (cleared)",
+    "ready": 2992.2000000178814,
+    "lcp": 3780,
+    "navigation": {
+      "name": "http://localhost:3100/products/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 1323.5,
+      "navigationId": 9351,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0.5,
+      "redirectEnd": 3.7000000178813934,
+      "fetchStart": 3.7000000178813934,
+      "domainLookupStart": 3.7000000178813934,
+      "domainLookupEnd": 3.7000000178813934,
+      "connectStart": 3.7000000178813934,
+      "secureConnectionStart": 0,
+      "connectEnd": 3.7000000178813934,
+      "requestStart": 4.700000017881393,
+      "responseStart": 998.3000000119209,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 998.3000000119209,
+      "responseEnd": 1027.7000000178814,
+      "transferSize": 51103,
+      "encodedBodySize": 50803,
+      "decodedBodySize": 253118,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 1002,
+      "unloadEventEnd": 1002,
+      "domInteractive": 1277.4000000059605,
+      "domContentLoadedEventStart": 1277.5,
+      "domContentLoadedEventEnd": 1277.7000000178814,
+      "domComplete": 1323.5,
+      "loadEventStart": 1323.5,
+      "loadEventEnd": 1323.5,
+      "type": "navigate",
+      "redirectCount": 1,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "high"
+      }
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 1300,
+        "duration": 0,
+        "navigationId": 9351,
+        "paintTime": 1260.6000000238419,
+        "presentationTime": 1300
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 1300,
+        "duration": 0,
+        "navigationId": 9351,
+        "paintTime": 1260.6000000238419,
+        "presentationTime": 1300
+      }
+    ],
+    "resources": [
+      {
+        "name": "http://localhost:3100/_next/static/media/4a7551bcc3548e67-s.p.717db902.woff2",
+        "type": "link",
+        "start": 1006.9000000059605,
+        "duration": 9.400000005960464,
+        "transfer": 28636,
+        "encoded": 28336
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/5e5dfa9e86f764b8-s.p.da6e3317.woff2",
+        "type": "link",
+        "start": 1007.1000000238419,
+        "duration": 14.199999988079071,
+        "transfer": 40948,
+        "encoded": 40648
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2",
+        "type": "link",
+        "start": 1007.2000000178814,
+        "duration": 26.799999982118607,
+        "transfer": 38092,
+        "encoded": 37792
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/72810e11d042e055.css",
+        "type": "link",
+        "start": 1007.3000000119209,
+        "duration": 30.30000001192093,
+        "transfer": 16844,
+        "encoded": 16544
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/ec8f59eafded4799-s.p.bd0c2d26.woff2",
+        "type": "link",
+        "start": 1007.3000000119209,
+        "duration": 28.30000001192093,
+        "transfer": 34744,
+        "encoded": 34444
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/f1d25eabcf1db66d-s.p.c041a43b.woff2",
+        "type": "link",
+        "start": 1007.3000000119209,
+        "duration": 28.900000005960464,
+        "transfer": 46572,
+        "encoded": 46272
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e8da96d199ee51d6.css",
+        "type": "link",
+        "start": 1007.4000000059605,
+        "duration": 30.700000017881393,
+        "transfer": 2161,
+        "encoded": 1861
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/f6bcd07bc9da7703.js",
+        "type": "link",
+        "start": 1008.8000000119209,
+        "duration": 216.19999998807907,
+        "transfer": 3714,
+        "encoded": 3414
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8baa84cd62919ac9.js",
+        "type": "script",
+        "start": 1008.8000000119209,
+        "duration": 227.69999998807907,
+        "transfer": 70408,
+        "encoded": 70108
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/ff1a16fafef87110.js",
+        "type": "script",
+        "start": 1009,
+        "duration": 219.90000000596046,
+        "transfer": 582,
+        "encoded": 282
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/turbopack-1dec1e73f20e0849.js",
+        "type": "script",
+        "start": 1009,
+        "duration": 220.5,
+        "transfer": 4298,
+        "encoded": 3998
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/935d78609d2af35c.js",
+        "type": "script",
+        "start": 1009,
+        "duration": 222.5,
+        "transfer": 42931,
+        "encoded": 42631
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/694836347d1e5ef3.js",
+        "type": "script",
+        "start": 1009.1000000238419,
+        "duration": 221.09999999403954,
+        "transfer": 7735,
+        "encoded": 7435
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2dd636e13309f062.js",
+        "type": "script",
+        "start": 1009.2000000178814,
+        "duration": 225.90000000596046,
+        "transfer": 7732,
+        "encoded": 7432
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/a5d0dece86f58b0d.js",
+        "type": "script",
+        "start": 1009.2000000178814,
+        "duration": 227.90000000596046,
+        "transfer": 8661,
+        "encoded": 8361
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/c3914a8ed2669487.js",
+        "type": "script",
+        "start": 1009.2000000178814,
+        "duration": 230.7999999821186,
+        "transfer": 7587,
+        "encoded": 7287
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/708406c94ddba275.js",
+        "type": "script",
+        "start": 1009.3000000119209,
+        "duration": 231.5,
+        "transfer": 10812,
+        "encoded": 10512
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/389555412e7a0dcb.js",
+        "type": "script",
+        "start": 1009.3000000119209,
+        "duration": 235.80000001192093,
+        "transfer": 17331,
+        "encoded": 17031
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47679a79a7990db0.js",
+        "type": "script",
+        "start": 1009.5,
+        "duration": 238.7000000178814,
+        "transfer": 26642,
+        "encoded": 26342
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47e6eaa2ad5723d3.js",
+        "type": "script",
+        "start": 1009.5,
+        "duration": 240.80000001192093,
+        "transfer": 10042,
+        "encoded": 9742
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/b77863ad4d874dd3.js",
+        "type": "script",
+        "start": 1009.5,
+        "duration": 259.60000002384186,
+        "transfer": 24080,
+        "encoded": 23780
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d5ae172f48c9829c.js",
+        "type": "script",
+        "start": 1009.6000000238419,
+        "duration": 260.89999997615814,
+        "transfer": 8868,
+        "encoded": 8568
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8c89831bf4283456.js",
+        "type": "script",
+        "start": 1009.6000000238419,
+        "duration": 262.09999999403954,
+        "transfer": 11503,
+        "encoded": 11203
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/bcde525014da40d3.js",
+        "type": "script",
+        "start": 1009.7000000178814,
+        "duration": 267.59999999403954,
+        "transfer": 11743,
+        "encoded": 11443
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2015bcdcab6ee51f.js",
+        "type": "script",
+        "start": 1009.7000000178814,
+        "duration": 283,
+        "transfer": 50515,
+        "encoded": 50215
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/fc11381703f580e8.js",
+        "type": "script",
+        "start": 1009.8000000119209,
+        "duration": 286.40000000596046,
+        "transfer": 8947,
+        "encoded": 8647
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e872fe68f50ff342.js",
+        "type": "script",
+        "start": 1009.8000000119209,
+        "duration": 285.80000001192093,
+        "transfer": 19706,
+        "encoded": 19406
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/92f9d4ecea685529.js",
+        "type": "script",
+        "start": 1009.9000000059605,
+        "duration": 286.80000001192093,
+        "transfer": 6243,
+        "encoded": 5943
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d37e39cd90fd22d1.js",
+        "type": "script",
+        "start": 1009.9000000059605,
+        "duration": 286.59999999403954,
+        "transfer": 6238,
+        "encoded": 5938
+      },
+      {
+        "name": "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0",
+        "type": "link",
+        "start": 1010.1000000238419,
+        "duration": 210.89999997615814,
+        "transfer": 737,
+        "encoded": 437
+      },
+      {
+        "name": "http://localhost:3100/images/trust/enamad.png",
+        "type": "img",
+        "start": 1262.4000000059605,
+        "duration": 36.80000001192093,
+        "transfer": 4152,
+        "encoded": 3852
+      },
+      {
+        "name": "http://localhost:3100/images/trust/samandehi.png",
+        "type": "img",
+        "start": 1262.5,
+        "duration": 37.20000001788139,
+        "transfer": 26181,
+        "encoded": 25881
+      },
+      {
+        "name": "http://localhost:3100/favicon.svg",
+        "type": "other",
+        "start": 1343.9000000059605,
+        "duration": 2.0999999940395355,
+        "transfer": 539,
+        "encoded": 239
+      },
+      {
+        "name": "http://localhost:8000/api/v1/products?page=1&sort=newest",
+        "type": "fetch",
+        "start": 1395,
+        "duration": 1369.4000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/categories?page=1",
+        "type": "fetch",
+        "start": 1395.2000000178814,
+        "duration": 1581.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1399.800000011921,
+        "duration": 24.69999998807907,
+        "transfer": 483,
+        "encoded": 183
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1400,
+        "duration": 24.700000017881393,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1400.1000000238419,
+        "duration": 25.099999994039536,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1400.300000011921,
+        "duration": 25.19999998807907,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1425.7000000178814,
+        "duration": 21.5,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1426.1000000238419,
+        "duration": 21.399999976158142,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1426.5,
+        "duration": 21.30000001192093,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1427,
+        "duration": 21.100000023841858,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1448,
+        "duration": 22.400000005960464,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1448.5,
+        "duration": 22.30000001192093,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1449,
+        "duration": 22,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1449.4000000059605,
+        "duration": 22.599999994039536,
+        "transfer": 508,
+        "encoded": 208
+      },
+      {
+        "name": "http://localhost:3100/products/category/bag/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1471.5,
+        "duration": 20.700000017881393,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/kids/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1472,
+        "duration": 20.5,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/sweatshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1472.6000000238419,
+        "duration": 20.099999994039536,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/hoodie/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1473.800000011921,
+        "duration": 19.19999998807907,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/tshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1493.300000011921,
+        "duration": 25.80000001192093,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1493.9000000059605,
+        "duration": 499,
+        "transfer": 1138,
+        "encoded": 838
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1494.300000011921,
+        "duration": 688.0999999940395,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1494.7000000178814,
+        "duration": 872,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1519.800000011921,
+        "duration": 1044.9000000059605,
+        "transfer": 1162,
+        "encoded": 862
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1993.7000000178814,
+        "duration": 1183.2999999821186,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2183.4000000059605,
+        "duration": 1195,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2367.7000000178814,
+        "duration": 1193,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2565.600000023842,
+        "duration": 1176.8999999761581,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-10.webp",
+        "type": "img",
+        "start": 3011.800000011921,
+        "duration": 734.8000000119209,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-9.webp",
+        "type": "img",
+        "start": 3011.9000000059605,
+        "duration": 959.7000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-8.webp",
+        "type": "img",
+        "start": 3012,
+        "duration": 832.4000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-7.webp",
+        "type": "img",
+        "start": 3012,
+        "duration": 833,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-6.webp",
+        "type": "img",
+        "start": 3012,
+        "duration": 960.3000000119209,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-5.webp",
+        "type": "img",
+        "start": 3012.100000023842,
+        "duration": 1165.3999999761581,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-4.webp",
+        "type": "img",
+        "start": 3012.100000023842,
+        "duration": 1566.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-3.webp",
+        "type": "img",
+        "start": 3012.2000000178814,
+        "duration": 1567,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3177.9000000059605,
+        "duration": 796.8000000119209,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3379.2000000178814,
+        "duration": 800.0999999940395,
+        "transfer": 1168,
+        "encoded": 868
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3561.5,
+        "duration": 801.1000000238419,
+        "transfer": 1164,
+        "encoded": 864
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3743.4000000059605,
+        "duration": 833.3000000119209,
+        "transfer": 1163,
+        "encoded": 863
+      }
+    ],
+    "images": [
+      {
+        "src": "http://localhost:8000/demo/products/product-10.webp",
+        "width": 944,
+        "height": 1226,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-9.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-8.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-7.webp",
+        "width": 1160,
+        "height": 1198,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-6.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-5.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-4.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-3.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/enamad.png",
+        "width": 125,
+        "height": 136,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/samandehi.png",
+        "width": 150,
+        "height": 150,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      }
+    ],
+    "status": "10 محصول",
+    "articles": 10
+  },
+  {
+    "port": 3100,
+    "run": 2,
+    "measuredAt": "2026-11-27T13:16:55.781Z",
+    "browserCache": "cold (cleared)",
+    "ready": 2926,
+    "lcp": 3780,
+    "navigation": {
+      "name": "http://localhost:3100/products/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 1157.0999999940395,
+      "navigationId": 7129,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0.5999999940395355,
+      "redirectEnd": 4.9000000059604645,
+      "fetchStart": 4.9000000059604645,
+      "domainLookupStart": 4.9000000059604645,
+      "domainLookupEnd": 4.9000000059604645,
+      "connectStart": 4.9000000059604645,
+      "secureConnectionStart": 0,
+      "connectEnd": 4.9000000059604645,
+      "requestStart": 5.799999982118607,
+      "responseStart": 943.5999999940395,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 943.5999999940395,
+      "responseEnd": 965.2999999821186,
+      "transferSize": 51103,
+      "encodedBodySize": 50803,
+      "decodedBodySize": 253118,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 947.2999999821186,
+      "unloadEventEnd": 947.2999999821186,
+      "domInteractive": 1156.5,
+      "domContentLoadedEventStart": 1156.5,
+      "domContentLoadedEventEnd": 1156.5999999940395,
+      "domComplete": 1157.0999999940395,
+      "loadEventStart": 1157.0999999940395,
+      "loadEventEnd": 1157.0999999940395,
+      "type": "navigate",
+      "redirectCount": 1,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "high"
+      }
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 1148,
+        "duration": 0,
+        "navigationId": 7129,
+        "paintTime": 1127.4000000059605,
+        "presentationTime": 1148
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 1148,
+        "duration": 0,
+        "navigationId": 7129,
+        "paintTime": 1127.4000000059605,
+        "presentationTime": 1148
+      }
+    ],
+    "resources": [
+      {
+        "name": "http://localhost:3100/_next/static/media/4a7551bcc3548e67-s.p.717db902.woff2",
+        "type": "link",
+        "start": 953,
+        "duration": 7.9000000059604645,
+        "transfer": 28636,
+        "encoded": 28336
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/5e5dfa9e86f764b8-s.p.da6e3317.woff2",
+        "type": "link",
+        "start": 953.0999999940395,
+        "duration": 10.300000011920929,
+        "transfer": 40948,
+        "encoded": 40648
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2",
+        "type": "link",
+        "start": 953.1999999880791,
+        "duration": 11,
+        "transfer": 38092,
+        "encoded": 37792
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/ec8f59eafded4799-s.p.bd0c2d26.woff2",
+        "type": "link",
+        "start": 953.1999999880791,
+        "duration": 11.200000017881393,
+        "transfer": 34744,
+        "encoded": 34444
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/72810e11d042e055.css",
+        "type": "link",
+        "start": 953.4000000059605,
+        "duration": 15.299999982118607,
+        "transfer": 16844,
+        "encoded": 16544
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/f1d25eabcf1db66d-s.p.c041a43b.woff2",
+        "type": "link",
+        "start": 953.4000000059605,
+        "duration": 13.5,
+        "transfer": 46572,
+        "encoded": 46272
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e8da96d199ee51d6.css",
+        "type": "link",
+        "start": 953.5,
+        "duration": 15.599999994039536,
+        "transfer": 2161,
+        "encoded": 1861
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/f6bcd07bc9da7703.js",
+        "type": "link",
+        "start": 954.5,
+        "duration": 27.19999998807907,
+        "transfer": 3714,
+        "encoded": 3414
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/ff1a16fafef87110.js",
+        "type": "script",
+        "start": 954.5999999940395,
+        "duration": 26.80000001192093,
+        "transfer": 582,
+        "encoded": 282
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/turbopack-1dec1e73f20e0849.js",
+        "type": "script",
+        "start": 954.5999999940395,
+        "duration": 38.5,
+        "transfer": 4298,
+        "encoded": 3998
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/935d78609d2af35c.js",
+        "type": "script",
+        "start": 954.5999999940395,
+        "duration": 40.69999998807907,
+        "transfer": 42931,
+        "encoded": 42631
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8baa84cd62919ac9.js",
+        "type": "script",
+        "start": 954.5999999940395,
+        "duration": 43,
+        "transfer": 70408,
+        "encoded": 70108
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/694836347d1e5ef3.js",
+        "type": "script",
+        "start": 954.7999999821186,
+        "duration": 38.900000005960464,
+        "transfer": 7735,
+        "encoded": 7435
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2dd636e13309f062.js",
+        "type": "script",
+        "start": 954.7999999821186,
+        "duration": 43.30000001192093,
+        "transfer": 7732,
+        "encoded": 7432
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/a5d0dece86f58b0d.js",
+        "type": "script",
+        "start": 954.7999999821186,
+        "duration": 43.60000002384186,
+        "transfer": 8661,
+        "encoded": 8361
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/c3914a8ed2669487.js",
+        "type": "script",
+        "start": 954.9000000059605,
+        "duration": 45.39999997615814,
+        "transfer": 7587,
+        "encoded": 7287
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/708406c94ddba275.js",
+        "type": "script",
+        "start": 955,
+        "duration": 45.599999994039536,
+        "transfer": 10812,
+        "encoded": 10512
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/389555412e7a0dcb.js",
+        "type": "script",
+        "start": 955.0999999940395,
+        "duration": 49.900000005960464,
+        "transfer": 17331,
+        "encoded": 17031
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47e6eaa2ad5723d3.js",
+        "type": "script",
+        "start": 955.0999999940395,
+        "duration": 51.599999994039536,
+        "transfer": 10042,
+        "encoded": 9742
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47679a79a7990db0.js",
+        "type": "script",
+        "start": 955.0999999940395,
+        "duration": 55.599999994039536,
+        "transfer": 26642,
+        "encoded": 26342
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/b77863ad4d874dd3.js",
+        "type": "script",
+        "start": 955.1999999880791,
+        "duration": 56.5,
+        "transfer": 24080,
+        "encoded": 23780
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d5ae172f48c9829c.js",
+        "type": "script",
+        "start": 955.1999999880791,
+        "duration": 57.5,
+        "transfer": 8868,
+        "encoded": 8568
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8c89831bf4283456.js",
+        "type": "script",
+        "start": 955.2999999821186,
+        "duration": 58.10000002384186,
+        "transfer": 11503,
+        "encoded": 11203
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/bcde525014da40d3.js",
+        "type": "script",
+        "start": 955.4000000059605,
+        "duration": 61.5,
+        "transfer": 11743,
+        "encoded": 11443
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e872fe68f50ff342.js",
+        "type": "script",
+        "start": 955.4000000059605,
+        "duration": 66.2999999821186,
+        "transfer": 19706,
+        "encoded": 19406
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2015bcdcab6ee51f.js",
+        "type": "script",
+        "start": 955.4000000059605,
+        "duration": 66.39999997615814,
+        "transfer": 50515,
+        "encoded": 50215
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/fc11381703f580e8.js",
+        "type": "script",
+        "start": 955.5,
+        "duration": 65.90000000596046,
+        "transfer": 8947,
+        "encoded": 8647
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/92f9d4ecea685529.js",
+        "type": "script",
+        "start": 955.5999999940395,
+        "duration": 65.5,
+        "transfer": 6243,
+        "encoded": 5943
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d37e39cd90fd22d1.js",
+        "type": "script",
+        "start": 955.6999999880791,
+        "duration": 68.7000000178814,
+        "transfer": 6238,
+        "encoded": 5938
+      },
+      {
+        "name": "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0",
+        "type": "link",
+        "start": 955.6999999880791,
+        "duration": 146.09999999403954,
+        "transfer": 737,
+        "encoded": 437
+      },
+      {
+        "name": "http://localhost:3100/images/trust/enamad.png",
+        "type": "img",
+        "start": 1129.199999988079,
+        "duration": 3.4000000059604645,
+        "transfer": 4152,
+        "encoded": 3852
+      },
+      {
+        "name": "http://localhost:3100/images/trust/samandehi.png",
+        "type": "img",
+        "start": 1129.2999999821186,
+        "duration": 4.300000011920929,
+        "transfer": 26181,
+        "encoded": 25881
+      },
+      {
+        "name": "http://localhost:3100/favicon.svg",
+        "type": "other",
+        "start": 1168.5999999940395,
+        "duration": 2.300000011920929,
+        "transfer": 539,
+        "encoded": 239
+      },
+      {
+        "name": "http://localhost:8000/api/v1/products?page=1&sort=newest",
+        "type": "fetch",
+        "start": 1239.5999999940395,
+        "duration": 1473.4000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/categories?page=1",
+        "type": "fetch",
+        "start": 1239.7999999821186,
+        "duration": 1669.9000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1244.5999999940395,
+        "duration": 26.599999994039536,
+        "transfer": 483,
+        "encoded": 183
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1244.699999988079,
+        "duration": 27,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1245,
+        "duration": 27,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1245.199999988079,
+        "duration": 27.099999994039536,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1272.5999999940395,
+        "duration": 20.30000001192093,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1273.0999999940395,
+        "duration": 20.30000001192093,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1273.5,
+        "duration": 20.599999994039536,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1274.0999999940395,
+        "duration": 20.599999994039536,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1294,
+        "duration": 21.900000005960464,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1294.5,
+        "duration": 21.799999982118607,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1294.9000000059605,
+        "duration": 21.69999998807907,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1296.5999999940395,
+        "duration": 20.5,
+        "transfer": 508,
+        "encoded": 208
+      },
+      {
+        "name": "http://localhost:3100/products/category/bag/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1316.9000000059605,
+        "duration": 21.399999976158142,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/kids/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1317.4000000059605,
+        "duration": 21.19999998807907,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/sweatshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1317.9000000059605,
+        "duration": 21,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/hoodie/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1318.4000000059605,
+        "duration": 20.69999998807907,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/tshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1339.5,
+        "duration": 26,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1340.199999988079,
+        "duration": 541.8000000119209,
+        "transfer": 1137,
+        "encoded": 837
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1340.699999988079,
+        "duration": 771.9000000059605,
+        "transfer": 1164,
+        "encoded": 864
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1341.199999988079,
+        "duration": 965.8000000119209,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1366.2999999821186,
+        "duration": 1132.9000000059605,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1882.7999999821186,
+        "duration": 1224.800000011921,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2113.5,
+        "duration": 1190.9000000059605,
+        "transfer": 1167,
+        "encoded": 867
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2307.699999988079,
+        "duration": 1189.5,
+        "transfer": 1161,
+        "encoded": 861
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2500.0999999940395,
+        "duration": 1240.300000011921,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-10.webp",
+        "type": "img",
+        "start": 2940.9000000059605,
+        "duration": 803.8999999761581,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-9.webp",
+        "type": "img",
+        "start": 2941,
+        "duration": 1034.0999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-8.webp",
+        "type": "img",
+        "start": 2941.0999999940395,
+        "duration": 807,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-7.webp",
+        "type": "img",
+        "start": 2941.199999988079,
+        "duration": 808.2000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-6.webp",
+        "type": "img",
+        "start": 2941.199999988079,
+        "duration": 1038.2000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-5.webp",
+        "type": "img",
+        "start": 2941.199999988079,
+        "duration": 1225.7000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-4.webp",
+        "type": "img",
+        "start": 2941.4000000059605,
+        "duration": 1422.8999999761581,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3108.4000000059605,
+        "duration": 873,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3305.2999999821186,
+        "duration": 863.5,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=125s8",
+        "type": "fetch",
+        "start": 3498.5,
+        "duration": 863.4000000059605,
+        "transfer": 1164,
+        "encoded": 864
+      }
+    ],
+    "images": [
+      {
+        "src": "http://localhost:8000/demo/products/product-10.webp",
+        "width": 944,
+        "height": 1226,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-9.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-8.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-7.webp",
+        "width": 1160,
+        "height": 1198,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-6.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-5.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-4.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": true
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/enamad.png",
+        "width": 125,
+        "height": 136,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/samandehi.png",
+        "width": 150,
+        "height": 150,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      }
+    ],
+    "status": "10 محصول",
+    "articles": 10
+  },
+  {
+    "port": 3100,
+    "run": 3,
+    "measuredAt": "2026-11-27T13:16:59.352Z",
+    "browserCache": "warm",
+    "ready": 1903.9000000059605,
+    "lcp": 2744,
+    "navigation": {
+      "name": "http://localhost:3100/products/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 1083.4000000059605,
+      "navigationId": 9256,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0.699999988079071,
+      "redirectEnd": 5.5999999940395355,
+      "fetchStart": 5.5999999940395355,
+      "domainLookupStart": 5.5999999940395355,
+      "domainLookupEnd": 5.5999999940395355,
+      "connectStart": 5.5999999940395355,
+      "secureConnectionStart": 0,
+      "connectEnd": 5.5999999940395355,
+      "requestStart": 6.699999988079071,
+      "responseStart": 978.8000000119209,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 978.8000000119209,
+      "responseEnd": 996.1999999880791,
+      "transferSize": 51103,
+      "encodedBodySize": 50803,
+      "decodedBodySize": 253118,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 982.5,
+      "unloadEventEnd": 982.5,
+      "domInteractive": 1071,
+      "domContentLoadedEventStart": 1071,
+      "domContentLoadedEventEnd": 1071.199999988079,
+      "domComplete": 1083.300000011921,
+      "loadEventStart": 1083.4000000059605,
+      "loadEventEnd": 1083.4000000059605,
+      "type": "navigate",
+      "redirectCount": 1,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "low"
+      }
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 1044,
+        "duration": 0,
+        "navigationId": 9256,
+        "paintTime": 1016.5,
+        "presentationTime": 1044
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 1044,
+        "duration": 0,
+        "navigationId": 9256,
+        "paintTime": 1016.5,
+        "presentationTime": 1044
+      }
+    ],
+    "resources": [
+      {
+        "name": "http://localhost:3100/_next/static/media/4a7551bcc3548e67-s.p.717db902.woff2",
+        "type": "link",
+        "start": 987.8000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 28336
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/5e5dfa9e86f764b8-s.p.da6e3317.woff2",
+        "type": "link",
+        "start": 987.8000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 40648
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2",
+        "type": "link",
+        "start": 987.9000000059605,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 37792
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/ec8f59eafded4799-s.p.bd0c2d26.woff2",
+        "type": "link",
+        "start": 988,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 34444
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/f1d25eabcf1db66d-s.p.c041a43b.woff2",
+        "type": "link",
+        "start": 988.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 46272
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/72810e11d042e055.css",
+        "type": "link",
+        "start": 988.3000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 16544
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e8da96d199ee51d6.css",
+        "type": "link",
+        "start": 988.3000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 1861
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/f6bcd07bc9da7703.js",
+        "type": "link",
+        "start": 989.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 3414
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8baa84cd62919ac9.js",
+        "type": "script",
+        "start": 989.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 70108
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/935d78609d2af35c.js",
+        "type": "script",
+        "start": 989.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 42631
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/turbopack-1dec1e73f20e0849.js",
+        "type": "script",
+        "start": 989.8000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 3998
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/ff1a16fafef87110.js",
+        "type": "script",
+        "start": 990,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 282
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/694836347d1e5ef3.js",
+        "type": "script",
+        "start": 990,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7435
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2dd636e13309f062.js",
+        "type": "script",
+        "start": 990.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7432
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/a5d0dece86f58b0d.js",
+        "type": "script",
+        "start": 990.3000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8361
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/c3914a8ed2669487.js",
+        "type": "script",
+        "start": 990.4000000059605,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7287
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/708406c94ddba275.js",
+        "type": "script",
+        "start": 990.4000000059605,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 10512
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/389555412e7a0dcb.js",
+        "type": "script",
+        "start": 990.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 17031
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47679a79a7990db0.js",
+        "type": "script",
+        "start": 990.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 26342
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47e6eaa2ad5723d3.js",
+        "type": "script",
+        "start": 990.6999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 9742
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/b77863ad4d874dd3.js",
+        "type": "script",
+        "start": 990.8000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 23780
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d5ae172f48c9829c.js",
+        "type": "script",
+        "start": 990.9000000059605,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8568
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8c89831bf4283456.js",
+        "type": "script",
+        "start": 991,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 11203
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/bcde525014da40d3.js",
+        "type": "script",
+        "start": 991.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 11443
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2015bcdcab6ee51f.js",
+        "type": "script",
+        "start": 991.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 50215
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e872fe68f50ff342.js",
+        "type": "script",
+        "start": 991.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 19406
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/fc11381703f580e8.js",
+        "type": "script",
+        "start": 991.3000000119209,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8647
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/92f9d4ecea685529.js",
+        "type": "script",
+        "start": 991.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 5943
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d37e39cd90fd22d1.js",
+        "type": "script",
+        "start": 991.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 5938
+      },
+      {
+        "name": "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0",
+        "type": "link",
+        "start": 991.6999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 437
+      },
+      {
+        "name": "http://localhost:3100/images/trust/enamad.png",
+        "type": "img",
+        "start": 999.5999999940395,
+        "duration": 4.300000011920929,
+        "transfer": 300,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/images/trust/samandehi.png",
+        "type": "img",
+        "start": 999.8000000119209,
+        "duration": 4.5,
+        "transfer": 300,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/products?page=1&sort=newest",
+        "type": "fetch",
+        "start": 1205,
+        "duration": 496.59999999403954,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/categories?page=1",
+        "type": "fetch",
+        "start": 1205.0999999940395,
+        "duration": 679.9000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1210.5999999940395,
+        "duration": 30.30000001192093,
+        "transfer": 483,
+        "encoded": 183
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1211.199999988079,
+        "duration": 30,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1211.5999999940395,
+        "duration": 30,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1211.800000011921,
+        "duration": 30.099999994039536,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1242.5,
+        "duration": 32.19999998807907,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1243.0999999940395,
+        "duration": 32.099999994039536,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1243.5999999940395,
+        "duration": 31.900000005960464,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1244.199999988079,
+        "duration": 31.600000023841858,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1275.699999988079,
+        "duration": 23.400000005960464,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1276.199999988079,
+        "duration": 23.30000001192093,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1276.699999988079,
+        "duration": 23.200000017881393,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1277.199999988079,
+        "duration": 23.200000017881393,
+        "transfer": 508,
+        "encoded": 208
+      },
+      {
+        "name": "http://localhost:3100/products/category/bag/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1299.800000011921,
+        "duration": 32.29999998211861,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/kids/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1300.4000000059605,
+        "duration": 32,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/sweatshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1301.699999988079,
+        "duration": 31,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/hoodie/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1302.300000011921,
+        "duration": 31.099999994039536,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/tshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1333.5,
+        "duration": 35.80000001192093,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1334.199999988079,
+        "duration": 771.3000000119209,
+        "transfer": 1138,
+        "encoded": 838
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1334.5999999940395,
+        "duration": 971.9000000059605,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1335.0999999940395,
+        "duration": 1164.300000011921,
+        "transfer": 1167,
+        "encoded": 867
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1370.4000000059605,
+        "duration": 1326,
+        "transfer": 1164,
+        "encoded": 864
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-10.webp",
+        "type": "img",
+        "start": 1909.300000011921,
+        "duration": 790.6999999880791,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-9.webp",
+        "type": "img",
+        "start": 1909.4000000059605,
+        "duration": 1002.0999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-8.webp",
+        "type": "img",
+        "start": 1909.5,
+        "duration": 794.5999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-7.webp",
+        "type": "img",
+        "start": 1909.5999999940395,
+        "duration": 795.7000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-6.webp",
+        "type": "img",
+        "start": 1909.699999988079,
+        "duration": 1002.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-5.webp",
+        "type": "img",
+        "start": 1909.699999988079,
+        "duration": 1210.2000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-4.webp",
+        "type": "img",
+        "start": 1909.800000011921,
+        "duration": 1404,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-3.webp",
+        "type": "img",
+        "start": 1909.9000000059605,
+        "duration": 1598.9000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-2.webp",
+        "type": "img",
+        "start": 1910.0999999940395,
+        "duration": 1612,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2106.199999988079,
+        "duration": 807.1000000238419,
+        "transfer": 1162,
+        "encoded": 862
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2307.199999988079,
+        "duration": 814.2000000178814,
+        "transfer": 1169,
+        "encoded": 869
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2500.300000011921,
+        "duration": 811.0999999940395,
+        "transfer": 1161,
+        "encoded": 861
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2697.199999988079,
+        "duration": 813.6000000238419,
+        "transfer": 1163,
+        "encoded": 863
+      }
+    ],
+    "images": [
+      {
+        "src": "http://localhost:8000/demo/products/product-10.webp",
+        "width": 944,
+        "height": 1226,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-9.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-8.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-7.webp",
+        "width": 1160,
+        "height": 1198,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-6.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-5.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-4.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-3.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-2.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/enamad.png",
+        "width": 125,
+        "height": 136,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/samandehi.png",
+        "width": 150,
+        "height": 150,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      }
+    ],
+    "status": "10 محصول",
+    "articles": 10
+  },
+  {
+    "port": 3100,
+    "run": 4,
+    "measuredAt": "2026-11-27T13:17:03.073Z",
+    "browserCache": "warm",
+    "ready": 2037,
+    "lcp": 2792,
+    "navigation": {
+      "name": "http://localhost:3100/products/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 1006.6999999880791,
+      "navigationId": 3122,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0.5,
+      "redirectEnd": 4.699999988079071,
+      "fetchStart": 4.699999988079071,
+      "domainLookupStart": 4.699999988079071,
+      "domainLookupEnd": 4.699999988079071,
+      "connectStart": 4.699999988079071,
+      "secureConnectionStart": 0,
+      "connectEnd": 4.699999988079071,
+      "requestStart": 5.5,
+      "responseStart": 943.8999999761581,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 943.8999999761581,
+      "responseEnd": 972.3999999761581,
+      "transferSize": 51103,
+      "encodedBodySize": 50803,
+      "decodedBodySize": 253118,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 947.6999999880791,
+      "unloadEventEnd": 947.6999999880791,
+      "domInteractive": 1005.8999999761581,
+      "domContentLoadedEventStart": 1006,
+      "domContentLoadedEventEnd": 1006.0999999940395,
+      "domComplete": 1006.6999999880791,
+      "loadEventStart": 1006.6999999880791,
+      "loadEventEnd": 1006.6999999880791,
+      "type": "navigate",
+      "redirectCount": 1,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "high"
+      }
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 996,
+        "duration": 0,
+        "navigationId": 3122,
+        "paintTime": 978.6999999880791,
+        "presentationTime": 996
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 996,
+        "duration": 0,
+        "navigationId": 3122,
+        "paintTime": 978.6999999880791,
+        "presentationTime": 996
+      }
+    ],
+    "resources": [
+      {
+        "name": "http://localhost:3100/_next/static/media/4a7551bcc3548e67-s.p.717db902.woff2",
+        "type": "link",
+        "start": 953.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 28336
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/5e5dfa9e86f764b8-s.p.da6e3317.woff2",
+        "type": "link",
+        "start": 953.3999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 40648
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2",
+        "type": "link",
+        "start": 953.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 37792
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/ec8f59eafded4799-s.p.bd0c2d26.woff2",
+        "type": "link",
+        "start": 953.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 34444
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/f1d25eabcf1db66d-s.p.c041a43b.woff2",
+        "type": "link",
+        "start": 953.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 46272
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/72810e11d042e055.css",
+        "type": "link",
+        "start": 953.6999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 16544
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e8da96d199ee51d6.css",
+        "type": "link",
+        "start": 953.6999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 1861
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/f6bcd07bc9da7703.js",
+        "type": "link",
+        "start": 954.7999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 3414
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8baa84cd62919ac9.js",
+        "type": "script",
+        "start": 954.8999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 70108
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/935d78609d2af35c.js",
+        "type": "script",
+        "start": 954.8999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 42631
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/turbopack-1dec1e73f20e0849.js",
+        "type": "script",
+        "start": 955.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 3998
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/ff1a16fafef87110.js",
+        "type": "script",
+        "start": 955.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 282
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/694836347d1e5ef3.js",
+        "type": "script",
+        "start": 955.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7435
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2dd636e13309f062.js",
+        "type": "script",
+        "start": 955.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7432
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/a5d0dece86f58b0d.js",
+        "type": "script",
+        "start": 955.3999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8361
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/c3914a8ed2669487.js",
+        "type": "script",
+        "start": 955.3999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7287
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/708406c94ddba275.js",
+        "type": "script",
+        "start": 955.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 10512
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/389555412e7a0dcb.js",
+        "type": "script",
+        "start": 955.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 17031
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47679a79a7990db0.js",
+        "type": "script",
+        "start": 955.7999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 26342
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47e6eaa2ad5723d3.js",
+        "type": "script",
+        "start": 955.8999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 9742
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/b77863ad4d874dd3.js",
+        "type": "script",
+        "start": 956,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 23780
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d5ae172f48c9829c.js",
+        "type": "script",
+        "start": 956,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8568
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8c89831bf4283456.js",
+        "type": "script",
+        "start": 956.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 11203
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/bcde525014da40d3.js",
+        "type": "script",
+        "start": 956.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 11443
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2015bcdcab6ee51f.js",
+        "type": "script",
+        "start": 956.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 50215
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e872fe68f50ff342.js",
+        "type": "script",
+        "start": 956.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 19406
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/fc11381703f580e8.js",
+        "type": "script",
+        "start": 956.3999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8647
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/92f9d4ecea685529.js",
+        "type": "script",
+        "start": 956.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 5943
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d37e39cd90fd22d1.js",
+        "type": "script",
+        "start": 956.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 5938
+      },
+      {
+        "name": "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0",
+        "type": "link",
+        "start": 956.8999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 437
+      },
+      {
+        "name": "http://localhost:3100/images/trust/enamad.png",
+        "type": "img",
+        "start": 966.2999999821186,
+        "duration": 4.4000000059604645,
+        "transfer": 300,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/images/trust/samandehi.png",
+        "type": "img",
+        "start": 966.5999999940395,
+        "duration": 5.5,
+        "transfer": 300,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/products?page=1&sort=newest",
+        "type": "fetch",
+        "start": 1083.0999999940395,
+        "duration": 729.4000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/categories?page=1",
+        "type": "fetch",
+        "start": 1083.0999999940395,
+        "duration": 937.6999999880791,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1086.7999999821186,
+        "duration": 18.80000001192093,
+        "transfer": 483,
+        "encoded": 183
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1087.0999999940395,
+        "duration": 18.799999982118607,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1087.199999988079,
+        "duration": 19,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1087.3999999761581,
+        "duration": 19.200000017881393,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1106.5,
+        "duration": 15.399999976158142,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1106.7999999821186,
+        "duration": 15.300000011920929,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1107.3999999761581,
+        "duration": 15.200000017881393,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1108,
+        "duration": 14.899999976158142,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1123,
+        "duration": 15.199999988079071,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1123.3999999761581,
+        "duration": 15.100000023841858,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1123.699999988079,
+        "duration": 15,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1124.0999999940395,
+        "duration": 14.900000005960464,
+        "transfer": 508,
+        "encoded": 208
+      },
+      {
+        "name": "http://localhost:3100/products/category/bag/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1139.5,
+        "duration": 15.099999994039536,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/kids/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1139.7999999821186,
+        "duration": 15.099999994039536,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/sweatshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1140.0999999940395,
+        "duration": 15.099999994039536,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/hoodie/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1140.5,
+        "duration": 15,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/tshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1155.7999999821186,
+        "duration": 20.700000017881393,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1156.3999999761581,
+        "duration": 1046.2000000178814,
+        "transfer": 1140,
+        "encoded": 840
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1156.8999999761581,
+        "duration": 1229.5,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1157.2999999821186,
+        "duration": 1403.2000000178814,
+        "transfer": 1169,
+        "encoded": 869
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1177.199999988079,
+        "duration": 1565.699999988079,
+        "transfer": 1164,
+        "encoded": 864
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-10.webp",
+        "type": "img",
+        "start": 2041.199999988079,
+        "duration": 706,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-9.webp",
+        "type": "img",
+        "start": 2041.199999988079,
+        "duration": 900,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-8.webp",
+        "type": "img",
+        "start": 2041.2999999821186,
+        "duration": 710.2000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-7.webp",
+        "type": "img",
+        "start": 2041.2999999821186,
+        "duration": 711,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-6.webp",
+        "type": "img",
+        "start": 2041.3999999761581,
+        "duration": 900.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-5.webp",
+        "type": "img",
+        "start": 2041.5,
+        "duration": 1093.7999999821186,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-4.webp",
+        "type": "img",
+        "start": 2041.5,
+        "duration": 1491.199999988079,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-3.webp",
+        "type": "img",
+        "start": 2041.699999988079,
+        "duration": 1305.699999988079,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-2.webp",
+        "type": "img",
+        "start": 2041.699999988079,
+        "duration": 1492.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2203.399999976158,
+        "duration": 739.7000000178814,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2387.399999976158,
+        "duration": 749.6000000238419,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2561.5,
+        "duration": 783.5,
+        "transfer": 1164,
+        "encoded": 864
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2744,
+        "duration": 790.6999999880791,
+        "transfer": 1164,
+        "encoded": 864
+      }
+    ],
+    "images": [
+      {
+        "src": "http://localhost:8000/demo/products/product-10.webp",
+        "width": 944,
+        "height": 1226,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-9.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-8.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-7.webp",
+        "width": 1160,
+        "height": 1198,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-6.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-5.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-4.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-3.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-2.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/enamad.png",
+        "width": 125,
+        "height": 136,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/samandehi.png",
+        "width": 150,
+        "height": 150,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      }
+    ],
+    "status": "10 محصول",
+    "articles": 10
+  },
+  {
+    "port": 3100,
+    "run": 5,
+    "measuredAt": "2026-11-27T13:17:06.657Z",
+    "browserCache": "warm",
+    "ready": 2027.699999988079,
+    "lcp": 2828,
+    "navigation": {
+      "name": "http://localhost:3100/products/",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 872.8999999761581,
+      "navigationId": 988,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0.699999988079071,
+      "redirectEnd": 4.299999982118607,
+      "fetchStart": 4.299999982118607,
+      "domainLookupStart": 4.299999982118607,
+      "domainLookupEnd": 4.299999982118607,
+      "connectStart": 4.299999982118607,
+      "secureConnectionStart": 0,
+      "connectEnd": 4.299999982118607,
+      "requestStart": 5.0999999940395355,
+      "responseStart": 813.3999999761581,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 813.3999999761581,
+      "responseEnd": 827.1999999880791,
+      "transferSize": 51103,
+      "encodedBodySize": 50803,
+      "decodedBodySize": 253118,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 817,
+      "unloadEventEnd": 817,
+      "domInteractive": 862.0999999940395,
+      "domContentLoadedEventStart": 862.0999999940395,
+      "domContentLoadedEventEnd": 862.1999999880791,
+      "domComplete": 872.7999999821186,
+      "loadEventStart": 872.8999999761581,
+      "loadEventEnd": 872.8999999761581,
+      "type": "navigate",
+      "redirectCount": 1,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "low"
+      }
+    },
+    "paints": [
+      {
+        "name": "first-paint",
+        "entryType": "paint",
+        "startTime": 864,
+        "duration": 0,
+        "navigationId": 988,
+        "paintTime": 844.7999999821186,
+        "presentationTime": 864
+      },
+      {
+        "name": "first-contentful-paint",
+        "entryType": "paint",
+        "startTime": 864,
+        "duration": 0,
+        "navigationId": 988,
+        "paintTime": 844.7999999821186,
+        "presentationTime": 864
+      }
+    ],
+    "resources": [
+      {
+        "name": "http://localhost:3100/_next/static/media/4a7551bcc3548e67-s.p.717db902.woff2",
+        "type": "link",
+        "start": 822,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 28336
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/5e5dfa9e86f764b8-s.p.da6e3317.woff2",
+        "type": "link",
+        "start": 822.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 40648
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/8c2eb9ceedecfc8e-s.p.21935807.woff2",
+        "type": "link",
+        "start": 822.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 37792
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/ec8f59eafded4799-s.p.bd0c2d26.woff2",
+        "type": "link",
+        "start": 822.3999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 34444
+      },
+      {
+        "name": "http://localhost:3100/_next/static/media/f1d25eabcf1db66d-s.p.c041a43b.woff2",
+        "type": "link",
+        "start": 822.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 46272
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/72810e11d042e055.css",
+        "type": "link",
+        "start": 822.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 16544
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e8da96d199ee51d6.css",
+        "type": "link",
+        "start": 822.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 1861
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/f6bcd07bc9da7703.js",
+        "type": "link",
+        "start": 823.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 3414
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8baa84cd62919ac9.js",
+        "type": "script",
+        "start": 823.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 70108
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/935d78609d2af35c.js",
+        "type": "script",
+        "start": 823.6999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 42631
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/turbopack-1dec1e73f20e0849.js",
+        "type": "script",
+        "start": 823.7999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 3998
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/ff1a16fafef87110.js",
+        "type": "script",
+        "start": 823.7999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 282
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/694836347d1e5ef3.js",
+        "type": "script",
+        "start": 823.8999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7435
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2dd636e13309f062.js",
+        "type": "script",
+        "start": 824,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7432
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/a5d0dece86f58b0d.js",
+        "type": "script",
+        "start": 824,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8361
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/c3914a8ed2669487.js",
+        "type": "script",
+        "start": 824.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 7287
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/708406c94ddba275.js",
+        "type": "script",
+        "start": 824.0999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 10512
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/389555412e7a0dcb.js",
+        "type": "script",
+        "start": 824.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 17031
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47679a79a7990db0.js",
+        "type": "script",
+        "start": 824.1999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 26342
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/47e6eaa2ad5723d3.js",
+        "type": "script",
+        "start": 824.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 9742
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/b77863ad4d874dd3.js",
+        "type": "script",
+        "start": 824.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 23780
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d5ae172f48c9829c.js",
+        "type": "script",
+        "start": 824.2999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8568
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/8c89831bf4283456.js",
+        "type": "script",
+        "start": 824.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 11203
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/bcde525014da40d3.js",
+        "type": "script",
+        "start": 824.5,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 11443
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/2015bcdcab6ee51f.js",
+        "type": "script",
+        "start": 824.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 50215
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/e872fe68f50ff342.js",
+        "type": "script",
+        "start": 824.5999999940395,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 19406
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/fc11381703f580e8.js",
+        "type": "script",
+        "start": 824.6999999880791,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 8647
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/92f9d4ecea685529.js",
+        "type": "script",
+        "start": 824.7999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 5943
+      },
+      {
+        "name": "http://localhost:3100/_next/static/chunks/d37e39cd90fd22d1.js",
+        "type": "script",
+        "start": 824.7999999821186,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 5938
+      },
+      {
+        "name": "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0",
+        "type": "link",
+        "start": 824.8999999761581,
+        "duration": 0,
+        "transfer": 0,
+        "encoded": 437
+      },
+      {
+        "name": "http://localhost:3100/images/trust/enamad.png",
+        "type": "img",
+        "start": 832.8999999761581,
+        "duration": 3.100000023841858,
+        "transfer": 300,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/images/trust/samandehi.png",
+        "type": "img",
+        "start": 833.0999999940395,
+        "duration": 3.4000000059604645,
+        "transfer": 300,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/products?page=1&sort=newest",
+        "type": "fetch",
+        "start": 960.3999999761581,
+        "duration": 853.7000000178814,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/api/v1/categories?page=1",
+        "type": "fetch",
+        "start": 960.5,
+        "duration": 1052.5999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 965.3999999761581,
+        "duration": 21.80000001192093,
+        "transfer": 483,
+        "encoded": 183
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 965.7999999821186,
+        "duration": 22.5,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 966,
+        "duration": 23.099999994039536,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 966.1999999880791,
+        "duration": 23.19999998807907,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 988.5,
+        "duration": 17.5,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 988.8999999761581,
+        "duration": 17.400000005960464,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 990.6999999880791,
+        "duration": 15.699999988079071,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 991.1999999880791,
+        "duration": 15.5,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/poster/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1007.5,
+        "duration": 21.599999994039536,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/category/accessories/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1008.0999999940395,
+        "duration": 21.099999994039536,
+        "transfer": 514,
+        "encoded": 214
+      },
+      {
+        "name": "http://localhost:3100/products/category/scarf/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1008.5999999940395,
+        "duration": 20.900000005960464,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/hat/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1008.8999999761581,
+        "duration": 20.700000017881393,
+        "transfer": 508,
+        "encoded": 208
+      },
+      {
+        "name": "http://localhost:3100/products/category/bag/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1030.0999999940395,
+        "duration": 15.199999988079071,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/kids/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1030.3999999761581,
+        "duration": 15.300000011920929,
+        "transfer": 509,
+        "encoded": 209
+      },
+      {
+        "name": "http://localhost:3100/products/category/sweatshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1030.7999999821186,
+        "duration": 15.099999994039536,
+        "transfer": 513,
+        "encoded": 213
+      },
+      {
+        "name": "http://localhost:3100/products/category/hoodie/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1031.199999988079,
+        "duration": 15,
+        "transfer": 510,
+        "encoded": 210
+      },
+      {
+        "name": "http://localhost:3100/products/category/tshirt/?_rsc=mbrcd",
+        "type": "fetch",
+        "start": 1046.199999988079,
+        "duration": 25.900000005960464,
+        "transfer": 511,
+        "encoded": 211
+      },
+      {
+        "name": "http://localhost:3100/products/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1046.7999999821186,
+        "duration": 1158.5999999940395,
+        "transfer": 1138,
+        "encoded": 838
+      },
+      {
+        "name": "http://localhost:3100/products/category/sticker/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1047.2999999821186,
+        "duration": 1346.0999999940395,
+        "transfer": 1165,
+        "encoded": 865
+      },
+      {
+        "name": "http://localhost:3100/products/category/phone-case/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1047.8999999761581,
+        "duration": 1548.800000011921,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:3100/products/category/candle/?_rsc=125s8",
+        "type": "fetch",
+        "start": 1072.8999999761581,
+        "duration": 1705.4000000059605,
+        "transfer": 1162,
+        "encoded": 862
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-10.webp",
+        "type": "img",
+        "start": 2032,
+        "duration": 750.8999999761581,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-9.webp",
+        "type": "img",
+        "start": 2032,
+        "duration": 965.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-8.webp",
+        "type": "img",
+        "start": 2032.0999999940395,
+        "duration": 755.5,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-7.webp",
+        "type": "img",
+        "start": 2032.199999988079,
+        "duration": 756.1999999880791,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-6.webp",
+        "type": "img",
+        "start": 2032.199999988079,
+        "duration": 965.9000000059605,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-5.webp",
+        "type": "img",
+        "start": 2032.199999988079,
+        "duration": 1156.5999999940395,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-4.webp",
+        "type": "img",
+        "start": 2032.2999999821186,
+        "duration": 1541,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:8000/demo/products/product-3.webp",
+        "type": "img",
+        "start": 2032.3999999761581,
+        "duration": 1542.300000011921,
+        "transfer": 0,
+        "encoded": 0
+      },
+      {
+        "name": "http://localhost:3100/products/category/mug/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2206.2999999821186,
+        "duration": 793.2000000178814,
+        "transfer": 1163,
+        "encoded": 863
+      },
+      {
+        "name": "http://localhost:3100/products/category/decorative/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2394.0999999940395,
+        "duration": 795.9000000059605,
+        "transfer": 1166,
+        "encoded": 866
+      },
+      {
+        "name": "http://localhost:3100/products/category/frame/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2597.5999999940395,
+        "duration": 775.5999999940395,
+        "transfer": 1161,
+        "encoded": 861
+      },
+      {
+        "name": "http://localhost:3100/products/category/canvas/?_rsc=125s8",
+        "type": "fetch",
+        "start": 2779.0999999940395,
+        "duration": 796.0999999940395,
+        "transfer": 1166,
+        "encoded": 866
+      }
+    ],
+    "images": [
+      {
+        "src": "http://localhost:8000/demo/products/product-10.webp",
+        "width": 944,
+        "height": 1226,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-9.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-8.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-7.webp",
+        "width": 1160,
+        "height": 1198,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-6.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-5.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-4.webp",
+        "width": 1254,
+        "height": 1254,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "http://localhost:8000/demo/products/product-3.webp",
+        "width": 1122,
+        "height": 1402,
+        "loading": "lazy",
+        "complete": true,
+        "visible": true
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "",
+        "width": 0,
+        "height": 0,
+        "loading": "lazy",
+        "complete": false,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/enamad.png",
+        "width": 125,
+        "height": 136,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      },
+      {
+        "src": "http://localhost:3100/images/trust/samandehi.png",
+        "width": 150,
+        "height": 150,
+        "loading": "lazy",
+        "complete": true,
+        "visible": false
+      }
+    ],
+    "status": "10 محصول",
+    "articles": 10
+  }
+]
