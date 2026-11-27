@@ -2392,7 +2392,7 @@
     "logoAlt": "Gerdalo"
   },
   "products": {
-    "title": "Products",
+    "title": "Gerdalo products",
     "search": "Search name or title",
     "category": "Category",
     "all": "All categories",
@@ -2417,6 +2417,12 @@
     "pagination": "Product pages",
     "page": "Page {page}",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "subtitle": "Find a design you love on a product that feels like you.",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "breadcrumbProducts": "Products",
+    "filters": "Filters",
+    "searchAction": "Search"
   }
 }

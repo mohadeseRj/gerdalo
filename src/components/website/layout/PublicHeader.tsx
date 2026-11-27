@@ -207,7 +207,7 @@ export default function PublicHeader() {
   const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
     if (item.id !== "products") {
       return (
-        <Box key={item.id} component={Link} href={item.href} sx={navItemSx(isActive(item.href))}>
+        <Box key={item.id} component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
           {t(`nav.${item.labelKey}`)}
         </Box>
       );
@@ -326,7 +326,7 @@ export default function PublicHeader() {
             </IconButton>
 
             <Stack direction="row" alignItems="center" spacing={{ lg: 4, xl: 5 }} sx={{ flexShrink: 0, display: { xs: "contents", lg: "flex" } }}>
-              <Link href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
+              <Link prefetch={false} href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
                 <SiteLogo imageHeight={36} />
               </Link>
 
@@ -361,14 +361,14 @@ export default function PublicHeader() {
               {isMarketplaceUser && (
                 <>
                   <IconButton
-                    component={Link}
+                    component={Link} prefetch={false}
                     href={PageUrls.Website.Wishlist}
                     aria-label={t("wishlist")}
                     sx={{ ...iconBtnSx, display: { xs: "none", lg: "inline-flex" } }}>
                     <FavoriteBorderIcon />
                   </IconButton>
 
-                  <IconButton component={Link} href={PageUrls.Website.Cart} aria-label={t("cart")} sx={iconBtnSx}>
+                  <IconButton component={Link} prefetch={false} href={PageUrls.Website.Cart} aria-label={t("cart")} sx={iconBtnSx}>
                     <ShoppingBagOutlinedIcon />
                   </IconButton>
                 </>
@@ -476,7 +476,7 @@ export default function PublicHeader() {
                         ...category.items.map((link) => (
                           <Box
                             key={link.id}
-                            component={Link}
+                            component={Link} prefetch={false}
                             href={link.href}
                             onClick={() => setMobileOpen(false)}
                             sx={{
@@ -494,7 +494,7 @@ export default function PublicHeader() {
                         )),
                       ])}
                       <Box
-                        component={Link}
+                        component={Link} prefetch={false}
                         href={localizedProducts.viewAll.href}
                         onClick={() => setMobileOpen(false)}
                         sx={{
@@ -521,7 +521,7 @@ export default function PublicHeader() {
             return (
               <Box
                 key={item.id}
-                component={Link}
+                component={Link} prefetch={false}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 sx={{
@@ -543,7 +543,7 @@ export default function PublicHeader() {
             <>
               <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
               <Box
-                component={Link}
+                component={Link} prefetch={false}
                 href={PageUrls.Website.Wishlist}
                 onClick={() => setMobileOpen(false)}
                 sx={{
@@ -558,7 +558,7 @@ export default function PublicHeader() {
                 {t("wishlist")}
               </Box>
               <Box
-                component={Link}
+                component={Link} prefetch={false}
                 href={PageUrls.Website.Cart}
                 onClick={() => setMobileOpen(false)}
                 sx={{
@@ -638,7 +638,7 @@ export default function PublicHeader() {
                 ) : (
                   <Box
                     key={item.id}
-                    component={Link}
+                    component={Link} prefetch={false}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
                     sx={{

@@ -39,6 +39,7 @@ function MegaLink({
   return (
     <Box
       component={Link}
+      prefetch={false}
       href={item.href}
       onClick={onNavigate}
       sx={{

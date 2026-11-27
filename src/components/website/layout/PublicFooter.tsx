@@ -110,7 +110,7 @@ export default function PublicFooter() {
           : undefined
       }>
       <Box
-        component={Link}
+        component={Link} prefetch={false}
         href={PageUrls.Website.Home}
         aria-label={t("brandHomeAria")}
         sx={{
@@ -161,7 +161,7 @@ export default function PublicFooter() {
         return (
           <Typography
             key={link.id}
-            component={Link}
+            component={Link} prefetch={false}
             href={link.href}
             aria-current={active ? "page" : undefined}
             sx={{
