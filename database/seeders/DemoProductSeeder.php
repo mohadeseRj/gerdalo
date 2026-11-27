@@ -26,7 +26,7 @@ class DemoProductSeeder extends Seeder
                 throw new \RuntimeException('Catalog is not empty; refusing to mix or overwrite existing data.');
             }
         }
-        if (!Schema::hasColumn('products', 'main_image_url') || !Schema::hasColumn('product_models', 'product_type')) {
+        if (!Schema::hasColumn('products', 'description') || !Schema::hasTable('product_images') || !Schema::hasColumn('catalog_variants', 'color') || !Schema::hasColumn('products', 'main_image_url') || !Schema::hasColumn('product_models', 'product_type')) {
             throw new \RuntimeException('Product listing migration is missing; no demo data written.');
         }
         foreach (range(1, 12) as $number) {
@@ -64,13 +64,27 @@ class DemoProductSeeder extends Seeder
                 ]);
                 DB::table('catalog_variants')->insert([
                     'product_model_id' => $model, 'sku' => 'DEMO-'.($index + 1), 'price_toman' => $price,
+                    'color' => 'آبی', 'size' => 'M', 'model' => 'کلاسیک',
                     'stock' => $stock, 'is_active' => true, 'version' => 1, 'created_at' => now(), 'updated_at' => now(),
                 ]);
-                DB::table('products')->insert([
+                foreach ([['red', 'L', 4, true], ['black', 'XL', 0, true], ['white', 'S', 5, false]] as $v => [$color, $size, $available, $active]) {
+                    DB::table('catalog_variants')->insert([
+                        'product_model_id' => $model, 'sku' => 'DEMO-'.($index + 1).'-'.$v,
+                        'price_toman' => $price + 25000, 'stock' => $stock === 0 ? 0 : $available,
+                        'is_active' => $active, 'color' => $color, 'size' => $size, 'model' => 'classic',
+                    ]);
+                }
+                $productId = DB::table('products')->insertGetId([
                     'product_model_id' => $model, 'name' => $name.' (دمو)', 'title' => $name,
+                    'description' => 'محصول نمایشی گردالو؛ برای بررسی رنگ، سایز و انتخاب هم‌زمان چند ترکیب.',
+                    'status' => $state === 'draft' ? 'draft' : 'published',
                     'slug' => $slug, 'main_image_url' => '/demo/products/product-'.($index + 1).'.webp', 'discount_percent' => $discount,
                     'published_at' => match ($state) { 'draft' => null, 'future' => now()->addYears(10), default => now()->subDay() },
                     'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DB::table('product_images')->insert([
+                    'product_id' => $productId, 'url' => '/demo/products/product-'.($index + 1).'.webp',
+                    'alt' => $name.' — تصویر جانبی نمایشی', 'position' => 1,
                 ]);
             }
         });
