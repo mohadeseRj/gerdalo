@@ -41,3 +41,9 @@
 وضعیت: پیاده‌سازی فرانت انجام شده؛ تست واحد و typecheck موفق. پذیرش بصری موبایل/تبلت/دسکتاپ، آزمون زنده API و screen reader هنوز باز است؛ بنابراین تکمیل قراردادی انتهابه‌انتها تأیید نشده. بالاترین امتیاز طبق دستور کاربر اضافه نشد.
 
 اعتبارسنجی نهایی PRODUCTS-03: lint و build موفق (exit 0)، دو تست node موفق؛ route محصولات در خروجی build موجود است. بررسی بصری و E2E زنده همچنان باز است.
+
+## PRODUCTS-UI-1 — ۲۰۲۶-۱۱-۲۷ — سبز
+شاخه root/frontend: codex/products-redesign. شروع root 660a376 و frontend 6668c78؛ status/log/diff/cached بررسی شد. تغییرات قبلی backend، ابزارهای performance، progress قبلی و سه فایل header/layout از کار قبلی حفظ و از commit این زیربرش جدا شدند.
+سه مرجع پیوست دیده شدند؛ docs/design در workspace موجود نبود. دسکتاپ: breadcrumb/hero گرادیان با متن fa/en، فیلتر دسته و نوع در ستون ابتدای جریان RTL/LTR، کارت sticky، شمارش و چهار sort، شبکه ۲/۳/۴ ستون مطابق lg=1200 و xl=1920، کارت تصویر/قیمت سرور/تخفیف با theme و tokens. جستجو و حالت loading/empty/error/retry حفظ شد. مسیر جزئیات محصول موجود نیست؛ لینک و افزودن سبد ساختگی اضافه نشد. price/availability به علت نبود قرارداد اضافه نشدند. نوع همچنان متن آزاد است چون endpoint فهرست نوع وجود ندارد.
+header/layout مشترک تغییر نکرد؛ اختلاف ظاهر/لوگو با تصویر مرجع باقی است. فقط گرادیان، بدون کپی تصویر تزئینی. API/backend بدون تغییر این کار.
+اعتبارسنجی: lint و build موفق؛ ۲۳ تست frontend موفق؛ tests/products-components.mjs روی Chrome CDP با API واقعی: fa/en، ۴ ستون در xl، فیلتر category/type، تخفیف و empty/recovery و محل sidebar موفق. فرض اولیه تست ۴ ستون در 1600 اصلاح شد چون xl موجود 1920 است؛ قانون theme عوض نشد. Playwright نصب نیست و نصب نشد. آزمون مودال و active count به زیربرش دوم تعلق دارد.
