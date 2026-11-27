@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Alert, Box, Breadcrumbs, Button, Paper, Pagination, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Breadcrumbs, Button, Paper, Pagination, Skeleton, Stack, Typography } from '@mui/material';
 import Section from '@/components/website/ds/Section';
 import { Link } from '@/i18n/routing';
 import { productService, type ProductPage, type Category } from '@/services/productService';
@@ -44,11 +44,6 @@ export default function ProductsPage() {
     </Box>
     <Section>
       <Box component="form" onSubmit={e => { e.preventDefault(); apply(); }}>
-        <Stack direction="row" spacing={1} sx={{ mb: 3, maxWidth: 560 }}>
-          <TextField id="product-search" fullWidth size="small" label={t('search')} value={form.q}
-            slotProps={{ htmlInput: { maxLength: 200 } }} onChange={e => setForm({ ...form, q: e.target.value })} />
-          <Button type="submit" variant="outlined" sx={{ minHeight: 44 }}>{t('searchAction')}</Button>
-        </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '240px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
           <Paper component="aside" aria-label={t('filters')} sx={{ display: { xs: 'none', lg: 'block' }, p: 3, borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)',
             boxShadow: 'var(--shadow-card)', bgcolor: 'var(--paper-0)', position: { lg: 'sticky' }, top: 100, minWidth: 0 }}>
@@ -59,7 +54,7 @@ export default function ProductsPage() {
           <Box sx={{ minWidth: 0 }}>
             <MobileProductFilters value={filters} categories={categories} total={loading || error ? undefined : data?.total}
               onApply={next => {
-                setForm(current => ({ ...next, q: current.q }));
+                setForm(next);
                 setFilters(next);
                 setPage(1);
               }} />
@@ -70,7 +65,7 @@ export default function ProductsPage() {
               <Box sx={{ display: { xs: 'none', lg: 'block' } }}><SortField value={filters.sort} onChange={sort} /></Box>
             </Stack>
             {error ? <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>
-              : loading ? <Box sx={grid} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant="rounded" height={320} />)}</Box>
+              : loading ? <Box sx={grid} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant="rounded" sx={{ height: { xs: 210, lg: 245 } }} />)}</Box>
               : !data?.data.length ? <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 'var(--radius-lg)' }}><Typography>{t('empty')}</Typography></Paper>
               : <><Box sx={grid} data-testid="product-grid">{data.data.map(product => <ProductCard key={product.id} product={product} />)}</Box>
                 <Pagination sx={{ mt: 4, '& ul': { justifyContent: 'center' } }} count={data.last_page} page={page} onChange={(_, value) => setPage(value)}

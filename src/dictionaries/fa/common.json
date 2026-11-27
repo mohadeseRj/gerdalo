@@ -2393,7 +2393,6 @@
   },
   "products": {
     "title": "محصولات گردالو",
-    "search": "جست‌وجوی نام یا عنوان",
     "category": "دسته‌بندی",
     "all": "همه دسته‌ها",
     "type": "نوع محصول",
@@ -2423,7 +2422,6 @@
     "breadcrumb": "مسیر صفحه",
     "breadcrumbProducts": "محصولات",
     "filters": "فیلترها",
-    "searchAction": "جستجو",
     "close": "????",
     "clearAll": "???????? ???",
     "showProducts": "????? {count, number} ?????"

@@ -4,8 +4,8 @@ import { Box, TextField } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import type { Category } from '@/services/productService';
 
-export type Filters = { q: string; category_id: string; type: string; sort: string };
-export const initialFilters: Filters = { q: '', category_id: '', type: '', sort: 'newest' };
+export type Filters = { category_id: string; type: string; sort: string };
+export const initialFilters: Filters = { category_id: '', type: '', sort: 'newest' };
 export const sortOptions = ['newest', 'price_asc', 'price_desc', 'discount'] as const;
 export function FilterFields({ value, categories, onChange, only, prefix = 'desktop' }: {
   value: Filters; categories: Category[]; onChange: (value: Filters) => void;
