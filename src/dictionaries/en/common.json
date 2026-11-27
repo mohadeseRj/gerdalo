@@ -2423,6 +2423,9 @@
     "breadcrumb": "Breadcrumb",
     "breadcrumbProducts": "Products",
     "filters": "Filters",
-    "searchAction": "Search"
+    "searchAction": "Search",
+    "close": "Close",
+    "clearAll": "Clear all",
+    "showProducts": "{count, plural, one {Show # product} other {Show # products}}"
   }
 }

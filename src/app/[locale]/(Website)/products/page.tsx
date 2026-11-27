@@ -8,6 +8,7 @@ import { Link } from '@/i18n/routing';
 import { productService, type ProductPage, type Category } from '@/services/productService';
 import ProductCard from '@/components/website/products/ProductCard';
 import { FilterFields, SortField, initialFilters } from '@/components/website/products/FilterFields';
+import MobileProductFilters from '@/components/website/products/MobileProductFilters';
 
 const grid = { display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2.5 } };
 export default function ProductsPage() {
@@ -49,18 +50,24 @@ export default function ProductsPage() {
           <Button type="submit" variant="outlined" sx={{ minHeight: 44 }}>{t('searchAction')}</Button>
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '240px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
-          <Paper component="aside" aria-label={t('filters')} sx={{ p: 3, borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)',
+          <Paper component="aside" aria-label={t('filters')} sx={{ display: { xs: 'none', lg: 'block' }, p: 3, borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)',
             boxShadow: 'var(--shadow-card)', bgcolor: 'var(--paper-0)', position: { lg: 'sticky' }, top: 100, minWidth: 0 }}>
             <Typography component="h2" variant="h6" sx={{ mb: 3, fontWeight: 800 }}>{t('filters')}</Typography>
             <FilterFields value={form} categories={categories} onChange={setForm} />
             <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, minHeight: 44 }}>{t('apply')}</Button>
           </Paper>
           <Box sx={{ minWidth: 0 }}>
+            <MobileProductFilters value={filters} categories={categories} total={loading || error ? undefined : data?.total}
+              onApply={next => {
+                setForm(current => ({ ...next, q: current.q }));
+                setFilters(next);
+                setPage(1);
+              }} />
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2.5, flexWrap: 'wrap' }}>
               <Typography role="status" aria-live="polite" aria-atomic="true" fontWeight={700}>
                 {loading ? t('loading') : !error && data ? t('count', { count: data.total }) : ''}
               </Typography>
-              <SortField value={filters.sort} onChange={sort} />
+              <Box sx={{ display: { xs: 'none', lg: 'block' } }}><SortField value={filters.sort} onChange={sort} /></Box>
             </Stack>
             {error ? <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>
               : loading ? <Box sx={grid} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant="rounded" height={320} />)}</Box>

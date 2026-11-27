@@ -2423,6 +2423,9 @@
     "breadcrumb": "مسیر صفحه",
     "breadcrumbProducts": "محصولات",
     "filters": "فیلترها",
-    "searchAction": "جستجو"
+    "searchAction": "جستجو",
+    "close": "????",
+    "clearAll": "???????? ???",
+    "showProducts": "????? {count, number} ?????"
   }
 }
