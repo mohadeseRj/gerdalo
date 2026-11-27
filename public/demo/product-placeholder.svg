@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <rect width="600" height="600" rx="32" fill="#fff6d6"/>
+  <rect x="160" y="170" width="280" height="260" rx="32" fill="#ffc900"/>
+  <circle cx="300" cy="270" r="55" fill="#fffdf7"/>
+  <path d="M210 375l65-65 45 40 40-30 40 55z" fill="#4a4536"/>
+  <text x="300" y="505" text-anchor="middle" font-family="sans-serif" font-size="32" fill="#4a4536">GERDALO DEMO</text>
+</svg>

@@ -1,0 +1,68 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+class DemoProductSeeder extends Seeder
+{
+    public function run(): void
+    {
+        if (!app()->environment('local')) {
+            throw new \RuntimeException('DemoProductSeeder is allowed only in local.');
+        }
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'mysql'
+            || !in_array($connection->getConfig('host'), ['127.0.0.1', 'localhost', '::1'], true)) {
+            throw new \RuntimeException('DemoProductSeeder requires local MySQL on loopback.');
+        }
+        foreach (['catalog_categories', 'product_models', 'catalog_variants', 'products', 'inventory_changes'] as $table) {
+            if (!Schema::hasTable($table)) {
+                throw new \RuntimeException('Required catalog migrations are missing; no demo data written.');
+            }
+            if (DB::table($table)->exists()) {
+                throw new \RuntimeException('Catalog is not empty; refusing to mix or overwrite existing data.');
+            }
+        }
+        if (!Schema::hasColumn('products', 'main_image_url') || !Schema::hasColumn('product_models', 'product_type')) {
+            throw new \RuntimeException('Product listing migration is missing; no demo data written.');
+        }
+
+        DB::transaction(function () {
+            $categories = [];
+            foreach (['tshirt' => 'تی‌شرت', 'mug' => 'ماگ', 'hoodie' => 'هودی', 'poster' => 'پوستر'] as $type => $name) {
+                $categories[$type] = DB::table('catalog_categories')->insertGetId([
+                    'name' => $name.' (دمو)', 'slug' => 'demo-'.$type, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            $items = [
+                ['tshirt', 'تی‌شرت آفتاب', 350000, 12, 20, 'published'],
+                ['mug', 'ماگ گردالو', 180000, 8, 0, 'published'],
+                ['hoodie', 'هودی زمستان', 900000, 0, 15, 'published'],
+                ['poster', 'پوستر طبیعت', 125000, 20, 10, 'published'],
+                ['tshirt', 'تی‌شرت پیش‌نویس', 300000, 5, 0, 'draft'],
+                ['mug', 'ماگ آینده', 220000, 6, 5, 'future'],
+            ];
+            foreach ($items as $index => [$type, $name, $price, $stock, $discount, $state]) {
+                $slug = 'demo-product-'.($index + 1);
+                $model = DB::table('product_models')->insertGetId([
+                    'category_id' => $categories[$type], 'name' => $name.' (دمو)', 'slug' => $slug,
+                    'product_type' => $type, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DB::table('catalog_variants')->insert([
+                    'product_model_id' => $model, 'sku' => 'DEMO-'.($index + 1), 'price_toman' => $price,
+                    'stock' => $stock, 'is_active' => true, 'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DB::table('products')->insert([
+                    'product_model_id' => $model, 'name' => $name.' (دمو)', 'title' => $name,
+                    'slug' => $slug, 'main_image_url' => '/demo/product-placeholder.svg', 'discount_percent' => $discount,
+                    'published_at' => match ($state) { 'draft' => null, 'future' => now()->addYears(10), default => now()->subDay() },
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        });
+        $this->command?->info('Created 6 demo products: 4 public, 1 draft, 1 future. All records use demo identifiers.');
+    }
+}
