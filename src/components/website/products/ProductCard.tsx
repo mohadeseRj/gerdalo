@@ -1,4 +1,5 @@
 ﻿"use client";
+import { Link } from '@/i18n/routing';
 import { useState } from 'react';
 import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
@@ -28,7 +29,7 @@ export default function ProductCard({ product }: { product: Product }) {
       '&:last-child': { pb: { xs: 1, md: 1.5 } } }}>
       <Typography variant="caption" color="text.secondary">{product.category_name}</Typography>
       <Typography component="h2" sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' },
-        lineHeight: 1.4, overflowWrap: 'anywhere', mt: 0.25, mb: 0.75 }}>{product.name}</Typography>
+        lineHeight: 1.4, overflowWrap: 'anywhere', mt: 0.25, mb: 0.75 }}><Link href={`/products/${product.slug}`} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link></Typography>
       <Stack spacing={0.25} alignItems="flex-start" sx={{ mt: 'auto' }}>
         {product.has_discount && product.original_price !== null && <Typography component="del" variant="body2" color="text.secondary"
           aria-label={`${t('original')}: ${price(product.original_price)}`}>{price(product.original_price)}</Typography>}
