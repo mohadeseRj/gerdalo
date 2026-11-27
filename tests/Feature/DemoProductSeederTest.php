@@ -21,4 +21,21 @@ class DemoProductSeederTest extends TestCase
         $this->expectExceptionMessage('only in local');
         (new DemoProductSeeder)->run();
     }
+
+    public function test_local_environment_does_not_allow_a_remote_database(): void
+    {
+        $this->app->instance('env', 'local');
+        config(['database.default' => 'mysql', 'database.connections.mysql.host' => 'example.invalid']);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('loopback');
+        (new DemoProductSeeder)->run();
+    }
+
+    public function test_local_environment_does_not_allow_sqlite(): void
+    {
+        $this->app->instance('env', 'local');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('loopback');
+        (new DemoProductSeeder)->run();
+    }
 }

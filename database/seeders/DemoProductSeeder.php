@@ -29,6 +29,11 @@ class DemoProductSeeder extends Seeder
         if (!Schema::hasColumn('products', 'main_image_url') || !Schema::hasColumn('product_models', 'product_type')) {
             throw new \RuntimeException('Product listing migration is missing; no demo data written.');
         }
+        foreach (range(1, 12) as $number) {
+            if (!is_file(public_path("demo/products/product-{$number}.webp"))) {
+                throw new \RuntimeException('Local demo images are missing; no demo data written.');
+            }
+        }
 
         DB::transaction(function () {
             $categories = [];
@@ -42,6 +47,12 @@ class DemoProductSeeder extends Seeder
                 ['mug', 'ماگ گردالو', 180000, 8, 0, 'published'],
                 ['hoodie', 'هودی زمستان', 900000, 0, 15, 'published'],
                 ['poster', 'پوستر طبیعت', 125000, 20, 10, 'published'],
+                ['tshirt', 'تی‌شرت گل‌ها', 420000, 9, 0, 'published'],
+                ['mug', 'ماگ گل‌های آبی', 240000, 15, 25, 'published'],
+                ['hoodie', 'سویشرت ساده', 780000, 7, 0, 'published'],
+                ['poster', 'پوستر گربه', 160000, 18, 5, 'published'],
+                ['poster', 'پوستر دسته‌گل', 195000, 10, 30, 'published'],
+                ['poster', 'پوستر کلاژ', 210000, 6, 0, 'published'],
                 ['tshirt', 'تی‌شرت پیش‌نویس', 300000, 5, 0, 'draft'],
                 ['mug', 'ماگ آینده', 220000, 6, 5, 'future'],
             ];
@@ -57,12 +68,12 @@ class DemoProductSeeder extends Seeder
                 ]);
                 DB::table('products')->insert([
                     'product_model_id' => $model, 'name' => $name.' (دمو)', 'title' => $name,
-                    'slug' => $slug, 'main_image_url' => '/demo/product-placeholder.svg', 'discount_percent' => $discount,
+                    'slug' => $slug, 'main_image_url' => '/demo/products/product-'.($index + 1).'.webp', 'discount_percent' => $discount,
                     'published_at' => match ($state) { 'draft' => null, 'future' => now()->addYears(10), default => now()->subDay() },
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
         });
-        $this->command?->info('Created 6 demo products: 4 public, 1 draft, 1 future. All records use demo identifiers.');
+        $this->command?->info('Created 12 demo products: 10 public (1 out of stock), 1 draft, 1 future. All records use demo identifiers.');
     }
 }
