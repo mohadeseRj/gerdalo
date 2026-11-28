@@ -29,3 +29,17 @@ commitهای checkpoint: backend `ad8d107` و frontend `7e8c51f`.
 - seeder نمایشی حذف یا ویرایش نشد.
 
 commitهای checkpoint: backend `5438f99` و frontend `9ce3a48`.
+
+## زیربرش ۳ — تصاویر
+
+وضعیت: تکمیل و سبز.
+
+- API و کنترل‌های فرم محصول برای بارگذاری اصلی/جانبی، جایگزینی، حذف، تغییر ترتیب و تعیین تصویر اصلی؛ alt برای همه زبان‌های فعال و نشان ترجمه ناقص.
+- MIME واقعی با finfo و ساختار تصویر با getimagesize بررسی می‌شود؛ فقط JPG/PNG/WEBP با پسوند منطبق پذیرفته می‌شود. نام UUID و مسیر کنترل‌شده است و metadata خصوصی ذخیره‌سازی در پاسخ افشا نمی‌شود.
+- سقف configurable پیش‌فرض ۵MB و ۶۰۰۰×۶۰۰۰ و thumbnail WEBP با عرض حداکثر ۶۴۰px/کیفیت ۸۲، با استفاده از Intervention موجود پروژه. این سقف در decisions.md «پیشنهادی، مصوب نیست» ثبت شد.
+- حذف تصویر اصلی باعث main_image_url=null و نمایش placeholder موجود می‌شود؛ جایگزینی فایل قبلی را پس از commit پاک می‌کند. API محصول تصویر اصلی را فقط یک‌بار و با alt محلی برمی‌گرداند.
+- مجوزهای مستقل `catalog.images.view/manage` در backend اعمال شدند.
+- تست: backend ۴۹ تست و ۴۷۱ assertion؛ frontend ۳۳ تست Node؛ lint و build موفق. فایل جعلی، پسوند ناسازگار، حجم و ابعاد، script در alt، cross-product reorder، جایگزینی/حذف، دو زبان و 401/403 پوشش داده شده‌اند.
+- seeder نمایشی حذف یا ویرایش نشد.
+
+commitهای checkpoint: backend `928c4c2` و frontend `761d3e0`.
