@@ -399,6 +399,9 @@
       "approved": "Approved",
       "author": "Author",
       "blog": "Blog",
+      "catalog": "Catalog",
+      "catalogCategories": "Product categories",
+      "catalogLanguages": "Languages",
       "category": "Category",
       "characterShortCount": "{count}/{max} chars",
       "clearing": "Clearing…",
@@ -2457,5 +2460,15 @@
     "addToCart": "Add to cart",
     "comingSoon": "Coming soon ? cart is not available yet.",
     "related": "Related products"
+  },
+  "catalogAdmin": {
+    "categories": "Product categories", "languages": "Languages", "newCategory": "New category", "editCategory": "Edit category",
+    "newLanguage": "New language", "editLanguage": "Edit language", "search": "Search", "name": "Name", "slug": "Slug",
+    "description": "Description", "printDescription": "Print instructions", "translations": "Translations", "translated": "Translated",
+    "missingTranslation": "Missing translation", "missing": "Missing", "order": "Display order", "status": "Status", "actions": "Actions",
+    "active": "Active", "inactive": "Inactive", "default": "Default", "edit": "Edit", "toggleStatus": "Toggle category status",
+    "code": "Language code", "direction": "Direction", "makeDefault": "Make default", "save": "Save", "cancel": "Cancel",
+    "saved": "Saved successfully.", "saveError": "Could not save changes.", "loadError": "Could not load data.", "retry": "Try again",
+    "loading": "Loading", "empty": "No records found"
   }
 }

@@ -135,6 +135,11 @@ const BLOG_LINKS: SidebarLink[] = [
   },
 ];
 
+const CATALOG_LINKS: SidebarLink[] = [
+  { href: PageUrls.WebsiteDashboard.CatalogCategories, titleKey: "sidebar.catalogCategories", icon: "category", permission: SIDEBAR_PERMISSIONS.catalogCategories },
+  { href: PageUrls.WebsiteDashboard.CatalogLanguages, titleKey: "sidebar.catalogLanguages", icon: "language", permission: SIDEBAR_PERMISSIONS.catalogLanguages },
+];
+
 const CONTENT_LINKS: SidebarLink[] = [
   {
     href: PageUrls.WebsiteDashboard.ContactForms,
@@ -174,6 +179,8 @@ const renderIcon = (icon: string) => {
       return <CategoryOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "local_offer":
       return <LocalOfferOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
+    case "language":
+      return <SettingsOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "chat_bubble":
       return <ChatBubbleOutlineOutlinedIcon sx={{ fontSize: "1.25rem" }} />;
     case "contact_mail":
@@ -230,6 +237,10 @@ export default function WebsiteDashboardSidebar({ toggleActive, menuBadges }: We
   );
   const blogLinks = useMemo(
     () => BLOG_LINKS.filter((item) => hasPermission(permissions, item.permission)),
+    [permissions]
+  );
+  const catalogLinks = useMemo(
+    () => CATALOG_LINKS.filter((item) => hasPermission(permissions, item.permission)),
     [permissions]
   );
   const contentLinks = useMemo(
@@ -339,6 +350,20 @@ export default function WebsiteDashboardSidebar({ toggleActive, menuBadges }: We
                     {item.badgeKey && menuBadges && (
                       <MenuBadge count={menuBadges[item.badgeKey] ?? 0} />
                     )}
+                  </Link>
+                ))}
+              </>
+            )}
+
+            {catalogLinks.length > 0 && (
+              <>
+                <Typography component="span" className="sub-title" sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}>
+                  {t("sidebar.catalog")}
+                </Typography>
+                {catalogLinks.map((item) => (
+                  <Link key={item.href} href={item.href} className={`sidebar-menu-link ${isLinkActive(item.href, false) ? "active" : ""}`}>
+                    {renderIcon(item.icon)}
+                    <Typography component="span" className="title">{t(item.titleKey)}</Typography>
                   </Link>
                 ))}
               </>
