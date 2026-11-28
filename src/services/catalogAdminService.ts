@@ -13,6 +13,7 @@ export type VariantTranslation={color?:string|null;size?:string|null;model?:stri
 export type AdminVariant={id:number;product_model_id:number;sku:string;price_toman:number;stock:number;is_active:boolean;version:number;translations:Record<string,VariantTranslation>};
 export type VariantPayload={product_model_id?:number;sku:string;price_toman:number;stock?:number;is_active:boolean;reason?:string;version?:number;translations:Record<string,VariantTranslation>};
 export type InventoryChange={id:number;before:number;after:number;delta:number;reason:string;first_name?:string;last_name?:string;email?:string;created_at:string};
+export type AdminProductImage={id:number;url:string;thumbnail_url:string;is_primary:boolean;position:number;width:number;height:number;size_bytes:number;mime_type:string;translations:Record<string,{alt?:string|null}>};
 const BASE='/v1/admin/catalog';
 
 export const catalogAdminService = {
@@ -33,4 +34,9 @@ export const catalogAdminService = {
   updateVariant(id:number,data:VariantPayload){return apiClient<AdminVariant>(`/v1/admin/variants/${id}`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
   adjustInventory(id:number,data:{stock:number;reason:string;version:number}){return apiClient<AdminVariant>(`/v1/admin/variants/${id}/inventory`,{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
   inventoryHistory(id:number){return apiClient<InventoryChange[]>(`/v1/admin/variants/${id}/inventory-history`,{requiresAuth:true})},
+  images(productId:number){return apiClient<{languages:AdminLanguage[];images:AdminProductImage[]}>(`${BASE}/products/${productId}/images`,{requiresAuth:true})},
+  createImage(productId:number,data:FormData){return apiClient<AdminProductImage>(`${BASE}/products/${productId}/images`,{method:'POST',body:data,requiresAuth:true})},
+  replaceImage(id:number,data:FormData){return apiClient<AdminProductImage>(`${BASE}/images/${id}/replace`,{method:'POST',body:data,requiresAuth:true})},
+  reorderImages(productId:number,data:{items:Array<{id:number;position:number}>;primary_id:number|null}){return apiClient<AdminProductImage[]>(`${BASE}/products/${productId}/images/order`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
+  deleteImage(id:number){return apiClient<void>(`${BASE}/images/${id}`,{method:'DELETE',requiresAuth:true})},
 };

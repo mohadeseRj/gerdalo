@@ -2475,6 +2475,9 @@
     "discountPercent": "Discount percent", "draft": "Draft", "published": "Published", "publishedAt": "Publish date", "close": "Close",
     "variants": "Variants", "newVariant": "New variant", "editVariant": "Edit variant", "sku": "SKU", "combination": "Combination",
     "stock": "Stock", "reason": "Reason", "color": "Color", "size": "Size", "model": "Model", "adjustInventory": "Adjust inventory",
-    "history": "History", "inventoryHistory": "Inventory history", "before": "Before", "after": "After", "change": "Change", "actor": "Changed by"
+    "history": "History", "inventoryHistory": "Inventory history", "before": "Before", "after": "After", "change": "Change", "actor": "Changed by",
+    "images": "Product images", "uploadImage": "Upload image", "replaceImage": "Replace image", "deleteImage": "Delete image", "chooseImage": "Choose JPG, PNG or WEBP",
+    "mainImage": "Main image", "makeMain": "Set as main", "moveUp": "Move up", "moveDown": "Move down", "altText": "Alternative text",
+    "imageLimits": "Maximum 5 MB and 6000×6000 pixels.", "imagePlaceholder": "No image yet; the public list will show its placeholder.", "confirmDeleteImage": "Delete this image?"
   }
 }

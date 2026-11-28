@@ -29,3 +29,4 @@ export function productErrors(value:{category_id:number;base_price_toman:number;
   return errors;
 }
 export function inventoryErrors(value:{stock:number;reason:string}):Record<string,string>{const errors:Record<string,string>={};if(!Number.isInteger(value.stock)||value.stock<0)errors.stock='nonnegative';if(!value.reason.trim())errors.reason='required';return errors}
+export function imageErrors(value:{file:File|null;alt:Record<string,string>},defaultCode:string):Record<string,string>{const errors:Record<string,string>={};if(!value.file)errors.image='required';if(!value.alt[defaultCode]?.trim())errors[`alt.${defaultCode}`]='required';return errors}

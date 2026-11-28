@@ -2475,6 +2475,9 @@
     "discountPercent": "درصد تخفیف", "draft": "پیش‌نویس", "published": "منتشرشده", "publishedAt": "تاریخ انتشار", "close": "بستن",
     "variants": "تنوع‌ها", "newVariant": "تنوع جدید", "editVariant": "ویرایش تنوع", "sku": "SKU", "combination": "ترکیب",
     "stock": "موجودی", "reason": "علت", "color": "رنگ", "size": "سایز", "model": "مدل", "adjustInventory": "اصلاح موجودی",
-    "history": "تاریخچه", "inventoryHistory": "تاریخچه موجودی", "before": "قبل", "after": "بعد", "change": "تغییر", "actor": "تغییردهنده"
+    "history": "تاریخچه", "inventoryHistory": "تاریخچه موجودی", "before": "قبل", "after": "بعد", "change": "تغییر", "actor": "تغییردهنده",
+    "images": "تصاویر محصول", "uploadImage": "بارگذاری تصویر", "replaceImage": "جایگزینی تصویر", "deleteImage": "حذف تصویر", "chooseImage": "انتخاب JPG، PNG یا WEBP",
+    "mainImage": "تصویر اصلی", "makeMain": "انتخاب به‌عنوان اصلی", "moveUp": "انتقال به بالا", "moveDown": "انتقال به پایین", "altText": "متن جایگزین",
+    "imageLimits": "حداکثر ۵ مگابایت و ۶۰۰۰×۶۰۰۰ پیکسل.", "imagePlaceholder": "هنوز تصویری نیست؛ فهرست عمومی placeholder نشان می‌دهد.", "confirmDeleteImage": "این تصویر حذف شود؟"
   }
 }
