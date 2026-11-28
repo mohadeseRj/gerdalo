@@ -1,5 +1,5 @@
-## وضعیت جاری — پنل ادمین کاتالوگ، پایان زیربرش ۱ — ۲۰۲۶-۱۱-۲۸
-مدیریت دسته‌بندی و زبان‌ها کامل و سبز است؛ زیربرش ۲ پس از commit این checkpoint آغاز می‌شود.
+## وضعیت جاری — پنل ادمین کاتالوگ، پایان زیربرش ۲ — ۲۰۲۶-۱۱-۲۸
+مدیریت محصول و variant کامل و سبز است؛ زیربرش ۳ فقط پس از commit این checkpoint آغاز می‌شود.
 شروع سه مخزن clean: root c35c053، backend 744ac7c، frontend 02a8ec1؛ شاخه codex/product-detail. فقط قرارداد ۵.۴، ۵.۱۰، ۵.۱۷ و docs/decisions.md خوانده شد. گزارش در docs/status/catalog-admin.md است.
 
 ## وضعیت جاری — پایان B00a — ۲۰۲۶-۱۱-۱۸
@@ -191,3 +191,10 @@ API و صفحات مدیریت دسته‌بندی و زبان با استفاد
 مجوزهای مستقل catalog.categories.* و catalog.languages.* روی تمام endpointها اعمال شدند. تست‌های موفق، validation شامل script/slug/ترجمه ناقص، ۴۰۱/۴۰۳ و داده fa/en را پوشش می‌دهند. backend: ۴۳ تست/۳۸۲ assertion؛ frontend: ۳۰ تست؛ lint و build سبز. زیربرش ۲ قبل از این دروازه شروع نشد.
 
 commitها: backend `ad8d107` و frontend `7e8c51f` روی شاخه `codex/product-detail`.
+
+## پنل ادمین کاتالوگ — زیربرش ۲ — ۲۰۲۶-۱۱-۲۸
+API و صفحه محصولات با جستجو، فیلتر دسته/وضعیت، pagination و فرم ترجمه‌پذیر عنوان، slug و rich text ساخته شد. قیمت پایه و تخفیف عدد صحیح تومان، وضعیت‌های draft/published/inactive و تاریخ انتشار ذخیره می‌شوند؛ HTML خطرناک رد و تگ‌های خارج allowlist پاک می‌شوند. version و compare-and-swap از overwrite ویرایش هم‌زمان محصول جلوگیری می‌کند.
+
+variantهای رنگ/سایز/مدل دو‌زبانه، SKU یکتا، قیمت، وضعیت و موجودی در همان فرم محصول مدیریت می‌شوند. اصلاح موجودی endpoint و فرم جدا با علت اجباری دارد و تاریخچه‌ی actor/before/after/delta/reason نمایش داده می‌شود؛ ویرایش عمومی variant اجازه تغییر stock ندارد. مجوزهای مستقل products، variants و inventory در backend اعمال شدند. backend: ۴۶ تست/۴۲۷ assertion؛ frontend: ۳۲ تست؛ lint و build سبز. seeder نمایشی تغییر نکرد.
+
+commitها: backend `5438f99` و frontend `9ce3a48` روی شاخه `codex/product-detail`.
