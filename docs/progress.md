@@ -1,6 +1,6 @@
-## وضعیت جاری — پایان B02a — ۲۰۲۶-۱۱-۲۸
-B02a ترجمه محتوای داینامیک تکمیل و همه دروازه‌ها سبز است. پنل ادمین و API نوشتن/مدیریت زبان‌ها برای زیربرش بعد باقی ماند.
-شروع سه مخزن clean: root 07887ba، backend 6054f13، frontend d01d236؛ شاخه codex/product-detail. فقط قرارداد ۱.۱۱ و ۵.۱۷ و docs/decisions.md خوانده شد. ممیزی قبل از ساخت در docs/status/B02a-localization.md ثبت شد.
+## وضعیت جاری — پنل ادمین کاتالوگ، پایان زیربرش ۱ — ۲۰۲۶-۱۱-۲۸
+مدیریت دسته‌بندی و زبان‌ها کامل و سبز است؛ زیربرش ۲ پس از commit این checkpoint آغاز می‌شود.
+شروع سه مخزن clean: root c35c053، backend 744ac7c، frontend 02a8ec1؛ شاخه codex/product-detail. فقط قرارداد ۵.۴، ۵.۱۰، ۵.۱۷ و docs/decisions.md خوانده شد. گزارش در docs/status/catalog-admin.md است.
 
 ## وضعیت جاری — پایان B00a — ۲۰۲۶-۱۱-۱۸
 
@@ -184,3 +184,10 @@ Seeder دمو ۱۲ محصول و ۴۸ variant دو زبانه می‌سازد؛ 
 اعتبارسنجی نهایی: backend ۴۰ تست و ۳۳۴ assertion؛ frontend ۲۷ تست Node؛ lint و build موفق. query count با ۱ و ۳۰ ترجمه ثابت ماند: لیست/دسته ۳ و جزئیات ۶ query (یک lookup ثابت زبان). Chrome روی en/1440 و fa/375 محتوای متفاوت، slug محلی، metadata، alt، variant و مرتبط را تأیید کرد؛ آزمون‌های قبلی لیست دسکتاپ و responsive در هر دو زبان هم سبز ماندند. fixture و پروفایل Chrome پس از تست حذف شدند.
 
 commitها: backend `744ac7c` و frontend `02a8ec1` روی شاخه `codex/product-detail`.
+
+## پنل ادمین کاتالوگ — زیربرش ۱ — ۲۰۲۶-۱۱-۲۸
+API و صفحات مدیریت دسته‌بندی و زبان با استفاده از layout، جدول، فرم و RBAC موجود تکمیل شدند. دسته‌بندی چهار فیلد ترجمه‌پذیر، وضعیت و ترتیب دارد؛ توضیحات چاپ فقط ذخیره می‌شود. زبان شامل کد قابل تغییر، نام، جهت، وضعیت، ترتیب و پیش‌فرض است و guard مدل/DB برای پیش‌فرض حفظ شد. تغییر کد، FK ترجمه و تنظیم پیش‌فرض را تراکنشی منتقل می‌کند.
+
+مجوزهای مستقل catalog.categories.* و catalog.languages.* روی تمام endpointها اعمال شدند. تست‌های موفق، validation شامل script/slug/ترجمه ناقص، ۴۰۱/۴۰۳ و داده fa/en را پوشش می‌دهند. backend: ۴۳ تست/۳۸۲ assertion؛ frontend: ۳۰ تست؛ lint و build سبز. زیربرش ۲ قبل از این دروازه شروع نشد.
+
+commitها: backend `ad8d107` و frontend `7e8c51f` روی شاخه `codex/product-detail`.
