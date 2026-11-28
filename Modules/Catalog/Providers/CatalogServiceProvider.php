@@ -15,6 +15,13 @@ class CatalogServiceProvider extends ServiceProvider
             Route::post('/api/v1/admin/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'store']);
             Route::patch('/api/v1/admin/variants/{id}', [\Modules\Catalog\Http\Controllers\VariantController::class, 'update'])->whereNumber('id');
         });
+        Route::middleware('api')->get('/api/v1/languages', fn () => response()->json(\Illuminate\Support\Facades\DB::table('languages')
+            ->crossJoin('language_settings')->where('languages.is_active',true)
+            ->select('languages.code','languages.name','languages.direction','languages.is_active','languages.position')
+            ->selectRaw('CASE WHEN languages.code = language_settings.default_code THEN 1 ELSE 0 END AS is_default')
+            ->orderBy('languages.position')->orderBy('languages.code')->get()->map(function ($language) {
+                $language->is_active=(bool)$language->is_active; $language->is_default=(bool)$language->is_default; return $language;
+            })));
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'index']);

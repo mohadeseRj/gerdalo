@@ -45,7 +45,8 @@ class ProductDetailTest extends TestCase {
             $counts[]=count(DB::getQueryLog()); DB::disableQueryLog();
             $this->assertNotContains($id,array_column($response->json('related'),'id'));
         }
-        $this->assertSame([5,5],$counts);
+        // One language lookup plus the five existing detail queries.
+        $this->assertSame([6,6],$counts);
         $related=DB::table('products')->where('slug','related1')->value('id');
         DB::table('product_related')->insert(['product_id'=>$id,'related_product_id'=>$related]);
         $this->getJson('/api/v1/products/shirt')->assertJsonCount(1,'related')->assertJsonPath('related.0.slug','related1');

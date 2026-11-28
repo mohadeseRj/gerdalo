@@ -16,12 +16,13 @@ class ProductIndexController
             'type' => ['sometimes', 'string', 'max:100'],
             'sort' => ['sometimes', 'in:price_asc,price_desc,newest,discount'],
         ]);
-        $query = \Modules\Catalog\Services\ProductOffer::query();
+        $locale = \App\Services\ContentLocale::fromRequest($request);
+        $query = \Modules\Catalog\Services\ProductOffer::query($locale);
         $final = \Modules\Catalog\Services\ListingPrice::finalSql();
         if (isset($data['q'])) {
             $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['q'])).'%';
-            $query->where(fn ($q) => $q->whereRaw("products.name LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("products.title LIKE ? ESCAPE '!'", [$term]));
+            $query->where(fn ($q) => $q->whereRaw($locale->field('pt','name','products.name')." LIKE ? ESCAPE '!'", [$term])
+                ->orWhereRaw($locale->field('pt','title','products.title')." LIKE ? ESCAPE '!'", [$term]));
         }
         if (isset($data['category_id'])) $query->where('models.category_id', $data['category_id']);
         if (isset($data['type'])) $query->where('models.product_type', $data['type']);
@@ -32,7 +33,7 @@ class ProductIndexController
             $query->orderByDesc('products.discount_percent');
         }
         $page = $query->orderByDesc('products.published_at')->orderByDesc('products.id')->paginate(24)->withQueryString();
-        $page->through([\Modules\Catalog\Services\ProductOffer::class, 'present']);
+        $page->through(fn ($row) => $locale->present(\Modules\Catalog\Services\ProductOffer::present($row)));
         return response()->json($page);
     }
 }

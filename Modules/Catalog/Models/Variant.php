@@ -21,4 +21,5 @@ class Variant extends Model
             }
         });
     }
+    public function translations() { return $this->hasMany(\App\Models\ContentTranslation::class,'variant_id'); }
 }

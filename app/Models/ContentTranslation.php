@@ -1,0 +1,12 @@
+<?php
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+class ContentTranslation extends Model {
+    public $timestamps = false;
+    protected $guarded = ['id'];
+    public function language() { return $this->belongsTo(Language::class,'locale','code'); }
+    public function product() { return $this->belongsTo(\Modules\Catalog\Models\Product::class); }
+    public function category() { return $this->belongsTo(\Modules\Catalog\Models\Category::class); }
+    public function variant() { return $this->belongsTo(\Modules\Catalog\Models\Variant::class); }
+    // Owners are enforced by foreign keys and a single-owner CHECK/trigger, including direct SQL writes.
+}

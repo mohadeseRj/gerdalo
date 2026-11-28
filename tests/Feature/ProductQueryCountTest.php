@@ -24,7 +24,8 @@ class ProductQueryCountTest extends TestCase
                     $this->getJson('/api/v1/products?sort='.$sort)->assertOk()->assertJsonCount(min($i, 24), 'data')->assertJsonPath('total', $i);
                     $queries = DB::getQueryLog();
                     DB::disableQueryLog();
-                    $this->assertCount(2, $queries, "Catalog size $i, sort $sort");
+                    // One language lookup plus the existing count and page queries.
+                    $this->assertCount(3, $queries, "Catalog size $i, sort $sort");
                 }
             }
         }

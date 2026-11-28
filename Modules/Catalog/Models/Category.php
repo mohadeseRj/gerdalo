@@ -8,4 +8,5 @@ class Category extends Model
 {
     protected $table = 'catalog_categories';
     protected $fillable = ['name', 'slug'];
+    public function translations() { return $this->hasMany(\App\Models\ContentTranslation::class,'category_id'); }
 }
