@@ -22,7 +22,13 @@ class PermissionCatalog
     {
         return [
             ['name' => 'catalog.variants.manage', 'display_name' => 'Manage variants', 'group' => 'Catalog', 'description' => 'Manage variants and audited inventory.'],
-            ['name' => 'catalog.categories.create', 'display_name' => 'Create categories', 'group' => 'Catalog', 'description' => 'Create catalog categories.'],
+            ['name' => 'catalog.categories.view', 'display_name' => 'View catalog categories', 'group' => 'Catalog', 'description' => 'List catalog categories and translations.'],
+            ['name' => 'catalog.categories.create', 'display_name' => 'Create catalog categories', 'group' => 'Catalog', 'description' => 'Create catalog categories and translations.'],
+            ['name' => 'catalog.categories.update', 'display_name' => 'Edit catalog categories', 'group' => 'Catalog', 'description' => 'Edit category translations, status, and order.'],
+            ['name' => 'catalog.languages.view', 'display_name' => 'View languages', 'group' => 'Catalog', 'description' => 'List configured content languages.'],
+            ['name' => 'catalog.languages.create', 'display_name' => 'Create languages', 'group' => 'Catalog', 'description' => 'Add content languages.'],
+            ['name' => 'catalog.languages.update', 'display_name' => 'Edit languages', 'group' => 'Catalog', 'description' => 'Edit language metadata, status, order, and default.'],
+            ['name' => 'catalog.languages.delete', 'display_name' => 'Delete languages', 'group' => 'Catalog', 'description' => 'Delete unused non-default languages.'],
             // Dashboard
             [
                 'name' => 'dashboard.view',
