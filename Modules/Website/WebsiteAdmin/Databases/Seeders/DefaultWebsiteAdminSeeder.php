@@ -12,15 +12,21 @@ class DefaultWebsiteAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $defaultPassword = env('DEFAULT_ADMIN_PASSWORD', '11223344');
+        if (! app()->environment('local')) {
+            $this->command?->info('Local admin skipped outside the local environment.');
+            return;
+        }
 
-        $email = 'admin@example.com';
-        $phone = '09127654321';
+        $defaultPassword = env('LOCAL_ADMIN_PASSWORD');
+        if (! is_string($defaultPassword) || strlen($defaultPassword) < 12) {
+            $this->command?->warn('Local admin skipped: set LOCAL_ADMIN_PASSWORD (at least 12 characters) or run php artisan local:admin.');
+            return;
+        }
+
+        $email = strtolower(trim((string) env('LOCAL_ADMIN_EMAIL', 'local-admin@gerdalo.test')));
 
         $admin = User::query()
-            ->where(function ($q) use ($email, $phone) {
-                $q->where('email', $email)->orWhere('phone', $phone);
-            })
+            ->where('email', $email)
             ->first();
 
         if (! $admin) {
@@ -28,16 +34,15 @@ class DefaultWebsiteAdminSeeder extends Seeder
                 'first_name' => 'The',
                 'last_name' => 'Admin',
                 'email' => $email,
-                'phone' => $phone,
                 'password' => Hash::make($defaultPassword),
                 'type' => User::TYPE_ADMIN,
                 'user_type' => User::USER_TYPE_ADMIN,
                 'user_level_id' => null,
                 'is_active' => true,
                 'role_ids' => [],
-                'email_verified_at' => now(),
             ]);
-            $this->command->info('Admin created: ' . $email . ' / ' . $phone . ' / Password: ' . $defaultPassword);
+            $admin->forceFill(['email_verified_at' => now()])->save();
+            $this->command?->info('Local admin created: '.$email.'. Password was read from LOCAL_ADMIN_PASSWORD and is not printed.');
         } else {
             $this->command->info('Admin already exists: ' . $email);
         }

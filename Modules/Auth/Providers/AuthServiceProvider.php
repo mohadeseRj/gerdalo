@@ -32,6 +32,7 @@ class AuthServiceProvider extends ServiceProvider
             $this->commands([
                 \Modules\Auth\Commands\CleanupExpiredPasswordResets::class,
                 \Modules\Auth\Commands\CleanupUnverifiedUsers::class,
+                \Modules\Auth\Commands\EnsureLocalAdmin::class,
             ]);
         }
 
