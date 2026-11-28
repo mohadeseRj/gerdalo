@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class Variant extends Model
 {
     protected $table = 'catalog_variants';
-    protected $fillable = ['product_model_id', 'sku', 'price_toman', 'stock', 'is_active'];
-    protected $casts = ['is_active' => 'boolean'];
+    protected $fillable = ['product_model_id', 'sku', 'price_toman', 'stock', 'is_active', 'color', 'size', 'model'];
+    protected $casts = ['is_active' => 'boolean', 'price_toman'=>'integer', 'stock'=>'integer', 'version'=>'integer'];
 
     protected static function booted(): void
     {

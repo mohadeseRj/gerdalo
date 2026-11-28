@@ -11,10 +11,11 @@ class CatalogServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
-        Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:catalog.variants.manage'])->group(function () {
-            Route::post('/api/v1/admin/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'store']);
-            Route::patch('/api/v1/admin/variants/{id}', [\Modules\Catalog\Http\Controllers\VariantController::class, 'update'])->whereNumber('id');
-        });
+        $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
+        Route::middleware([...$admin, 'permission:catalog.variants.manage'])->post('/api/v1/admin/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.variants.manage'])->put('/api/v1/admin/variants/{id}', [\Modules\Catalog\Http\Controllers\VariantController::class, 'update'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.inventory.adjust'])->post('/api/v1/admin/variants/{id}/inventory', [\Modules\Catalog\Http\Controllers\VariantController::class, 'adjustInventory'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.variants.view'])->get('/api/v1/admin/variants/{id}/inventory-history', [\Modules\Catalog\Http\Controllers\VariantController::class, 'history'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/languages', fn () => response()->json(\Illuminate\Support\Facades\DB::table('languages')
             ->crossJoin('language_settings')->where('languages.is_active',true)
             ->select('languages.code','languages.name','languages.direction','languages.is_active','languages.position')
@@ -27,7 +28,11 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware('api')->get('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'index']);
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:catalog.categories.create'])
             ->post('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'store']);
-        $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
+        Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'index']);
+        Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products/{id}', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'show'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.products.create'])->post('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.products.update'])->put('/api/v1/admin/catalog/products/{id}', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'update'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.variants.view'])->get('/api/v1/admin/catalog/products/{productId}/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'index'])->whereNumber('productId');
         Route::middleware([...$admin, 'permission:catalog.categories.view'])->get('/api/v1/admin/catalog/categories', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'index']);
         Route::middleware([...$admin, 'permission:catalog.categories.view'])->get('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'show'])->whereNumber('id');
         Route::middleware([...$admin, 'permission:catalog.categories.create'])->post('/api/v1/admin/catalog/categories', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'store']);

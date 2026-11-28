@@ -2,59 +2,48 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
+use App\Models\ContentTranslation;
+use App\Models\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Modules\Catalog\Models\Variant;
+use Modules\Catalog\Models\{Product, Variant};
+use Modules\Catalog\Services\AdminTranslationService;
 
 class VariantController
 {
-    private function validateInput(Request $request, ?int $id = null): array
+    public function index(int $productId)
     {
-        $required = $id === null ? 'required' : 'sometimes';
-        return $request->validate([
-            'product_model_id' => [$required, 'integer', 'exists:product_models,id'],
-            'sku' => [$required, 'string', 'max:255', Rule::unique('catalog_variants')->ignore($id)],
-            'price_toman' => [$required, 'integer', 'min:0', 'max:9007199254740991'],
-            'stock' => [$required, 'integer', 'min:0', 'max:2147483647'],
-            'is_active' => ['sometimes', 'boolean'],
-            'reason' => [$id === null ? 'required' : 'required_with:stock', 'string', 'max:500'],
-            'version' => [$id === null ? 'prohibited' : 'required', 'integer', 'min:1'],
-        ]);
+        $product=Product::findOrFail($productId);$items=Variant::where('product_model_id',$product->product_model_id)->orderBy('id')->get();$map=AdminTranslationService::map('variant',$items->pluck('id')->all());
+        return response()->json(['languages'=>AdminTranslationService::languages(),'variants'=>$items->map(fn($v)=>$this->present($v,$map[$v->id]??[]))]);
     }
 
     public function store(Request $request)
     {
-        $data = $this->validateInput($request);
-        return DB::transaction(function () use ($data, $request) {
-            $variant = Variant::create(array_replace($data, ['stock' => (int) $data['stock'], 'price_toman' => (int) $data['price_toman']]));
-            $this->audit($variant->id, $request->user()->id, 0, (int) $data['stock'], $data['reason']);
-            return response()->json($variant->fresh(), 201);
-        });
+        $data=$this->validateInput($request);return DB::transaction(function()use($data,$request){$default=$data['translations'][Language::defaultCode()]??[];$variant=Variant::create(['product_model_id'=>$data['product_model_id'],'sku'=>$data['sku'],'price_toman'=>(int)$data['price_toman'],'stock'=>(int)$data['stock'],'is_active'=>$data['is_active']??true,'color'=>$default['color']??null,'size'=>$default['size']??null,'model'=>$default['model']??null]);$this->saveTranslations($variant->id,$data['translations']);$this->audit($variant->id,$request->user()->id,0,(int)$data['stock'],$data['reason']);return response()->json($this->present($variant->fresh(),AdminTranslationService::map('variant',[$variant->id])[$variant->id]??[]),201);});
     }
 
-    public function update(Request $request, int $id)
+    public function update(Request $request,int $id)
     {
-        $data = $this->validateInput($request, $id);
-        return DB::transaction(function () use ($data, $request, $id) {
-            $variant = Variant::findOrFail($id);
-            $changes = array_diff_key($data, array_flip(['reason', 'version']));
-            $changes['version'] = (int) $data['version'] + 1;
-            $changes['updated_at'] = now();
-            // Compare-and-swap prevents lost updates, including concurrent stock edits.
-            $updated = DB::table('catalog_variants')->where('id', $id)->where('version', $data['version'])->update($changes);
-            abort_if($updated !== 1, 409, 'Variant changed; reload before editing.');
-            if (array_key_exists('stock', $data) && (int) $data['stock'] !== $variant->stock) {
-                $this->audit($id, $request->user()->id, $variant->stock, (int) $data['stock'], $data['reason']);
-            }
-            return response()->json(Variant::findOrFail($id));
-        });
+        $data=$this->validateInput($request,$id);return DB::transaction(function()use($data,$id){$default=$data['translations'][Language::defaultCode()]??[];$changes=['sku'=>$data['sku'],'price_toman'=>(int)$data['price_toman'],'is_active'=>$data['is_active']??true,'color'=>$default['color']??null,'size'=>$default['size']??null,'model'=>$default['model']??null,'version'=>$data['version']+1,'updated_at'=>now()];$updated=DB::table('catalog_variants')->where('id',$id)->where('version',$data['version'])->update($changes);abort_if($updated!==1,409,'Variant changed; reload before editing.');$this->saveTranslations($id,$data['translations']);$variant=Variant::findOrFail($id);return response()->json($this->present($variant,AdminTranslationService::map('variant',[$id])[$id]??[]));});
     }
 
-    private function audit(int $id, int $actor, int $before, int $after, string $reason): void
+    public function adjustInventory(Request $request,int $id)
     {
-        DB::table('inventory_changes')->insert(['variant_id' => $id, 'actor_id' => $actor,
-            'before' => $before, 'after' => $after, 'delta' => $after - $before, 'reason' => $reason,
-            'created_at' => now(), 'updated_at' => now()]);
+        $data=$request->validate(['stock'=>['required','integer','min:0','max:2147483647'],'reason'=>['required','string','max:500'],'version'=>['required','integer','min:1']]);
+        return DB::transaction(function()use($data,$request,$id){$variant=Variant::findOrFail($id);$updated=DB::table('catalog_variants')->where('id',$id)->where('version',$data['version'])->update(['stock'=>$data['stock'],'version'=>$data['version']+1,'updated_at'=>now()]);abort_if($updated!==1,409,'Variant changed; reload before editing.');if((int)$data['stock']!==$variant->stock)$this->audit($id,$request->user()->id,$variant->stock,(int)$data['stock'],$data['reason']);return response()->json($this->present(Variant::findOrFail($id),AdminTranslationService::map('variant',[$id])[$id]??[]));});
     }
+
+    public function history(int $id){Variant::findOrFail($id);return response()->json(DB::table('inventory_changes as c')->leftJoin('users as u','u.id','=','c.actor_id')->where('c.variant_id',$id)->orderByDesc('c.id')->select('c.*','u.first_name','u.last_name','u.email')->get());}
+
+    private function validateInput(Request $request,?int $id=null):array
+    {
+        $rules=['product_model_id'=>[$id===null?'required':'prohibited','integer','exists:product_models,id'],'sku'=>['required','string','max:255',Rule::unique('catalog_variants')->ignore($id)],'price_toman'=>['required','integer','min:0','max:9007199254740991'],'stock'=>[$id===null?'required':'prohibited','integer','min:0','max:2147483647'],'is_active'=>['required','boolean'],'reason'=>[$id===null?'required':'prohibited','string','max:500'],'version'=>[$id===null?'prohibited':'required','integer','min:1'],'translations'=>['required','array']];
+        foreach(AdminTranslationService::languages() as $language){$c=$language->code;$rules["translations.$c"]=['required','array'];foreach(['color','size','model']as$f)$rules["translations.$c.$f"]=['nullable','string','max:255',function($a,$v,$fail){if($v!==null&&preg_match('/<\s*script\b|javascript\s*:|on\w+\s*=/iu',(string)$v))$fail("The $a field contains unsafe content.");}];}
+        return $request->validate($rules);
+    }
+
+    private function saveTranslations(int$id,array$translations):void{foreach(AdminTranslationService::languages()as$language){$c=$language->code;$t=$translations[$c]??[];$values=array_map(fn($v)=>$v===null?null:trim((string)$v),['color'=>$t['color']??null,'size'=>$t['size']??null,'model'=>$t['model']??null]);if(collect($values)->filter(fn($v)=>$v!=='')->isEmpty()){ContentTranslation::where('variant_id',$id)->where('locale',$c)->delete();continue;}ContentTranslation::updateOrCreate(['variant_id'=>$id,'locale'=>$c],array_merge(['entity_type'=>'variant'], $values));}}
+    private function present(Variant$v,array$translations):array{return['id'=>$v->id,'product_model_id'=>$v->product_model_id,'sku'=>$v->sku,'price_toman'=>(int)$v->price_toman,'stock'=>(int)$v->stock,'is_active'=>(bool)$v->is_active,'version'=>(int)$v->version,'translations'=>$translations,'updated_at'=>$v->updated_at];}
+    private function audit(int$id,int$actor,int$before,int$after,string$reason):void{DB::table('inventory_changes')->insert(['variant_id'=>$id,'actor_id'=>$actor,'before'=>$before,'after'=>$after,'delta'=>$after-$before,'reason'=>$reason,'created_at'=>now(),'updated_at'=>now()]);}
 }

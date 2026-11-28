@@ -18,7 +18,7 @@ class VariantAdminTest extends TestCase
         $user = User::create(['identifier' => 'variant-admin', 'email' => 'variant@example.test',
             'first_name' => 'Test', 'last_name' => 'Admin', 'password' => bcrypt('test'),
             'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true]);
-        $user->givePermissionTo('catalog.variants.manage');
+        $user->givePermissionTo(['catalog.variants.view', 'catalog.variants.manage', 'catalog.inventory.adjust']);
         $this->actingAs($user, 'api');
         return $user;
     }
@@ -27,7 +27,11 @@ class VariantAdminTest extends TestCase
     {
         $c = Category::create(['name' => 'Mugs', 'slug' => 'mugs']);
         $m = ProductModel::create(['category_id' => $c->id, 'name' => 'Mug', 'slug' => 'mug']);
-        return ['product_model_id' => $m->id, 'sku' => 'MUG', 'price_toman' => 1000, 'stock' => 5, 'reason' => 'initial'];
+        return ['product_model_id' => $m->id, 'sku' => 'MUG', 'price_toman' => 1000, 'stock' => 5,
+            'is_active' => true, 'reason' => 'initial', 'translations' => [
+                'fa' => ['color' => 'قرمز', 'size' => 'بزرگ', 'model' => 'کلاسیک'],
+                'en' => ['color' => 'Red', 'size' => 'Large', 'model' => 'Classic'],
+            ]];
     }
 
     public function test_audited_updates_and_competing_edit_versions(): void
@@ -36,15 +40,16 @@ class VariantAdminTest extends TestCase
         $data = $this->data();
         $id = $this->postJson('/api/v1/admin/variants', $data)->assertCreated()->json('id');
         $url = '/api/v1/admin/variants/'.$id;
-        $this->patchJson($url, ['version' => 1, 'stock' => 3, 'reason' => 'correction'])->assertOk();
+        $this->postJson($url.'/inventory', ['version' => 1, 'stock' => 3, 'reason' => 'correction'])->assertOk();
         // Two editors read version 1; only the first write may succeed.
-        $this->patchJson($url, ['version' => 1, 'stock' => 9, 'reason' => 'stale edit'])->assertStatus(409);
+        $this->postJson($url.'/inventory', ['version' => 1, 'stock' => 9, 'reason' => 'stale edit'])->assertStatus(409);
         $this->assertDatabaseHas('inventory_changes', ['actor_id' => $user->id, 'before' => 5, 'after' => 3, 'delta' => -2, 'reason' => 'correction']);
         $this->assertDatabaseCount('inventory_changes', 2);
-        $this->patchJson($url, ['version' => 2, 'is_active' => false])->assertOk()->assertJsonPath('is_active', false);
-        $this->patchJson($url, ['version' => 3, 'is_active' => true])->assertOk()->assertJsonPath('is_active', true);
-        $this->patchJson($url, ['version' => 4, 'stock' => -1, 'reason' => 'bad'])->assertStatus(422);
-        $this->patchJson($url, ['version' => 4, 'stock' => 2])->assertStatus(422);
+        $edit=['version'=>2,'sku'=>'MUG','price_toman'=>1200,'is_active'=>false,'translations'=>$data['translations']];
+        $this->putJson($url, $edit)->assertOk()->assertJsonPath('is_active', false)->assertJsonPath('translations.en.color','Red');
+        $this->postJson($url.'/inventory', ['version' => 3, 'stock' => -1, 'reason' => 'bad'])->assertStatus(422);
+        $this->postJson($url.'/inventory', ['version' => 3, 'stock' => 2])->assertStatus(422);
+        $this->putJson($url, array_merge($edit,['version'=>3,'stock'=>2]))->assertStatus(422);
         $this->postJson('/api/v1/admin/variants', $data)->assertStatus(422);
         $this->postJson('/api/v1/admin/variants', array_replace($data, ['sku' => 'X', 'price_toman' => 1.5]))->assertStatus(422);
         $this->assertDatabaseHas('catalog_variants', ['id' => $id, 'stock' => 3]);
@@ -57,7 +62,10 @@ class VariantAdminTest extends TestCase
         $user->revokePermissionTo('catalog.variants.manage');
         $this->actingAs($user->fresh(), 'api');
         $this->postJson('/api/v1/admin/variants', [])->assertForbidden();
-        $this->patchJson('/api/v1/admin/variants/1', [])->assertForbidden();
+        $this->putJson('/api/v1/admin/variants/1', [])->assertForbidden();
+        $user->revokePermissionTo('catalog.inventory.adjust');
+        $this->actingAs($user->fresh(), 'api');
+        $this->postJson('/api/v1/admin/variants/1/inventory', [])->assertForbidden();
     }
 
     public function test_database_rejects_negative_stock_without_eloquent(): void
