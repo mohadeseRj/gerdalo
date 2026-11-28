@@ -1,5 +1,6 @@
 "use client";
 
+import { localizedProductPath } from '@/lib/product-locale';
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
@@ -53,7 +54,8 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
     setOpen(false);
     if (nextLocale === locale) return;
     startTransition(() => {
-      router.replace(pathname, { locale: nextLocale });
+      const defaultSlug = document.querySelector<HTMLMetaElement>('meta[name=product-default-slug]')?.content || null;
+      router.replace(localizedProductPath(pathname, defaultSlug), { locale: nextLocale });
     });
   };
 

@@ -10,7 +10,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import SortIcon from '@mui/icons-material/Sort';
 import TuneIcon from '@mui/icons-material/Tune';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { productService, type Category } from '@/services/productService';
 import { FilterFields, sortOptions, type Filters } from './FilterFields';
 
@@ -25,6 +25,7 @@ export default function MobileProductFilters({ value, categories, total, onApply
   total: number | undefined;
   onApply: (value: Filters) => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations('common.products');
   const format = useFormatter();
   const theme = useTheme();
@@ -52,7 +53,7 @@ export default function MobileProductFilters({ value, categories, total, onApply
     if (!previewNeeded || desktop) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      productService.list(new URLSearchParams(previewQuery), controller.signal)
+      productService.list(new URLSearchParams(previewQuery), controller.signal, locale)
         .then(data => {
           if (!controller.signal.aborted) setPreview({ query: previewQuery, count: data.total });
         })
@@ -64,7 +65,7 @@ export default function MobileProductFilters({ value, categories, total, onApply
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [desktop, previewNeeded, previewQuery]);
+  }, [desktop, previewNeeded, previewQuery, locale]);
 
   const counts = { type: Number(Boolean(value.type)), category_id: Number(Boolean(value.category_id)) };
   const active = { ...counts, all: counts.type + counts.category_id, sort: 0 };

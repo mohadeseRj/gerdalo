@@ -1,3 +1,4 @@
+import { productApiPath } from '@/lib/product-locale';
 import apiClient from '@/lib/api-client';
 export interface Product {
   id: number; slug: string; name: string; main_image_url: string | null; category_name: string | null;
@@ -6,15 +7,15 @@ export interface Product {
 export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number }
 export interface Category { id: number; name: string }
 export const productService = {
-  list(params: URLSearchParams, signal: AbortSignal) {
-    return apiClient<ProductPage>(`/v1/products?${params}`, { signal, disable401Redirect: true });
+  list(params: URLSearchParams, signal: AbortSignal, locale: string) {
+    return apiClient<ProductPage>(productApiPath('products', locale, params), { signal, disable401Redirect: true });
   },
-  async categories(signal: AbortSignal): Promise<Category[]> {
+  async categories(signal: AbortSignal, locale: string): Promise<Category[]> {
     const result: Category[] = [];
     let page = 1;
     let last = 1;
     do {
-      const response = await apiClient<{ data: Category[]; last_page: number }>(`/v1/categories?page=${page}`, { signal, disable401Redirect: true });
+      const response = await apiClient<{ data: Category[]; last_page: number }>(productApiPath('categories', locale, new URLSearchParams({ page: String(page) })), { signal, disable401Redirect: true });
       result.push(...response.data); last = response.last_page; page++;
     } while (page <= last);
     return result;
@@ -26,7 +27,7 @@ export interface ProductVariant {
   original_price: number; unit_price: number; stock: number; is_active: boolean; is_purchasable: boolean;
 }
 export interface ProductDetail extends Product {
-  title: string | null; description: string | null; category_id: number | null; is_purchasable: boolean;
+  default_slug: string; locale: string; translation_fallback: boolean; title: string | null; description: string | null; category_id: number | null; is_purchasable: boolean;
   images: { url: string; alt: string | null; position: number }[];
   variants: ProductVariant[]; related: Product[];
 }

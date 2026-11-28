@@ -17,11 +17,16 @@ try {
 await send('Page.enable'); await send('Runtime.enable');
 for (const [locale,width] of [['en',1440],['fa',375]]) {
   await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500});
-  await send('Page.navigate',{url:`${origin}/${locale}/products/detail-browser-fixture/`});
+  const localizedSlug=locale==='en'?'en-detail-browser-fixture':'detail-browser-fixture';
+  const title=locale==='en'?'English browser product title':'عنوان محصول مرورگر';
+  const description=locale==='en'?'English integration fixture description.':'توضیح واقعی محصول برای آزمون مرورگر.';
+  const sideAlt=locale==='en'?'English side image':'تصویر جانبی فارسی';
+  await send('Page.navigate',{url:`${origin}/${locale}/products/${localizedSlug}/`});
   await until('document.querySelectorAll("tbody tr").length===4');
   await new Promise(resolve => setTimeout(resolve, 1200)); // SSR table exists before hydration attaches event handlers.
-  assert.equal(await evaluate('document.title.includes("Browser product title")'),true);
-  assert.equal(await evaluate('document.querySelector("meta[name=description]").content'), 'Real catalog integration fixture description.');
+  assert.equal(await evaluate(`document.title.includes(${JSON.stringify(title)})`),true);
+  assert.equal(await evaluate('document.querySelector("meta[name=description]").content'), description);
+  assert.equal(await evaluate('document.querySelector("meta[name=product-default-slug]").content'),'detail-browser-fixture');
   assert.equal(await evaluate('document.querySelectorAll("thead th[scope=col]").length'),7);
   assert.equal(await evaluate('document.querySelectorAll("tbody input:disabled").length'),2);
   const selectors=await evaluate('[...document.querySelectorAll("tbody input")].map(el=>"#"+el.id)');
@@ -36,13 +41,14 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   const gallery='[role=group][tabindex="0"]';
   await evaluate(`document.querySelector('${gallery}').focus()`);
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'End',code:'End',windowsVirtualKeyCode:35});
-  await until('document.querySelector("[role=group] img")?.alt==="Side image"');
+  await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(sideAlt)}`);
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Home',code:'Home',windowsVirtualKeyCode:36});
-  await until('document.querySelector("[role=group] img")?.alt==="Browser product title"');
+  await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(title)}`);
   await evaluate(`(()=>{const el=document.querySelector('${gallery}');const point=new Touch({identifier:1,target:el,clientX:250,clientY:100});el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[point]}));el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:50,clientY:100})]}));})()`);
-  await until('document.querySelector("[role=group] img")?.alt==="Side image"');
+  await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(sideAlt)}`);
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),true,'No page overflow');
-  assert.equal(await evaluate(`document.querySelector('article a').getAttribute('href').includes('detail-browser-fixture-related')`),true);
+  const relatedSlug=locale==='en'?'en-detail-browser-fixture-related':'detail-browser-fixture-related';
+  assert.equal(await evaluate(`document.querySelector('article a').getAttribute('href').includes(${JSON.stringify(relatedSlug)})`),true);
   console.log(`PASS ${locale} ${width}: metadata, table, quantities, stock, errors, keyboard, swipe, related, mobile overflow`);
   await send('Page.navigate',{url:`${origin}/${locale}/products/no-such-product-fixture/`});
   await until(`document.querySelector('h1')?.textContent.includes(${JSON.stringify(locale==='fa'?'محصول پیدا نشد':'Product not found')})`);

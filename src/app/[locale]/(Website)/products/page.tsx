@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Alert, Box, Breadcrumbs, Button, Paper, Pagination, Skeleton, Stack, Typography } from '@mui/material';
 import Section from '@/components/website/ds/Section';
 import { Link } from '@/i18n/routing';
@@ -12,6 +12,7 @@ import MobileProductFilters from '@/components/website/products/MobileProductFil
 
 const grid = { display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2.5 } };
 export default function ProductsPage() {
+  const locale = useLocale();
   const t = useTranslations('common.products');
   const [form, setForm] = useState(initialFilters);
   const [filters, setFilters] = useState(initialFilters);
@@ -26,12 +27,12 @@ export default function ProductsPage() {
     setLoading(true); setError(false);
     const params = new URLSearchParams({ page: String(page) });
     Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
-    Promise.all([productService.list(params, controller.signal), productService.categories(controller.signal)])
+    Promise.all([productService.list(params, controller.signal, locale), productService.categories(controller.signal, locale)])
       .then(([products, options]) => { if (!controller.signal.aborted) { setData(products); setCategories(options); } })
       .catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filters, page, retry]);
+  }, [filters, page, retry, locale]);
   const apply = () => { setPage(1); setFilters({ ...form }); };
   const sort = (value: string) => { setPage(1); setForm(f => ({ ...f, sort: value })); setFilters(f => ({ ...f, sort: value })); };
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
