@@ -400,6 +400,7 @@
       "author": "Author",
       "blog": "Blog",
       "catalog": "Catalog",
+      "catalogProducts": "Products",
       "catalogCategories": "Product categories",
       "catalogLanguages": "Languages",
       "category": "Category",
@@ -2469,6 +2470,11 @@
     "active": "Active", "inactive": "Inactive", "default": "Default", "edit": "Edit", "toggleStatus": "Toggle category status",
     "code": "Language code", "direction": "Direction", "makeDefault": "Make default", "save": "Save", "cancel": "Cancel",
     "saved": "Saved successfully.", "saveError": "Could not save changes.", "loadError": "Could not load data.", "retry": "Try again",
-    "loading": "Loading", "empty": "No records found"
+    "loading": "Loading", "empty": "No records found", "products": "Products", "newProduct": "New product", "editProduct": "Edit product",
+    "title": "Title", "category": "Category", "all": "All", "price": "Price (Toman)", "basePrice": "Base price (Toman)",
+    "discountPercent": "Discount percent", "draft": "Draft", "published": "Published", "publishedAt": "Publish date", "close": "Close",
+    "variants": "Variants", "newVariant": "New variant", "editVariant": "Edit variant", "sku": "SKU", "combination": "Combination",
+    "stock": "Stock", "reason": "Reason", "color": "Color", "size": "Size", "model": "Model", "adjustInventory": "Adjust inventory",
+    "history": "History", "inventoryHistory": "Inventory history", "before": "Before", "after": "After", "change": "Change", "actor": "Changed by"
   }
 }

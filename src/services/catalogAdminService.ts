@@ -5,6 +5,14 @@ export type CategoryTranslation = { name?: string|null; slug?: string|null; desc
 export type AdminCategory = { id: number; is_active: boolean; position: number; translations: Record<string, CategoryTranslation> };
 export type CategoryPayload = { is_active: boolean; position: number; translations: Record<string, CategoryTranslation> };
 export type CategoryList = { languages: AdminLanguage[]; categories: { data: AdminCategory[]; current_page: number; last_page: number; total: number; per_page: number } };
+export type ProductTranslation={title?:string|null;slug?:string|null;description?:string|null};
+export type AdminProduct={id:number;product_model_id:number;category_id:number;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Record<string,ProductTranslation>};
+export type ProductPayload={category_id:number;base_price_toman:number;discount_percent:number;status:AdminProduct['status'];published_at:string|null;version?:number;translations:Record<string,ProductTranslation>};
+export type ProductList={languages:AdminLanguage[];categories:Array<Pick<AdminCategory,'id'|'translations'>>;products:{data:AdminProduct[];current_page:number;last_page:number;total:number;per_page:number}};
+export type VariantTranslation={color?:string|null;size?:string|null;model?:string|null};
+export type AdminVariant={id:number;product_model_id:number;sku:string;price_toman:number;stock:number;is_active:boolean;version:number;translations:Record<string,VariantTranslation>};
+export type VariantPayload={product_model_id?:number;sku:string;price_toman:number;stock?:number;is_active:boolean;reason?:string;version?:number;translations:Record<string,VariantTranslation>};
+export type InventoryChange={id:number;before:number;after:number;delta:number;reason:string;first_name?:string;last_name?:string;email?:string;created_at:string};
 const BASE='/v1/admin/catalog';
 
 export const catalogAdminService = {
@@ -16,4 +24,13 @@ export const catalogAdminService = {
   createLanguage(data:Omit<AdminLanguage,'is_default'>&{is_default?:boolean}) { return apiClient<AdminLanguage>(`${BASE}/languages`, { method:'POST', body:JSON.stringify(data), requiresAuth:true }); },
   updateLanguage(code:string,data:AdminLanguage) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}`, { method:'PUT', body:JSON.stringify(data), requiresAuth:true }); },
   setDefaultLanguage(code:string) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}/default`, { method:'POST', requiresAuth:true }); },
+  products(params=new URLSearchParams()){return apiClient<ProductList>(`${BASE}/products?${params}`,{requiresAuth:true})},
+  product(id:number){return apiClient<{languages:AdminLanguage[];categories:Array<Pick<AdminCategory,'id'|'translations'>>;product:AdminProduct}>(`${BASE}/products/${id}`,{requiresAuth:true})},
+  createProduct(data:ProductPayload){return apiClient<AdminProduct>(`${BASE}/products`,{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
+  updateProduct(id:number,data:ProductPayload){return apiClient<AdminProduct>(`${BASE}/products/${id}`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
+  variants(productId:number){return apiClient<{languages:AdminLanguage[];variants:AdminVariant[]}>(`${BASE}/products/${productId}/variants`,{requiresAuth:true})},
+  createVariant(data:VariantPayload){return apiClient<AdminVariant>('/v1/admin/variants',{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
+  updateVariant(id:number,data:VariantPayload){return apiClient<AdminVariant>(`/v1/admin/variants/${id}`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
+  adjustInventory(id:number,data:{stock:number;reason:string;version:number}){return apiClient<AdminVariant>(`/v1/admin/variants/${id}/inventory`,{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
+  inventoryHistory(id:number){return apiClient<InventoryChange[]>(`/v1/admin/variants/${id}/inventory-history`,{requiresAuth:true})},
 };

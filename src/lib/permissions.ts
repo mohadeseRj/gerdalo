@@ -14,6 +14,7 @@ export const SIDEBAR_PERMISSIONS = {
   seoRedirects: "seo.redirects.view",
   catalogCategories: "catalog.categories.view",
   catalogLanguages: "catalog.languages.view",
+  catalogProducts: "catalog.products.view",
 } as const;
 
 export function hasPermission(

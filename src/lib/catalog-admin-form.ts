@@ -18,3 +18,14 @@ export function languageErrors(value:{code:string;name:string;direction:string;p
   if(!Number.isInteger(value.position)||value.position<0) errors.position='invalid';
   return errors;
 }
+export function productErrors(value:{category_id:number;base_price_toman:number;discount_percent:number;translations:Record<string,{title?:string|null;slug?:string|null}>},defaultCode:string):Record<string,string>{
+  const errors:Record<string,string>={};const item=value.translations[defaultCode]||{};
+  if(!item.title?.trim())errors[`translations.${defaultCode}.title`]='required';
+  if(!item.slug?.trim())errors[`translations.${defaultCode}.slug`]='required';
+  for(const[locale,t]of Object.entries(value.translations))if(Boolean(t.title?.trim())!==Boolean(t.slug?.trim()))errors[`translations.${locale}.slug`]='paired';
+  if(!Number.isInteger(value.category_id)||value.category_id<1)errors.category_id='required';
+  if(!Number.isSafeInteger(value.base_price_toman)||value.base_price_toman<0)errors.base_price_toman='integer';
+  if(!Number.isInteger(value.discount_percent)||value.discount_percent<0||value.discount_percent>100)errors.discount_percent='range';
+  return errors;
+}
+export function inventoryErrors(value:{stock:number;reason:string}):Record<string,string>{const errors:Record<string,string>={};if(!Number.isInteger(value.stock)||value.stock<0)errors.stock='nonnegative';if(!value.reason.trim())errors.reason='required';return errors}

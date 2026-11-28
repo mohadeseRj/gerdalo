@@ -136,6 +136,7 @@ const BLOG_LINKS: SidebarLink[] = [
 ];
 
 const CATALOG_LINKS: SidebarLink[] = [
+  { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },
   { href: PageUrls.WebsiteDashboard.CatalogCategories, titleKey: "sidebar.catalogCategories", icon: "category", permission: SIDEBAR_PERMISSIONS.catalogCategories },
   { href: PageUrls.WebsiteDashboard.CatalogLanguages, titleKey: "sidebar.catalogLanguages", icon: "language", permission: SIDEBAR_PERMISSIONS.catalogLanguages },
 ];

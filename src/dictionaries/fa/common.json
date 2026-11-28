@@ -400,6 +400,7 @@
       "author": "نویسنده",
       "blog": "وبلاگ",
       "catalog": "کاتالوگ",
+      "catalogProducts": "محصولات",
       "catalogCategories": "دسته‌بندی محصولات",
       "catalogLanguages": "زبان‌ها",
       "category": "دسته‌بندی",
@@ -2469,6 +2470,11 @@
     "active": "فعال", "inactive": "غیرفعال", "default": "پیش‌فرض", "edit": "ویرایش", "toggleStatus": "تغییر وضعیت دسته‌بندی",
     "code": "کد زبان", "direction": "جهت", "makeDefault": "انتخاب پیش‌فرض", "save": "ذخیره", "cancel": "انصراف",
     "saved": "با موفقیت ذخیره شد.", "saveError": "ذخیره تغییرات ناموفق بود.", "loadError": "دریافت اطلاعات ناموفق بود.", "retry": "تلاش مجدد",
-    "loading": "در حال بارگذاری", "empty": "رکوردی یافت نشد"
+    "loading": "در حال بارگذاری", "empty": "رکوردی یافت نشد", "products": "محصولات", "newProduct": "محصول جدید", "editProduct": "ویرایش محصول",
+    "title": "عنوان", "category": "دسته‌بندی", "all": "همه", "price": "قیمت (تومان)", "basePrice": "قیمت پایه (تومان)",
+    "discountPercent": "درصد تخفیف", "draft": "پیش‌نویس", "published": "منتشرشده", "publishedAt": "تاریخ انتشار", "close": "بستن",
+    "variants": "تنوع‌ها", "newVariant": "تنوع جدید", "editVariant": "ویرایش تنوع", "sku": "SKU", "combination": "ترکیب",
+    "stock": "موجودی", "reason": "علت", "color": "رنگ", "size": "سایز", "model": "مدل", "adjustInventory": "اصلاح موجودی",
+    "history": "تاریخچه", "inventoryHistory": "تاریخچه موجودی", "before": "قبل", "after": "بعد", "change": "تغییر", "actor": "تغییردهنده"
   }
 }
