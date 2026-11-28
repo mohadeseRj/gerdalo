@@ -1,5 +1,5 @@
-## وضعیت جاری — پنل ادمین کاتالوگ، تکمیل سه زیربرش — ۲۰۲۶-۱۱-۲۸
-مدیریت دسته‌بندی، زبان، محصول، variant، موجودی و تصاویر کامل است و همه دروازه‌ها سبزند.
+## وضعیت جاری — دسترسی local پنل ادمین — ۲۰۲۶-۱۱-۲۸
+پنل کاتالوگ کامل است. دیتابیس local migrate شد و یک super-admin فعال/تأییدشده با ۵۷ مجوز ساخته و ورود واقعی API تأیید شد. رمز plaintext فقط یک‌بار در ترمینال نمایش داده شد و در Git یا env ذخیره نشد.
 شروع سه مخزن clean: root c35c053، backend 744ac7c، frontend 02a8ec1؛ شاخه codex/product-detail. فقط قرارداد ۵.۴، ۵.۱۰، ۵.۱۷ و docs/decisions.md خوانده شد. گزارش در docs/status/catalog-admin.md است.
 
 ## وضعیت جاری — پایان B00a — ۲۰۲۶-۱۱-۱۸
@@ -205,3 +205,8 @@ commitها: backend `5438f99` و frontend `9ce3a48` روی شاخه `codex/produ
 حذف تصویر اصلی main_image_url را null می‌کند تا placeholder موجود کار کند؛ جایگزینی پس از commit فایل قبلی را پاک می‌کند و API عمومی تصویر اصلی را دوبار برنمی‌گرداند. سقف پیشنهادی ۵MB و ۶۰۰۰×۶۰۰۰ در decisions.md با وضعیت «پیشنهادی، مصوب نیست» ثبت شد. backend: ۴۹ تست/۴۷۱ assertion؛ frontend: ۳۳ تست؛ lint و build سبز. seeder نمایشی تغییر نکرد.
 
 commitها: backend `928c4c2` و frontend `761d3e0` روی شاخه `codex/product-detail`.
+
+## دسترسی امن ادمین در local — ۲۰۲۶-۱۱-۲۸
+دستور `php artisan local:admin` اضافه شد: فقط با `APP_ENV=local` اجرا می‌شود، در محیط‌های دیگر failure می‌دهد، اگر ادمینی موجود باشد چیزی را تغییر نمی‌دهد و در نبود ادمین رمز تصادفی را فقط یک‌بار نمایش می‌دهد. `--check` وضعیت ادمین‌ها را بدون نمایش credential گزارش می‌کند.
+
+DefaultWebsiteAdminSeeder نیز خارج local هیچ کاربری نمی‌سازد و fallback رمز hard-coded حذف شد؛ در local فقط با `LOCAL_ADMIN_PASSWORD` حداقل ۱۲ کاراکتری عمل می‌کند. drift قدیمی enum دیتابیس local از `Website Editor` به `Admin` با migration داده‌نگهدار اصلاح شد. آزمون backend: ۵۱ تست و ۴۷۹ assertion؛ تست‌ها عدم ساخت در production و ساخت super-admin تأییدشده در local را پوشش می‌دهند.
