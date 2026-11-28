@@ -8,5 +8,6 @@ class ContentTranslation extends Model {
     public function product() { return $this->belongsTo(\Modules\Catalog\Models\Product::class); }
     public function category() { return $this->belongsTo(\Modules\Catalog\Models\Category::class); }
     public function variant() { return $this->belongsTo(\Modules\Catalog\Models\Variant::class); }
+    public function image() { return $this->belongsTo(\Modules\Catalog\Models\ProductImage::class); }
     // Owners are enforced by foreign keys and a single-owner CHECK/trigger, including direct SQL writes.
 }

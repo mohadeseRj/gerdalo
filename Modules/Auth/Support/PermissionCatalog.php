@@ -27,6 +27,8 @@ class PermissionCatalog
             ['name' => 'catalog.variants.view', 'display_name' => 'View variants', 'group' => 'Catalog', 'description' => 'View variants and inventory history.'],
             ['name' => 'catalog.variants.manage', 'display_name' => 'Manage variants', 'group' => 'Catalog', 'description' => 'Create and edit variants.'],
             ['name' => 'catalog.inventory.adjust', 'display_name' => 'Adjust inventory', 'group' => 'Catalog', 'description' => 'Adjust stock with an audited reason.'],
+            ['name' => 'catalog.images.view', 'display_name' => 'View product images', 'group' => 'Catalog', 'description' => 'View product images and localized alt text.'],
+            ['name' => 'catalog.images.manage', 'display_name' => 'Manage product images', 'group' => 'Catalog', 'description' => 'Upload, replace, reorder and remove product images.'],
             ['name' => 'catalog.categories.view', 'display_name' => 'View catalog categories', 'group' => 'Catalog', 'description' => 'List catalog categories and translations.'],
             ['name' => 'catalog.categories.create', 'display_name' => 'Create catalog categories', 'group' => 'Catalog', 'description' => 'Create catalog categories and translations.'],
             ['name' => 'catalog.categories.update', 'display_name' => 'Edit catalog categories', 'group' => 'Catalog', 'description' => 'Edit category translations, status, and order.'],

@@ -10,11 +10,11 @@ class ProductShowController {
         })->orderByRaw('CASE WHEN ptr.slug = ? THEN 0 ELSE 1 END',[$slug])->first();
         abort_unless($product, 404);
         $locale->present(ProductOffer::present($product));
-        $images = DB::table('product_images as images')->where('images.product_id', $product->id)->orderBy('images.position')->orderBy('images.id')->select('images.url','images.alt','images.position');
+        $images = DB::table('product_images as images')->where('images.product_id', $product->id)->orderByDesc('images.is_primary')->orderBy('images.position')->orderBy('images.id')->select('images.url','images.alt','images.position','images.is_primary');
         $locale->join($images,'image','images.id','it');
         $locale->select($images,'it',['alt'=>['images.alt','alt']]);
         $product->images = $images->get()->map(fn ($row) => $locale->present($row));
-        if ($product->main_image_url) $product->images->prepend((object) ['url' => $product->main_image_url, 'alt' => $product->title ?: $product->name, 'position' => -1]);
+        if ($product->main_image_url && ! $product->images->contains(fn ($image) => $image->url === $product->main_image_url)) $product->images->prepend((object) ['url' => $product->main_image_url, 'alt' => $product->title ?: $product->name, 'position' => -1, 'is_primary' => true]);
         $product->variants = ProductOffer::variants($product->id, $locale);
         $manual = DB::table('product_related')->where('product_id', $product->id)->orderBy('position')->orderBy('related_product_id')->pluck('related_product_id');
         $related = ProductOffer::query($locale)->where('products.id', '!=', $product->id);
