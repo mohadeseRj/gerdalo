@@ -27,7 +27,7 @@ export interface ProductVariant {
   original_price: number; unit_price: number; stock: number; is_active: boolean; is_purchasable: boolean;
 }
 export interface ProductDetail extends Product {
-  default_slug: string; locale: string; translation_fallback: boolean; title: string | null; description: string | null; category_id: number | null; is_purchasable: boolean;
-  images: { url: string; alt: string | null; position: number }[];
+  locale: string; available_locales: string[]; title: string | null; description?: string; category_id: number | null; is_purchasable: boolean;
+  images: { url: string; alt?: string; position: number }[];
   variants: ProductVariant[]; related: Product[];
 }

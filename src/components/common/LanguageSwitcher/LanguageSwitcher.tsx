@@ -1,6 +1,7 @@
 "use client";
 
-import { localizedProductPath } from '@/lib/product-locale';
+import { localizedProductPath, productApiPath } from '@/lib/product-locale';
+import apiClient from '@/lib/api-client';
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
@@ -53,9 +54,17 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
   const selectLocale = (nextLocale: string) => {
     setOpen(false);
     if (nextLocale === locale) return;
-    startTransition(() => {
-      const defaultSlug = document.querySelector<HTMLMetaElement>('meta[name=product-default-slug]')?.content || null;
-      router.replace(localizedProductPath(pathname, defaultSlug), { locale: nextLocale });
+    startTransition(async () => {
+      const id = document.querySelector<HTMLMetaElement>('meta[name=catalog-product-id]')?.content;
+      const available = document.querySelector<HTMLMetaElement>('meta[name=catalog-product-locales]')?.content.split(',');
+      let slug: string | null = null;
+      if (id && available?.includes(nextLocale)) {
+        const result = await apiClient<{slug: string}>(productApiPath(`products/${id}/localized-slug`, nextLocale), {
+          disable401Redirect: true,
+        }).catch(() => null);
+        slug = result?.slug ?? null;
+      }
+      router.replace(localizedProductPath(pathname, slug), { locale: nextLocale });
     });
   };
 

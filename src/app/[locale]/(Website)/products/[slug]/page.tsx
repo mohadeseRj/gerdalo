@@ -7,7 +7,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const product = await getProductDetail(slug, locale).catch(() => null);
   if (!product) return {};
-  return { other: { 'product-default-slug': product.default_slug }, title: product.title || product.name, description: product.description?.replace(/<[^>]*>/g, '').slice(0, 160) || undefined };
+  return {
+    other: { 'catalog-product-id': String(product.id), 'catalog-product-locales': product.available_locales.join(',') },
+    title: product.title || product.name,
+    description: product.description?.replace(/<[^>]*>/g, '').slice(0, 160) || undefined,
+  };
 }
 export default async function ProductPage({ params }: Props) {
   const { slug, locale } = await params;

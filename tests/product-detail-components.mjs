@@ -26,7 +26,7 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   await new Promise(resolve => setTimeout(resolve, 1200)); // SSR table exists before hydration attaches event handlers.
   assert.equal(await evaluate(`document.title.includes(${JSON.stringify(title)})`),true);
   assert.equal(await evaluate('document.querySelector("meta[name=description]").content'), description);
-  assert.equal(await evaluate('document.querySelector("meta[name=product-default-slug]").content'),'detail-browser-fixture');
+  assert.equal(await evaluate('document.querySelector("meta[name=catalog-product-locales]").content'),'fa,en');
   assert.equal(await evaluate('document.querySelectorAll("thead th[scope=col]").length'),7);
   assert.equal(await evaluate('document.querySelectorAll("tbody input:disabled").length'),2);
   const selectors=await evaluate('[...document.querySelectorAll("tbody input")].map(el=>"#"+el.id)');

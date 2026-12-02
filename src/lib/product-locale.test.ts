@@ -8,9 +8,9 @@ test('all catalog requests carry the route locale without mutating filters', () 
   assert.equal(productApiPath('categories','fa'),'/v1/categories?locale=fa');
   assert.equal(productApiPath('products/english-slug','en'),'/v1/products/english-slug?locale=en');
 });
-test('language switch resolves translated detail URLs via default slug only on detail routes', () => {
+test('language switch uses the destination slug or its product listing', () => {
   assert.equal(localizedProductPath('/products/english-slug/','default-slug'),'/products/default-slug');
   assert.equal(localizedProductPath('/products/','default-slug'),'/products/');
   assert.equal(localizedProductPath('/blog/post','default-slug'),'/blog/post');
-  assert.equal(localizedProductPath('/products/old',null),'/products/old');
+  assert.equal(localizedProductPath('/products/old',null),'/products/');
 });
