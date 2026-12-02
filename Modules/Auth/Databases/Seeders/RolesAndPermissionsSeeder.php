@@ -7,6 +7,7 @@ use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Support\PermissionCatalog;
 use Modules\Users\Models\User;
+use Modules\Users\Support\DesignerAccess;
 use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndPermissionsSeeder extends Seeder
@@ -43,6 +44,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ]
         );
         $superAdmin->syncPermissions($allPermissionNames);
+        DesignerAccess::installRole();
 
         $contentEditor = Role::query()->updateOrCreate(
             ['name' => 'content-editor', 'guard_name' => $guard],

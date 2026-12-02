@@ -3,7 +3,6 @@
 namespace Modules\Auth\Http\Requests\Api\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Modules\Users\Models\User;
 
@@ -26,7 +25,7 @@ class RegisterRequest extends FormRequest
                 'confirmed',
                 Password::min(8)->letters()->numbers(),
             ],
-            'type' => ['required', 'string', Rule::in([User::TYPE_CUSTOMER, User::TYPE_DESIGNER])],
+            'type' => ['sometimes', 'in:'.User::TYPE_CUSTOMER],
         ];
     }
 
@@ -47,10 +46,5 @@ class RegisterRequest extends FormRequest
             ]);
         }
 
-        if ($this->has('type')) {
-            $this->merge([
-                'type' => strtolower(trim((string) $this->input('type'))),
-            ]);
-        }
     }
 }

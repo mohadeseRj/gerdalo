@@ -5,7 +5,12 @@ use Modules\Catalog\Models\Category;
 class ProductOffer {
     // Shared by listing, detail and future cart validation. Never persist this snapshot as inventory truth.
     public static function purchasableSql(string $variant): string {
-        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND $variant.is_active = 1 AND $variant.stock > 0";
+        $designer = "products.designer_id IS NULL OR EXISTS (
+            SELECT 1 FROM users AS owner WHERE owner.id = products.designer_id AND owner.type = 'designer'
+                AND owner.designer_status = 'approved' AND owner.is_active = 1 AND owner.deleted_at IS NULL
+        )";
+
+        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND ($designer) AND $variant.is_active = 1 AND $variant.stock > 0";
     }
     public static function query(\App\Services\ContentLocale $locale) {
         $prices = DB::table('catalog_variants')->select('product_model_id')

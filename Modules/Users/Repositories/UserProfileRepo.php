@@ -117,7 +117,7 @@ class UserProfileRepo
         if ($user->email_visible ?? true) {
             $data['email'] = $user->email;
         }
-        if ($user->phone_visible ?? true) {
+        if (! $user->isDesigner() && ($user->phone_visible ?? true)) {
             $data['phone'] = $user->phone;
         }
 

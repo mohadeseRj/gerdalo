@@ -2,6 +2,8 @@
 
 namespace Modules\Auth\Support;
 
+use Modules\Users\Support\DesignerAccess;
+
 class PermissionCatalog
 {
     public const GUARD = 'api';
@@ -21,6 +23,11 @@ class PermissionCatalog
     public static function all(): array
     {
         return [
+            ...array_map(
+                fn ($name, $label) => ['name' => $name, 'display_name' => $label, 'group' => 'Designers', 'description' => $label],
+                array_keys(DesignerAccess::permissions()),
+                array_values(DesignerAccess::permissions()),
+            ),
             ['name' => 'catalog.products.view', 'display_name' => 'View catalog products', 'group' => 'Catalog', 'description' => 'List products and variants.'],
             ['name' => 'catalog.products.create', 'display_name' => 'Create catalog products', 'group' => 'Catalog', 'description' => 'Create products and translations.'],
             ['name' => 'catalog.products.update', 'display_name' => 'Edit catalog products', 'group' => 'Catalog', 'description' => 'Edit products with optimistic locking.'],

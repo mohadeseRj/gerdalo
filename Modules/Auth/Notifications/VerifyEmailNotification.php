@@ -53,6 +53,8 @@ class VerifyEmailNotification extends BaseVerifyEmail implements ShouldQueue
 
         $frontendBase = rtrim((string) config('app.frontend_url'), '/');
 
-        return $frontendBase.'/authentication/confirm-email?token='.$token->token;
+        $designer = $notifiable->isDesigner() ? '&account=designer' : '';
+
+        return $frontendBase.'/authentication/confirm-email?token='.$token->token.$designer;
     }
 }

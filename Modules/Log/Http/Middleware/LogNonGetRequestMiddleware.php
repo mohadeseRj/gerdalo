@@ -36,7 +36,8 @@ class LogNonGetRequestMiddleware
         }
 
         $path = $request->path();
-        if (preg_match('#api/[^/]+/v1/auth/(login|logout|register)(?:/|$)#', $path)) {
+        if ($request->routeIs('designer.terms.accept')
+            || preg_match('#api/[^/]+/v1/auth/(login|logout|register)(?:/|$)#', $path)) {
             return;
         }
 

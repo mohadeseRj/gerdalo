@@ -1,0 +1,64 @@
+<?php
+
+namespace Modules\Users\Support;
+
+use Modules\Auth\Models\Permission;
+use Modules\Auth\Models\Role;
+use Modules\Auth\Support\PermissionCatalog;
+use Modules\Users\Models\User;
+use Spatie\Permission\PermissionRegistrar;
+
+final class DesignerAccess
+{
+    public const PENDING = 'pending_review';
+    public const APPROVED = 'approved';
+    public const REJECTED = 'rejected';
+    public const DISABLED = 'disabled';
+    public const STATUSES = [self::PENDING, self::APPROVED, self::REJECTED, self::DISABLED];
+
+    public const PANEL = 'designer.panel.access';
+    public const TERMS = 'designer.terms.accept';
+
+    public static function allowsPanel(User $user): bool
+    {
+        return $user->isDesigner() && $user->is_active && $user->hasVerifiedEmail()
+            && $user->designer_status === self::APPROVED && $user->checkPermissionTo(self::PANEL);
+    }
+
+    public static function permissions(): array
+    {
+        return [
+            self::PANEL => 'Access designer panel',
+            self::TERMS => 'Accept designer terms',
+            'designers.view' => 'View designers',
+            'designers.approve' => 'Approve designers',
+            'designers.reject' => 'Reject designers',
+            'designers.disable' => 'Disable designers',
+            'designers.enable' => 'Enable designers',
+        ];
+    }
+
+    public static function installRole(): void
+    {
+        $role = Role::query()->updateOrCreate(
+            ['name' => User::TYPE_DESIGNER, 'guard_name' => PermissionCatalog::GUARD],
+            ['display_name' => 'Designer', 'description' => 'Designer studio permissions'],
+        );
+        $role->syncPermissions([self::PANEL, self::TERMS]);
+    }
+
+    public static function installPermissions(): void
+    {
+        $guard = PermissionCatalog::GUARD;
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $admin = Role::query()->where('name', PermissionCatalog::SUPER_ADMIN_ROLE)->where('guard_name', $guard)->first();
+        foreach (self::permissions() as $name => $label) {
+            $permission = Permission::query()->updateOrCreate(
+                ['name' => $name, 'guard_name' => $guard],
+                ['display_name' => $label, 'group' => 'Designers', 'description' => $label],
+            );
+            $admin?->givePermissionTo($permission);
+        }
+        self::installRole();
+    }
+}

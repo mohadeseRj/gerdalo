@@ -18,6 +18,7 @@ use Modules\Auth\Notifications\FailedLoginAttemptNotification;
 use Modules\Auth\Notifications\PasswordChangeCodeNotification;
 use Modules\Auth\Notifications\PasswordResetSuccessNotification;
 use Modules\Log\Services\LogService;
+use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Models\User;
 
 class AuthRepo
@@ -69,6 +70,7 @@ class AuthRepo
         }
 
         $query = User::query()
+            ->where('type', '!=', User::TYPE_DESIGNER)
             ->select([
                 'id',
                 'email',
@@ -179,12 +181,7 @@ class AuthRepo
             ]);
         }
 
-        $token = Auth::guard('api')->login($user);
-        $user->refresh();
-
         if (! $user->is_active) {
-            Auth::guard('api')->forgetUser();
-
             return $this->errorResponse(
                 'LOGIN_DISABLED',
                 'Your account is pending approval. Please wait for an administrator to activate your account.',
@@ -194,14 +191,45 @@ class AuthRepo
 
         // Email verification only for email-based admin accounts
         if ($user->email && ! $user->hasVerifiedEmail() && $user->type === User::TYPE_ADMIN) {
-            Auth::guard('api')->forgetUser();
-
             return $this->errorResponse("EMAIL_NOT_VERIFIED", 'Please verify your email first.', 403);
         }
 
+        RateLimiter::clear($key);
+
+        return $this->completeLogin($user, $request, $identifier);
+    }
+
+    public function designerLogin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+        $email = Str::lower($validated['email']);
+        $user = User::query()->designers()->where('email', $email)->first();
+        $passwordHash = $user?->password ?? '$2y$12$PWKn5JfnRaF1kDVpI8XtdOQXiS9cIn1uTUU9Q2.VYIlOfIrAm49da';
+
+        if (! Hash::check($validated['password'], $passwordHash) || ! $user) {
+            return $this->errorResponse('INVALID_CREDENTIALS', 'Invalid credentials.', 401);
+        }
+
+        if (! DesignerAccess::allowsPanel($user)) {
+            return $this->successResponse([
+                'status' => $user->designer_status ?? DesignerAccess::PENDING,
+                'email_verified' => $user->hasVerifiedEmail(),
+                'reason' => $user->designer_status === DesignerAccess::REJECTED
+                    ? $user->designer_rejection_reason : null,
+            ], 'DESIGNER_ACCOUNT_STATUS', 'Designer account status.');
+        }
+
+        return $this->completeLogin($user, $request, $email);
+    }
+
+    private function completeLogin(User $user, Request $request, string $identifier): JsonResponse
+    {
+        $token = Auth::guard('api')->login($user);
         $this->resetFailedLoginAttempts($user);
         $user->update(['last_login_at' => now()]);
-        RateLimiter::clear($key);
 
         Log::info('User logged in successfully', [
             'user_id' => $user->id,
@@ -332,10 +360,7 @@ class AuthRepo
 
         RateLimiter::hit($key, self::RATE_LIMIT_DECAY);
 
-        $type = (string) $request->input('type', User::TYPE_CUSTOMER);
-        if (! in_array($type, [User::TYPE_CUSTOMER, User::TYPE_DESIGNER], true)) {
-            $type = User::TYPE_CUSTOMER;
-        }
+        $type = User::TYPE_CUSTOMER;
 
         $user = User::query()->create([
             'first_name' => $request->input('first_name'),

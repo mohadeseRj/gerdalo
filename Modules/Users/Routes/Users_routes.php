@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use Modules\Users\Http\Controllers\Api\V1\UserAvatarController;
 use Modules\Users\Http\Controllers\Api\V1\UserProfileController;
 
+require __DIR__.'/Designer_routes.php';
+
 Route::group([
     'prefix' => 'api/{lang}/v1/users',
     'middleware' => ['set-locale', 'api'],
