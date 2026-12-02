@@ -18,8 +18,12 @@ class ProductOffer {
                 Category::constrainPublic($join, 'categories');
             })
             ->leftJoinSub($prices, 'prices', 'prices.product_model_id', '=', 'models.id')
-            ->select(['products.id', 'products.main_image_url', 'products.discount_percent', 'products.product_model_id',
+            ->select(['products.id', 'products.discount_percent', 'products.product_model_id',
                 'models.category_id as related_category_id', 'models.product_type', 'prices.original_price'])
+            ->selectRaw("COALESCE(NULLIF(products.main_image_url, ''), (
+                SELECT images.url FROM product_images AS images WHERE images.product_id = products.id
+                ORDER BY images.is_primary DESC, images.position, images.id LIMIT 1
+            )) AS main_image_url")
             ->selectRaw("$final AS final_price")
             ->selectRaw('EXISTS (SELECT 1 FROM catalog_variants v WHERE v.product_model_id = models.id AND '.self::purchasableSql('v').') AS is_purchasable')
             ->where('products.status', 'published')->where('products.is_visible', true)

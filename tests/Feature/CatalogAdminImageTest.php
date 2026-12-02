@@ -26,9 +26,14 @@ class CatalogAdminImageTest extends TestCase
         $this->putJson($base.'/order',['items'=>[['id'=>$id,'position'=>1],['id'=>$secondId,'position'=>0]],'primary_id'=>$secondId])->assertOk()->assertJsonPath('0.id',$secondId)->assertJsonPath('0.is_primary',true);
         $this->publishProductFixture($p->id);
         $p->update(['status'=>'published','is_visible'=>true,'published_at'=>'2020-01-01']);$this->getJson('/api/v1/products/'.$p->slug)->assertOk()->assertJsonCount(2,'images');
-        $this->postJson("/api/v1/admin/catalog/images/$id/replace",$this->data('replacement.webp',false))->assertOk()->assertJsonPath('mime_type','image/webp');Storage::disk('public')->assertMissing($firstPath);
+        $replacement = $this->postJson("/api/v1/admin/catalog/images/$id/replace",$this->data('replacement.webp',false))
+            ->assertOk()->assertJsonPath('mime_type','image/webp')->json('url');
+        Storage::disk('public')->assertMissing($firstPath);
         $this->deleteJson("/api/v1/admin/catalog/images/$secondId")->assertNoContent();$this->assertNull(Product::find($p->id)->main_image_url);
         $this->getJson($base)->assertOk()->assertJsonCount(1,'images')->assertJsonPath('images.0.translations.fa.alt','نمای محصول');
+        $this->getJson('/api/v1/products')->assertOk()->assertJsonPath('data.0.main_image_url', $replacement);
+        $this->getJson('/api/v1/products/'.$p->slug)->assertOk()
+            ->assertJsonPath('main_image_url', $replacement)->assertJsonCount(1, 'images');
     }
 
     public function test_validation_rejects_content_extension_dimension_script_and_cross_product_order():void
