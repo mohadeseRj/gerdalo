@@ -30,6 +30,7 @@ export const PageUrls = {
     CatalogLanguages: "/grdl-pnl/catalog/languages/",
     CatalogProducts: "/grdl-pnl/catalog/products/",
     Designers: "/grdl-pnl/designers/",
+    DesignerProductTypes: "/grdl-pnl/designers/product-types/",
   },
 
   Website: {
