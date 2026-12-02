@@ -7,10 +7,10 @@ import Section from '@/components/website/ds/Section';
 import { Link } from '@/i18n/routing';
 import { productService, type ProductPage, type Category } from '@/services/productService';
 import ProductCard from '@/components/website/products/ProductCard';
+import { productGrid as grid } from '@/components/website/products/product-grid';
 import { FilterFields, SortField, initialFilters } from '@/components/website/products/FilterFields';
 import MobileProductFilters from '@/components/website/products/MobileProductFilters';
 
-const grid = { display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.5, md: 2.5 } };
 export default function ProductsPage() {
   const locale = useLocale();
   const t = useTranslations('common.products');

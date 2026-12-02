@@ -23,6 +23,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       ...(await importMessages(locale, "common")),
       ...(await importMessages("fa", "designer")),
       ...(await importMessages("fa", "taxonomyPanel")),
+      ...(await importMessages(locale, "taxonomy")),
     },
   };
 });

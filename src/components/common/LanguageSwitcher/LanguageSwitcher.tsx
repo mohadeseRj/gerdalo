@@ -1,6 +1,7 @@
 "use client";
 
 import { localizedProductPath, productApiPath } from '@/lib/product-locale';
+import { localizedTaxonomyPath } from '@/lib/taxonomy-locale';
 import apiClient from '@/lib/api-client';
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import Box from "@mui/material/Box";
@@ -53,6 +54,11 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) =>
     setOpen(false);
     if (nextLocale === locale) return;
     startTransition(async () => {
+      const taxonomyPaths = document.querySelector<HTMLMetaElement>('meta[name=catalog-taxonomy-paths]')?.content;
+      if (taxonomyPaths) {
+        router.replace(localizedTaxonomyPath(taxonomyPaths, nextLocale), { locale: nextLocale });
+        return;
+      }
       const designerSlugs = document.querySelector<HTMLMetaElement>('meta[name=designer-profile-slugs]')?.content;
       if (designerSlugs && pathname.startsWith("/designers/")) {
         const slug = (JSON.parse(designerSlugs) as Record<string, string>)[nextLocale];

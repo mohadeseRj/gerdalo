@@ -114,7 +114,7 @@ export function buildMetadataFromSEO(
   selfCanonical?: string,
   languages?: Record<string, string>
 ): Metadata {
-  const robots = data.is_indexable ? { index: true as const, follow: true as const } : { index: false as const, follow: false as const };
+  const robots = robotsFromIndexability(data.is_indexable);
 
   const title = data.include_sitename ? data.seo_title : (data.seo_title_raw ?? data.seo_title);
 
@@ -141,4 +141,8 @@ export function buildMetadataFromSEO(
   }
 
   return metadata;
+}
+
+export function robotsFromIndexability(indexable: boolean): Metadata['robots'] {
+  return { index: indexable, follow: indexable };
 }

@@ -1,5 +1,6 @@
 import { productApiPath } from '@/lib/product-locale';
 import apiClient from '@/lib/api-client';
+import type { TaxonomyLink } from '@/types/taxonomy';
 export interface Product {
   id: number; slug: string; name: string; main_image_url: string | null; category_name: string | null;
   original_price: number | null; final_price: number | null; has_discount: boolean; discount_percent: number;
@@ -31,4 +32,5 @@ export interface ProductDetail extends Product {
   locale: string; available_locales: string[]; title: string | null; description?: string; category_id: number | null; is_purchasable: boolean;
   images: { url: string; alt?: string; position: number }[];
   variants: ProductVariant[]; related: Product[];
+  collections?: TaxonomyLink[]; tags?: TaxonomyLink[];
 }

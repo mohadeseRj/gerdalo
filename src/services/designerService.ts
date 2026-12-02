@@ -57,6 +57,7 @@ export type PublishedDesigner = {
   profile: { id: number; slug: string; name: string; description: string | null; avatar: DesignerAvatar | null };
   locales: Record<string, string>;
   products: ProductPage;
+  collections?: import('@/types/taxonomy').TaxonomyLink[];
 };
 
 export async function getDesignerTerms(): Promise<DesignerTerms> {

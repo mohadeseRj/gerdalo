@@ -6,6 +6,7 @@ import { Link } from '@/i18n/routing';
 import Section from '@/components/website/ds/Section';
 import ProductCard from './ProductCard';
 import type { ProductDetail } from '@/services/productService';
+import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
 import { formatProductPrice, productImageUrl } from '@/lib/product-format';
 import { validQuantity } from '@/lib/product-quantity';
 export default function ProductDetailView({ product }: { product: ProductDetail }) {
@@ -88,6 +89,7 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
     </TableContainer>
     {product.variants.length === 0 && <Typography sx={{ mt: 2 }}>{t('unavailable')}</Typography>}
     <Stack spacing={2} sx={{ mt: 3 }} alignItems="flex-start"><Typography role="status">{t('selected', { count: selected })}</Typography><Button variant="contained" disabled aria-describedby="cart-coming-soon">{t('addToCart')}</Button><Typography id="cart-coming-soon">{t('comingSoon')}</Typography></Stack>
+    <TaxonomyLinks collections={product.collections} tags={product.tags} />
     {product.related.length > 0 && <Box component="section" sx={{ mt: 6 }}><Typography component="h2" variant="h5" sx={{ mb: 3 }}>{t('related')}</Typography><Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))' }, gap: 2 }}>{product.related.map(item => <ProductCard key={item.id} product={item} />)}</Box></Box>}
   </Section></Box>;
 }

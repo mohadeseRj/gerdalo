@@ -242,14 +242,97 @@ async function taxonomyPanel() {
   const saved = await (await fetch(new URL("fa/v1/designer/products/" + product.id, api), { headers: auth })).json();
   assert.equal(saved.data.review_status, "approved");
   const tags = await (await fetch(new URL("fa/v1/designer/tags?q=" + slug, api), { headers: auth })).json();
-  assert.ok(saved.data.tag_ids.includes(tags.data.find(row => row.translations.fa?.slug === slug + "-tag")?.id));
+  const tag = tags.data.find(row => row.translations.fa?.slug === slug + "-tag");
+  assert.ok(saved.data.tag_ids.includes(tag?.id));
   console.log("PASS Enter creates an owned tag and membership keeps the product approved");
+
+  if (process.env.DESIGNER_TAXONOMY_PUBLIC === "1") {
+    await publicTaxonomy({ labels, slug, pathname, product, auth, tag });
+  }
 }
 
-try {
-  if (process.env.DESIGNER_TAXONOMY_COMPONENTS === "1") {
-    await taxonomyPanel();
-  } else {
+async function publicTaxonomy({ labels, slug, pathname, product, auth, tag }) {
+  const publish = await fetch(new URL("fa/v1/designer/tags/" + tag.id, api), {
+    method: "PUT", headers: { ...auth, "Content-Type": "application/json" },
+    body: JSON.stringify({ version: tag.version, translations: { fa: { status: "published" } } }),
+  });
+  assert.equal(publish.status, 200);
+  const robots = selector('meta[name="robots"]');
+  const canonical = selector('link[rel="canonical"]');
+  const linkTo = path => selector(`main a[href^="${path}"]`);
+  const tagPath = "/designers/designer-fixture-fa/tags/" + slug + "-tag/";
+  await open(pathname, selector("main h1"));
+  await until(`${robots}?.content.includes('noindex')`);
+  assert.equal(await evaluate(`${canonical}.href`), new URL(pathname, origin).href);
+  assert.equal(await evaluate("document.documentElement.dir"), "rtl");
+  await until(linkTo("/products/product-fixture-fa"));
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await open(tagPath, selector("main h1"));
+  await until(`${robots}?.content.includes('noindex')`);
+  await open("/products/product-fixture-fa/", linkTo(pathname.slice(0, -1)));
+  assert.ok(await evaluate(`Boolean(${linkTo(tagPath.slice(0, -1))})`));
+  await open("/designers/designer-fixture-fa/", linkTo(pathname.slice(0, -1)));
+  await open(pathname, `${selector('meta[name="catalog-taxonomy-paths"]')} && ${selector('main h1')}`);
+  const { website: { header } } = JSON.parse(await readFile(new URL("../src/dictionaries/fa/common.json", import.meta.url), "utf8"));
+  const menuButton = `button[aria-label="${header.openMenu}"]`;
+  await until(hydrated(menuButton));
+  await click(selector(menuButton));
+  const switcher = "[...document.querySelectorAll('button[aria-controls=header-language-menu]')].find(button => button.getClientRects().length)";
+  const english = "[...document.querySelectorAll('[role=menuitemradio]')].find(button => button.getClientRects().length && button.innerText === 'English')";
+  await until(`${switcher} && Object.keys(${switcher}).some(key => key.startsWith('__reactProps$'))`);
+  await click(switcher);
+  await until(english);
+  await click(english);
+  await until("location.pathname === '/en/products/'");
+  console.log("PASS public links, RTL, canonical, noindex and unpublished locale fallback");
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await adminSession();
+  await open("/grdl-pnl/catalog/taxonomies/", hydrated("#taxonomy-search"));
+  await setValue("#taxonomy-search", slug);
+  const edit = button(labels.edit);
+  await until(`${edit} && ${contains(slug)}`);
+  await click(edit);
+  const block = `[...document.querySelectorAll('input[type=checkbox]')].find(input => [...input.labels].some(label => label.textContent.trim() === ${quote(labels.blocked)}))`;
+  await until(`${block} && !${block}.disabled`);
+  await click(block);
+  await click(button(labels.save));
+  await until(contains(labels.saved));
+  assert.equal((await fetch(new URL(pathname, origin))).status, 404);
+  assert.equal((await fetch(new URL("v1" + pathname.slice(0, -1), api))).status, 404);
+  console.log("PASS designer publishes through studio and administrator moderation makes the public page return 404");
+
+  const adminToken = await evaluate("localStorage.getItem('auth_token')");
+  const admin = { Authorization: "Bearer " + adminToken, Accept: "application/json", "Content-Type": "application/json" };
+  const endpoint = new URL("v1/admin/catalog/collections", api);
+  const publicSlug = slug + "-admin";
+  const response = await fetch(endpoint, { method: "POST", headers: admin, body: JSON.stringify({
+    translations: {
+      fa: { name: "Browser admin collection", slug: publicSlug + "-fa", status: "published" },
+      en: { name: "Browser English collection", slug: publicSlug + "-en", status: "published" },
+    },
+  }) });
+  assert.equal(response.status, 201);
+  const administrative = (await response.json()).data;
+  const sitemap = new URL("/sitemap.xml", origin);
+  const collectionUrl = "/en/collections/" + publicSlug + "-en/";
+  await open(collectionUrl, selector("main h1"));
+  await until(`${robots}?.content === 'index, follow'`);
+  await until(contains("There are no products to display here yet."));
+  assert.equal(await evaluate("document.documentElement.dir"), "ltr");
+  let xml = await (await fetch(sitemap)).text();
+  assert.ok(xml.includes(new URL(collectionUrl, origin).href));
+  assert.ok(!xml.includes(pathname) && !xml.includes(tagPath));
+  const disable = await fetch(endpoint.href + "/" + administrative.id, {
+    method: "PUT", headers: admin, body: JSON.stringify({ version: administrative.version, is_active: false }),
+  });
+  assert.equal(disable.status, 200);
+  xml = await (await fetch(sitemap)).text();
+  assert.ok(!xml.includes(collectionUrl));
+  console.log("PASS admin index, designer exclusions and fresh sitemap after disabling");
+}
+
+async function designerComponents() {
   await send("Page.enable");
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -343,6 +426,13 @@ try {
   if (process.env.DESIGNER_WORKFLOW_COMPONENTS === "1") {
     await productWorkflow();
   }
+}
+
+try {
+  if (process.env.DESIGNER_TAXONOMY_COMPONENTS === "1") {
+    await taxonomyPanel();
+  } else {
+    await designerComponents();
   }
 } finally {
   socket.close();

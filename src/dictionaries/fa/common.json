@@ -636,6 +636,14 @@
         "catalog_languages_create": {"displayName": "افزودن زبان", "description": "زبان تازه‌ای برای محتوا تعریف کنید."},
         "catalog_languages_update": {"displayName": "ویرایش زبان", "description": "تنظیمات، وضعیت، ترتیب و زبان پیش‌فرض را تغییر دهید."},
         "catalog_languages_delete": {"displayName": "حذف زبان", "description": "زبان غیراصلی و بدون محتوا را حذف کنید."},
+        "catalog_taxonomies_view": {"displayName": "مشاهدهٔ کالکشن‌ها و تگ‌ها", "description": "فهرست کالکشن‌ها، تگ‌ها و محصولات مرتبط را مشاهده کنید."},
+        "catalog_taxonomies_create": {"displayName": "ایجاد کالکشن و تگ", "description": "کالکشن ادمین یا کالکشن و تگ طراح بسازید."},
+        "catalog_taxonomies_update": {"displayName": "ویرایش کالکشن و تگ", "description": "نام، نامک، توضیحات و ترتیب نمایش را تغییر دهید."},
+        "catalog_taxonomies_membership": {"displayName": "مدیریت محصولات مرتبط", "description": "محصولات مرتبط را اضافه، حذف و مرتب کنید."},
+        "catalog_taxonomies_publish": {"displayName": "انتشار ترجمه", "description": "وضعیت انتشار ترجمهٔ کالکشن یا تگ را تغییر دهید."},
+        "catalog_taxonomies_moderate": {"displayName": "فعال‌سازی و غیرفعال‌سازی", "description": "وضعیت عمومی کالکشن یا تگ را مدیریت کنید."},
+        "catalog_taxonomies_image": {"displayName": "مدیریت تصویر کالکشن", "description": "تصویر شاخص کالکشن را اضافه یا حذف کنید."},
+        "catalog_taxonomies_delete": {"displayName": "حذف کالکشن و تگ", "description": "کالکشن یا تگ را با حفظ اطلاعات محصول حذف کنید."},
         "dashboard_view": {
           "displayName": "مشاهده داشبورد",
           "description": "باز کردن صفحه اصلی داشبورد CMS وب‌سایت."

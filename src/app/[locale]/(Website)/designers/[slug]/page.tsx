@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Avatar, Box, Button, Paper, Stack, Typography } from "@mui/material";
 import ProductCard from "@/components/website/products/ProductCard";
+import TaxonomyLinks from "@/components/website/products/TaxonomyLinks";
 import Section from "@/components/website/ds/Section";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { getCanonicalPathname } from "@/lib/canonical-path";
@@ -47,7 +48,7 @@ export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params;
   const locale = await getLocale();
   const t = await getTranslations("common.publicDesigner");
-  const { profile, products } = await getProfile(locale, slug, (await searchParams).page ?? "1");
+  const { profile, products, collections } = await getProfile(locale, slug, (await searchParams).page ?? "1");
   const href = (page: number) => getCanonicalPathname(locale, ["designers", encodeURIComponent(profile.slug)]) + `?page=${page}`;
   return (
     <Section>
@@ -61,6 +62,7 @@ export default async function Page({ params, searchParams }: Props) {
             </Box>
           </Stack>
         </Paper>
+        <TaxonomyLinks designer collections={collections} />
         <Box component="section" aria-labelledby="designer-products">
           <Typography id="designer-products" component="h2" variant="h5" sx={{ mb: 2 }}>{t("products")}</Typography>
           {products.data.length > 0 ? (
