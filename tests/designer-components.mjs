@@ -183,7 +183,73 @@ async function productWorkflow() {
   console.log("PASS admin review queue, recorded rejection and designer rejection reason");
 }
 
+async function taxonomyPanel() {
+  const labels = JSON.parse(await readFile(new URL("../src/dictionaries/fa/taxonomyPanel.json", import.meta.url), "utf8"));
+  const slug = "browser-" + randomUUID().slice(0, 7);
+  const add = button(labels.add);
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await signIn("fixture");
+  await until("location.pathname === '/studio/'");
+  const token = await evaluate("localStorage.getItem('auth_token')");
+  const auth = { Authorization: "Bearer " + token, Accept: "application/json" };
+  const choices = await (await fetch(new URL("fa/v1/designer/collections/products", api), { headers: auth })).json();
+  const product = choices.data.find(row => row.status === "published");
+  assert.ok(product);
+  await open("/studio/taxonomies/", add);
+  await click(add);
+  const faTab = selector('[role="tab"][id$="-tab-fa"]');
+  const enTab = selector('[role="tab"][id$="-tab-en"]');
+  const memberButton = button(product.name);
+  const save = button(labels.save);
+  await until(faTab);
+  await chooseOption(await evaluate(`${selector('[lang="fa"][role="tabpanel"] [role="combobox"]')}.id`), labels.published);
+  await click(save);
+  await until(`${faTab}.textContent.includes(${quote(labels.invalidTab)})`);
+  await setValue('[lang="fa"][role="tabpanel"] input[id$="-name"]', slug);
+  await setValue('[lang="fa"][role="tabpanel"] input[id$="-slug"]', slug);
+  await click(enTab);
+  assert.equal(await evaluate(`${enTab}.getAttribute('aria-selected')`), "true");
+  await setValue('[lang="en"][role="tabpanel"] input[id$="-name"]', "English browser draft");
+  await until(memberButton);
+  await click(memberButton);
+  const remove = selector(`button[aria-label="${labels.removeProduct.replace("{name}", product.name)}"]`);
+  await until(remove);
+  await click(remove);
+  await until(memberButton);
+  await click(memberButton);
+  await click(save);
+  await until(contains(labels.saved));
+  const pathname = "/designers/designer-fixture-fa/collections/" + slug + "/";
+  const publicApi = new URL("v1" + pathname.slice(0, -1), api);
+  const publicEntry = await (await fetch(publicApi)).json();
+  assert.equal(publicEntry.products.total, 1);
+  assert.deepEqual(publicEntry.available_locales, ["fa"]);
+  console.log("PASS taxonomy tabs, field errors, add/remove and save");
+
+  await open("/studio/products/" + product.id + "/", hydrated("#designer-product-type"));
+  const next = button(words.nextStep);
+  for (let step = 0; step < 4; step++) {
+    await until(`${next} && !${next}.disabled`);
+    await click(next);
+  }
+  const quick = 'input[id$="-quick"]';
+  await until(hydrated(quick));
+  await setValue(quick, slug + "-tag");
+  await evaluate(`${selector(quick)}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+  await until(contains(labels.quickTagCreated));
+  await click(button(words.save));
+  await until(contains(words.saved));
+  const saved = await (await fetch(new URL("fa/v1/designer/products/" + product.id, api), { headers: auth })).json();
+  assert.equal(saved.data.review_status, "approved");
+  const tags = await (await fetch(new URL("fa/v1/designer/tags?q=" + slug, api), { headers: auth })).json();
+  assert.ok(saved.data.tag_ids.includes(tags.data.find(row => row.translations.fa?.slug === slug + "-tag")?.id));
+  console.log("PASS Enter creates an owned tag and membership keeps the product approved");
+}
+
 try {
+  if (process.env.DESIGNER_TAXONOMY_COMPONENTS === "1") {
+    await taxonomyPanel();
+  } else {
   await send("Page.enable");
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -276,6 +342,7 @@ try {
   console.log("PASS admin search, detail, English profile editing and public privacy");
   if (process.env.DESIGNER_WORKFLOW_COMPONENTS === "1") {
     await productWorkflow();
+  }
   }
 } finally {
   socket.close();

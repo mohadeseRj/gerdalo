@@ -4,23 +4,26 @@ import { useEffect, useState } from "react";
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, Step, StepLabel, Stepper, TextField, Typography } from "@mui/material";
 import { useFormatter, useTranslations } from "next-intl";
 import RichTextEditor from "@/components/common/RichTextEditor";
+import ProductTaxonomyFields from "@/components/catalog/ProductTaxonomyFields";
 import DesignPreview from "@/components/designer/DesignPreview";
 import DesignUpload from "@/components/designer/DesignUpload";
 import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { estimatedProductPrices, productSteps, stepForProductField } from "@/lib/designer-product-form";
 import {
-  designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, submitDesignerProduct,
+  designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, saveDesignerProductTaxonomies, submitDesignerProduct,
   type Design, type DesignVersion, type ModelOption, type Paged, type ProductDetail, type ProductForm, type TypePolicy,
 } from "@/services/designerWorkflowService";
 
 export default function DesignerProductForm({ initial }: { initial?: ProductDetail }) {
   const t = useTranslations("designer");
+  const taxonomy = useTranslations("taxonomyPanel");
   const format = useFormatter();
   const [product, setProduct] = useState(initial);
   const [form, setForm] = useState<ProductForm>({
     product_type: initial?.product_type ?? "", design_version_id: initial?.design?.id ?? null,
     share_toman: initial?.share_toman ?? null, model_ids: initial?.model_ids ?? [],
+    collection_ids: initial?.collection_ids ?? [], tag_ids: initial?.tag_ids ?? [],
     translations: {
       fa: { name: initial?.translations.fa?.name ?? "", description: initial?.translations.fa?.description ?? "" },
       en: { name: initial?.translations.en?.name ?? "", description: initial?.translations.en?.description ?? "" },
@@ -48,6 +51,11 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const chosenVersion = versions.find(item => item.id === form.design_version_id);
   const priceEstimate = estimatedProductPrices(models, form.model_ids, form.share_toman);
   const dirty = JSON.stringify(form) !== baseline || unuploaded;
+  const previous = JSON.parse(baseline) as ProductForm;
+  const selectionsChanged = JSON.stringify([form.collection_ids, form.tag_ids]) !== JSON.stringify([previous.collection_ids, previous.tag_ids]);
+  const onlyMembership = selectionsChanged && JSON.stringify(form) === JSON.stringify({
+    ...previous, collection_ids: form.collection_ids, tag_ids: form.tag_ids,
+  });
   const goBack = useCatalogUnsaved(dirty, () => { window.location.assign("/studio/products/"); }, t("unsaved"));
 
   useEffect(() => {
@@ -129,7 +137,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   }
 
   async function save(send: boolean) {
-    if (busy || locked || uploading) return;
+    if (busy || (locked && !onlyMembership) || uploading) return;
     setBusy(send ? "submit" : "save");
     setError("");
     setNotice("");
@@ -137,7 +145,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
     try {
       let updated = product;
       if (!updated || dirty || !send) {
-        updated = (await saveDesignerProduct(form, product)).data;
+        updated = (await (product && onlyMembership ? saveDesignerProductTaxonomies(form, product) : saveDesignerProduct(form, product))).data;
         if (!product) window.history.replaceState(null, "", `/studio/products/${updated.id}/`);
         setProduct(updated);
         setBaseline(JSON.stringify(form));
@@ -146,7 +154,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         updated = (await submitDesignerProduct(updated)).data;
         setProduct(updated);
       }
-      setNotice(t(updated.review_status === "pending_review" ? "productSubmitted" : "saved"));
+      setNotice(t(send && updated.review_status === "pending_review" ? "productSubmitted" : "saved"));
     } catch (problem) {
       showError(problem);
     } finally {
@@ -257,8 +265,9 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         <Typography>{t("productFields.model_ids")} — {models.filter(model => form.model_ids.includes(model.id)).map(model => model.name).join("، ") || t("none")}</Typography>
         <Typography>{t("productFields.share_toman")} — {form.share_toman === null ? t("none") : format.number(form.share_toman)}</Typography>
         {(["fa", "en"] as const).map(locale => <Typography key={locale}>{t(`languages.${locale}`)} — {form.translations[locale].name || t("none")}</Typography>)}
-        {product?.review_status === "approved" && <Alert severity="info">{t("approvedEditNotice")}</Alert>}
+        {product?.review_status === "approved" && !onlyMembership && <Alert severity="info">{t("approvedEditNotice")}</Alert>}
       </Stack>}
+      {(at(4) || step === last) && <ProductTaxonomyFields selection={form} onChange={patch} errors={errors} disabled={Boolean(busy || uploading)} />}
       <Stack direction="row" gap={1} flexWrap="wrap">
         <Button onClick={goBack} disabled={Boolean(busy || uploading)}>{t("backToProducts")}</Button>
         {!locked && <>
@@ -269,6 +278,9 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
           {step === last && product?.review_status !== "approved" && <Button variant="contained" onClick={() => void save(true)}
             loading={busy === "submit"} disabled={!policy || disabled}>{t("sendToReview")}</Button>}
         </>}
+        {locked && <Button onClick={() => void save(false)} loading={busy === "save"} disabled={!onlyMembership || Boolean(busy)}>
+          {taxonomy("pendingMembershipSave")}
+        </Button>}
       </Stack>
     </Stack>
   );

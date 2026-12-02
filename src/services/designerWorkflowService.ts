@@ -33,6 +33,7 @@ export type ProductSummary = {
 export type ProductDetail = ProductSummary & {
   design: DesignVersion | null; model_ids: number[]; models: { id: number; name: string }[]; share_toman: number | null;
   translations: Partial<Record<"fa" | "en", { name?: string; description?: string; slug?: string; status?: string }>>;
+  collection_ids?: number[]; tag_ids?: number[];
 };
 export type ModelOption = {
   id: number; name: string; variants: { id: number; name: string; base_price_toman: number }[];
@@ -40,6 +41,7 @@ export type ModelOption = {
 export type ProductForm = {
   product_type: string; design_version_id: number | null; share_toman: number | null; model_ids: number[];
   translations: Record<"fa" | "en", { name: string; description: string }>;
+  collection_ids: number[]; tag_ids: number[];
 };
 export type Paged<T> = { data: T[]; current_page: number; last_page: number; total: number };
 export const reviewEndpoint = "/v1/admin/designer-products";
@@ -63,6 +65,13 @@ export function saveDesignerProduct(form: ProductForm, product?: ProductDetail) 
   return apiClient<{ data: ProductDetail }>(product ? `${productsEndpoint}/${product.id}` : productsEndpoint, {
     method: product ? "PUT" : "POST", requiresAuth: true,
     body: JSON.stringify(product ? { ...fields, version: product.version } : { ...fields, product_type }),
+  });
+}
+
+export function saveDesignerProductTaxonomies(form: ProductForm, product: ProductDetail) {
+  return apiClient<{ data: ProductDetail }>(`${productsEndpoint}/${product.id}/taxonomies`, {
+    method: "PUT", requiresAuth: true,
+    body: JSON.stringify({ version: product.version, collection_ids: form.collection_ids, tag_ids: form.tag_ids }),
   });
 }
 
