@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { locales, defaultLocale } from "@/i18n/routing";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { blogService } from "@/services/blogService";
+import { fetchSitemapCollections, taxonomyPathname } from "@/lib/catalog-taxonomy-server";
 import type { Blog, BlogCategory } from "@/types/blog";
 
 export const revalidate = 3600;
@@ -72,10 +73,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const primaryLocale = defaultLocale;
-  const [blogs, categories] = await Promise.all([
+  const [blogs, categories, collectionsByLocale] = await Promise.all([
     fetchAllBlogs(primaryLocale),
     fetchAllCategories(primaryLocale),
+    Promise.all(locales.map(async locale => ({ locale, collections: await fetchSitemapCollections(locale) }))),
   ]);
+
+  for (const { locale, collections } of collectionsByLocale) {
+    for (const collection of collections) {
+      entries.push({
+        url: `${getSiteOrigin()}${taxonomyPathname(locale, collection.path)}`,
+        lastModified: collection.updated_at ? new Date(collection.updated_at) : undefined,
+      });
+    }
+  }
 
   for (const locale of locales) {
     for (const blog of blogs) {
