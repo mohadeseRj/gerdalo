@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\DB;
 
 class ListingPrice
 {
+    public static function withDesignerShareSql(string $base): string
+    {
+        return "($base + COALESCE(products.designer_share_toman, 0))";
+    }
+
     // Integer arithmetic: round only the discount amount, half up.
     public static function discountSql(string $price = 'prices.original_price'): string
     {

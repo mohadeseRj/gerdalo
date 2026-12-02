@@ -26,9 +26,14 @@ final class DesignerTerms
 
     public function ensureCanSubmit(User $user): void
     {
+        abort_unless(DesignerAccess::allowsPanel($user) && $this->hasAcceptedCurrent($user), 403, 'Current designer terms must be accepted.');
+    }
+
+    public function hasAcceptedCurrent(User $user): bool
+    {
         $current = $this->current();
-        abort_unless(DesignerAccess::allowsPanel($user) && $current
-            && $this->accepted($user, $current->version), 403, 'Current designer terms must be accepted.');
+
+        return $current && $this->accepted($user, $current->version);
     }
 
     public function accept(User $user, int $version): void

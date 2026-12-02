@@ -114,7 +114,8 @@ final class DesignerProfileController
     public function dashboard(Request $request): JsonResponse
     {
         $id = $request->user()->id;
-        $total = DB::table('products')->where('designer_id', $id)->count();
+        $counts = DB::table('products')->where('designer_id', $id)->whereNull('deleted_at')
+            ->selectRaw('review_status, COUNT(*) AS quantity')->groupBy('review_status')->pluck('quantity', 'review_status');
         $published = ProductOffer::visibleProducts()->where('products.designer_id', $id)
             ->whereExists(function ($query) {
                 $query->from('content_translations as translation')
@@ -124,8 +125,9 @@ final class DesignerProfileController
             })->count();
 
         return response()->json(['data' => [
-            'total' => $total, 'published' => $published,
-            'draft' => 0, 'pending_review' => 0, 'approved' => 0, 'rejected' => 0,
+            'total' => (int) $counts->sum(), 'published' => $published,
+            'draft' => (int) $counts->get('draft', 0), 'pending_review' => (int) $counts->get('pending_review', 0),
+            'approved' => (int) $counts->get('approved', 0), 'rejected' => (int) $counts->get('rejected', 0),
         ]]);
     }
 

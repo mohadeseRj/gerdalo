@@ -172,7 +172,7 @@ class AdminTranslationService
         if (!$modelIds) return [];
 
         $variants = DB::table('catalog_variants')->whereIn('product_model_id', $modelIds)
-            ->where('is_active', true)->orderBy('id')->get();
+            ->where('is_active', true)->where('selection_enabled', true)->orderBy('id')->get();
         $translations = self::map('variant', $variants->pluck('id')->all());
 
         return $variants->groupBy('product_model_id')->map(fn ($items) => $items->map(function ($variant) use ($translations) {

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\DesignController;
+use Modules\Catalog\Http\Controllers\DesignerProductController;
 use Modules\Catalog\Http\Controllers\DesignerProductTypeController;
 use Modules\Users\Http\Controllers\Api\V1\AdminDesignerController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerAccountController;
@@ -20,6 +21,13 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
         Route::put('profile', [DesignerProfileController::class, 'updateOwn']);
         Route::get('dashboard', [DesignerProfileController::class, 'dashboard']);
         Route::get('product-types', [DesignerProductTypeController::class, 'available']);
+        Route::get('product-models', [DesignerProductController::class, 'choices']);
+        Route::get('products', [DesignerProductController::class, 'index']);
+        Route::post('products', [DesignerProductController::class, 'save']);
+        Route::get('products/{product}', [DesignerProductController::class, 'show'])->whereNumber('product');
+        Route::put('products/{product}', [DesignerProductController::class, 'save'])->whereNumber('product');
+        Route::delete('products/{product}', [DesignerProductController::class, 'destroy'])->whereNumber('product');
+        Route::post('products/{product}/submit', [DesignerProductController::class, 'submit'])->whereNumber('product');
         Route::get('designs', [DesignController::class, 'index']);
         Route::get('designs/{design}', [DesignController::class, 'show'])->whereNumber('design');
         Route::post('designs', [DesignController::class, 'upload'])->middleware('throttle:10,1,designer-upload');
@@ -44,6 +52,10 @@ Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:adm
 Route::middleware('api')->get('api/v1/designers/{slug}', [DesignerProfileController::class, 'publicProfile']);
 
 Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'])->prefix('api/v1/admin')->group(function () {
+    foreach (['approve', 'reject', 'reopen'] as $action) {
+        Route::post("designer-products/{product}/$action", [DesignerProductController::class, 'decide'])
+            ->whereNumber('product')->defaults('action', $action)->middleware("permission:designers.products.$action");
+    }
     Route::middleware('permission:designers.types.manage')->prefix('designer-product-types')->group(function () {
         Route::get('/', [DesignerProductTypeController::class, 'index']);
         Route::put('{type}', [DesignerProductTypeController::class, 'update']);

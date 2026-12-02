@@ -17,7 +17,6 @@ class ProductIndexController
         ]);
         $locale = \App\Services\ContentLocale::fromRequest($request);
         $query = \Modules\Catalog\Services\ProductOffer::query($locale);
-        $final = \Modules\Catalog\Services\ListingPrice::finalSql();
         if (isset($data['q'])) {
             $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['q'])).'%';
             $query->where(fn ($q) => $q->whereRaw("pt.name LIKE ? ESCAPE '!'", [$term])
@@ -27,7 +26,7 @@ class ProductIndexController
         if (isset($data['type'])) $query->where('models.product_type', $data['type']);
         $sort = $data['sort'] ?? 'newest';
         if (str_starts_with($sort, 'price_')) {
-            $query->orderByRaw('prices.original_price IS NULL')->orderByRaw($final.($sort === 'price_asc' ? ' ASC' : ' DESC'));
+            $query->orderByRaw('prices.base_price_toman IS NULL')->orderBy('final_price', $sort === 'price_asc' ? 'asc' : 'desc');
         } elseif ($sort === 'discount') {
             $query->orderByDesc('products.discount_percent');
         }

@@ -54,6 +54,16 @@ final class DesignerAccess
         ];
     }
 
+    public static function productReviewPermissions(): array
+    {
+        return [
+            'designers.products.view' => 'View designer product reviews',
+            'designers.products.approve' => 'Approve designer products',
+            'designers.products.reject' => 'Reject designer products',
+            'designers.products.reopen' => 'Reopen designer product reviews',
+        ];
+    }
+
     public static function installRole(): void
     {
         $role = Role::query()->updateOrCreate(

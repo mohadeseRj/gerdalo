@@ -6,6 +6,8 @@ class ProductOffer {
     public static function visibleProducts() {
         return DB::table('products')->where('products.status', 'published')->where('products.is_visible', true)
             ->whereNotNull('products.published_at')->where('products.published_at', '<=', now())
+            ->whereNull('products.deleted_at')
+            ->where(fn ($query) => $query->whereNull('products.review_status')->orWhere('products.review_status', ProductReview::APPROVED))
             ->whereBetween('products.discount_percent', [0, 100]);
     }
 
@@ -16,12 +18,16 @@ class ProductOffer {
                 AND owner.designer_status = 'approved' AND owner.is_active = 1 AND owner.deleted_at IS NULL
         )";
 
-        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND ($designer) AND $variant.is_active = 1 AND $variant.stock > 0";
+        $approved = ProductReview::APPROVED;
+
+        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND products.deleted_at IS NULL AND (products.review_status IS NULL OR products.review_status = '$approved') AND ($designer) AND $variant.is_active = 1 AND $variant.selection_enabled = 1 AND $variant.stock > 0";
     }
     public static function query(\App\Services\ContentLocale $locale) {
         $prices = DB::table('catalog_variants')->select('product_model_id')
-            ->selectRaw('MIN(price_toman) AS original_price')->where('is_active', true)->groupBy('product_model_id');
-        $final = ListingPrice::finalSql();
+            ->selectRaw('MIN(price_toman) AS base_price_toman')->where('is_active', true)
+            ->where('selection_enabled', true)->groupBy('product_model_id');
+        $original = ListingPrice::withDesignerShareSql('prices.base_price_toman');
+        $final = ListingPrice::finalSql($original);
         $query = self::visibleProducts()
             ->leftJoin('product_models as models', 'models.id', '=', 'products.product_model_id')
             ->leftJoin('catalog_categories as categories', function ($join) {
@@ -30,7 +36,9 @@ class ProductOffer {
             })
             ->leftJoinSub($prices, 'prices', 'prices.product_model_id', '=', 'models.id')
             ->select(['products.id', 'products.discount_percent', 'products.product_model_id',
-                'models.category_id as related_category_id', 'models.product_type', 'prices.original_price'])
+                'models.category_id as related_category_id', 'models.product_type', 'prices.base_price_toman',
+                'products.designer_share_toman'])
+            ->selectRaw("$original AS original_price")
             ->selectRaw("COALESCE(NULLIF(products.main_image_url, ''), (
                 SELECT images.url FROM product_images AS images WHERE images.product_id = products.id
                 ORDER BY images.is_primary DESC, images.position, images.id LIMIT 1
@@ -46,7 +54,7 @@ class ProductOffer {
     public static function present($row) {
         unset($row->related_category_id);
         $row->currency = 'TOMAN';
-        foreach (['original_price', 'final_price'] as $key) $row->$key = $row->$key === null ? null : (int) $row->$key;
+        foreach (['original_price', 'final_price', 'base_price_toman', 'designer_share_toman'] as $key) $row->$key = $row->$key === null ? null : (int) $row->$key;
         $row->price = $row->final_price;
         $row->discount_amount = $row->original_price === null ? null : $row->original_price - $row->final_price;
         $row->has_discount = $row->discount_amount !== null && $row->discount_amount > 0;
@@ -54,16 +62,20 @@ class ProductOffer {
         return $row;
     }
     public static function variants(int $productId, \App\Services\ContentLocale $locale) {
+        $original = ListingPrice::withDesignerShareSql('v.price_toman');
         $query = DB::table('catalog_variants as v')->join('products', 'products.product_model_id', '=', 'v.product_model_id')
-            ->where('products.id', $productId)->select('v.id','v.sku','v.stock','v.is_active','v.price_toman as original_price')
-            ->selectRaw(ListingPrice::finalSql('v.price_toman').' AS unit_price')
+            ->where('products.id', $productId)->where('v.selection_enabled', true)
+            ->select('v.id','v.sku','v.stock','v.is_active','v.price_toman as base_price_toman','products.designer_share_toman')
+            ->selectRaw("$original AS original_price")
+            ->selectRaw(ListingPrice::finalSql($original).' AS unit_price')
             ->selectRaw('CASE WHEN '.self::purchasableSql('v').' THEN 1 ELSE 0 END AS is_purchasable')
             ->orderBy('v.id');
         $locale->join($query, 'variant', 'v.id', 'vt');
         $query->addSelect('vt.color', 'vt.size', 'vt.model');
         return $query->get()->map(function ($v) use ($locale) {
                 $v->is_purchasable = (bool) $v->is_purchasable; $v->is_active = (bool) $v->is_active;
-                foreach (['stock','original_price','unit_price'] as $key) $v->$key = (int) $v->$key;
+                foreach (['stock','original_price','unit_price','base_price_toman'] as $key) $v->$key = (int) $v->$key;
+                $v->designer_share_toman = $v->designer_share_toman === null ? null : (int) $v->designer_share_toman;
                 return $locale->present($v);
             });
     }

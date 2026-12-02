@@ -1,9 +1,15 @@
 <?php
 namespace Modules\Catalog\Models;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\ContentTranslation;
 class Product extends Model {
+    use SoftDeletes;
     protected $guarded = ['id'];
-    protected $casts = ['published_at'=>'datetime','is_visible'=>'boolean','base_price_toman'=>'integer','discount_percent'=>'integer','version'=>'integer'];
+    protected $casts = ['published_at'=>'datetime','is_visible'=>'boolean','base_price_toman'=>'integer','discount_percent'=>'integer','version'=>'integer',
+        'designer_share_toman' => 'integer', 'review_submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
     public function translations() { return $this->hasMany(ContentTranslation::class,'product_id'); }
+    public function productModel() { return $this->belongsTo(ProductModel::class); }
+    public function designVersion() { return $this->belongsTo(DesignVersion::class); }
+    public function selectedModels() { return $this->belongsToMany(ProductModel::class, 'designer_product_models'); }
 }
