@@ -88,6 +88,8 @@ export interface RichTextEditorProps {
   minHeight?: number;
   disabled?: boolean;
   outlined?: boolean;
+  labelledBy?: string;
+  describedBy?: string;
 }
 
 function getExtensions(placeholderText: string) {
@@ -1144,6 +1146,8 @@ export default function RichTextEditor({
   minHeight = 320,
   disabled = false,
   outlined = false,
+  labelledBy,
+  describedBy,
 }: RichTextEditorProps) {
   const t = useTranslations("common.shared");
   const effectivePlaceholder = placeholder ?? t("richText.writeContent");
@@ -1198,6 +1202,19 @@ export default function RichTextEditor({
     },
     [],
   );
+
+  useEffect(() => {
+    if (!editor || !labelledBy) return;
+    const editable = editor.view.dom;
+    editable.setAttribute("aria-labelledby", labelledBy);
+    if (describedBy) {
+      editable.setAttribute("aria-describedby", describedBy);
+      editable.setAttribute("aria-invalid", "true");
+    } else {
+      editable.removeAttribute("aria-describedby");
+      editable.removeAttribute("aria-invalid");
+    }
+  }, [editor, labelledBy, describedBy]);
 
   useEffect(() => {
     if (!editor) return;

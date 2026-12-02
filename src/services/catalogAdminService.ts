@@ -1,14 +1,18 @@
 import apiClient from '@/lib/api-client';
+import type { CatalogTranslation, Completeness, PublicationStatus, Translations } from '@/lib/catalog-publication-form';
 
 export type AdminLanguage = { code: string; name: string; direction: 'rtl'|'ltr'; is_active: boolean; is_default: boolean; position: number };
-export type CategoryTranslation = { name?: string|null; slug?: string|null; description?: string|null; print_description?: string|null };
-export type AdminCategory = { id: number; is_active: boolean; position: number; translations: Record<string, CategoryTranslation> };
-export type CategoryPayload = { is_active: boolean; position: number; translations: Record<string, CategoryTranslation> };
+export type AdminCategory = { id: number; is_active: boolean; position: number; version: number; published_at: string | null; translations: Translations; translation_completeness: Completeness };
+export type CategoryPayload = { is_active: boolean; position: number; version?: number; published_at?: string | null; translations: Translations };
 export type CategoryList = { languages: AdminLanguage[]; categories: { data: AdminCategory[]; current_page: number; last_page: number; total: number; per_page: number } };
-export type ProductTranslation={title?:string|null;slug?:string|null;description?:string|null};
-export type AdminProduct={id:number;product_model_id:number;category_id:number;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Record<string,ProductTranslation>};
-export type ProductPayload={category_id:number;base_price_toman:number;discount_percent:number;status:AdminProduct['status'];published_at:string|null;version?:number;translations:Record<string,ProductTranslation>};
-export type ProductList={languages:AdminLanguage[];categories:Array<Pick<AdminCategory,'id'|'translations'>>;products:{data:AdminProduct[];current_page:number;last_page:number;total:number;per_page:number}};
+export type AdminProduct={id:number;product_model_id:number;category_id:number;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Translations;translation_completeness:Completeness};
+export type ProductPayload={category_id:number;base_price_toman:number;discount_percent:number;status:AdminProduct['status'];published_at:string|null;version?:number;translations:Translations};
+export type CategoryOption = Pick<AdminCategory,'id'|'translations'|'is_active'|'published_at'>;
+export type ProductList={languages:AdminLanguage[];categories:CategoryOption[];products:{data:AdminProduct[];current_page:number;last_page:number;total:number;per_page:number}};
+export type CatalogResource = 'products' | 'categories';
+export type VersionedItem = { id: number; version: number };
+export type BulkResult = (VersionedItem & { ok: true; translation: CatalogTranslation }) |
+  { ok: false; id: number; status: number; errors?: Record<string, string[]> };
 export type VariantTranslation={color?:string|null;size?:string|null;model?:string|null};
 export type AdminVariant={id:number;product_model_id:number;sku:string;price_toman:number;stock:number;is_active:boolean;version:number;translations:Record<string,VariantTranslation>};
 export type VariantPayload={product_model_id?:number;sku:string;price_toman:number;stock?:number;is_active:boolean;reason?:string;version?:number;translations:Record<string,VariantTranslation>};
@@ -26,7 +30,12 @@ export const catalogAdminService = {
   updateLanguage(code:string,data:AdminLanguage) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}`, { method:'PUT', body:JSON.stringify(data), requiresAuth:true }); },
   setDefaultLanguage(code:string) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}/default`, { method:'POST', requiresAuth:true }); },
   products(params=new URLSearchParams()){return apiClient<ProductList>(`${BASE}/products?${params}`,{requiresAuth:true})},
-  product(id:number){return apiClient<{languages:AdminLanguage[];categories:Array<Pick<AdminCategory,'id'|'translations'>>;product:AdminProduct}>(`${BASE}/products/${id}`,{requiresAuth:true})},
+  product(id:number){return apiClient<{languages:AdminLanguage[];categories:CategoryOption[];product:AdminProduct}>(`${BASE}/products/${id}`,{requiresAuth:true})},
+  bulkPublication(resource: CatalogResource, locale: string, status: PublicationStatus, items: VersionedItem[]) {
+    return apiClient<{ locale: string; results: BulkResult[] }>(`${BASE}/${resource}/translation-publication`, {
+      method: 'POST', requiresAuth: true, body: JSON.stringify({ locale, status, items }),
+    });
+  },
   createProduct(data:ProductPayload){return apiClient<AdminProduct>(`${BASE}/products`,{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
   updateProduct(id:number,data:ProductPayload){return apiClient<AdminProduct>(`${BASE}/products/${id}`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
   variants(productId:number){return apiClient<{languages:AdminLanguage[];variants:AdminVariant[]}>(`${BASE}/products/${productId}/variants`,{requiresAuth:true})},

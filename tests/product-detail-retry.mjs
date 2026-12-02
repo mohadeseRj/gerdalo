@@ -15,7 +15,7 @@ const input=(selector,value)=>evaluate(`(()=>{const el=document.querySelector(${
 
 
 await send('Page.enable'); await send('Runtime.enable');
-await send('Page.navigate',{url:`${origin}/en/products/demo-product-1/`});
+await send('Page.navigate',{url:`${origin}/en/products/en-demo-product-1/`});
 await until('document.querySelector("[role=alert]")?.textContent.includes("Unable to load")');
 console.log('PASS genuine API connection failure renders retry');
 // Start the actual API on localhost:8111 after this message; no fake response is supplied.

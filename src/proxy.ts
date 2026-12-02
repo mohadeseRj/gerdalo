@@ -123,6 +123,15 @@ function redirectHome(request: NextRequest, locale: string) {
   return NextResponse.redirect(url);
 }
 
+function servePersianRoute(request: NextRequest, pathname: string, alreadyPrefixed: boolean) {
+  const headers = new Headers(request.headers);
+  headers.set('X-NEXT-INTL-LOCALE', 'fa');
+  if (alreadyPrefixed) return NextResponse.next({ request: { headers } });
+  const url = request.nextUrl.clone();
+  url.pathname = '/fa' + pathname + '/';
+  return NextResponse.rewrite(url, { request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
@@ -139,24 +148,11 @@ export async function proxy(request: NextRequest) {
   const pathnameWithoutLocale = hasLocale ? "/" + pathnameSegments.slice(1).join("/") || "/" : pathname;
 
   const normalizedPath = normalizePath(pathnameWithoutLocale);
-  const adminPath = canonicalAdminPath(normalizedPath, WEBSITE_DASHBOARD_BASE, locale);
+  const adminPath = canonicalAdminPath(normalizedPath, WEBSITE_DASHBOARD_BASE, hasLocale ? firstSegment : undefined);
   if (adminPath) {
     const url = request.nextUrl.clone();
     url.pathname = adminPath;
     return NextResponse.redirect(url, 308);
-  }
-
-  try {
-    const rules = await getSEORedirects(locale);
-    const match = findSEORedirect(pathnameWithoutLocale, rules, request.url);
-    if (match) {
-      const dest = buildRedirectLocation(match.new_url, request.url);
-      if (dest) {
-        return NextResponse.redirect(dest, redirectStatus(match.code));
-      }
-    }
-  } catch {
-    // ignore redirect fetch errors
   }
 
   const token = request.cookies.get("auth_token")?.value;
@@ -173,6 +169,20 @@ export async function proxy(request: NextRequest) {
       }
       return redirectHome(request, locale);
     }
+    return servePersianRoute(request, normalizedPath, hasLocale);
+  }
+
+  try {
+    const rules = await getSEORedirects(locale);
+    const match = findSEORedirect(pathnameWithoutLocale, rules, request.url);
+    if (match) {
+      const dest = buildRedirectLocation(match.new_url, request.url);
+      if (dest) {
+        return NextResponse.redirect(dest, redirectStatus(match.code));
+      }
+    }
+  } catch {
+    // ignore redirect fetch errors
   }
 
   if (isStudioRoute(normalizedPath)) {
@@ -213,6 +223,13 @@ export async function proxy(request: NextRequest) {
     url.pathname = localizePath(targetPath, isWebsiteDashboardRoute(targetPath) ? "fa" : locale);
     url.search = "";
     return NextResponse.redirect(url);
+  }
+
+  const productsPath = normalizePath(PageUrls.Website.Products);
+  const isProductsPath = normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/");
+  if (locale === "fa" && isProductsPath && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
+    // Let an internal Persian rewrite resolve the route instead of canonicalizing it a second time.
+    return servePersianRoute(request, normalizedPath, hasLocale);
   }
 
   const handleI18nRouting = createMiddleware(routing);

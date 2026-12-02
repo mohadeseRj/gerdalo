@@ -399,10 +399,6 @@
       "approved": "تأییدشده",
       "author": "نویسنده",
       "blog": "وبلاگ",
-      "catalog": "کاتالوگ",
-      "catalogProducts": "محصولات",
-      "catalogCategories": "دسته‌بندی محصولات",
-      "catalogLanguages": "زبان‌ها",
       "category": "دسته‌بندی",
       "characterShortCount": "{count}/{max} کاراکتر",
       "clearing": "در حال پاک‌سازی…",
@@ -526,6 +522,10 @@
       }
     },
     "sidebar": {
+      "catalog": "کاتالوگ",
+      "catalogProducts": "محصولات",
+      "catalogCategories": "دسته‌بندی محصولات",
+      "catalogLanguages": "زبان‌ها",
       "openWebsite": "باز کردن وب‌سایت",
       "overview": "نمای کلی",
       "dashboard": "داشبورد",
@@ -606,6 +606,7 @@
     "permissions": {
       "groups": {
         "Dashboard": "داشبورد",
+        "Catalog": "کاتالوگ",
         "Access": "دسترسی",
         "Blog": "وبلاگ",
         "Pages": "صفحه‌ها",
@@ -614,6 +615,23 @@
         "Logs": "گزارش‌ها"
       },
       "items": {
+        "catalog_products_view": {"displayName": "مشاهدهٔ محصولات", "description": "فهرست و جزئیات محصولات را مشاهده کنید."},
+        "catalog_products_create": {"displayName": "ایجاد محصول", "description": "محصول و ترجمه‌های پیش‌نویس آن را ایجاد کنید."},
+        "catalog_products_update": {"displayName": "ویرایش محصول", "description": "اطلاعات و ترجمه‌های محصول را ویرایش کنید."},
+        "catalog_products_publish": {"displayName": "انتشار زبانی محصول", "description": "ترجمه‌های محصول را منتشر، زمان‌بندی یا از انتشار خارج کنید."},
+        "catalog_variants_view": {"displayName": "مشاهدهٔ تنوع‌ها", "description": "تنوع‌های محصول و سابقهٔ موجودی را مشاهده کنید."},
+        "catalog_variants_manage": {"displayName": "مدیریت تنوع‌ها", "description": "تنوع‌های محصول را ایجاد یا ویرایش کنید."},
+        "catalog_inventory_adjust": {"displayName": "اصلاح موجودی", "description": "موجودی تنوع را با ثبت دلیل تغییر دهید."},
+        "catalog_images_view": {"displayName": "مشاهدهٔ تصاویر محصول", "description": "تصاویر و متن جایگزین آن‌ها را مشاهده کنید."},
+        "catalog_images_manage": {"displayName": "مدیریت تصاویر محصول", "description": "تصاویر محصول را بارگذاری، جایگزین، مرتب یا حذف کنید."},
+        "catalog_categories_view": {"displayName": "مشاهدهٔ دسته‌بندی‌ها", "description": "دسته‌بندی‌ها و ترجمه‌های آن‌ها را مشاهده کنید."},
+        "catalog_categories_create": {"displayName": "ایجاد دسته‌بندی", "description": "دسته‌بندی و ترجمه‌های پیش‌نویس آن را ایجاد کنید."},
+        "catalog_categories_update": {"displayName": "ویرایش دسته‌بندی", "description": "اطلاعات، ترتیب و ترجمه‌های دسته‌بندی را ویرایش کنید."},
+        "catalog_categories_publish": {"displayName": "انتشار زبانی دسته‌بندی", "description": "ترجمه‌های دسته‌بندی را منتشر، زمان‌بندی یا از انتشار خارج کنید."},
+        "catalog_languages_view": {"displayName": "مشاهدهٔ زبان‌ها", "description": "زبان‌های تعریف‌شده را مشاهده کنید."},
+        "catalog_languages_create": {"displayName": "افزودن زبان", "description": "زبان تازه‌ای برای محتوا تعریف کنید."},
+        "catalog_languages_update": {"displayName": "ویرایش زبان", "description": "تنظیمات، وضعیت، ترتیب و زبان پیش‌فرض را تغییر دهید."},
+        "catalog_languages_delete": {"displayName": "حذف زبان", "description": "زبان غیراصلی و بدون محتوا را حذف کنید."},
         "dashboard_view": {
           "displayName": "مشاهده داشبورد",
           "description": "باز کردن صفحه اصلی داشبورد CMS وب‌سایت."

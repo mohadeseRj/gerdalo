@@ -42,13 +42,13 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
       </Paper>
       <Stack spacing={3} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography component="h1" variant="h3" sx={{ fontSize: { xs: '2rem', md: '2.8rem' }, fontWeight: 800 }}>{product.title || product.name}</Typography>
-        <Typography>{t('category')}: {product.category_name || t('unspecified')}</Typography>
+        {product.category_name && <Typography>{t('category')}: {product.category_name}</Typography>}
         <Stack spacing={1} alignItems="flex-start">
           {product.has_discount && product.original_price !== null && <><Typography component="del" aria-label={list('original')}>{price(product.original_price)}</Typography><Chip label={list('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })} sx={{ bgcolor: 'var(--yellow-500)' }} /></>}
           <Typography variant="h5">{product.final_price === null ? list('unpriced') : price(product.final_price)}</Typography>
           <Chip label={product.is_purchasable ? t('available') : t('unavailable')} />
         </Stack>
-        <Typography sx={{ whiteSpace: 'pre-wrap' }}>{product.description || t('noDescription')}</Typography>
+        {product.description && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{product.description}</Typography>}
       </Stack>
     </Box>
     <Typography component="h2" variant="h5" sx={{ mt: 5, mb: 2 }}>{t('variants')}</Typography>

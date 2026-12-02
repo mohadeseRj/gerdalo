@@ -27,7 +27,7 @@ export default function ProductCard({ product }: { product: Product }) {
     </Box>
     <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', p: { xs: 1, md: 1.5 },
       '&:last-child': { pb: { xs: 1, md: 1.5 } } }}>
-      <Typography variant="caption" color="text.secondary">{product.category_name}</Typography>
+      {product.category_name && <Typography variant="caption" color="text.secondary">{product.category_name}</Typography>}
       <Typography component="h2" sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' },
         lineHeight: 1.4, overflowWrap: 'anywhere', mt: 0.25, mb: 0.75 }}><Link href={`/products/${product.slug}`} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link></Typography>
       <Stack spacing={0.25} alignItems="flex-start" sx={{ mt: 'auto' }}>
