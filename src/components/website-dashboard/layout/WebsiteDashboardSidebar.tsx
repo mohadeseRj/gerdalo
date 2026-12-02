@@ -139,6 +139,7 @@ const CATALOG_LINKS: SidebarLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },
   { href: PageUrls.WebsiteDashboard.Designers, titleKey: "sidebar.designers", icon: "group", permission: SIDEBAR_PERMISSIONS.designers },
   { href: PageUrls.WebsiteDashboard.DesignerProductTypes, titleKey: "sidebar.designerProductTypes", icon: "tune", permission: SIDEBAR_PERMISSIONS.designerProductTypes },
+  { href: PageUrls.WebsiteDashboard.DesignerProductReviews, titleKey: "sidebar.designerProductReviews", icon: "rule", permission: SIDEBAR_PERMISSIONS.designerProductReviews },
   { href: PageUrls.WebsiteDashboard.CatalogCategories, titleKey: "sidebar.catalogCategories", icon: "category", permission: SIDEBAR_PERMISSIONS.catalogCategories },
   { href: PageUrls.WebsiteDashboard.CatalogLanguages, titleKey: "sidebar.catalogLanguages", icon: "language", permission: SIDEBAR_PERMISSIONS.catalogLanguages },
 ];

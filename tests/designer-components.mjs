@@ -55,9 +55,13 @@ async function open(path, ready) {
   await until(`location.pathname === ${quote(path)} && (${ready})`);
 }
 function setInput(name, value) {
+  return setValue(`input[name="${name}"]`, value);
+}
+function setValue(css, value) {
   return evaluate(`(() => {
-    const input = ${selector(`input[name="${name}"]`)};
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${quote(value)});
+    const input = ${selector(css)};
+    const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, 'value').set.call(input, ${quote(value)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
 }
@@ -77,6 +81,106 @@ async function adminSession() {
   const { data } = await response.json();
   await evaluate(`localStorage.removeItem('auth_user'); localStorage.setItem('auth_token', ${quote(data.access_token)});
     document.cookie = ${quote(`auth_token=${data.access_token}; path=/; SameSite=Lax`)}`);
+}
+
+async function chooseOption(id, label) {
+  const control = selector(`#${id}`);
+  await until(`${control} && ${control}.getAttribute('aria-disabled') !== 'true'`);
+  await evaluate(`${control}.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`);
+  const option = `[...document.querySelectorAll('[role="option"]')].find(item => item.textContent.trim() === ${quote(label)})`;
+  await until(option);
+  await click(option);
+}
+
+async function productWorkflow() {
+  const title = "طرح مرورگر " + randomUUID().slice(0, 7);
+  const rejection = "دلیل آزمایشی رد " + randomUUID().slice(0, 6);
+  const next = button(words.nextStep);
+  const previous = button(words.previousStep);
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await signIn("workflow");
+  await until("location.pathname === '/studio/'");
+  await open("/studio/products/new/", hydrated("#designer-product-type"));
+  await chooseOption("designer-product-type", "mug");
+  await until(`${next} && !${next}.disabled`);
+  await click(next);
+
+  const file = selector("#designer-artwork-file");
+  await until(hydrated("#designer-artwork-file"));
+  const selectFile = valid => evaluate(`(async () => {
+    let bytes = new Blob(['Invalid raster fixture'], { type: 'image/png' });
+    if (${Boolean(valid)}) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 120;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#e0b132';
+      context.fillRect(0, 0, 120, 120);
+      bytes = await new Promise(resolve => canvas.toBlob(resolve));
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'browser-art.png', { type: 'image/png' }));
+    ${file}.files = transfer.files;
+    ${file}.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await selectFile(false);
+  await click(button(words.uploadDesign));
+  await until(contains(words.designErrors.format));
+  await selectFile(true);
+  await click(next);
+  await until(selector("fieldset input[type=checkbox]"));
+  await click(previous);
+  assert.equal(await evaluate(`${file}.files[0]?.name`), "browser-art.png");
+  await click(button(words.uploadDesign));
+  await until(contains(words.designUploaded));
+  const preview = selector('img[alt*="browser-art.png"]');
+  await until(`${preview}?.naturalWidth > 0`);
+
+  await click(next);
+  await click(selector("fieldset input[type=checkbox]"));
+  await click(next);
+  await setValue("#designer-product-share", "4000");
+  await until(contains("۵۴٬۰۰۰"));
+  await click(previous);
+  assert.equal(await evaluate(`${selector("fieldset input[type=checkbox]")}.checked`), true);
+  await click(next);
+  assert.equal(await evaluate(`${selector("#designer-product-share")}.value`), "4000");
+  await click(next);
+  await click(next);
+  await click(button(words.sendToReview));
+  await until(contains(words.productValidation));
+  await until(button(words.productFields.translations_fa_name));
+  await click(button(words.productFields.translations_fa_name));
+  await setValue("#designer-product-name-fa", title);
+  const bio = selector('[lang="fa"] [contenteditable="true"][role="textbox"]');
+  await until(bio);
+  await evaluate(`${bio}.focus()`);
+  await send("Input.insertText", { text: "توضیح آزمایشی طرح گردالو" });
+  await click(next);
+  await click(button(words.sendToReview));
+  await until(contains(words.productSubmitted));
+  assert.equal(await evaluate("document.documentElement.dir"), "rtl");
+  assert.equal(await evaluate("document.documentElement.scrollWidth <= window.innerWidth"), true);
+  console.log("PASS six product steps, invalid file, private preview, state preservation, price and submission validation");
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await adminSession();
+  await open("/grdl-pnl/designers/product-reviews/", selector("#review-search"));
+  await setInput("q", title);
+  await click(button(words.searchButton));
+  const row = `[...document.querySelectorAll('tbody tr')].find(item => item.innerText.includes(${quote(title)}))`;
+  await until(row);
+  await click(`(${row}).querySelector('button')`);
+  const dialog = selector('[role="dialog"]');
+  await until(button(words.actions.reject, dialog));
+  await click(button(words.actions.reject, dialog));
+  await setValue("textarea#product-review-reason", rejection);
+  await click(`${dialog}.querySelector('button[type="submit"]')`);
+  await until(`${dialog}.innerText.includes(${quote(rejection)})`);
+  await signIn("workflow");
+  await until("location.pathname === '/studio/'");
+  await open("/studio/products/", contains(rejection));
+  assert.equal(await evaluate(contains(title)), true);
+  console.log("PASS admin review queue, recorded rejection and designer rejection reason");
 }
 
 try {
@@ -170,6 +274,9 @@ try {
   await open("/en/designers/designer-fixture-en/", contains(englishName));
   assert.equal(await evaluate(contains(phone)), false);
   console.log("PASS admin search, detail, English profile editing and public privacy");
+  if (process.env.DESIGNER_WORKFLOW_COMPONENTS === "1") {
+    await productWorkflow();
+  }
 } finally {
   socket.close();
   await fetch(new URL(`/json/close/${tab.id}`, cdp)).catch(() => undefined);

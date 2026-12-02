@@ -1,4 +1,5 @@
-import apiClient from "@/lib/api-client";
+import apiClient, { ApiError } from "@/lib/api-client";
+import authService from "@/services/auth.service";
 import { designerEndpoint } from "@/services/designerService";
 
 export const typePolicyFields = ["min_width", "min_height", "max_pixels", "max_bytes", "share_min_toman", "share_max_toman"] as const;
@@ -17,6 +18,8 @@ export type DesignVersion = {
   height: number;
   size_bytes: number;
   created_at: string;
+  review_status?: "approved" | "rejected" | null;
+  review_reason?: string | null;
 };
 export type Design = { id: number; product_type: string; versions: DesignVersion[] };
 
@@ -28,7 +31,7 @@ export type ProductSummary = {
   review_submitted_at: string | null; version: number;
 };
 export type ProductDetail = ProductSummary & {
-  design: DesignVersion | null; model_ids: number[]; share_toman: number | null;
+  design: DesignVersion | null; model_ids: number[]; models: { id: number; name: string }[]; share_toman: number | null;
   translations: Partial<Record<"fa" | "en", { name?: string; description?: string; slug?: string; status?: string }>>;
 };
 export type ModelOption = {
@@ -39,6 +42,12 @@ export type ProductForm = {
   translations: Record<"fa" | "en", { name: string; description: string }>;
 };
 export type Paged<T> = { data: T[]; current_page: number; last_page: number; total: number };
+export const reviewEndpoint = "/v1/admin/designer-products";
+export type AdminReviewSummary = ProductSummary & { designer: { id: number; name: string } };
+export type AdminReviewDetail = ProductDetail & AdminReviewSummary & {
+  publication_status: "draft" | "published" | "inactive";
+  variants: { id: number; sku: string; base_price_toman: number; designer_share_toman: number | null; original_price: number; unit_price: number }[];
+};
 
 export function getTypePolicies(signal: AbortSignal) {
   return apiClient<{ data: TypePolicy[] }>(designerEndpoint + "/product-types", { requiresAuth: true, signal });
@@ -60,6 +69,49 @@ export function saveDesignerProduct(form: ProductForm, product?: ProductDetail) 
 export function submitDesignerProduct(product: ProductDetail) {
   return apiClient<{ data: ProductDetail }>(`${productsEndpoint}/${product.id}/submit`, {
     method: "POST", requiresAuth: true, body: JSON.stringify({ version: product.version }),
+  });
+}
+
+const apiOrigin = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+
+export function designFileEndpoint(version: DesignVersion, admin = false) {
+  return `${admin ? "/v1/admin/designs" : designsEndpoint}/${version.design_id}/versions/${version.id}`;
+}
+
+export async function designBlob(endpoint: string, signal?: AbortSignal) {
+  const token = authService.getToken();
+  const response = await fetch(apiOrigin + endpoint, {
+    cache: "no-store", signal, headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) throw new ApiError(response.status, "Design file request failed.");
+  return response.blob();
+}
+
+export function uploadDesign(file: File, productType: string, design: number | null, onProgress: (progress: number) => void, signal: AbortSignal) {
+  return new Promise<DesignVersion>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const payload = new FormData();
+    payload.append("file", file);
+    if (!design) payload.append("product_type", productType);
+    request.open("POST", apiOrigin + (design ? `${designsEndpoint}/${design}/versions` : designsEndpoint));
+    request.responseType = "json";
+    request.setRequestHeader("Accept", "application/json");
+    const token = authService.getToken();
+    if (token) request.setRequestHeader("Authorization", `Bearer ${token}`);
+    const abort = () => request.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    request.onloadend = () => signal.removeEventListener("abort", abort);
+    request.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100));
+    };
+    request.onload = () => {
+      const { data, errors, message } = request.response ?? {};
+      if (request.status === 201 && data) resolve(data);
+      else reject(new ApiError(request.status, message ?? "Design upload failed.", errors));
+    };
+    request.onerror = () => reject(new ApiError(0, "Design upload failed."));
+    request.onabort = () => reject(new DOMException("Upload cancelled.", "AbortError"));
+    request.send(payload);
   });
 }
 

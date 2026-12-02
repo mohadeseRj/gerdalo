@@ -526,6 +526,7 @@
       "catalogProducts": "محصولات",
       "designers": "طراحان",
       "designerProductTypes": "تنظیمات نوع کالای طراح",
+      "designerProductReviews": "بررسی محصولات طراح",
       "catalogCategories": "دسته‌بندی محصولات",
       "catalogLanguages": "زبان‌ها",
       "openWebsite": "باز کردن وب‌سایت",
@@ -2489,6 +2490,7 @@
     "related": "محصولات مرتبط"
   },
   "catalogAdmin": {
+    "productType": "نوع کالا",
     "categories": "دسته‌بندی‌های محصول", "languages": "زبان‌ها", "newCategory": "دسته‌بندی جدید", "editCategory": "ویرایش دسته‌بندی",
     "newLanguage": "زبان جدید", "editLanguage": "ویرایش زبان", "search": "جستجو", "name": "نام", "slug": "نامک",
     "description": "توضیحات", "printDescription": "توضیحات چاپ", "translations": "ترجمه‌ها", "translated": "ترجمه‌شده",

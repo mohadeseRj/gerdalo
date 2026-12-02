@@ -62,7 +62,8 @@ export default function DesignerProducts() {
         </Stack>
         {product.review_reason && <Typography>{t("reason")} — {product.review_reason}</Typography>}
         <Stack direction="row" gap={1} flexWrap="wrap">
-          <Button href={`/studio/products/${product.id}/`}>{t(product.review_status === "pending_review" ? "details" : "editProduct")}</Button>
+          <Button href={`/studio/products/${product.id}/`}>{t(product.review_status === "pending_review" ? "details"
+            : product.review_status === "rejected" ? "reviseProduct" : "editProduct")}</Button>
           {["draft", "rejected"].includes(product.review_status) && <Button color="error" loading={busy === product.id}
             disabled={Boolean(busy)} onClick={() => void remove(product)}>{t("deleteProduct")}</Button>}
         </Stack>

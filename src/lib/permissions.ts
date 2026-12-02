@@ -17,6 +17,7 @@ export const SIDEBAR_PERMISSIONS = {
   catalogProducts: "catalog.products.view",
   designers: "designers.view",
   designerProductTypes: "designers.types.manage",
+  designerProductReviews: "designers.products.view",
 } as const;
 
 export function hasPermission(
