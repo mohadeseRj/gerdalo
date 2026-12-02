@@ -46,6 +46,14 @@ final class DesignerAccess
         ];
     }
 
+    public static function designPermissions(): array
+    {
+        return [
+            'designers.designs.view' => 'View designer files',
+            'designers.types.manage' => 'Manage designer product type settings',
+        ];
+    }
+
     public static function installRole(): void
     {
         $role = Role::query()->updateOrCreate(
