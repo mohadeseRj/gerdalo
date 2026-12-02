@@ -22,11 +22,12 @@ class PermissionCatalog
      */
     public static function all(): array
     {
+        $designers = DesignerAccess::permissions() + DesignerAccess::profilePermissions();
         return [
             ...array_map(
                 fn ($name, $label) => ['name' => $name, 'display_name' => $label, 'group' => 'Designers', 'description' => $label],
-                array_keys(DesignerAccess::permissions()),
-                array_values(DesignerAccess::permissions()),
+                array_keys($designers),
+                array_values($designers),
             ),
             ['name' => 'catalog.products.view', 'display_name' => 'View catalog products', 'group' => 'Catalog', 'description' => 'List products and variants.'],
             ['name' => 'catalog.products.create', 'display_name' => 'Create catalog products', 'group' => 'Catalog', 'description' => 'Create products and translations.'],

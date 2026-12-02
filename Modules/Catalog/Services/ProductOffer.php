@@ -3,6 +3,12 @@ namespace Modules\Catalog\Services;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Category;
 class ProductOffer {
+    public static function visibleProducts() {
+        return DB::table('products')->where('products.status', 'published')->where('products.is_visible', true)
+            ->whereNotNull('products.published_at')->where('products.published_at', '<=', now())
+            ->whereBetween('products.discount_percent', [0, 100]);
+    }
+
     // Shared by listing, detail and future cart validation. Never persist this snapshot as inventory truth.
     public static function purchasableSql(string $variant): string {
         $designer = "products.designer_id IS NULL OR EXISTS (
@@ -16,7 +22,7 @@ class ProductOffer {
         $prices = DB::table('catalog_variants')->select('product_model_id')
             ->selectRaw('MIN(price_toman) AS original_price')->where('is_active', true)->groupBy('product_model_id');
         $final = ListingPrice::finalSql();
-        $query = DB::table('products')
+        $query = self::visibleProducts()
             ->leftJoin('product_models as models', 'models.id', '=', 'products.product_model_id')
             ->leftJoin('catalog_categories as categories', function ($join) {
                 $join->on('categories.id', '=', 'models.category_id');
@@ -30,10 +36,7 @@ class ProductOffer {
                 ORDER BY images.is_primary DESC, images.position, images.id LIMIT 1
             )) AS main_image_url")
             ->selectRaw("$final AS final_price")
-            ->selectRaw('EXISTS (SELECT 1 FROM catalog_variants v WHERE v.product_model_id = models.id AND '.self::purchasableSql('v').') AS is_purchasable')
-            ->where('products.status', 'published')->where('products.is_visible', true)
-            ->whereNotNull('products.published_at')->where('products.published_at', '<=', now())
-            ->whereBetween('products.discount_percent', [0, 100]);
+            ->selectRaw('EXISTS (SELECT 1 FROM catalog_variants v WHERE v.product_model_id = models.id AND '.self::purchasableSql('v').') AS is_purchasable');
         $locale->join($query, 'product', 'products.id', 'pt');
         $locale->join($query, 'category', 'categories.id', 'ct');
 

@@ -36,7 +36,8 @@ return new class extends Migration
             'body' => "قوانین طراحان — موقت\nاین متن نمونهٔ موقت است و بعداً جایگزین می‌شود. طراح متعهد است فقط طرح‌هایی را ارسال کند که حق استفاده و انتشار آن‌ها را دارد.",
             'effective_at' => now(),
         ]);
-        DesignerAccess::installPermissions();
+        DesignerAccess::installPermissions(DesignerAccess::permissions());
+        DesignerAccess::installRole();
         DB::table('users')->where('type', User::TYPE_DESIGNER)
             ->update(['designer_status' => DesignerAccess::PENDING, 'is_active' => false]);
         User::query()->designers()->eachById(fn (User $user) => $user->assignRole(User::TYPE_DESIGNER));

@@ -5,6 +5,10 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Modules\Users\Models\User;
+use Modules\Users\Support\DesignerAccess;
 
 class DemoProductSeeder extends Seeder
 {
@@ -26,7 +30,7 @@ class DemoProductSeeder extends Seeder
                 throw new \RuntimeException('Catalog is not empty; refusing to mix or overwrite existing data.');
             }
         }
-        if (!Schema::hasColumn('products', 'description') || !Schema::hasTable('product_images') || !Schema::hasColumn('catalog_variants', 'color') || !Schema::hasColumn('products', 'main_image_url') || !Schema::hasColumn('product_models', 'product_type')) {
+        if (!Schema::hasColumn('products', 'description') || !Schema::hasTable('product_images') || !Schema::hasColumn('catalog_variants', 'color') || !Schema::hasColumn('products', 'main_image_url') || !Schema::hasColumn('product_models', 'product_type') || !Schema::hasColumn('content_translations', 'designer_id')) {
             throw new \RuntimeException('Product listing migration is missing; no demo data written.');
         }
         foreach (range(1, 12) as $number) {
@@ -36,6 +40,7 @@ class DemoProductSeeder extends Seeder
         }
 
         DB::transaction(function () {
+            $designers = $this->designers();
             $categories = [];
             foreach (['tshirt' => 'تی‌شرت', 'mug' => 'ماگ', 'hoodie' => 'هودی', 'poster' => 'پوستر'] as $type => $name) {
                 $categories[$type] = DB::table('catalog_categories')->insertGetId([
@@ -75,6 +80,11 @@ class DemoProductSeeder extends Seeder
                     ]);
                 }
                 $productId = DB::table('products')->insertGetId([
+                    'designer_id' => match ($index + 1) {
+                        1, 2, 4, 5, 11 => $designers[DesignerAccess::APPROVED],
+                        6, 8 => $designers[DesignerAccess::DISABLED],
+                        default => null,
+                    },
                     'product_model_id' => $model, 'name' => $name.' (دمو)', 'title' => $name,
                     'description' => 'محصول نمایشی گردالو؛ برای بررسی رنگ، سایز و انتخاب هم‌زمان چند ترکیب.',
                     'status' => $state === 'draft' ? 'draft' : 'published',
@@ -123,6 +133,36 @@ class DemoProductSeeder extends Seeder
                 'alt'=>$locale === 'fa' ? $image->alt : 'Demo product side image',
             ]);
         });
-        $this->command?->info('Created 12 demo products, including Persian-only, English-only, and an English draft.');
+        $this->command?->info('Created 12 demo products and three demo designers.');
+    }
+
+    private function designers(): array
+    {
+        $designers = [];
+        foreach ([
+            DesignerAccess::APPROVED => ['آوا', 'نقش', 'Ava Naghsh'],
+            DesignerAccess::PENDING => ['نیما', 'رنگ', 'Nima Rang'],
+            DesignerAccess::DISABLED => ['رویا', 'طرح', 'Roya Tarh'],
+        ] as $status => [$firstName, $lastName, $englishName]) {
+            $designer = new User([
+                'first_name' => $firstName, 'last_name' => $lastName, 'email' => "demo-designer-$status@example.test",
+                'type' => User::TYPE_DESIGNER, 'is_active' => $status === DesignerAccess::APPROVED,
+                'email_visible' => false, 'phone_visible' => false, 'password' => Hash::make(Str::password(24)),
+            ]);
+            $designer->forceFill(['designer_status' => $status, 'email_verified_at' => now()])->save();
+            $designer->assignRole(User::TYPE_DESIGNER);
+            $designers[$status] = $designer->id;
+            foreach (['fa', 'en'] as $locale) {
+                $designer->translations()->create([
+                    'locale' => $locale, 'entity_type' => 'designer',
+                    'name' => $locale === 'fa' ? "$firstName $lastName" : $englishName,
+                    'slug' => ($locale === 'fa' ? 'طراح-نمایشی-' : 'demo-designer-').$designer->id,
+                    'description' => $locale === 'fa' ? '<p>طراح نمونه برای نمایش کاتالوگ گردالو.</p>' : '<p>Demo designer for the Gerdalo catalog.</p>',
+                    'status' => $status === DesignerAccess::PENDING ? 'draft' : 'published',
+                ]);
+            }
+        }
+
+        return $designers;
     }
 }

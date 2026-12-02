@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\Category;
 use Modules\Catalog\Models\Product;
 use Modules\Log\Services\LogService;
+use Modules\Users\Models\User;
 
 class AdminTranslationService
 {
@@ -40,7 +41,11 @@ class AdminTranslationService
 
     public static function rules(string $type, array $codes): array
     {
-        $fields = $type === 'product' ? ['name', 'title', 'slug', 'description'] : ['name', 'slug', 'description', 'print_description'];
+        $fields = match ($type) {
+            'product' => ['name', 'title', 'slug', 'description'],
+            'designer' => ['name', 'slug', 'description'],
+            default => ['name', 'slug', 'description', 'print_description'],
+        };
         $rules = ['translations' => ['present', 'array:'.implode(',', $codes)]];
         foreach ($codes as $code) {
             $prefix = "translations.$code";
@@ -70,7 +75,7 @@ class AdminTranslationService
             if ($type === 'product' && !array_key_exists('name', $values) && array_key_exists('title', $values)) {
                 $values['name'] = $values['title'];
             }
-            if (array_key_exists('description', $values) && $type === 'product') {
+            if (array_key_exists('description', $values) && in_array($type, ['product', 'designer'], true)) {
                 $values['description'] = CatalogHtmlSanitizer::clean($values['description'], "translations.$code.description");
             }
             if (array_key_exists('slug', $values)) {
@@ -137,7 +142,11 @@ class AdminTranslationService
 
     public static function permission(string $type): string
     {
-        return $type === 'category' ? 'catalog.categories.publish' : 'catalog.products.publish';
+        return match ($type) {
+            'category' => 'catalog.categories.publish',
+            'designer' => 'designers.profile.publish',
+            default => 'catalog.products.publish',
+        };
     }
 
     public static function missing(array $translation, array $variants, string $locale): array
@@ -210,7 +219,7 @@ class AdminTranslationService
         }
     }
 
-    public static function save(Request $request, Product|Category $owner, string $type, array $changes, array $existing, array $variants = []): void
+    public static function save(Request $request, Product|Category|User $owner, string $type, array $changes, array $existing, array $variants = []): void
     {
         $errors = [];
         foreach ($changes as $code => $values) {
@@ -218,10 +227,16 @@ class AdminTranslationService
             $statusChanged = ($before['status'] ?? 'draft') !== $values['status'];
             $dateChanged = ($before['published_at'] ?? null) !== $values['published_at'];
             if ($statusChanged || ($dateChanged && $values['status'] === 'published')) {
-                abort_unless($request->user()->can(self::permission($type)), 403);
+                $withdrawOwnProfile = $type === 'designer' && $values['status'] === 'draft'
+                    && $request->user()->isDesigner() && $request->user()->id === $owner->id;
+                abort_unless($withdrawOwnProfile || $request->user()->can(self::permission($type)), 403);
             }
             if ($values['status'] === 'published') {
-                foreach (self::missing($values, $variants, $code) as $field) {
+                $missing = self::missing($values, $variants, $code);
+                if ($type === 'designer' && blank(trim(strip_tags($values['description'] ?? '')))) {
+                    $missing[] = 'description';
+                }
+                foreach ($missing as $field) {
                     $errors["translations.$code.$field"] = "The $field field is required to publish $code.";
                 }
             }
@@ -262,9 +277,9 @@ class AdminTranslationService
         };
         $logs = app(LogService::class);
         $entry = $logs->log([
-            'type' => 'audit', 'category' => 'catalog', 'action' => 'translation.'.$action,
-            'description' => 'Catalog translation publication changed',
-            'actor_id' => $request->user()->id, 'subject_type' => $type, 'subject_id' => $id,
+            'type' => 'audit', 'category' => $type === 'designer' ? 'user' : 'catalog', 'action' => 'translation.'.$action,
+            'description' => 'Translation publication changed',
+            'actor_id' => $request->user()->id, 'subject_type' => $type === 'designer' ? 'user' : $type, 'subject_id' => $id,
             'meta' => ['locale' => $code, 'before' => $snapshot($before), 'after' => $snapshot($after)],
         ]);
         abort_unless($entry, 500, 'The publication change could not be audited.');

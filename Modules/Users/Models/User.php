@@ -2,6 +2,7 @@
 
 namespace Modules\Users\Models;
 
+use App\Models\ContentTranslation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
@@ -77,6 +78,7 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'email_verified_at'        => 'datetime',
         'deleted_at'               => 'datetime',
         'is_active'                => 'boolean',
+        'designer_profile_version' => 'integer',
         'role_ids'                 => 'array',
         'failed_login_attempts'    => 'integer',
         'last_failed_login_at'     => 'datetime',
@@ -128,6 +130,11 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     public function isDesigner(): bool
     {
         return $this->type === self::TYPE_DESIGNER;
+    }
+
+    public function translations()
+    {
+        return $this->hasMany(ContentTranslation::class, 'designer_id');
     }
 
     public function isAdmin(): bool

@@ -17,10 +17,12 @@ class AdminProductController
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'search' => ['sometimes', 'string', 'max:200'],
             'category_id' => ['sometimes', 'integer', 'exists:catalog_categories,id'],
+            'designer_id' => ['sometimes', 'integer', Rule::exists('users', 'id')->where('type', 'designer')],
             'status' => ['sometimes', Rule::in(['draft', 'published', 'inactive'])],
         ]);
         $query = $this->query();
         if (isset($data['category_id'])) $query->where('pm.category_id', $data['category_id']);
+        if (isset($data['designer_id'])) $query->where('products.designer_id', $data['designer_id']);
         if (isset($data['status'])) $query->where('products.status', $data['status']);
         if (isset($data['search'])) {
             $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['search'])).'%';

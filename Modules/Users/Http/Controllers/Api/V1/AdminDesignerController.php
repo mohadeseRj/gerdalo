@@ -21,16 +21,17 @@ final class AdminDesignerController
             'status' => ['nullable', Rule::in(DesignerAccess::STATUSES)],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
-        $query = User::query()->designers();
+        $query = User::query()->designers()->with(['translations' => fn ($relation) => $relation->where('locale', 'fa')]);
         if (! empty($data['status'])) {
             $query->where('designer_status', $data['status']);
         }
         if (isset($data['q'])) {
-            $pattern = '%'.addcslashes($data['q'], '!%_').'%';
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $data['q']).'%';
             $query->where(function ($search) use ($pattern) {
                 foreach (['first_name', 'last_name', 'email', 'phone'] as $field) {
                     $search->orWhereRaw("$field LIKE ? ESCAPE '!'", [$pattern]);
                 }
+                $search->orWhereHas('translations', fn ($translation) => $translation->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
             });
         }
 
@@ -41,16 +42,18 @@ final class AdminDesignerController
     {
         $designer = User::query()->designers()->findOrFail($id);
         $current = $terms->current();
+        $profile = DesignerProfileController::profile($designer);
 
-        return response()->json(['data' => $this->summary($designer) + [
-            'avatar' => $designer->getAvatarForApi(),
-            'about' => $designer->about,
+        return response()->json(['data' => array_replace($this->summary($designer), [
+            'name' => $profile['translations']['fa']['name'] ?: $this->accountName($designer),
+            'profile' => $profile,
+            'languages' => \Modules\Catalog\Services\AdminTranslationService::languages(),
             'reason' => $designer->designer_rejection_reason,
             'current_terms_version' => $current?->version,
             'accepted_current_terms' => $current && $terms->accepted($designer, $current->version),
             'latest_acceptance' => $terms->latestAcceptance($designer),
             'last_login_at' => $designer->last_login_at,
-        ]]);
+        ])]);
     }
 
     public function transition(Request $request, string $id, string $action, LogService $logs): JsonResponse
@@ -89,7 +92,8 @@ final class AdminDesignerController
     {
         return [
             'id' => $designer->id,
-            'name' => trim($designer->first_name.' '.$designer->last_name),
+            'name' => ($designer->relationLoaded('translations') ? $designer->translations->first()?->name : null)
+                ?: $this->accountName($designer),
             'email' => $designer->email,
             'phone' => $designer->phone,
             'status' => $designer->designer_status,
@@ -98,5 +102,10 @@ final class AdminDesignerController
             'created_at' => $designer->created_at,
             'updated_at' => $designer->updated_at,
         ];
+    }
+
+    private function accountName(User $designer): string
+    {
+        return trim($designer->first_name.' '.$designer->last_name);
     }
 }

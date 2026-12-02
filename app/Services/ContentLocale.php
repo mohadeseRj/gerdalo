@@ -24,7 +24,7 @@ class ContentLocale
         return new self($locale);
     }
 
-    private static function published(Builder $query, string $alias): void
+    public static function constrainPublished(Builder $query, string $alias): void
     {
         $query->where("$alias.status", 'published');
         self::allowUnscheduledOrDue($query, "$alias.published_at");
@@ -39,7 +39,7 @@ class ContentLocale
     {
         $query->leftJoin("content_translations as $alias", function (JoinClause $join) use ($type, $owner, $alias) {
             $join->on("$alias.${type}_id", '=', $owner)->where("$alias.locale", $this->locale);
-            self::published($join, $alias);
+            self::constrainPublished($join, $alias);
         });
     }
 
@@ -49,7 +49,7 @@ class ContentLocale
         $query = DB::table('content_translations as translation')
             ->join('languages', 'languages.code', '=', 'translation.locale')
             ->where("translation.${type}_id", $id)->where('languages.is_active', true);
-        self::published($query, 'translation');
+        self::constrainPublished($query, 'translation');
 
         return $query->orderBy('languages.position')->orderBy('languages.code')->pluck('translation.locale')->all();
     }

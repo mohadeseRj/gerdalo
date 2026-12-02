@@ -36,7 +36,8 @@ final class DesignerTerms
         DB::transaction(function () use ($user, $version) {
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             abort_unless(DesignerAccess::allowsPanel($user) && $user->checkPermissionTo(DesignerAccess::TERMS), 403);
-            if ($this->current()?->version !== $version) {
+            $current = $this->current();
+            if (! $current || (int) $current->version !== $version) {
                 throw ValidationException::withMessages(['version' => 'The current terms version has changed.']);
             }
             if (! $this->accepted($user, $version)) {

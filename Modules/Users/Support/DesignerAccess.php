@@ -38,6 +38,14 @@ final class DesignerAccess
         ];
     }
 
+    public static function profilePermissions(): array
+    {
+        return [
+            'designers.profile.update' => 'Edit designer profiles',
+            'designers.profile.publish' => 'Publish designer profiles',
+        ];
+    }
+
     public static function installRole(): void
     {
         $role = Role::query()->updateOrCreate(
@@ -47,18 +55,17 @@ final class DesignerAccess
         $role->syncPermissions([self::PANEL, self::TERMS]);
     }
 
-    public static function installPermissions(): void
+    public static function installPermissions(array $permissions): void
     {
         $guard = PermissionCatalog::GUARD;
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $admin = Role::query()->where('name', PermissionCatalog::SUPER_ADMIN_ROLE)->where('guard_name', $guard)->first();
-        foreach (self::permissions() as $name => $label) {
+        foreach ($permissions as $name => $label) {
             $permission = Permission::query()->updateOrCreate(
                 ['name' => $name, 'guard_name' => $guard],
                 ['display_name' => $label, 'group' => 'Designers', 'description' => $label],
             );
             $admin?->givePermissionTo($permission);
         }
-        self::installRole();
     }
 }
