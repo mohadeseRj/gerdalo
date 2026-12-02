@@ -81,10 +81,10 @@ try {
     await send("Page.navigate", { url: `${origin}${path}` });
     await until(`location.pathname === ${JSON.stringify(path)} && document.documentElement?.lang === "${locale}" && document.querySelector("h1")`);
     assert.equal(await evaluate("document.documentElement.dir"), locale === "fa" ? "rtl" : "ltr");
-    assert.ok(await evaluate(`document.querySelector('main a[href="${pathFor(locale, "designer/register/")}"]')`));
+    assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${pathFor(locale, "designer/register/")}"]'))`));
     for (const route of ["authentication/sign-in/", "designer/sign-in/"]) {
       const href = pathFor(locale, route);
-      assert.ok(await evaluate(`document.querySelector('main a[href="${href}"]')`), href);
+      assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${href}"]'))`), href);
       assert.ok((await fetch(`${origin}${href}`)).ok, href);
     }
     assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
@@ -135,7 +135,7 @@ try {
     assert.equal(new URL(registration.url).pathname, "/designer/register/");
     for (const route of ["about/", "contact/", "terms/", "privacy-policy/"]) {
       const href = pathFor(locale, route);
-      assert.ok(await evaluate(`document.querySelector('footer a[href="${href}"]')`), href);
+      assert.ok(await evaluate(`Boolean(document.querySelector('footer a[href="${href}"]'))`), href);
       assert.ok((await fetch(`${origin}${href}`)).ok, href);
     }
     console.log(`PASS ${locale}: category controls and filter, product visibility and prices, blog archive and detail`);
