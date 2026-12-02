@@ -10,3 +10,10 @@
 | Audit Log | `LogEntry` و `LogService::buildChangesMeta` برای ثبت عامل و مقادیر قبل و بعد در دسترس‌اند. |
 
 خط پایهٔ SQLite در شاخهٔ `codex/designer-panel` شامل ۷۱ تست و ۱۲۹۰ assertion موفق بود. بندهای مرجع ۲.۴، ۲.۵، ۵.۴.۱ و ۵.۵ هستند.
+
+## مسیرها و آزمون گردش
+
+- طراح از `/studio/products/` به پیش‌نویس‌ها، وضعیت بررسی و فرم ساخت می‌رسد. ادمین صف را در `/grdl-pnl/designers/product-reviews/` و سیاست‌ها را در `/grdl-pnl/designers/product-types/` دارد. انتشار و تصویر از فرم کاتالوگ انجام می‌شوند.
+- `design_versions` فایل و پیش‌نمایش را پشت مسیر دانلود مجاز نگه می‌دارد. `products.design_version_id` دقیقاً همان نسخه‌ای است که در بررسی نمایش داده می‌شود. محور بررسی روی `products.review_status` است و برای کالاهای قبلی مقدار null حالت قبلی کاتالوگ را حفظ می‌کند.
+- تنظیم `CATALOG_PRODUCT_DESCRIPTION_MAX_CHARS` طول توضیحات را برای طراح و ادمین از همان اعتبارسنجی مشترک تعیین می‌کند. مقدار پیش‌فرض ۲۰٬۰۰۰ نویسه است. سقف اولیهٔ پیشنهادی پیکسل ۱۲ میلیون و سقف قابل ورود ۲۴ میلیون است. سقف بایت هر نوع حداکثر ۲۵ مگابایت است.
+- برای اجرای آزمون فرانت از fixture محلی و ایزولهٔ `tools/designer-browser-fixture.php` استفاده کنید. در اجرای `node tests/designer-components.mjs`، متغیر `DESIGNER_WORKFLOW_COMPONENTS=1` بررسی فرم و صف بررسی را فعال می‌کند. دستور آزمون Chrome به API محلی و مرورگر با پروفایل موقت نیاز دارد.
