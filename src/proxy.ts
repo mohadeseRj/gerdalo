@@ -238,7 +238,9 @@ export async function proxy(request: NextRequest) {
   const productsPath = normalizePath(PageUrls.Website.Products);
   const blogPath = normalizePath(PageUrls.Website.BlogList);
   const designerProfilesPath = normalizePath(PageUrls.Website.Designers);
-  const usesPersianRewrite = normalizedPath === "/" || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
+  const footerPaths = [PageUrls.Website.About, PageUrls.Website.Contact, PageUrls.Website.PrivacyPolicy, PageUrls.Website.Terms];
+  const usesPersianRewrite = isAuthRoute || normalizedPath === "/" || footerPaths.some(path => normalizePath(path) === normalizedPath)
+    || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
     || normalizedPath.startsWith(designerProfilesPath + "/");
   if (locale === "fa" && usesPersianRewrite && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
