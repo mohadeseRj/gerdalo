@@ -3,6 +3,7 @@
 namespace Modules\Catalog\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 
@@ -19,6 +20,23 @@ final class RasterImage
     {
         return (string) (new ImageManager(new Driver()))->read($file->getRealPath())
             ->scaleDown(width: $width, height: $height)->toWebp($quality);
+    }
+
+    public static function catalogPreview(UploadedFile $file): string
+    {
+        $mime = self::mime($file);
+        $path = $file->getRealPath();
+        $size = @getimagesize($path);
+        if (!in_array(strtolower($file->getClientOriginalExtension()), self::MIME_EXTENSIONS[$mime] ?? [], true)
+            || !$size || $size[0] > config('catalog.images.max_width') || $size[1] > config('catalog.images.max_height')
+            || !self::hasCompleteContainer($path, $mime)) {
+            throw ValidationException::withMessages(['image' => 'Upload a complete JPG, PNG or WEBP within the configured dimensions.']);
+        }
+        try {
+            return self::preview($file, config('catalog.images.max_width'), config('catalog.images.max_height'), config('catalog.images.thumbnail_quality'));
+        } catch (\Intervention\Image\Exceptions\DecoderException) {
+            throw ValidationException::withMessages(['image' => 'The uploaded file could not be decoded.']);
+        }
     }
 
     public static function hasCompleteContainer(string $path, string $mime): bool

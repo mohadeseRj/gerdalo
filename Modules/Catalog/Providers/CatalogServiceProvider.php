@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
 use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
+use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 use Modules\Catalog\Http\Controllers\TranslationPublicationController;
 use Modules\Catalog\Services\AdminTranslationService;
 
@@ -15,6 +16,26 @@ class CatalogServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
+        Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::get('taxonomy-designers', [ManageTaxonomyController::class, 'designers'])->middleware('permission:catalog.taxonomies.view');
+            foreach (['collection', 'tag'] as $type) {
+                $resource = $type.'s';
+                foreach (['' => 'index', '/products' => 'choices', '/{id}' => 'show'] as $suffix => $action) {
+                    Route::get($resource.$suffix, [ManageTaxonomyController::class, $action])->defaults('type', $type)
+                        ->whereNumber('id')->middleware('permission:catalog.taxonomies.view');
+                }
+                Route::middleware('throttle:60,1,admin-taxonomy')->group(function () use ($type, $resource) {
+                    Route::post($resource, [ManageTaxonomyController::class, 'save'])->defaults('type', $type)
+                        ->middleware('permission:catalog.taxonomies.create');
+                    $permissions = ['update', 'publish', 'membership', 'moderate', 'image'];
+                    $any = implode('|', array_map(fn ($action) => "catalog.taxonomies.$action", $permissions));
+                    Route::put("$resource/{id}", [ManageTaxonomyController::class, 'save'])->whereNumber('id')
+                        ->defaults('type', $type)->middleware("permission:$any");
+                    Route::delete("$resource/{id}", [ManageTaxonomyController::class, 'destroy'])->whereNumber('id')
+                        ->defaults('type', $type)->middleware('permission:catalog.taxonomies.delete');
+                });
+            }
+        });
         foreach (['product' => 'products', 'category' => 'categories'] as $type => $resource) {
             $middleware = [...$admin, 'permission:'.AdminTranslationService::permission($type)];
             Route::middleware($middleware)->patch("/api/v1/admin/catalog/$resource/{id}/translations/{locale}/publication",

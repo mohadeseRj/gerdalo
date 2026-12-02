@@ -66,7 +66,7 @@ final class PublicTaxonomyController
         ];
         if ($type === 'collection') {
             $data += [
-                'image_url' => $entry->image_path ? Storage::disk('public')->url($entry->image_path) : null,
+                'image_url' => $entry->image_path ? Storage::disk(config('catalog.images.disk'))->url($entry->image_path) : null,
                 'description' => CatalogHtmlSanitizer::forDisplay($entry->description),
             ];
         }

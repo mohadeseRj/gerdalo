@@ -5,6 +5,7 @@ use Modules\Catalog\Http\Controllers\AdminDesignerProductReviewController;
 use Modules\Catalog\Http\Controllers\DesignController;
 use Modules\Catalog\Http\Controllers\DesignerProductController;
 use Modules\Catalog\Http\Controllers\DesignerProductTypeController;
+use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 use Modules\Users\Http\Controllers\Api\V1\AdminDesignerController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerAccountController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
@@ -29,6 +30,18 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
         Route::put('products/{product}', [DesignerProductController::class, 'save'])->whereNumber('product');
         Route::delete('products/{product}', [DesignerProductController::class, 'destroy'])->whereNumber('product');
         Route::post('products/{product}/submit', [DesignerProductController::class, 'submit'])->whereNumber('product');
+        Route::put('products/{product}/taxonomies', [DesignerProductController::class, 'updateTaxonomies'])
+            ->whereNumber('product')->middleware('throttle:30,1,studio-taxonomy');
+        foreach (['collection', 'tag'] as $type) {
+            Route::get("$type"."s", [ManageTaxonomyController::class, 'index'])->defaults('type', $type);
+            Route::get("$type"."s/products", [ManageTaxonomyController::class, 'choices'])->defaults('type', $type);
+            Route::get("$type"."s/{id}", [ManageTaxonomyController::class, 'show'])->whereNumber('id')->defaults('type', $type);
+            Route::middleware('throttle:30,1,studio-taxonomy')->group(function () use ($type) {
+                Route::post("$type"."s", [ManageTaxonomyController::class, 'save'])->defaults('type', $type);
+                Route::put("$type"."s/{id}", [ManageTaxonomyController::class, 'save'])->whereNumber('id')->defaults('type', $type);
+                Route::delete("$type"."s/{id}", [ManageTaxonomyController::class, 'destroy'])->whereNumber('id')->defaults('type', $type);
+            });
+        }
         Route::get('designs', [DesignController::class, 'index']);
         Route::get('designs/{design}', [DesignController::class, 'show'])->whereNumber('design');
         Route::post('designs', [DesignController::class, 'upload'])->middleware('throttle:10,1,designer-upload');

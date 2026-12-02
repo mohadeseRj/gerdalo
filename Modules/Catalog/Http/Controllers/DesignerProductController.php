@@ -17,6 +17,7 @@ use Modules\Catalog\Services\AdminTranslationService as Translations;
 use Modules\Catalog\Services\DesignerModelOptions;
 use Modules\Catalog\Services\DesignFiles;
 use Modules\Catalog\Services\ProductReview;
+use Modules\Catalog\Services\TaxonomyMembership;
 use Modules\Log\Models\LogEntry;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
@@ -69,7 +70,7 @@ final class DesignerProductController
             'share_toman' => ['present', 'nullable', 'integer', 'min:0', 'max:'.DesignerProductType::MAX_PRICE],
             'model_ids' => ['present', 'array'],
             'model_ids.*' => ['integer', 'min:1', 'distinct'],
-        ]);
+        ] + $this->taxonomyRules());
 
         $product = Translations::write('product', $id, [], function () use ($request, $data, $id) {
             $owner = $this->lockOwner($request);
@@ -146,11 +147,39 @@ final class DesignerProductController
                 $this->review->transition($product, $owner, 'edit_rejected');
                 $product->save();
             }
+            TaxonomyMembership::syncProduct($product, $data, $owner);
 
             return $product;
         });
 
         return response()->json(['data' => $this->detail($product)], $id ? 200 : 201);
+    }
+
+    public function updateTaxonomies(Request $request): JsonResponse
+    {
+        $product = $this->owned($request)->findOrFail($request->route('product'));
+        $data = $request->validate($this->taxonomyRules() + ['version' => ['required', 'integer', 'min:1']]);
+        $product = DB::transaction(function () use ($request, $data, $product) {
+            $owner = $this->lockOwner($request);
+            $locked = $this->owned($request)->lockForUpdate()->findOrFail($product->id);
+            $this->checkVersion($locked, $data);
+            TaxonomyMembership::syncProduct($locked, $data, $owner);
+            $locked->increment('version');
+
+            return $locked;
+        });
+
+        return response()->json(['data' => $this->detail($product)]);
+    }
+
+    private function taxonomyRules(): array
+    {
+        return [
+            'collection_ids' => ['sometimes', 'array', 'max:'.config('catalog.taxonomies.designer_collections')],
+            'collection_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'tag_ids' => ['sometimes', 'array', 'max:'.config('catalog.taxonomies.designer_tags')],
+            'tag_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ];
     }
 
     public function submit(Request $request): JsonResponse
@@ -234,7 +263,7 @@ final class DesignerProductController
             'model_ids' => $product->selectedModels->modelKeys(),
             'models' => $product->selectedModels->map(fn ($model) => $model->only(['id', 'name'])),
             'translations' => array_map(fn ($row) => array_intersect_key($row, $fields), $translations),
-        ];
+        ] + TaxonomyMembership::productSelections($product);
     }
 
     private function owned(Request $request)

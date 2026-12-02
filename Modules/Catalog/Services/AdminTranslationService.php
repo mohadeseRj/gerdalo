@@ -43,7 +43,8 @@ class AdminTranslationService
     {
         $fields = match ($type) {
             'product' => ['name', 'title', 'slug', 'description'],
-            'designer' => ['name', 'slug', 'description'],
+            'designer', 'collection' => ['name', 'slug', 'description'],
+            'tag' => ['name', 'slug'],
             default => ['name', 'slug', 'description', 'print_description'],
         };
         $rules = ['translations' => ['present', 'array:'.implode(',', $codes)]];
@@ -78,7 +79,7 @@ class AdminTranslationService
             if ($type === 'product' && !array_key_exists('name', $values) && array_key_exists('title', $values)) {
                 $values['name'] = $values['title'];
             }
-            if (array_key_exists('description', $values) && in_array($type, ['product', 'designer'], true)) {
+            if (array_key_exists('description', $values) && in_array($type, ['product', 'designer', 'collection'], true)) {
                 $values['description'] = CatalogHtmlSanitizer::clean($values['description'], "translations.$code.description");
                 if (strlen($values['description'] ?? '') > 65535) {
                     throw ValidationException::withMessages(["translations.$code.description" => 'The formatted description exceeds the storage limit.']);

@@ -81,7 +81,7 @@ final class DesignerAccess
         $role->syncPermissions([self::PANEL, self::TERMS]);
     }
 
-    public static function installPermissions(array $permissions): void
+    public static function installPermissions(array $permissions, string $group = 'Designers'): void
     {
         $guard = PermissionCatalog::GUARD;
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -89,7 +89,7 @@ final class DesignerAccess
         foreach ($permissions as $name => $label) {
             $permission = Permission::query()->updateOrCreate(
                 ['name' => $name, 'guard_name' => $guard],
-                ['display_name' => $label, 'group' => 'Designers', 'description' => $label],
+                ['display_name' => $label, 'group' => $group, 'description' => $label],
             );
             $admin?->givePermissionTo($permission);
         }
