@@ -65,9 +65,14 @@ DB::transaction(function () {
         if ($status === DesignerAccess::PENDING) {
             continue;
         }
+        if ($code === 'fixture') {
+            DB::table('designer_terms_acceptances')->insert(['designer_id' => $profile->id, 'version' => 1, 'accepted_at' => now()]);
+        }
         $productId = DB::table('products')->insertGetId([
             'designer_id' => $profile->id, 'name' => 'محصول آزمایشی', 'slug' => "product-$code-fa",
             'status' => 'published', 'is_visible' => true, 'published_at' => now()->subDay(),
+            'review_status' => $code === 'fixture' ? 'approved' : null,
+            'product_model_id' => $code === 'fixture' ? $model : null,
         ]);
         DB::table('content_translations')->insert([
             'entity_type' => 'product', 'product_id' => $productId, 'locale' => 'fa',

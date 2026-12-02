@@ -104,6 +104,14 @@ final class ManageTaxonomyController
 
     public function save(Request $request): JsonResponse
     {
+        if ($request->has('payload')) {
+            $part = $request->validate(['payload' => ['required', 'string', 'json']]);
+            $payload = json_decode($part['payload'], true);
+            if (!is_array($payload)) {
+                throw ValidationException::withMessages(['payload' => 'Expected a JSON object.']);
+            }
+            $request->merge($payload);
+        }
         $id = $request->route('id');
         $type = $request->route('type');
         $actor = $request->user();
@@ -117,7 +125,7 @@ final class ManageTaxonomyController
         $data = $request->validate($rules + [
             'designer_id' => [!$id && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'nullable', 'integer', 'min:1'],
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
-            'is_active' => ['sometimes', 'boolean'],
+            'is_active' => [$actor->isAdmin() && $current?->designer_id !== null ? 'prohibited' : 'sometimes', 'boolean'],
             'is_blocked' => [$id && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'boolean'],
             'product_ids' => ['sometimes', 'array'],
             'product_ids.*' => ['required', 'integer', 'min:1', 'distinct'],

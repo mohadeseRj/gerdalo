@@ -96,9 +96,9 @@ final class ManageTaxonomyTest extends TestCase
         $this->post("$path/$id", ['_method' => 'PUT', 'version' => 1,
             'image' => UploadedFile::fake()->createWithContent('invalid.png', '<svg></svg>')], ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonValidationErrors('image');
-        $this->post("$path/$id", ['_method' => 'PUT', 'version' => 1,
+        $this->post("$path/$id", ['_method' => 'PUT', 'payload' => json_encode(['version' => 1, 'product_ids' => []]),
             'image' => UploadedFile::fake()->image('cover.png', 32, 24)], ['Accept' => 'application/json'])
-            ->assertOk()->assertJsonPath('data.version', 2);
+            ->assertOk()->assertJsonPath('data.version', 2)->assertJsonPath('data.products_count', 0);
         $this->assertCount(1, Storage::disk('public')->allFiles('catalog/collections'));
 
         $this->actingAs($admin, 'api');
@@ -107,12 +107,13 @@ final class ManageTaxonomyTest extends TestCase
         $admin->givePermissionTo(['catalog.taxonomies.view', 'catalog.taxonomies.update', 'catalog.taxonomies.create']);
         $this->getJson("$path?designer_id=$owner->id&q=one")->assertOk()->assertJsonPath('data.0.id', $id);
         $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true])->assertForbidden();
-        $this->putJson("$path/$id", ['version' => 2, 'product_ids' => []])->assertForbidden();
+        $this->putJson("$path/$id", ['version' => 2, 'product_ids' => [$one]])->assertForbidden();
         $this->putJson("$path/$id", ['version' => 2, 'translations' => ['fa' => ['status' => 'draft']]])->assertForbidden();
         $this->deleteJson("$path/$id", ['version' => 2])->assertForbidden();
         $this->postJson($path, $this->payload('admin'))->assertForbidden();
         $admin->givePermissionTo(array_keys(ManageTaxonomyController::PERMISSIONS));
         $this->postJson($path, $this->payload('admin') + ['product_ids' => [$two]])->assertCreated();
+        $this->putJson("$path/$id", ['version' => 2, 'is_active' => false])->assertUnprocessable();
         $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true])->assertOk()->assertJsonPath('data.is_blocked', true);
         $this->getJson('/api/v1/designers/owner/collections/one')->assertNotFound();
         $audit = \Modules\Log\Models\LogEntry::query()->where('action', 'taxonomy.update')->where('actor_id', $admin->id)->firstOrFail();
