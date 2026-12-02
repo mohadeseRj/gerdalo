@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@/services/productService';
 import { formatProductPrice, productImageUrl } from '@/lib/product-format';
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({ product, heading = "h2" }: { product: Product; heading?: "h2" | "h3" }) {
   const t = useTranslations('common.products');
   const detail = useTranslations('common.productDetail');
   const locale = useLocale();
@@ -29,7 +29,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', p: { xs: 1, md: 1.5 },
       '&:last-child': { pb: { xs: 1, md: 1.5 } } }}>
       {product.category_name && <Typography variant="caption" color="text.secondary">{product.category_name}</Typography>}
-      <Typography component="h2" sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' },
+      <Typography component={heading} sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' },
         lineHeight: 1.4, overflowWrap: 'anywhere', mt: 0.25, mb: 0.75 }}><Link href={`/products/${product.slug}`} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link></Typography>
       <Stack spacing={0.25} alignItems="flex-start" sx={{ mt: 'auto' }}>
         {product.has_discount && product.original_price !== null && <Typography component="del" variant="body2" color="text.secondary"

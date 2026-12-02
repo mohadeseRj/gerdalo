@@ -146,6 +146,7 @@ const CATALOG_LINKS: SidebarLink[] = [
 ];
 
 const CONTENT_LINKS: SidebarLink[] = [
+  { href: PageUrls.WebsiteDashboard.HomepageSettings, titleKey: "homepageSettings.title", icon: "article", permission: SIDEBAR_PERMISSIONS.homepageSettings },
   {
     href: PageUrls.WebsiteDashboard.ContactForms,
     titleKey: "sidebar.contactForms",

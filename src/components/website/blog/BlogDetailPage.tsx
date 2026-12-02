@@ -50,7 +50,7 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
         <Box component="main" sx={{ minWidth: 0, maxWidth: "100%" }}>
           <WebsiteBreadcrumbs
             items={[
-              { label: tBlog("blog"), href: PageUrls.Website.Home },
+              { label: tBlog("blog"), href: PageUrls.Website.BlogList },
               { label: tBlog("article"), href: pathname?.endsWith("/") ? pathname : `${pathname ?? ""}/` },
             ]}
           />

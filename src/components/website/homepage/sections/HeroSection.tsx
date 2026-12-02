@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -13,8 +13,9 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
 import { FullWidthLayout } from "@/components/website/layout";
-import { ctaWiggle, fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
+import { fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import { CONTENT_MAX_WIDTH, INK, MUTED, YELLOW, radii, softShadow } from "@/components/website/GerdaloUI";
 
@@ -344,9 +345,6 @@ export default function HeroSection() {
             <Box component="span" sx={{ display: "block" }}>
               {t("hero.titleLine1")}
             </Box>
-            <Box component="span" sx={{ display: "block" }}>
-              {t("hero.titleLine2")}
-            </Box>
             <Box
               component="span"
               sx={{
@@ -371,53 +369,35 @@ export default function HeroSection() {
             </Box>
           </Typography>
 
-          <Typography
-            sx={{
-              paddingInlineStart: { xs: "8%", md: "10%" },
-              mt: { xs: 2, md: 1.25, xmd: 1.5, lg: 2.5 },
-              mb: 0,
-              color: "var(--ink-700)",
-              fontSize: { xs: 13.5, md: 12, xmd: 13, lg: 15 },
-              lineHeight: { xs: 1.85, md: 1.65, xmd: 1.7, lg: 1.85 },
-              maxWidth: { xs: 380, md: 220, xmd: 280, lg: 380 },
-            }}>
-            {t("hero.description")}
-          </Typography>
+          <Box component="ul" sx={{ m: 0, py: 0, paddingInlineStart: { xs: "8%", md: "10%" }, listStyle: "none",
+            display: "grid", gap: 1, color: "var(--ink-700)" }}>
+            {(["choices", "madeToOrder", "supportArtists"] as const).map(benefit => (
+              <Box component="li" key={benefit} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+                <CheckRoundedIcon aria-hidden sx={{ fontSize: 18, color: INK, flexShrink: 0 }} />
+                <Typography variant="body2">{t(`hero.benefits.${benefit}`)}</Typography>
+              </Box>
+            ))}
+          </Box>
 
           <Box
             sx={{
               display: "flex",
-              paddingInlineStart: { md: "10%" },
-              justifyContent: { xs: "center", md: "flex-start" },
+              paddingInlineStart: { xs: "8%", md: "10%" },
+              flexWrap: "wrap",
+              gap: 1,
               mt: { xs: 2.75, md: 2, xmd: 2.25, lg: 3.5 },
               width: "100%",
             }}>
             <Button
               component={Link}
-              href={PageUrls.Website.Products}
+              href={DESIGNER_SIGN_IN_PATH}
               variant="contained"
-              startIcon={<SearchRoundedIcon sx={{ fontSize: { xs: 20, md: 16, xmd: 18, lg: 22 } }} />}
-              sx={{
-                width: { xs: "min(100%, 320px)", md: "100%" },
-                maxWidth: { xs: 320, md: 200, xmd: 240, lg: 320 },
-                minHeight: { xs: 48, md: 40, xmd: 44, lg: 52 },
-                px: { xs: 2.5, md: 1.75, xmd: 2.25, lg: 3 },
-                py: 0,
-                fontSize: { xs: 14.5, md: 12.5, xmd: 13.5, lg: 15.5 },
-                lineHeight: 1,
-                borderRadius: { xs: radii.lg, md: radii.md, xmd: radii.md, lg: radii.lg },
-                justifyContent: "center",
-                animation: `${ctaWiggle} 3.6s ease-in-out infinite`,
-                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-                "&:hover": {
-                  animationPlayState: "paused",
-                },
-                "& .MuiButton-startIcon": {
-                  m: 0,
-                  marginInlineEnd: { xs: 1, md: 0.6, xmd: 0.75, lg: 1 },
-                },
-              }}>
-              {t("hero.primaryCta")}
+              sx={{ minHeight: 44, borderRadius: radii.md }}>
+              {t("hero.designerSignIn")}
+            </Button>
+            <Button component={Link} href={PageUrls.Authentication.SignIn} variant="outlined"
+              sx={{ minHeight: 44, borderRadius: radii.md }}>
+              {t("hero.buyerSignIn")}
             </Button>
           </Box>
         </Box>

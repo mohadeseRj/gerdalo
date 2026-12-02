@@ -53,7 +53,7 @@ export default async function CategoryPage({ params }: PageProps) {
         <Typography sx={{ color: "text.secondary", mb: 3, fontWeight: 500 }}>
           {message}
         </Typography>
-        <Link href={PageUrls.Website.Home} style={{ textDecoration: "none" }}>
+        <Link href={PageUrls.Website.BlogList} style={{ textDecoration: "none" }}>
           <Button component="span" variant="contained" disableElevation sx={{ textTransform: "none", borderRadius: 2 }}>
             {t("allPosts")}
           </Button>

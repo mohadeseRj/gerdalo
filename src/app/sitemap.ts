@@ -11,6 +11,7 @@ const STATIC_SEGMENTS: string[][] = [
   [],
   ["about"],
   ["contact"],
+  ["blog"],
 ];
 
 /** Never emit auth or panel paths — listing them leaks private routes. */
@@ -73,8 +74,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const primaryLocale = defaultLocale;
-  const [blogs, categories, collectionsByLocale] = await Promise.all([
-    fetchAllBlogs(primaryLocale),
+  const [blogsByLocale, categories, collectionsByLocale] = await Promise.all([
+    Promise.all(locales.map(locale => fetchAllBlogs(locale))),
     fetchAllCategories(primaryLocale),
     Promise.all(locales.map(async locale => ({ locale, collections: await fetchSitemapCollections(locale) }))),
   ]);
@@ -88,8 +89,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  for (const locale of locales) {
-    for (const blog of blogs) {
+  for (const [index, locale] of locales.entries()) {
+    for (const blog of blogsByLocale[index]) {
       if (!blog.slug) continue;
       const segments = ["blog", blog.slug];
       if (!isPublicSitemapPath(segments)) continue;

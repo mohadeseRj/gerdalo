@@ -227,10 +227,10 @@ export default function BlogListingPage({
           items={
             activeCategory
               ? [
-                  { label: tBlog("blog"), href: PageUrls.Website.Home },
+                  { label: tBlog("blog"), href: PageUrls.Website.BlogList },
                   { label: tBlog("category"), href: pathname?.endsWith("/") ? pathname : `${pathname ?? ""}/` },
                 ]
-              : [{ label: tBlog("blog"), href: PageUrls.Website.Home }]
+              : [{ label: tBlog("blog"), href: PageUrls.Website.BlogList }]
           }
         />
         <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 4, md: 4.5 } }}>
@@ -325,7 +325,7 @@ export default function BlogListingPage({
           {t("postCount", { count: postCount })}
         </Typography>
 
-        <Box component="main" sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0 }}>
           {posts.length ? (
             <Box>
               {posts.map((post) => (

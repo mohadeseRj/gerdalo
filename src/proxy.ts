@@ -130,7 +130,7 @@ function servePersianRoute(request: NextRequest, pathname: string, alreadyPrefix
   headers.set('X-NEXT-INTL-LOCALE', 'fa');
   if (alreadyPrefixed) return NextResponse.next({ request: { headers } });
   const url = request.nextUrl.clone();
-  url.pathname = '/fa' + pathname + '/';
+  url.pathname = pathname === '/' ? '/fa/' : '/fa' + pathname + '/';
   return NextResponse.rewrite(url, { request: { headers } });
 }
 
@@ -236,10 +236,12 @@ export async function proxy(request: NextRequest) {
   }
 
   const productsPath = normalizePath(PageUrls.Website.Products);
+  const blogPath = normalizePath(PageUrls.Website.BlogList);
   const designerProfilesPath = normalizePath(PageUrls.Website.Designers);
-  const isCatalogPath = normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
+  const usesPersianRewrite = normalizedPath === "/" || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
+    || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
     || normalizedPath.startsWith(designerProfilesPath + "/");
-  if (locale === "fa" && isCatalogPath && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
+  if (locale === "fa" && usesPersianRewrite && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
     // Let an internal Persian rewrite resolve the route instead of canonicalizing it a second time.
     return servePersianRoute(request, normalizedPath, hasLocale);
   }

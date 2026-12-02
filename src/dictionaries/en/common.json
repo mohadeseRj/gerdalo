@@ -356,6 +356,16 @@
     }
   },
   "dashboard": {
+    "homepageSettings": {
+      "title": "Homepage settings",
+      "count": "Latest products to show",
+      "countHelp": "Enter a whole number from 1 to 48. Default: 8.",
+      "loading": "Loading settings…",
+      "loadError": "Could not load homepage settings.",
+      "save": "Save settings",
+      "saved": "Homepage settings saved.",
+      "saveError": "Could not save homepage settings."
+    },
     "common": {
       "total": "Total",
       "all": "All",
@@ -904,6 +914,9 @@
         "publishNow": "Publish Now",
         "published": "Post published",
         "publishing": "Publishing",
+        "contentLocale": "Article language",
+        "persian": "Persian",
+        "english": "English",
         "readingStats": "{words, number} words • {minutes} min read",
         "relatedArticles": "Related Articles",
         "revertToDraft": "Revert to Draft",
@@ -1273,11 +1286,31 @@
       }
     },
     "home": {
+      "categories": { "title": "Shop by category", "previous": "Previous categories", "next": "Next categories" },
+      "latest": { "title": "Latest products" },
+      "invitation": {
+        "title": "Sell your designs on Gerdalo",
+        "description": "Put your artwork on products and offer them to shoppers through your own storefront.",
+        "cta": "Register as a designer"
+      },
+      "blog": {
+        "title": "From the blog",
+        "all": "All posts",
+        "error": "Could not load blog posts.",
+        "previous": "Previous page",
+        "next": "Next page"
+      },
       "hero": {
         "eyebrow": "Your taste, your style",
-        "titleLine1": "Design your life",
-        "titleLine2": "the way",
-        "titleAccent": "you love",
+        "titleLine1": "Create and sell",
+        "titleAccent": "custom products",
+        "designerSignIn": "Designer sign-in",
+        "buyerSignIn": "Buyer sign-in",
+        "benefits": {
+          "choices": "Discover a wide range of products and original designs.",
+          "madeToOrder": "Each product is printed to order for you.",
+          "supportArtists": "Your purchase earns the artist a royalty."
+        },
         "description": "From the first morning coffee to the things you carry every day — let them be a piece of your world.",
         "primaryCta": "Find your product",
         "secondaryCta": "Or start from a design",
@@ -1297,7 +1330,7 @@
         "yourDesign": "Your design",
         "yourCanvas": "Your canvas",
         "resultCaption": "{product}, with your taste signed on it!",
-        "saveCta": "Save my combo",
+        "saveCta": "Browse products",
         "prevDesign": "Previous design",
         "nextDesign": "Next design",
         "prevProduct": "Previous product",

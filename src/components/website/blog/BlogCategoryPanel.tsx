@@ -144,7 +144,7 @@ export default function BlogCategoryPanel({ categories, activeCategory = null, c
 
       {/* {activeCategory ? (
         <Box sx={{ mt: 1.5, pt: 1.5, borderTop: "1px solid", borderColor: "divider" }}>
-          <Link href={PageUrls.Website.Home} style={{ textDecoration: "none" }}>
+          <Link href={PageUrls.Website.BlogList} style={{ textDecoration: "none" }}>
             <Box
               sx={{
                 display: "inline-flex",

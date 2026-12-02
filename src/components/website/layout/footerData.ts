@@ -1,8 +1,10 @@
 import { PageUrls } from "@/lib/pages";
+import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
 
 export type FooterNavLink = {
   id: string;
   labelKey:
+    | "home"
     | "products"
     | "collections"
     | "designers"
@@ -32,6 +34,7 @@ export type FooterBadge = {
 
 /** Access column links. */
 export const FOOTER_ACCESS_LINKS: FooterNavLink[] = [
+  { id: "home", labelKey: "home", href: PageUrls.Website.Home },
   { id: "products", labelKey: "products", href: PageUrls.Website.Products },
   { id: "collections", labelKey: "collections", href: PageUrls.Website.Collections },
   { id: "designers", labelKey: "designers", href: PageUrls.Website.Designers },
@@ -49,7 +52,7 @@ export const FOOTER_GERDALO_LINKS: FooterNavLink[] = [
 /** Sign-in / register column links. */
 export const FOOTER_AUTH_LINKS: FooterNavLink[] = [
   { id: "buyers", labelKey: "buyers", href: PageUrls.Authentication.SignIn },
-  { id: "designersAuth", labelKey: "designersAuth", href: PageUrls.Authentication.SignIn },
+  { id: "designersAuth", labelKey: "designersAuth", href: DESIGNER_SIGN_IN_PATH },
 ];
 
 export type FooterColumn = {

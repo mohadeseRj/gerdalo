@@ -32,6 +32,7 @@ export interface RelatedBlogRef {
 
 export interface Blog {
   id: number;
+  locale: "fa" | "en";
   title: string;
   slug: string;
   summary: string;
@@ -177,6 +178,7 @@ export interface BlogUpdateRequest {
   author_id?: number | null;
   blog_tag_ids?: number[];
   published_at?: string | null;
+  locale?: "fa" | "en";
   body?: string;
   photo_id?: number | null;
   related_blog_ids?: number[];

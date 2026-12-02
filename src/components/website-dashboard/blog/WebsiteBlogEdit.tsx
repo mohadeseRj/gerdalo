@@ -325,6 +325,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
   const [authorId, setAuthorId] = useState<number | "">("");
   const [blogTagIds, setBlogTagIds] = useState<number[]>([]);
   const [publishedAt, setPublishedAt] = useState("");
+  const [contentLocale, setContentLocale] = useState<Blog["locale"]>("fa");
   const [relatedBlogIds, setRelatedBlogIds] = useState<number[]>([]);
   const [body, setBody] = useState("");
 
@@ -363,6 +364,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
         setAuthorId(b.author?.id ?? "");
         setBlogTagIds(b.tags?.map((t) => t.id) ?? []);
         setPublishedAt(toDatetimeLocal(b.published_at ?? null));
+        setContentLocale(b.locale ?? "fa");
         setRelatedBlogIds(b.related_blogs?.map((r) => r.id) ?? []);
         setBody(b.body || "");
         setCategories(catRes.data.data ?? []);
@@ -404,6 +406,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
   const contentHasChanges = useMemo(() => {
     if (!blog) return false;
     if (title !== blog.title) return true;
+    if (contentLocale !== (blog.locale ?? "fa")) return true;
     if (slug !== blog.slug) return true;
     if (summary !== (blog.summary || "")) return true;
     if (Number(blogCategoryId) !== (blog.category?.id ?? "")) return true;
@@ -417,7 +420,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
     if (JSON.stringify(currentRelated) !== JSON.stringify([...relatedBlogIds].sort())) return true;
     if (body !== (blog.body || "")) return true;
     return false;
-  }, [blog, title, slug, summary, blogCategoryId, authorId, blogTagIds, publishedAt, relatedBlogIds, body]);
+  }, [blog, title, slug, summary, blogCategoryId, authorId, blogTagIds, publishedAt, relatedBlogIds, body, contentLocale]);
 
   const hasChanges = contentHasChanges || seoDirty;
 
@@ -428,6 +431,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
     try {
       const payload: Parameters<typeof blogAdminService.update>[2] = {};
       if (title !== blog.title) payload.title = title;
+      if (contentLocale !== (blog.locale ?? "fa")) payload.locale = contentLocale;
       if (slug !== blog.slug) payload.slug = slug;
       if (summary !== blog.summary) payload.summary = summary;
       if (Number(blogCategoryId) !== blog.category?.id) payload.blog_category_id = blogCategoryId === "" ? undefined : Number(blogCategoryId);
@@ -479,9 +483,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
     const now = new Date().toISOString();
     setPublishToggling(true);
     try {
-      await blogAdminService.update(locale, id, { published_at: now });
+      const { data } = await blogAdminService.update(locale, id, { published_at: now, locale: contentLocale });
       setPublishedAt(toDatetimeLocal(now));
-      setBlog((prev) => (prev ? { ...prev, published_at: now } : null));
+      setBlog(data);
       setSnack({ open: true, message: t("blog.posts.published"), severity: "success" });
     } catch (err) {
       setSnack({ open: true, message: err instanceof ApiError ? err.message : t("blog.posts.errors.publish"), severity: "error" });
@@ -661,6 +665,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
           <IconButton
             component={Link}
             href={PageUrls.Website.BlogPost(blog.slug)}
+            locale={blog.locale ?? "fa"}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t("blog.posts.preview")}
@@ -914,6 +919,11 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
             {/* Publishing Control */}
             <SidebarSection title={t("blog.posts.publishing")}>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <TextField select label={t("blog.posts.contentLocale")} value={contentLocale}
+                  onChange={event => setContentLocale(event.target.value === "en" ? "en" : "fa")}>
+                  <MenuItem value="fa">{t("blog.posts.persian")}</MenuItem>
+                  <MenuItem value="en">{t("blog.posts.english")}</MenuItem>
+                </TextField>
                 <JalaliDateTimePicker
                   label={t("blog.posts.publishDate")}
                   value={publishedAt}

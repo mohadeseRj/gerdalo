@@ -4,9 +4,11 @@ import Box from "@mui/material/Box";
 import { INK } from "@/components/website/GerdaloUI";
 import HeroSection from "./sections/HeroSection";
 import StudioComboSection from "./sections/StudioComboSection";
-import PopularDesignsSection from "./sections/PopularDesignsSection";
+import CategorySection from "./sections/CategorySection";
+import { LatestProducts, DesignerInvitation, LatestPosts } from "./sections/HomeContent";
+import type { HomepageData } from "@/lib/homepage-server";
 
-export default function HomePageClient() {
+export default function HomePageClient({ data }: { data: HomepageData }) {
   return (
     <Box
       sx={{
@@ -17,7 +19,10 @@ export default function HomePageClient() {
       }}>
       <HeroSection />
       <StudioComboSection />
-      <PopularDesignsSection />
+      <CategorySection categories={data.categories} />
+      <LatestProducts products={data.products} />
+      <DesignerInvitation />
+      <LatestPosts posts={data.posts} />
     </Box>
   );
 }

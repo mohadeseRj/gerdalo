@@ -9,6 +9,7 @@ export const SIDEBAR_PERMISSIONS = {
   blogAuthors: "blog.authors.view",
   blogComments: "blog.comments.view",
   contactForms: "contact.view",
+  homepageSettings: "pages.update",
   seoData: "seo.data.view",
   seoSettings: "seo.settings.view",
   seoRedirects: "seo.redirects.view",
