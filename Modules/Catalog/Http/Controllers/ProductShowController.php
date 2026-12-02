@@ -3,6 +3,7 @@ namespace Modules\Catalog\Http\Controllers;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Services\CatalogHtmlSanitizer;
 use Modules\Catalog\Services\ProductOffer;
+use Modules\Catalog\Services\PublicTaxonomy;
 class ProductShowController {
     public function localizedSlug(\Illuminate\Http\Request $request, int $id)
     {
@@ -34,6 +35,8 @@ class ProductShowController {
         $items = $related->orderByDesc('products.published_at')->orderByDesc('products.id')->limit(8)->get();
         if ($manual->isNotEmpty()) $items = $items->sortBy(fn ($p) => $manual->search($p->id))->values();
         $product->related = $items->map(fn ($row) => $locale->present(ProductOffer::present($row)));
-        return response()->json($product);
+        $product->collections = PublicTaxonomy::links('collection', $locale, productId: $product->id);
+        $product->tags = PublicTaxonomy::links('tag', $locale, productId: $product->id);
+        return response()->json($product)->header('Cache-Control', 'no-store');
     }
 }

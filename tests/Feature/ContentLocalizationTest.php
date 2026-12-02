@@ -212,7 +212,7 @@ class ContentLocalizationTest extends TestCase {
                 $this->getJson('/api/v1/'.$path.'?locale='.$lang)->assertOk();
                 $count=count(DB::getQueryLog()); DB::disableQueryLog();
                 if ($size===1) $counts[$lang.$path]=$count; else $this->assertSame($counts[$lang.$path],$count);
-                $this->assertSame($path==='products/legacy'?7:3,$count);
+                $this->assertSame($path==='products/legacy'?9:3,$count);
             }
         }
     }

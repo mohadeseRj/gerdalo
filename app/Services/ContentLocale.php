@@ -35,6 +35,13 @@ class ContentLocale
         $query->where(fn (Builder $dates) => $dates->whereNull($column)->orWhere($column, '<=', now()));
     }
 
+    public static function constrainActiveDesigner(Builder $query, string $alias): void
+    {
+        $query->where("$alias.type", \Modules\Users\Models\User::TYPE_DESIGNER)
+            ->where("$alias.designer_status", \Modules\Users\Support\DesignerAccess::APPROVED)
+            ->where("$alias.is_active", true)->whereNull("$alias.deleted_at");
+    }
+
     public function join(Builder $query, string $type, string $owner, string $alias): void
     {
         $query->leftJoin("content_translations as $alias", function (JoinClause $join) use ($type, $owner, $alias) {
@@ -46,12 +53,17 @@ class ContentLocale
     // Call after applying the owner's own public visibility rules.
     public function availableLocales(string $type, int $id): array
     {
+        return self::publishedTranslations($type, $id)->pluck('translation.locale')->all();
+    }
+
+    public static function publishedTranslations(string $type, int $id): Builder
+    {
         $query = DB::table('content_translations as translation')
             ->join('languages', 'languages.code', '=', 'translation.locale')
             ->where("translation.${type}_id", $id)->where('languages.is_active', true);
         self::constrainPublished($query, 'translation');
 
-        return $query->orderBy('languages.position')->orderBy('languages.code')->pluck('translation.locale')->all();
+        return $query->orderBy('languages.position')->orderBy('languages.code');
     }
 
     public function present(object $row): object

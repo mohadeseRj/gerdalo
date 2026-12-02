@@ -5,6 +5,7 @@ namespace Modules\Catalog\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
+use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
 use Modules\Catalog\Http\Controllers\TranslationPublicationController;
 use Modules\Catalog\Services\AdminTranslationService;
 
@@ -35,6 +36,12 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
+        Route::middleware('api')->group(function () {
+            Route::get('/api/v1/catalog-sitemap/collections', [PublicTaxonomyController::class, 'sitemap']);
+            Route::get('/api/v1/collections/{slug}', [PublicTaxonomyController::class, 'adminCollection']);
+            Route::get('/api/v1/designers/{designerSlug}/collections/{slug}', [PublicTaxonomyController::class, 'designerCollection']);
+            Route::get('/api/v1/designers/{designerSlug}/tags/{slug}', [PublicTaxonomyController::class, 'designerTag']);
+        });
         Route::middleware('api')->get('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'index']);
         Route::middleware('api')->get('/api/v1/categories/{slug}', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'show']);
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:catalog.categories.create'])
