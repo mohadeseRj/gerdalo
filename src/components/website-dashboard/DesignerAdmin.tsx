@@ -2,13 +2,16 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  Alert, Avatar, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem,
+  Alert, Avatar, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem,
   Pagination, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
 import { useFormatter, useTranslations } from "next-intl";
 import { useAuth } from "@/contexts/AuthContext";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { hasPermission } from "@/lib/permissions";
+import { PageUrls } from "@/lib/pages";
+import DesignerProfileForm from "@/components/designer/DesignerProfileForm";
+import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
 import {
   adminDesignersEndpoint as endpoint, designerStatuses, designerTransitions, type DesignerDetail, type DesignerSummary,
 } from "@/services/designerService";
@@ -27,6 +30,8 @@ export default function DesignerAdmin() {
   const [selected, setSelected] = useState<number>();
   const [detail, setDetail] = useState<DesignerDetail>();
   const [expanded, setExpanded] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileDirty, setProfileDirty] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [listError, setListError] = useState(false);
@@ -53,23 +58,20 @@ export default function DesignerAdmin() {
     return () => abort.abort();
   }, [allowed, selected, t]);
 
-  const dirty = Boolean(reason.trim());
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
-  function close() {
-    if (busy || (dirty && !window.confirm(t("unsaved")))) return;
+  const discardAndClose = useCatalogUnsaved(Boolean(reason.trim()) || profileDirty, () => {
     setSelected(undefined);
     setDetail(undefined);
     setExpanded(false);
+    setEditingProfile(false);
+    setProfileDirty(false);
     setReason("");
     setReasonError(false);
     setError("");
     setSaved(false);
+  }, t("unsaved"));
+
+  function close() {
+    if (!busy) discardAndClose();
   }
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -146,11 +148,11 @@ export default function DesignerAdmin() {
             {saved && <Alert severity="success">{t("saved")}</Alert>}
             {!detail ? !error && <Typography role="status">{t("loading")}</Typography> : (
               <>
-                <Avatar src={detail.avatar?.url ?? undefined} alt={t("avatar")} />
+                <Avatar src={detail.profile.avatar?.url ?? undefined} alt={t("avatar")} />
                 <Stack component="dl" spacing={1} m={0}>
                   {[
                     ["email", detail.email], ["emailVerified", t(detail.email_verified ? "yes" : "no")],
-                    ["phone", detail.phone], ["about", detail.about], ["status", t(`states.${detail.status}`)],
+                    ["phone", detail.phone], ["status", t(`states.${detail.status}`)],
                     ["reason", detail.reason], ["terms", t(detail.accepted_current_terms ? "accepted" : "notAccepted")],
                     ["acceptedAt", detail.latest_acceptance ? `${t("termsVersion", { version: detail.latest_acceptance.version })} · ${date(detail.latest_acceptance.accepted_at)}` : null],
                     ["created", date(detail.created_at)], ["updated", date(detail.updated_at)], ["lastLogin", date(detail.last_login_at)],
@@ -161,6 +163,26 @@ export default function DesignerAdmin() {
                     </Stack>
                   ))}
                 </Stack>
+                {!editingProfile && detail.profile.translations.fa?.description && (
+                  <Box>
+                    <Typography fontWeight={700}>{t("about")}</Typography>
+                    <Box dangerouslySetInnerHTML={{ __html: detail.profile.translations.fa.description }} />
+                  </Box>
+                )}
+                {!editingProfile && !expanded && hasPermission(permissions, "designers.profile.update") && (
+                  <Button onClick={() => setEditingProfile(true)} sx={{ alignSelf: "start" }}>{t("editProfile")}</Button>
+                )}
+                {!editingProfile && !expanded && hasPermission(permissions, "catalog.products.view") && (
+                  <Button href={`${PageUrls.WebsiteDashboard.CatalogProducts}?designer_id=${detail.id}`} sx={{ alignSelf: "start" }}>
+                    {t("viewProducts")}
+                  </Button>
+                )}
+                {editingProfile && (
+                  <DesignerProfileForm initial={detail.profile} languages={detail.languages}
+                    admin={{ endpoint: `${endpoint}/${detail.id}/profile`, canPublish: hasPermission(permissions, "designers.profile.publish") }}
+                    onDirtyChange={setProfileDirty}
+                    onSaved={profile => setDetail(current => current ? { ...current, profile } : current)} />
+                )}
                 {expanded && (
                   <Stack component="form" spacing={2} onSubmit={(event) => { event.preventDefault(); void transition("reject"); }}>
                     <TextField id="designer-reason" value={reason} onChange={(event) => setReason(event.target.value)}
@@ -175,7 +197,7 @@ export default function DesignerAdmin() {
         </DialogContent>
         <DialogActions>
           <Button onClick={close} disabled={busy}>{t("close")}</Button>
-          {detail && !expanded && designerTransitions[detail.status].filter(action => hasPermission(permissions, `designers.${action}`)).map(action => (
+          {detail && !expanded && !editingProfile && designerTransitions[detail.status].filter(action => hasPermission(permissions, `designers.${action}`)).map(action => (
             <Button key={action} disabled={busy} onClick={() => action === "reject" ? setExpanded(true) : void transition(action)}>
               {t(`actions.${action}`)}
             </Button>

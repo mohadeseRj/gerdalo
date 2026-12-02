@@ -53,6 +53,12 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) =>
     setOpen(false);
     if (nextLocale === locale) return;
     startTransition(async () => {
+      const designerSlugs = document.querySelector<HTMLMetaElement>('meta[name=designer-profile-slugs]')?.content;
+      if (designerSlugs && pathname.startsWith("/designers/")) {
+        const slug = (JSON.parse(designerSlugs) as Record<string, string>)[nextLocale];
+        router.replace(slug ? `/designers/${encodeURIComponent(slug)}` : "/", { locale: nextLocale });
+        return;
+      }
       const id = document.querySelector<HTMLMetaElement>('meta[name=catalog-product-id]')?.content;
       const available = document.querySelector<HTMLMetaElement>('meta[name=catalog-product-locales]')?.content.split(',');
       let slug: string | null = null;

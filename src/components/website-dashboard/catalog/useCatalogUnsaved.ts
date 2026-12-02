@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-export function useCatalogUnsaved(dirty: boolean, close: () => void) {
+export function useCatalogUnsaved(dirty: boolean, close: () => void, message?: string) {
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -14,6 +14,6 @@ export function useCatalogUnsaved(dirty: boolean, close: () => void) {
   }, [dirty]);
 
   return () => {
-    if (!dirty || window.confirm('تغییرات ذخیره نشده‌اند. از فرم خارج می‌شوید؟')) close();
+    if (!dirty || window.confirm(message ?? 'تغییرات ذخیره نشده‌اند. از فرم خارج می‌شوید؟')) close();
   };
 }

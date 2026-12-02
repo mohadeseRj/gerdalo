@@ -72,7 +72,7 @@ export default function DesignerAuthForm({ register = false }: { register?: bool
           ) : registered ? (
             <Alert severity="success">{t("registered")}</Alert>
           ) : (
-            <Stack component="form" onSubmit={submit} spacing={2} aria-busy={busy}>
+            <Stack component="form" method="post" onSubmit={submit} spacing={2} aria-busy={busy}>
               {error && <Alert severity="error">{error}</Alert>}
               {fields.map((field) => {
                 const isPassword = field.startsWith("password");

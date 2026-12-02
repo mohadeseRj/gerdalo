@@ -90,6 +90,9 @@ export interface RichTextEditorProps {
   outlined?: boolean;
   labelledBy?: string;
   describedBy?: string;
+  required?: boolean;
+  textOnly?: boolean;
+  immediateUpdates?: boolean;
 }
 
 function getExtensions(placeholderText: string) {
@@ -688,7 +691,7 @@ function UrlInputDialog({
   );
 }
 
-function EditorToolbar({ editor }: { editor: Editor }) {
+function EditorToolbar({ editor, textOnly }: { editor: Editor; textOnly: boolean }) {
   const locale = useLocale();
   const t = useTranslations("common.shared.richText");
   const [, forceUpdate] = useState(0);
@@ -923,17 +926,17 @@ function EditorToolbar({ editor }: { editor: Editor }) {
 
         <TextColorButton editor={editor} />
 
-        <ToolbarBtn onClick={openImageModal} title={t("toolbar.insertImage")}>
-          <ImageOutlined sx={{ fontSize: "1.1rem" }} />
-        </ToolbarBtn>
-
-        <ToolbarBtn onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title={t("toolbar.insertTable")}>
-          <TableChartOutlined sx={{ fontSize: "1.1rem" }} />
-        </ToolbarBtn>
-
-        <ToolbarBtn onClick={openYoutubeModal} title={t("toolbar.insertYoutube")}>
-          <YouTube sx={{ fontSize: "1.1rem" }} />
-        </ToolbarBtn>
+        {!textOnly && <>
+          <ToolbarBtn onClick={openImageModal} title={t("toolbar.insertImage")}>
+            <ImageOutlined sx={{ fontSize: "1.1rem" }} />
+          </ToolbarBtn>
+          <ToolbarBtn onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} title={t("toolbar.insertTable")}>
+            <TableChartOutlined sx={{ fontSize: "1.1rem" }} />
+          </ToolbarBtn>
+          <ToolbarBtn onClick={openYoutubeModal} title={t("toolbar.insertYoutube")}>
+            <YouTube sx={{ fontSize: "1.1rem" }} />
+          </ToolbarBtn>
+        </>}
 
         <ToolbarBtn onClick={() => commandEditor.chain().focus().setHorizontalRule().run()} title={t("toolbar.horizontalRule")}>
           <HorizontalRule sx={{ fontSize: "1.1rem" }} />
@@ -1148,6 +1151,9 @@ export default function RichTextEditor({
   outlined = false,
   labelledBy,
   describedBy,
+  required = false,
+  textOnly = false,
+  immediateUpdates = false,
 }: RichTextEditorProps) {
   const t = useTranslations("common.shared");
   const effectivePlaceholder = placeholder ?? t("richText.writeContent");
@@ -1163,6 +1169,10 @@ export default function RichTextEditor({
         const html = editor.getHTML();
         if (html === lastHtmlRef.current) return;
         lastHtmlRef.current = html;
+        if (immediateUpdates) {
+          onChange(html);
+          return;
+        }
         pendingHtmlRef.current = html;
 
         if (debounceTimerRef.current !== null) {
@@ -1207,6 +1217,9 @@ export default function RichTextEditor({
     if (!editor || !labelledBy) return;
     const editable = editor.view.dom;
     editable.setAttribute("aria-labelledby", labelledBy);
+    editable.setAttribute("role", "textbox");
+    editable.setAttribute("aria-multiline", "true");
+    editable.setAttribute("aria-required", String(required));
     if (describedBy) {
       editable.setAttribute("aria-describedby", describedBy);
       editable.setAttribute("aria-invalid", "true");
@@ -1214,7 +1227,9 @@ export default function RichTextEditor({
       editable.removeAttribute("aria-describedby");
       editable.removeAttribute("aria-invalid");
     }
-  }, [editor, labelledBy, describedBy]);
+  }, [editor, labelledBy, describedBy, required]);
+
+  useEffect(() => { editor?.setEditable(!disabled, false); }, [editor, disabled]);
 
   useEffect(() => {
     if (!editor) return;
@@ -1227,7 +1242,7 @@ export default function RichTextEditor({
       return;
     }
 
-    editor.commands.setContent(next);
+    editor.commands.setContent(next, { emitUpdate: false });
     lastHtmlRef.current = next;
   }, [editor, value]);
 
@@ -1282,7 +1297,7 @@ export default function RichTextEditor({
 
   return (
     <Box sx={wrapperSx}>
-      <EditorToolbar editor={editor} />
+      {!disabled && <EditorToolbar editor={editor} textOnly={textOnly} />}
       <Box sx={{ overflow: "auto", flex: 1, minHeight: 0 }}>
         <EditorContent editor={editor} />
       </Box>

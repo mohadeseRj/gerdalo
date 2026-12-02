@@ -1,5 +1,7 @@
 import apiClient from "@/lib/api-client";
 import type { LoginResponse } from "@/types/auth";
+import type { Translations } from "@/lib/catalog-publication-form";
+import type { ProductPage } from "@/services/productService";
 
 export const designerEndpoint = "/fa/v1/designer";
 export const adminDesignersEndpoint = "/v1/admin/designers";
@@ -30,13 +32,31 @@ export type DesignerSummary = {
 };
 
 export type DesignerDetail = DesignerSummary & {
-  avatar: { url: string | null } | null;
-  about: string | null;
+  profile: DesignerProfile;
+  languages: DesignerLanguage[];
   reason: string | null;
   current_terms_version: number | null;
   accepted_current_terms: boolean;
   latest_acceptance: Acceptance | null;
   last_login_at: string | null;
+};
+
+export type DesignerLanguage = { code: string; name: string; direction: "rtl" | "ltr" };
+export type DesignerAvatar = { url: string | null };
+export type DesignerProfile = {
+  version: number;
+  phone: string | null;
+  avatar: DesignerAvatar | null;
+  translations: Translations;
+};
+
+export const dashboardCounts = ["total", "published", "draft", "pending_review", "approved", "rejected"] as const;
+export type DesignerDashboard = Record<typeof dashboardCounts[number], number>;
+
+export type PublishedDesigner = {
+  profile: { id: number; slug: string; name: string; description: string | null; avatar: DesignerAvatar | null };
+  locales: Record<string, string>;
+  products: ProductPage;
 };
 
 export async function getDesignerTerms(): Promise<DesignerTerms> {

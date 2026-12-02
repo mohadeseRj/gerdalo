@@ -8,6 +8,7 @@ import { formatProductPrice, productImageUrl } from '@/lib/product-format';
 
 export default function ProductCard({ product }: { product: Product }) {
   const t = useTranslations('common.products');
+  const detail = useTranslations('common.productDetail');
   const locale = useLocale();
   const [broken, setBroken] = useState(false);
   const image = productImageUrl(product.main_image_url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
@@ -34,6 +35,7 @@ export default function ProductCard({ product }: { product: Product }) {
         {product.has_discount && product.original_price !== null && <Typography component="del" variant="body2" color="text.secondary"
           aria-label={`${t('original')}: ${price(product.original_price)}`}>{price(product.original_price)}</Typography>}
         <Typography sx={{ fontWeight: 800, fontSize: { xs: '0.875rem', md: '1rem' } }}>{product.final_price === null ? t('unpriced') : price(product.final_price)}</Typography>
+        {product.is_purchasable === false && <Typography variant="caption" color="text.secondary">{detail('unavailable')}</Typography>}
       </Stack>
     </CardContent>
   </Card>;

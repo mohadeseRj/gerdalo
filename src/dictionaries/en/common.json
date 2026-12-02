@@ -2431,6 +2431,12 @@
     "clearAll": "Clear all",
     "showProducts": "{count, plural, one {Show # product} other {Show # products}}"
   },
+  "publicDesigner": {
+    "products": "Designer’s products",
+    "empty": "There are no published products in this language.",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
   "productDetail": {
     "loading": "Loading product",
     "retry": "Try again",

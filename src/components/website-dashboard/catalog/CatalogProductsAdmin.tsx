@@ -28,7 +28,7 @@ function productForm(languages: AdminLanguage[], item?: AdminProduct | null): Pr
 }
 const emptyVariant=(languages:AdminLanguage[]):VariantPayload=>({sku:'',price_toman:0,stock:0,is_active:true,reason:'',translations:Object.fromEntries(languages.map(l=>[l.code,{color:'',size:'',model:''}]))});
 const apiErrors = translationApiErrors;
-export default function CatalogProductsAdmin(){
+export default function CatalogProductsAdmin({designerId}: {designerId?: string}){
  const t=useTranslations('common.catalogAdmin');const{user}=useAuth();const[items,setItems]=useState<AdminProduct[]>([]),[languages,setLanguages]=useState<AdminLanguage[]>([]),[categories,setCategories]=useState<CategoryOption[]>([]);const[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[page,setPage]=useState(0),[total,setTotal]=useState(0),[search,setSearch]=useState(''),[categoryFilter,setCategoryFilter]=useState(''),[statusFilter,setStatusFilter]=useState('');
  const[open,setOpen]=useState(false),[editing,setEditing]=useState<AdminProduct|null>(null),[form,setForm]=useState<ProductPayload>({category_id:0,base_price_toman:0,discount_percent:0,status:'draft',published_at:null,translations:{}}),[tab,setTab]=useState('fa'),[errors,setErrors]=useState<Record<string,string>>({}),[save,setSave]=useState<FormState>({phase:'idle',message:''});
  const[variants,setVariants]=useState<AdminVariant[]>([]),[variantOpen,setVariantOpen]=useState(false),[variantEditing,setVariantEditing]=useState<AdminVariant|null>(null),[variantForm,setVariantForm]=useState<VariantPayload>({sku:'',price_toman:0,is_active:true,translations:{}}),[variantErrors,setVariantErrors]=useState<Record<string,string>>({});const[inventoryOpen,setInventoryOpen]=useState(false),[inventoryVariant,setInventoryVariant]=useState<AdminVariant|null>(null),[inventory,setInventory]=useState({stock:0,reason:''}),[history,setHistory]=useState<InventoryChange[]|null>(null);const[images,setImages]=useState<AdminProductImage[]>([]),[imageOpen,setImageOpen]=useState(false),[imageEditing,setImageEditing]=useState<AdminProductImage|null>(null),[imageForm,setImageForm]=useState<{file:File|null;alt:Record<string,string>;is_primary:boolean}>({file:null,alt:{},is_primary:false}),[imageFieldErrors,setImageFieldErrors]=useState<Record<string,string>>({});
@@ -47,6 +47,7 @@ export default function CatalogProductsAdmin(){
      const query = new URLSearchParams({ page: String(page + 1), per_page: '20' });
      if (search.trim()) query.set('search', search.trim());
      if (categoryFilter) query.set('category_id', categoryFilter);
+     if (designerId) query.set('designer_id', designerId);
      if (statusFilter) query.set('status', statusFilter);
      addLanguageFilter(query, languageFilter);
      const response = await catalogAdminService.products(query);
@@ -64,7 +65,7 @@ export default function CatalogProductsAdmin(){
  useEffect(() => {
    const timer = setTimeout(load, search ? 300 : 0);
    return () => { clearTimeout(timer); loadSequence.current++; };
- }, [page, search, categoryFilter, statusFilter, languageFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+ }, [page, search, categoryFilter, statusFilter, languageFilter, designerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
  const start = async (item?: AdminProduct) => {
    try {
