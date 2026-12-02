@@ -1,6 +1,7 @@
 <?php
 namespace Modules\Catalog\Http\Controllers;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\Services\CatalogHtmlSanitizer;
 use Modules\Catalog\Services\ProductOffer;
 class ProductShowController {
     public function localizedSlug(\Illuminate\Http\Request $request, int $id)
@@ -17,6 +18,7 @@ class ProductShowController {
         $product = ProductOffer::query($locale)->where('pt.slug', $slug)->first();
         abort_unless($product, 404);
         $relatedCategoryId = $product->related_category_id;
+        $product->description = CatalogHtmlSanitizer::forDisplay($product->description);
         $locale->present(ProductOffer::present($product));
         $product->available_locales = $locale->availableLocales('product', $product->id);
         $images = DB::table('product_images as images')->where('images.product_id', $product->id)->orderByDesc('images.is_primary')->orderBy('images.position')->orderBy('images.id')->select('images.url','images.position','images.is_primary');

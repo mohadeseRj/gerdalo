@@ -35,6 +35,21 @@ class ProductDetailTest extends TestCase {
         }
         $this->getJson('/api/v1/products/missing')->assertNotFound();
     }
+
+    public function test_detail_returns_safe_formatted_description_from_existing_data(): void
+    {
+        $id = $this->setupProduct();
+        DB::table('content_translations')->where('product_id', $id)->update([
+            'description' => '<p style="color: red">لباس <strong>خیلی زیبا</strong></p>'
+                .'<p><a href="/products/?a=1&amp;b=2">فهرست</a><a href="file:///example">نمونه</a></p>'
+                .'<style>p { color: red }</style>',
+        ]);
+
+        $this->getJson('/api/v1/products/shirt')->assertOk()->assertJsonPath('description',
+            '<p>لباس <strong>خیلی زیبا</strong></p>'
+                .'<p><a href="/products/?a=1&amp;b=2" rel="noopener noreferrer">فهرست</a>'
+                .'<a rel="noopener noreferrer">نمونه</a></p>');
+    }
     public function test_related_fallback_manual_visibility_and_constant_queries(): void {
         $id=$this->setupProduct(); $counts=[];
         foreach ([1,30] as $size) {
