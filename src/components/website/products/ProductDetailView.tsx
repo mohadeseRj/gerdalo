@@ -48,7 +48,16 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
           <Typography variant="h5">{product.final_price === null ? list('unpriced') : price(product.final_price)}</Typography>
           <Chip label={product.is_purchasable ? t('available') : t('unavailable')} />
         </Stack>
-        {product.description && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{product.description}</Typography>}
+        {product.description && (
+          <Typography component="div" className="product-description" sx={{
+            whiteSpace: 'pre-wrap',
+            '& p + p': { mt: 1.5 },
+            '& :is(ul, ol)': { ps: 3, my: 1 },
+            '& ul': { listStyleType: 'disc' },
+            '& ol': { listStyleType: 'decimal' },
+            '& a': { textDecoration: 'underline' },
+          }} dangerouslySetInnerHTML={{ __html: product.description }} />
+        )}
       </Stack>
     </Box>
     <Typography component="h2" variant="h5" sx={{ mt: 5, mb: 2 }}>{t('variants')}</Typography>
