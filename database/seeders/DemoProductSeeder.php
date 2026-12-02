@@ -97,10 +97,12 @@ class DemoProductSeeder extends Seeder
             }
             foreach (DB::table('products')->get() as $product) {
                 foreach (['fa','en'] as $locale) {
-                    // One deliberately untranslated product is visible only in Persian.
-                    if ($locale === 'en' && $product->slug === 'demo-product-3') continue;
+                    // Two products intentionally have a single language. The fifth has an English draft.
+                    if (($locale === 'en' && $product->slug === 'demo-product-3')
+                        || ($locale === 'fa' && $product->slug === 'demo-product-4')) continue;
+                    $status = $locale === 'en' && $product->slug === 'demo-product-5' ? 'draft' : 'published';
                     DB::table('content_translations')->insert([
-                        'status'=>'published','entity_type'=>'product','product_id'=>$product->id,'locale'=>$locale,
+                        'status'=>$status,'entity_type'=>'product','product_id'=>$product->id,'locale'=>$locale,
                         'name'=>$locale === 'fa' ? $product->name : 'Demo product '.$product->id,
                         'title'=>$locale === 'fa' ? $product->title : 'Demo design '.$product->id,
                         'description'=>$locale === 'fa' ? $product->description : 'Demo product with multiple color and size combinations.',
@@ -121,6 +123,6 @@ class DemoProductSeeder extends Seeder
                 'alt'=>$locale === 'fa' ? $image->alt : 'Demo product side image',
             ]);
         });
-        $this->command?->info('Created 12 demo products: 10 public (1 out of stock), 1 draft, 1 future. All records use demo identifiers.');
+        $this->command?->info('Created 12 demo products, including Persian-only, English-only, and an English draft.');
     }
 }

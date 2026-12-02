@@ -47,4 +47,18 @@ class CatalogAdminImageTest extends TestCase
     {
         $this->getJson('/api/v1/admin/catalog/products/1/images')->assertUnauthorized();$u=$this->admin([]);$p=$this->product();$this->getJson("/api/v1/admin/catalog/products/$p->id/images")->assertForbidden();$this->postJson("/api/v1/admin/catalog/products/$p->id/images",[])->assertForbidden();$this->deleteJson('/api/v1/admin/catalog/images/1')->assertForbidden();
     }
+
+    public function test_image_accepts_no_alt_and_public_response_omits_the_field(): void
+    {
+        Storage::fake('public');
+        $this->admin();
+        $product = $this->product();
+        $this->publishProductFixture($product->id);
+        $product->update(['status' => 'published', 'published_at' => '2020-01-01']);
+        $data = $this->data();
+        unset($data['alt']);
+        $this->postJson("/api/v1/admin/catalog/products/$product->id/images", $data)->assertCreated();
+        $this->getJson("/api/v1/products/$product->slug")->assertOk()
+            ->assertJsonCount(1, 'images')->assertJsonMissingPath('images.0.alt');
+    }
 }

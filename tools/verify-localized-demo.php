@@ -18,10 +18,18 @@ try {
     foreach (['fa','en'] as $locale) {
         $response=$kernel->handle(Illuminate\Http\Request::create('/api/v1/products?locale='.$locale,'GET',[],[],[],['HTTP_ACCEPT'=>'application/json']));
         $data=json_decode($response->getContent(),true);
-        if ($response->getStatusCode() !== 200 || $data['total'] !== ($locale === 'fa' ? 10 : 9)) throw new RuntimeException('Public demo failed');
+        if ($response->getStatusCode() !== 200 || $data['total'] !== ($locale === 'fa' ? 9 : 8)) throw new RuntimeException('Public demo failed');
     }
     $response=$kernel->handle(Illuminate\Http\Request::create('/api/v1/products/demo-product-3?locale=en','GET',[],[],[],['HTTP_ACCEPT'=>'application/json']));
     if ($response->getStatusCode() !== 404) throw new RuntimeException('Untranslated product must return 404');
+    foreach ([
+        ['demo-product-3', 'fa', 200], ['en-demo-product-4', 'en', 200],
+        ['demo-product-4', 'fa', 404], ['en-demo-product-5', 'en', 404],
+    ] as [$slug, $locale, $status]) {
+        $route = "/api/v1/products/$slug?locale=$locale";
+        $response = $kernel->handle(Illuminate\Http\Request::create($route, 'GET', [], [], [], ['HTTP_ACCEPT'=>'application/json']));
+        if ($response->getStatusCode() !== $status) throw new RuntimeException("Unexpected status for $route");
+    }
     try { DB::table('languages')->where('code','fa')->update(['is_active'=>false]); throw new RuntimeException('Default guard failed'); }
     catch (Illuminate\Database\QueryException $expected) {}
     echo 'PASS MySQL migrations, bilingual demo (12 products / 48 variants), locale isolation and default guard'.PHP_EOL;

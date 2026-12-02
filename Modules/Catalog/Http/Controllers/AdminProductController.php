@@ -132,7 +132,7 @@ class AdminProductController
 
     private function categories(): array
     {
-        $items = DB::table('catalog_categories')->where('is_active', true)->orderBy('position')->orderBy('id')->get();
+        $items = DB::table('catalog_categories')->orderBy('position')->orderBy('id')->get();
         $translations = Translations::map('category', $items->pluck('id')->all());
 
         return $items->map(fn ($category) => [
