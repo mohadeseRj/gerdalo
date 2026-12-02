@@ -134,6 +134,10 @@ final class DesignerProductController
             if ($modelChanged) {
                 $this->options->sync($product, $models);
             }
+            if ($share !== null && Variant::query()->where('product_model_id', $product->product_model_id)
+                ->where('selection_enabled', true)->max('price_toman') > DesignerProductType::MAX_PRICE - $share) {
+                throw ValidationException::withMessages(['share_toman' => 'product.share_range']);
+            }
             if ($changed && $product->review_status === ProductReview::APPROVED) {
                 $this->validateSubmission($owner, $product);
                 $this->review->transition($product, $owner, 'edit_approved');
@@ -199,6 +203,9 @@ final class DesignerProductController
         $product = DB::transaction(function () use ($request, $action, $data) {
             $product = Product::query()->whereNotNull('review_status')->lockForUpdate()->findOrFail($request->route('product'));
             $this->checkVersion($product, $data);
+            if ($action === 'approve' && $product->review_status === ProductReview::PENDING && $product->designVersion()->lockForUpdate()->first()?->review_status === 'rejected') {
+                throw ValidationException::withMessages(['design_version_id' => 'design.rejected']);
+            }
             $this->review->transition($product, $request->user(), $action, $data['reason'] ?? null);
             $product->version++;
             $product->save();
@@ -256,6 +263,8 @@ final class DesignerProductController
                 ->where('designer_id', $owner->id)->where('product_type', $policy->getKey()))->first();
             if (! $design) {
                 $errors['design_version_id'] = 'design.not_owned';
+            } elseif ($design->review_status === 'rejected') {
+                $errors['design_version_id'] = 'design.rejected';
             } elseif (! Storage::disk(DesignFiles::DISK)->exists($design->original_path)
                 || ! Storage::disk(DesignFiles::DISK)->exists($design->preview_path)) {
                 $errors['design_version_id'] = 'design.missing';

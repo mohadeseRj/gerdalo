@@ -3,12 +3,21 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
+use Modules\Users\Support\DesignerTerms;
+use Modules\Catalog\Models\DesignerProductType;
+use Modules\Catalog\Models\Product;
+use Modules\Catalog\Models\ProductModel;
+use Modules\Catalog\Services\DesignFiles;
+use Modules\Catalog\Services\DesignerModelOptions;
+use Modules\Catalog\Services\ProductReview;
 
 class DemoProductSeeder extends Seeder
 {
@@ -22,7 +31,8 @@ class DemoProductSeeder extends Seeder
             || !in_array($connection->getConfig('host'), ['127.0.0.1', 'localhost', '::1'], true)) {
             throw new \RuntimeException('DemoProductSeeder requires local MySQL on loopback.');
         }
-        foreach (['catalog_categories', 'product_models', 'catalog_variants', 'products', 'inventory_changes', 'content_translations'] as $table) {
+        foreach (['catalog_categories', 'product_models', 'catalog_variants', 'products', 'inventory_changes', 'content_translations',
+            'designs', 'design_versions', 'designer_product_types'] as $table) {
             if (!Schema::hasTable($table)) {
                 throw new \RuntimeException('Required catalog migrations are missing; no demo data written.');
             }
@@ -39,7 +49,8 @@ class DemoProductSeeder extends Seeder
             }
         }
 
-        DB::transaction(function () {
+        $stored = [];
+        $seed = function () use (&$stored) {
             $designers = $this->designers();
             $categories = [];
             foreach (['tshirt' => 'تی‌شرت', 'mug' => 'ماگ', 'hoodie' => 'هودی', 'poster' => 'پوستر'] as $type => $name) {
@@ -132,26 +143,36 @@ class DemoProductSeeder extends Seeder
                 'status'=>'published','entity_type'=>'image','image_id'=>$image->id,'locale'=>$locale,
                 'alt'=>$locale === 'fa' ? $image->alt : 'Demo product side image',
             ]);
-        });
-        $this->command?->info('Created 12 demo products and three demo designers.');
+            $this->workflowDemos($designers, $stored);
+        };
+        try {
+            DB::transaction($seed);
+        } catch (\Throwable $failure) {
+            if ($stored) {
+                Storage::disk(DesignFiles::DISK)->delete($stored);
+            }
+            throw $failure;
+        }
+        $this->command?->info('Created 12 catalog products, four designer products and four demo designers.');
     }
 
     private function designers(): array
     {
         $designers = [];
         foreach ([
-            DesignerAccess::APPROVED => ['آوا', 'نقش', 'Ava Naghsh'],
-            DesignerAccess::PENDING => ['نیما', 'رنگ', 'Nima Rang'],
-            DesignerAccess::DISABLED => ['رویا', 'طرح', 'Roya Tarh'],
-        ] as $status => [$firstName, $lastName, $englishName]) {
+            DesignerAccess::APPROVED => ['آوا', 'نقش', 'Ava Naghsh', DesignerAccess::APPROVED],
+            'second-approved' => ['سارا', 'شکل', 'Sara Shekl', DesignerAccess::APPROVED],
+            DesignerAccess::PENDING => ['نیما', 'رنگ', 'Nima Rang', DesignerAccess::PENDING],
+            DesignerAccess::DISABLED => ['رویا', 'طرح', 'Roya Tarh', DesignerAccess::DISABLED],
+        ] as $key => [$firstName, $lastName, $englishName, $status]) {
             $designer = new User([
-                'first_name' => $firstName, 'last_name' => $lastName, 'email' => "demo-designer-$status@example.test",
+                'first_name' => $firstName, 'last_name' => $lastName, 'email' => "demo-designer-$key@example.test",
                 'type' => User::TYPE_DESIGNER, 'is_active' => $status === DesignerAccess::APPROVED,
                 'email_visible' => false, 'phone_visible' => false, 'password' => Hash::make(Str::password(24)),
             ]);
             $designer->forceFill(['designer_status' => $status, 'email_verified_at' => now()])->save();
             $designer->assignRole(User::TYPE_DESIGNER);
-            $designers[$status] = $designer->id;
+            $designers[$key] = $designer->id;
             foreach (['fa', 'en'] as $locale) {
                 $designer->translations()->create([
                     'locale' => $locale, 'entity_type' => 'designer',
@@ -164,5 +185,72 @@ class DemoProductSeeder extends Seeder
         }
 
         return $designers;
+    }
+
+    private function workflowDemos(array $designers, array &$stored): void
+    {
+        $policy = new DesignerProductType([
+            'min_width' => 100, 'min_height' => 100, 'max_pixels' => DesignerProductType::DEFAULT_PIXELS,
+            'max_bytes' => DesignerProductType::MAX_BYTES, 'share_min_toman' => 10000, 'share_max_toman' => 60000,
+        ]);
+        $policy->product_type = 'mug';
+        $policy->save();
+        $policy->refresh();
+        $options = app(DesignerModelOptions::class);
+        $models = $options->eligible('mug')->limit(2)->get();
+        $terms = app(DesignerTerms::class)->current();
+        if (! $terms || $models->isEmpty()) {
+            throw new \RuntimeException('Designer demo needs a current terms version and eligible mug models.');
+        }
+
+        foreach ([DesignerAccess::APPROVED, 'second-approved'] as $index => $key) {
+            $user = User::findOrFail($designers[$key]);
+            DB::table('designer_terms_acceptances')->insert([
+                'designer_id' => $user->id, 'version' => $terms->version, 'accepted_at' => now(),
+            ]);
+            $path = tempnam(sys_get_temp_dir(), 'gerdalo-design-');
+            if ($path === false) throw new \RuntimeException('Cannot create a demo image.');
+            try {
+                $image = imagecreatetruecolor(160, 160);
+                $background = imagecolorallocate($image, 245, 214, 110);
+                $ink = imagecolorallocate($image, 55 + $index * 40, 100, 86);
+                imagefill($image, 0, 0, $background);
+                imagefilledellipse($image, 80, 80, 100, 100, $ink);
+                if (! imagepng($image, $path)) throw new \RuntimeException('Cannot encode the demo image.');
+                $file = new UploadedFile($path, 'demo-design-'.($index + 1).'.png', null, null, true);
+                $design = app(DesignFiles::class)->upload($user, $policy, $file, null);
+                array_push($stored, $design->original_path, $design->preview_path);
+            } finally {
+                unlink($path);
+            }
+            if ($index === 1) $design->update(['review_status' => 'approved']);
+            $states = $index === 0 ? [ProductReview::DRAFT, ProductReview::PENDING] : [ProductReview::APPROVED, ProductReview::REJECTED];
+            foreach ($states as $state) {
+                $slug = 'designer-demo-'.$state;
+                $name = match ($state) {
+                    ProductReview::DRAFT => 'ماگ طراح · پیش‌نویس',
+                    ProductReview::PENDING => 'ماگ طراح · در انتظار بررسی',
+                    ProductReview::APPROVED => 'ماگ طراح · تأییدشده',
+                    ProductReview::REJECTED => 'ماگ طراح · برگشت برای اصلاح',
+                };
+                $anchor = new ProductModel(['category_id' => $models->first()->category_id, 'name' => $name, 'slug' => $slug, 'product_type' => 'mug']);
+                $anchor->studio_generated = true;
+                $anchor->save();
+                $approved = $state === ProductReview::APPROVED;
+                $product = Product::create([
+                    'designer_id' => $user->id, 'design_version_id' => $design->id, 'designer_share_toman' => 25000,
+                    'product_model_id' => $anchor->id, 'name' => $name, 'title' => $name, 'slug' => $slug,
+                    'review_status' => $state, 'review_submitted_at' => $state === ProductReview::DRAFT ? null : now()->subHour(),
+                    'review_reason' => $state === ProductReview::REJECTED ? 'لطفاً توضیح آماده‌سازی طرح را کامل کنید.' : null,
+                    'status' => $approved ? 'published' : 'draft', 'published_at' => $approved ? now()->subHour() : null,
+                    'main_image_url' => $approved ? '/demo/products/product-2.webp' : null,
+                ]);
+                $options->sync($product, $models);
+                $product->translations()->create([
+                    'entity_type' => 'product', 'locale' => 'fa', 'name' => $name, 'title' => $name, 'slug' => $slug,
+                    'description' => '<p>محصول نمایشی گردش طرح و محصول گردالو.</p>', 'status' => $approved ? 'published' : 'draft',
+                ]);
+            }
+        }
     }
 }

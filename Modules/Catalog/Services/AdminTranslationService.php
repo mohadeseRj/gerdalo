@@ -54,6 +54,9 @@ class AdminTranslationService
             $rules["$prefix.published_at"] = ['nullable', 'date'];
             foreach ($fields as $field) {
                 $max = in_array($field, ['description', 'print_description'], true) ? 20000 : 255;
+                if ($type === 'product' && $field === 'description') {
+                    $max = config('catalog.products.description_max_chars');
+                }
                 $rules["$prefix.$field"] = ['nullable', 'string', "max:$max"];
                 if ($type === 'category') {
                     $rules["$prefix.$field"][] = function ($attribute, $value, $fail): void {
@@ -77,6 +80,9 @@ class AdminTranslationService
             }
             if (array_key_exists('description', $values) && in_array($type, ['product', 'designer'], true)) {
                 $values['description'] = CatalogHtmlSanitizer::clean($values['description'], "translations.$code.description");
+                if (strlen($values['description'] ?? '') > 65535) {
+                    throw ValidationException::withMessages(["translations.$code.description" => 'The formatted description exceeds the storage limit.']);
+                }
             }
             if (array_key_exists('slug', $values)) {
                 $raw = $values['slug'];
@@ -230,6 +236,8 @@ class AdminTranslationService
                 $withdrawOwnProfile = $type === 'designer' && $values['status'] === 'draft'
                     && $request->user()->isDesigner() && $request->user()->id === $owner->id;
                 abort_unless($withdrawOwnProfile || $request->user()->can(self::permission($type)), 403);
+                abort_if($type === 'product' && $values['status'] === 'published' && $owner->review_status !== null
+                    && $owner->review_status !== ProductReview::APPROVED, 409, 'Review approval is required before publication.');
             }
             if ($values['status'] === 'published') {
                 $missing = self::missing($values, $variants, $code);

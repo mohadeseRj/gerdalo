@@ -11,5 +11,6 @@ class Product extends Model {
     public function translations() { return $this->hasMany(ContentTranslation::class,'product_id'); }
     public function productModel() { return $this->belongsTo(ProductModel::class); }
     public function designVersion() { return $this->belongsTo(DesignVersion::class); }
+    public function designer() { return $this->belongsTo(\Modules\Users\Models\User::class)->withTrashed(); }
     public function selectedModels() { return $this->belongsToMany(ProductModel::class, 'designer_product_models'); }
 }

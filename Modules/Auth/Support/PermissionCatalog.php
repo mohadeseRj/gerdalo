@@ -23,7 +23,7 @@ class PermissionCatalog
     public static function all(): array
     {
         $designers = DesignerAccess::permissions() + DesignerAccess::profilePermissions()
-            + DesignerAccess::designPermissions() + DesignerAccess::productReviewPermissions();
+            + DesignerAccess::designPermissions() + DesignerAccess::productReviewPermissions() + DesignerAccess::designReviewPermissions();
         return [
             ...array_map(
                 fn ($name, $label) => ['name' => $name, 'display_name' => $label, 'group' => 'Designers', 'description' => $label],

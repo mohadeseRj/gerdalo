@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Models\{Product, ProductModel};
 use Modules\Catalog\Services\AdminTranslationService as Translations;
+use Modules\Catalog\Services\ProductReview;
 
 class AdminProductController
 {
@@ -18,11 +19,13 @@ class AdminProductController
             'search' => ['sometimes', 'string', 'max:200'],
             'category_id' => ['sometimes', 'integer', 'exists:catalog_categories,id'],
             'designer_id' => ['sometimes', 'integer', Rule::exists('users', 'id')->where('type', 'designer')],
+            'product_id' => ['sometimes', 'integer', 'min:1'],
             'status' => ['sometimes', Rule::in(['draft', 'published', 'inactive'])],
         ]);
         $query = $this->query();
         if (isset($data['category_id'])) $query->where('pm.category_id', $data['category_id']);
         if (isset($data['designer_id'])) $query->where('products.designer_id', $data['designer_id']);
+        if (isset($data['product_id'])) $query->whereKey($data['product_id']);
         if (isset($data['status'])) $query->where('products.status', $data['status']);
         if (isset($data['search'])) {
             $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['search'])).'%';
@@ -64,6 +67,7 @@ class AdminProductController
         $codes = Translations::languages()->pluck('code')->all();
         $data = $request->validate(Translations::rules('product', $codes) + [
             'category_id' => ['required', 'integer', 'exists:catalog_categories,id'],
+            'product_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'base_price_toman' => ['required', 'integer', 'min:0', 'max:9007199254740991'],
             'discount_percent' => ['required', 'integer', 'between:0,100'],
             'status' => ['required', Rule::in(['draft', 'published', 'inactive'])],
@@ -74,6 +78,8 @@ class AdminProductController
         return Translations::write('product', $id, $data['translations'], function () use ($request, $id, $data, $codes) {
             $product = $id ? Product::query()->lockForUpdate()->findOrFail($id) : new Product();
             abort_if($id && $product->version !== (int) $data['version'], 409, 'Product changed; reload before editing.');
+            abort_if($product->review_status !== null && $product->review_status !== ProductReview::APPROVED
+                && $product->status !== 'published' && $data['status'] === 'published', 409, 'Review approval is required before publication.');
             $existing = $id ? (Translations::map('product', [$id])[$id] ?? []) : [];
             $changes = Translations::prepare('product', $data['translations'], $existing);
             $combined = $changes + $existing;
@@ -89,6 +95,9 @@ class AdminProductController
                 throw \Illuminate\Validation\ValidationException::withMessages($errors);
             }
             $model = $product->product_model_id ? ProductModel::query()->lockForUpdate()->findOrFail($product->product_model_id) : new ProductModel();
+            if (! $model->studio_generated && array_key_exists('product_type', $data)) {
+                $model->product_type = $data['product_type'];
+            }
             $model->fill([
                 'category_id' => $data['category_id'], 'name' => $legacy['name'],
                 'slug' => Translations::legacySlug('product_models', $legacy['slug'] ?? null, $model->id),
@@ -110,7 +119,7 @@ class AdminProductController
 
     private function query()
     {
-        return Product::query()->leftJoin('product_models as pm', 'pm.id', '=', 'products.product_model_id')->select('products.*', 'pm.category_id');
+        return Product::query()->leftJoin('product_models as pm', 'pm.id', '=', 'products.product_model_id')->select('products.*', 'pm.category_id', 'pm.product_type');
     }
 
     private function presentOwner(Product $product, array $codes): array
@@ -125,6 +134,7 @@ class AdminProductController
     {
         return [
             'id' => $product->id, 'product_model_id' => $product->product_model_id, 'category_id' => $product->category_id,
+            'product_type' => $product->product_type, 'review_status' => $product->review_status,
             'base_price_toman' => (int) $product->base_price_toman, 'discount_percent' => (int) $product->discount_percent,
             'status' => $product->status, 'published_at' => $product->published_at, 'version' => $product->version,
             'translations' => (object) $translations, 'translation_completeness' => Translations::completeness($translations, $variants, $codes),

@@ -64,6 +64,14 @@ final class DesignerAccess
         ];
     }
 
+    public static function designReviewPermissions(): array
+    {
+        return [
+            'designers.designs.approve' => 'Approve designer files',
+            'designers.designs.reject' => 'Reject designer files',
+        ];
+    }
+
     public static function installRole(): void
     {
         $role = Role::query()->updateOrCreate(

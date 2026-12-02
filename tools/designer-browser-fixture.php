@@ -29,6 +29,23 @@ DB::transaction(function () {
     $admin->markEmailAsVerified();
     $admin->assignRole('super-admin');
 
+    $workflow = User::create([
+        'email' => 'designer-test-workflow@example.test', 'password' => $password, 'type' => User::TYPE_DESIGNER,
+        'first_name' => 'Fixture', 'last_name' => 'Workflow', 'is_active' => true,
+    ]);
+    $workflow->forceFill(['designer_status' => DesignerAccess::APPROVED, 'email_verified_at' => now()])->save();
+    $workflow->assignRole('designer');
+    DB::table('designer_terms_acceptances')->insert(['designer_id' => $workflow->id, 'version' => 1, 'accepted_at' => now()]);
+    $category = DB::table('catalog_categories')->insertGetId(['name' => 'Mugs', 'slug' => 'browser-mugs']);
+    $model = DB::table('product_models')->insertGetId([
+        'category_id' => $category, 'name' => 'Browser mug model', 'slug' => 'browser-raw-mug', 'product_type' => 'mug',
+    ]);
+    DB::table('catalog_variants')->insert(['product_model_id' => $model, 'sku' => 'BROWSER-MUG', 'price_toman' => 50000, 'stock' => 7]);
+    DB::table('designer_product_types')->insert([
+        'product_type' => 'mug', 'min_width' => 80, 'min_height' => 80, 'max_pixels' => 50000,
+        'max_bytes' => 40000, 'share_min_toman' => 2000, 'share_max_toman' => 10000,
+    ]);
+
     foreach (['fixture' => DesignerAccess::APPROVED, 'pending' => DesignerAccess::PENDING, 'disabled' => DesignerAccess::DISABLED] as $code => $status) {
         $profile = User::create([
             'email' => "designer-test-$code@example.test", 'password' => $password, 'type' => User::TYPE_DESIGNER,

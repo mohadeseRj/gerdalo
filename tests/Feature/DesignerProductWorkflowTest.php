@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -193,5 +194,75 @@ class DesignerProductWorkflowTest extends TestCase
         $this->deleteJson(self::API.'/'.$id, ['version' => 1])->assertNoContent();
         $this->assertSoftDeleted('products', ['id' => $id]);
         $this->getJson(self::API.'/'.$id)->assertNotFound();
+    }
+
+    public function test_review_queue_filters_and_design_decision_is_private_and_audited(): void
+    {
+        $owner = $this->person();
+        $payload = $this->complete($owner);
+        $this->actingAs($owner, 'api');
+        $product = $this->postJson(self::API, $payload)->assertCreated()->json('data');
+        $this->postJson(self::API.'/'.$product['id'].'/submit', ['version' => 1])->assertOk();
+        $this->getJson(self::ADMIN)->assertForbidden();
+        $staff = $this->person('admin');
+        $this->actingAs($staff, 'api')->getJson(self::ADMIN)->assertForbidden();
+        $staff->givePermissionTo(['designers.products.view', 'designers.designs.view', 'designers.products.approve']);
+        $query = http_build_query(['product_type' => 'mug', 'designer_id' => $owner->id, 'q' => 'ماگ', 'to' => now()->toDateString()]);
+        $this->getJson(self::ADMIN.'?'.$query)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.designer.id', $owner->id);
+        $this->getJson(self::ADMIN.'?product_type=poster')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson(self::ADMIN.'?designer=Fixture')->assertOk()->assertJsonPath('total', 1);
+        $detail = $this->getJson(self::ADMIN.'/'.$product['id'])->assertOk()
+            ->assertJsonPath('data.variants.0.original_price', 54000)
+            ->assertJsonPath('data.design.id', $payload['design_version_id'])->assertJsonMissingPath('data.design.original_path')->json('data');
+        $designUrl = '/api/v1/admin/designs/'.$detail['design']['design_id'].'/versions/'.$detail['design']['id'];
+        $this->postJson($designUrl.'/reject', ['reason' => 'Artwork needs revision.'])->assertForbidden();
+        $staff->givePermissionTo('designers.designs.reject');
+        $this->postJson($designUrl.'/reject', ['reason' => 'Artwork needs revision.'])->assertOk()->assertJsonPath('data.review_status', 'rejected');
+        $this->postJson($designUrl.'/reject')->assertConflict();
+        $this->postJson(self::ADMIN.'/'.$product['id'].'/approve', ['version' => 2])->assertUnprocessable()
+            ->assertJsonPath('errors.design_version_id.0', 'design.rejected');
+        $audit = \Modules\Log\Models\LogEntry::where('action', 'design_version.rejected')->sole();
+        $this->assertSame($staff->id, $audit->actor_id);
+        $this->assertSame(['before' => null, 'after' => 'rejected', 'reason' => 'Artwork needs revision.'], $audit->meta);
+    }
+
+    public function test_catalog_publication_and_inventory_form_remain_the_only_publish_and_capacity_paths(): void
+    {
+        $this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);
+        Storage::fake('public');
+        $owner = $this->person();
+        $this->actingAs($owner, 'api');
+        $response = $this->postJson(self::API, $this->complete($owner))->assertCreated();
+        $id = $response->json('data.id');
+        $slug = $response->json('data.translations.fa.slug');
+        $this->postJson(self::API.'/'.$id.'/submit', ['version' => 1])->assertOk();
+        $staff = $this->person('admin');
+        $staff->givePermissionTo(['designers.products.approve', 'catalog.products.view', 'catalog.products.update',
+            'catalog.products.publish', 'catalog.variants.manage', 'catalog.inventory.adjust', 'catalog.images.manage']);
+        $this->actingAs($staff, 'api');
+        $product = Product::with('productModel')->findOrFail($id);
+        $productUrl = '/api/v1/admin/catalog/products/'.$id;
+        $publish = [
+            'category_id' => $product->productModel->category_id, 'base_price_toman' => 0, 'discount_percent' => 0,
+            'status' => 'published', 'translations' => ['fa' => ['status' => 'published']],
+        ];
+        $this->putJson($productUrl, ['version' => 2] + $publish)->assertConflict();
+        $this->patchJson($productUrl.'/translations/fa/publication', ['version' => 2, 'status' => 'published'])->assertConflict();
+        $this->postJson(self::ADMIN.'/'.$id.'/approve', ['version' => 2])->assertOk();
+        $this->getJson('/api/v1/products/'.rawurlencode($slug))->assertNotFound();
+        $this->postJson($productUrl.'/images', ['image' => UploadedFile::fake()->image('catalog-image.png', 120, 120), 'is_primary' => true])->assertCreated();
+        $this->putJson($productUrl, ['version' => 3] + $publish)->assertOk();
+        $this->getJson('/api/v1/admin/catalog/products?product_id='.$id)->assertOk()->assertJsonPath('products.total', 1);
+        $this->getJson('/api/v1/products/'.rawurlencode($slug))->assertOk()->assertJsonPath('is_purchasable', false)
+            ->assertJsonPath('variants.0.stock', 0);
+        $variant = DB::table('catalog_variants')->where('product_model_id', $product->product_model_id)->first();
+        $this->postJson('/api/v1/admin/variants', [
+            'product_model_id' => $product->product_model_id, 'stock' => 9, 'price_toman' => 5, 'sku' => 'UNSELECTED',
+            'is_active' => true, 'reason' => 'Should use selected models.', 'translations' => ['fa' => ['model' => 'ماگ'], 'en' => ['model' => 'Mug']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('product_model_id');
+        $this->postJson('/api/v1/admin/variants/'.$variant->id.'/inventory', ['stock' => 2, 'reason' => 'Counted in stock.', 'version' => $variant->version])->assertOk();
+        $this->getJson('/api/v1/products/'.rawurlencode($slug))->assertOk()->assertJsonPath('is_purchasable', true)
+            ->assertJsonPath('variants.0.stock', 2);
+        $this->assertDatabaseHas('inventory_changes', ['variant_id' => $variant->id, 'actor_id' => $staff->id, 'before' => 0, 'after' => 2]);
     }
 }
