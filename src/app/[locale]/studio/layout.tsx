@@ -15,6 +15,7 @@ export default async function StudioLayout({ children }: { children: ReactNode }
         <Typography variant="h5">{t("panel")}</Typography>
         <Stack component="nav" direction="row" flexWrap="wrap" aria-label={t("panel")}>
           <Button href="/studio/">{t("dashboard")}</Button>
+          <Button href="/studio/products/">{t("designerProducts")}</Button>
           <Button href="/studio/settings/">{t("settings")}</Button>
           <Button href="/studio/terms/">{t("terms")}</Button>
           <DesignerLogout />

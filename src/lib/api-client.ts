@@ -64,6 +64,7 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
 
   try {
     const response = await fetch(`${API_URL}${endpoint}`, config);
+    if (response.status === 204) return undefined as T;
     const data: ApiResponse<T> = await response.json();
 
     if (!response.ok) {
