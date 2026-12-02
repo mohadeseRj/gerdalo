@@ -5,6 +5,8 @@ namespace Modules\Catalog\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
+use Modules\Catalog\Http\Controllers\TranslationPublicationController;
+use Modules\Catalog\Services\AdminTranslationService;
 
 class CatalogServiceProvider extends ServiceProvider
 {
@@ -12,6 +14,13 @@ class CatalogServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
+        foreach (['product' => 'products', 'category' => 'categories'] as $type => $resource) {
+            $middleware = [...$admin, 'permission:'.AdminTranslationService::permission($type)];
+            Route::middleware($middleware)->patch("/api/v1/admin/catalog/$resource/{id}/translations/{locale}/publication",
+                [TranslationPublicationController::class, 'change'])->whereNumber('id')->defaults('entityType', $type);
+            Route::middleware($middleware)->post("/api/v1/admin/catalog/$resource/translation-publication",
+                [TranslationPublicationController::class, 'bulk'])->defaults('entityType', $type);
+        }
         Route::middleware([...$admin, 'permission:catalog.variants.manage'])->post('/api/v1/admin/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'store']);
         Route::middleware([...$admin, 'permission:catalog.variants.manage'])->put('/api/v1/admin/variants/{id}', [\Modules\Catalog\Http\Controllers\VariantController::class, 'update'])->whereNumber('id');
         Route::middleware([...$admin, 'permission:catalog.inventory.adjust'])->post('/api/v1/admin/variants/{id}/inventory', [\Modules\Catalog\Http\Controllers\VariantController::class, 'adjustInventory'])->whereNumber('id');

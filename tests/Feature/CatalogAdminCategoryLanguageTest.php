@@ -36,7 +36,7 @@ class CatalogAdminCategoryLanguageTest extends TestCase
             ->assertCreated()->assertJsonPath('is_active',true)->assertJsonPath('position',2)
             ->assertJsonPath('translations.fa.print_description','راهنمای چاپ فارسی')->json('id');
         $this->getJson('/api/v1/admin/catalog/categories?search=Clothing')->assertOk()->assertJsonPath('categories.total',1)->assertJsonPath('categories.data.0.translations.en.name','Clothing');
-        $updated=$this->categoryPayload('لباس','apparel'); $updated['is_active']=false; $updated['position']=9; $updated['translations']['en']['name']='Apparel';
+        $updated=$this->categoryPayload('لباس','apparel'); $updated['version']=1; $updated['is_active']=false; $updated['position']=9; $updated['translations']['en']['name']='Apparel';
         $this->putJson('/api/v1/admin/catalog/categories/'.$id,$updated)->assertOk()->assertJsonPath('is_active',false)->assertJsonPath('position',9)->assertJsonPath('translations.en.slug','apparel');
         $this->assertDatabaseHas('catalog_categories',['id'=>$id,'name'=>'پوشاک','slug'=>'لباس','is_active'=>false,'position'=>9]);
         $this->assertDatabaseHas('content_translations',['category_id'=>$id,'locale'=>'en','name'=>'Apparel','print_description'=>'English print guide']);
@@ -44,8 +44,9 @@ class CatalogAdminCategoryLanguageTest extends TestCase
         $this->postJson('/api/v1/admin/catalog/categories',$this->categoryPayload('دوم','apparel'))->assertStatus(422)->assertJsonValidationErrors('translations.en.slug');
         $bad=$this->categoryPayload('اسکریپت','script'); $bad['translations']['fa']['description']='<script>alert(1)</script>';
         $this->postJson('/api/v1/admin/catalog/categories',$bad)->assertStatus(422)->assertJsonValidationErrors('translations.fa.description');
-        $missing=$this->categoryPayload(); unset($missing['translations']['en']);
-        $this->postJson('/api/v1/admin/catalog/categories',$missing)->assertStatus(422)->assertJsonValidationErrors('translations.en');
+        $missing=$this->categoryPayload(); $missing['translations']['en']['status'] = 'published'; unset($missing['translations']['en']['name']);
+        $this->actingAs($this->admin(['catalog.categories.create', 'catalog.categories.publish']), 'api');
+        $this->postJson('/api/v1/admin/catalog/categories',$missing)->assertStatus(422)->assertJsonValidationErrors('translations.en.name');
     }
 
     public function test_language_management_default_guards_code_cascade_and_validation(): void

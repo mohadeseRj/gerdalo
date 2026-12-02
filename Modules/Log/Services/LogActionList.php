@@ -25,6 +25,7 @@ class LogActionList
             ['value' => 'blog_comment', 'label' => 'Blog comment'],
             ['value' => 'contact', 'label' => 'Contact'],
             ['value' => 'website_admin', 'label' => 'Website admin'],
+            ['value' => 'catalog', 'label' => 'Catalog'],
             ['value' => 'general', 'label' => 'General'],
         ];
     }
@@ -99,6 +100,9 @@ class LogActionList
             ['value' => 'website_admin.created', 'label' => 'Website admin created', 'category' => 'website_admin'],
             ['value' => 'website_admin.updated', 'label' => 'Website admin updated', 'category' => 'website_admin'],
             ['value' => 'website_admin.deleted', 'label' => 'Website admin deleted', 'category' => 'website_admin'],
+            ['value' => 'translation.published', 'label' => 'Translation published', 'category' => 'catalog'],
+            ['value' => 'translation.unpublished', 'label' => 'Translation unpublished', 'category' => 'catalog'],
+            ['value' => 'translation.rescheduled', 'label' => 'Translation rescheduled', 'category' => 'catalog'],
         ];
 
         $mdEntities = [

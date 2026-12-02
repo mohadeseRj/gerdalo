@@ -2,61 +2,90 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
-use App\Models\Language;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Category;
-use Modules\Catalog\Services\AdminTranslationService;
+use Modules\Catalog\Services\AdminTranslationService as Translations;
 
 class AdminCategoryController
 {
-    private array $fields = ['description', 'print_description'];
-
     public function index(Request $request)
     {
-        $data = $request->validate(['page' => ['sometimes','integer','min:1'], 'per_page' => ['sometimes','integer','min:1','max:100'], 'search' => ['sometimes','string','max:200']]);
+        $data = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'search' => ['sometimes', 'string', 'max:200'],
+        ]);
         $query = Category::query()->orderBy('position')->orderBy('id');
         if (isset($data['search'])) {
-            $term = '%'.str_replace(['!','%','_'], ['!!','!%','!_'], trim($data['search'])).'%';
-            $query->whereExists(fn ($q) => $q->selectRaw('1')->from('content_translations as t')->whereColumn('t.category_id','catalog_categories.id')->whereRaw("t.name LIKE ? ESCAPE '!'", [$term]));
+            $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['search'])).'%';
+            $query->whereHas('translations', fn ($translation) => $translation->whereRaw("name LIKE ? ESCAPE '!'", [$term]));
         }
+        Translations::filter($query, $request, 'category');
         $page = $query->paginate($data['per_page'] ?? 20);
-        $translations = AdminTranslationService::map('category', $page->getCollection()->pluck('id')->all());
-        $page->through(fn ($category) => $this->present($category, $translations[$category->id] ?? []));
-        return response()->json(['languages' => AdminTranslationService::languages(), 'categories' => $page]);
+        $translations = Translations::map('category', $page->getCollection()->pluck('id')->all());
+        $languages = Translations::languages();
+        $codes = $languages->pluck('code')->all();
+        $page->through(fn ($category) => $this->present($category, $translations[$category->id] ?? [], $codes));
+
+        return response()->json(['languages' => $languages, 'categories' => $page]);
     }
 
     public function show(int $id)
     {
         $category = Category::findOrFail($id);
-        return response()->json(['languages' => AdminTranslationService::languages(), 'category' => $this->present($category, AdminTranslationService::map('category', [$id])[$id] ?? [])]);
+        $languages = Translations::languages();
+
+        return response()->json(['languages' => $languages, 'category' => $this->present($category,
+            Translations::map('category', [$id])[$id] ?? [], $languages->pluck('code')->all())]);
     }
 
     public function store(Request $request)
     {
-        $data = AdminTranslationService::validate($request, 'category', null, $this->fields);
-        return DB::transaction(function () use ($data) {
-            $default = $data['translations'][Language::defaultCode()];
-            $category = Category::create(['name' => trim($default['name']), 'slug' => AdminTranslationService::normalizeSlug($default['slug']), 'is_active' => $data['is_active'] ?? true, 'position' => $data['position'] ?? 0]);
-            AdminTranslationService::save('category', $category->id, $data['translations'], $this->fields);
-            return response()->json($this->present($category->fresh(), AdminTranslationService::map('category', [$category->id])[$category->id] ?? []), 201);
-        });
+        return $this->write($request, null);
     }
 
     public function update(Request $request, int $id)
     {
-        $category = Category::findOrFail($id);
-        $data = AdminTranslationService::validate($request, 'category', $id, $this->fields);
-        return DB::transaction(function () use ($category, $data) {
-            $default = $data['translations'][Language::defaultCode()];
-            $category->update(['name' => trim($default['name']), 'slug' => AdminTranslationService::normalizeSlug($default['slug']), 'is_active' => $data['is_active'] ?? $category->is_active, 'position' => $data['position'] ?? $category->position]);
-            AdminTranslationService::save('category', $category->id, $data['translations'], $this->fields);
-            return response()->json($this->present($category->fresh(), AdminTranslationService::map('category', [$category->id])[$category->id] ?? []));
+        return $this->write($request, $id);
+    }
+
+    private function write(Request $request, ?int $id)
+    {
+        $codes = Translations::languages()->pluck('code')->all();
+        $data = $request->validate(Translations::rules('category', $codes) + [
+            'is_active' => ['sometimes', 'boolean'],
+            'position' => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
+            'published_at' => ['nullable', 'date'],
+            'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
+        ]);
+
+        return Translations::write('category', $id, $data['translations'], function () use ($request, $id, $data, $codes) {
+            $category = $id ? Category::query()->lockForUpdate()->findOrFail($id) : new Category();
+            abort_if($id && $category->version !== (int) $data['version'], 409, 'Category changed; reload before editing.');
+            $existing = $id ? (Translations::map('category', [$id])[$id] ?? []) : [];
+            $changes = Translations::prepare('category', $data['translations'], $existing);
+            $combined = $changes + $existing;
+            $legacy = Translations::legacyValues($combined, array_keys($combined));
+            $category->fill([
+                'name' => $legacy['name'], 'slug' => Translations::legacySlug('catalog_categories', $legacy['slug'] ?? null, $category->id),
+                'is_active' => $data['is_active'] ?? $category->is_active ?? true, 'position' => $data['position'] ?? $category->position ?? 0,
+                'version' => $id ? $category->version + 1 : 1,
+            ]);
+            if (array_key_exists('published_at', $data)) $category->published_at = $data['published_at'];
+            $category->save();
+            Translations::save($request, $category, 'category', $changes, $existing);
+
+            return response()->json($this->present($category->fresh(), Translations::map('category', [$category->id])[$category->id] ?? [], $codes), $id ? 200 : 201);
         });
     }
 
-    private function present(Category $category, array $translations): array
+    private function present(Category $category, array $translations, array $codes): array
     {
-        return ['id'=>$category->id, 'is_active'=>(bool)$category->is_active, 'position'=>(int)$category->position, 'translations'=>$translations, 'created_at'=>$category->created_at, 'updated_at'=>$category->updated_at];
+        return [
+            'id' => $category->id, 'is_active' => $category->is_active, 'position' => $category->position,
+            'version' => $category->version, 'published_at' => $category->published_at,
+            'translations' => (object) $translations, 'translation_completeness' => Translations::completeness($translations, [], $codes),
+            'created_at' => $category->created_at, 'updated_at' => $category->updated_at,
+        ];
     }
 }

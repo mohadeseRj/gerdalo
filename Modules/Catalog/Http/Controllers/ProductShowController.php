@@ -7,7 +7,7 @@ class ProductShowController {
     {
         $locale = \App\Services\ContentLocale::fromRequest($request);
         $slug = ProductOffer::query($locale)->where('products.id', $id)->select('pt.slug')->value('pt.slug');
-        abort_unless($slug, 404);
+        abort_if($slug === null, 404);
 
         return response()->json(['slug' => $slug]);
     }

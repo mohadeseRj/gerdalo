@@ -47,7 +47,7 @@ class CategoryController
         return DB::transaction(function () use ($data) {
             $category = Category::create($data);
             $category->translations()->create($data + [
-                'entity_type' => 'category', 'locale' => Language::defaultCode(), 'status' => 'published',
+                'entity_type' => 'category', 'locale' => Language::defaultCode(), 'status' => 'draft',
             ]);
 
             return response()->json($category, 201);
