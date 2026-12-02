@@ -6,6 +6,8 @@ export const STUDIO_BASE = PageUrls.Website.Studio;
 export const ACCOUNT_BASE = PageUrls.Website.Account;
 
 export const SIGN_IN_PATH = "/authentication/sign-in";
+export const DESIGNER_SIGN_IN_PATH = "/designer/sign-in";
+export const DESIGNER_REGISTER_PATH = "/designer/register";
 
 export function getLocaleFromPathname(pathname: string): string {
   const first = pathname.split("/").filter(Boolean)[0];

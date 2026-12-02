@@ -21,6 +21,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     locale, // Return the resolved locale
     messages: {
       ...(await importMessages(locale, "common")),
+      ...(await importMessages("fa", "designer")),
     },
   };
 });

@@ -22,7 +22,7 @@ interface RequestOptions extends RequestInit {
 }
 
 const PUBLIC_AUTH_PATH =
-  /\/v1\/auth\/(login|register|forgot-password|reset-password|email\/)/;
+  /\/v1\/(?:designer\/)?auth\/(login|register|forgot-password|reset-password|email\/)/;
 
 async function getAuthToken(): Promise<string | null> {
   if (typeof window !== 'undefined') {

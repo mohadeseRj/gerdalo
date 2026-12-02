@@ -9,6 +9,8 @@ import {
   AUTH_ROUTES,
   WEBSITE_DASHBOARD_BASE,
   STUDIO_BASE,
+  DESIGNER_SIGN_IN_PATH,
+  DESIGNER_REGISTER_PATH,
   ACCOUNT_BASE,
 } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
@@ -172,6 +174,23 @@ export async function proxy(request: NextRequest) {
     return servePersianRoute(request, normalizedPath, hasLocale);
   }
 
+  const isDesignerAuth = normalizedPath === DESIGNER_SIGN_IN_PATH || normalizedPath === DESIGNER_REGISTER_PATH;
+  if (isDesignerAuth || isStudioRoute(normalizedPath)) {
+    const url = request.nextUrl.clone();
+    if (!isDesignerAuth && userTypeFromToken !== "designer") {
+      url.pathname = localizePath(DESIGNER_SIGN_IN_PATH, "fa");
+      url.search = "";
+      const response = NextResponse.redirect(url);
+      if (hasStaleToken) response.cookies.delete("auth_token");
+      return response;
+    }
+    if (locale !== "fa") {
+      url.pathname = localizePath(normalizedPath, "fa");
+      return NextResponse.redirect(url, 308);
+    }
+    return servePersianRoute(request, normalizedPath, hasLocale);
+  }
+
   try {
     const rules = await getSEORedirects(locale);
     const match = findSEORedirect(pathnameWithoutLocale, rules, request.url);
@@ -183,15 +202,6 @@ export async function proxy(request: NextRequest) {
     }
   } catch {
     // ignore redirect fetch errors
-  }
-
-  if (isStudioRoute(normalizedPath)) {
-    if (!isAuthenticated || userTypeFromToken !== "designer") {
-      if (!isAuthenticated) {
-        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken);
-      }
-      return redirectHome(request, locale);
-    }
   }
 
   if (isAccountRoute(normalizedPath)) {

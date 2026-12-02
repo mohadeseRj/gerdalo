@@ -29,6 +29,7 @@ import { useAuthModal, type AuthModalRole } from "@/contexts/AuthModalContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api-client";
 import { getFieldError, phoneValidation, requiredValidation } from "@/utils/validation";
+import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
 
 function normalizePhone(value: string) {
   return value.replace(/[^\d+]/g, "");
@@ -73,6 +74,10 @@ export default function AuthModal() {
         : t("modal.forgotTitle");
 
   const handleRoleChange = (next: AuthModalRole) => {
+    if (next === "designer") {
+      window.location.assign(DESIGNER_SIGN_IN_PATH + "/");
+      return;
+    }
     setRole(next);
   };
 
@@ -154,7 +159,7 @@ export default function AuthModal() {
         phone: normalized,
         password,
         password_confirmation: passwordConfirmation,
-        type: role,
+        type: "customer",
       });
       setRegisterSuccess(true);
       setView("login");

@@ -14,10 +14,12 @@ import LoginIcon from "@mui/icons-material/Login";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import AuthLayout from "../AuthLayout";
 import authService from "@/services/auth.service";
+import { DESIGNER_SIGN_IN_PATH, SIGN_IN_PATH } from "@/lib/redirects";
 
 const ConfirmEmailForm: React.FC = () => {
   const t = useTranslations("common.auth");
   const searchParams = useSearchParams();
+  const signInPath = searchParams.get("account") === "designer" ? DESIGNER_SIGN_IN_PATH : SIGN_IN_PATH;
   const locale = useLocale();
   const [loading, setLoading] = React.useState(true);
   const [verified, setVerified] = React.useState(false);
@@ -87,7 +89,7 @@ const ConfirmEmailForm: React.FC = () => {
             <Alert severity="error" sx={{ mb: 3 }}>
               {error}
             </Alert>
-            <Link href={`/authentication/sign-in/`}>
+            <Link href={signInPath + "/"}>
               <Button
                 variant="contained"
                 startIcon={<LoginIcon sx={{ fontSize: "1.25rem" }} />}
@@ -141,7 +143,7 @@ const ConfirmEmailForm: React.FC = () => {
               </Typography>
             </Box>
 
-            <Link href={`/authentication/sign-in/`}>
+            <Link href={signInPath + "/"}>
               <Button
                 type="submit"
                 variant="contained"

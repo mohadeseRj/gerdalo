@@ -1,0 +1,14 @@
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { ApiError } from "@/lib/api-client";
+import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
+import { getDesignerTerms } from "@/services/designerService";
+
+export const requireDesigner = cache(async () => {
+  try {
+    return await getDesignerTerms();
+  } catch (error) {
+    if (error instanceof ApiError && [401, 403].includes(error.status)) redirect(DESIGNER_SIGN_IN_PATH + "/");
+    throw error;
+  }
+});
