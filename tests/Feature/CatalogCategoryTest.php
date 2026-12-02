@@ -9,6 +9,7 @@ use Tests\TestCase;
 class CatalogCategoryTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\PublishesCatalogFixtures;
 
     public function test_admin_requires_permission_and_unique_slug(): void
     {
@@ -33,7 +34,8 @@ class CatalogCategoryTest extends TestCase
 
     public function test_public_category_listing_and_validation(): void
     {
-        Category::create(['name' => 'ماگ', 'slug' => 'mugs']);
+        $category = Category::create(['name' => 'ماگ', 'slug' => 'mugs']);
+        $this->publishFixture('category', 'catalog_categories', $category->id, ['name', 'slug']);
         $this->getJson('/api/v1/categories')->assertOk()->assertJsonPath('data.0.slug', 'mugs');
         $this->getJson('/api/v1/categories?page=0')->assertStatus(422);
     }

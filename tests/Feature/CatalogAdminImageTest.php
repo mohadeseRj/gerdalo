@@ -12,6 +12,7 @@ use Tests\TestCase;
 class CatalogAdminImageTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\PublishesCatalogFixtures;
     private function admin(array$permissions=['catalog.images.view','catalog.images.manage']):User{$this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);$u=User::create(['identifier'=>uniqid('image-'),'email'=>uniqid().'@example.test','first_name'=>'Image','last_name'=>'Admin','password'=>bcrypt('x'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);$u->givePermissionTo($permissions);$this->actingAs($u,'api');return$u;}
     private function product():Product{$c=Category::create(['name'=>'C','slug'=>uniqid('c')]);$m=ProductModel::create(['category_id'=>$c->id,'name'=>'M','slug'=>uniqid('m')]);return Product::create(['name'=>'P','title'=>'P','slug'=>uniqid('p'),'product_model_id'=>$m->id,'status'=>'draft']);}
     private function data(string$name='photo.jpg',bool$primary=true):array{return['image'=>UploadedFile::fake()->image($name,1200,800),'is_primary'=>$primary?'1':'0','position'=>'2','alt'=>['fa'=>'نمای محصول','en'=>'Product view']];}
@@ -23,6 +24,7 @@ class CatalogAdminImageTest extends TestCase
         $firstPath="catalog/products/$p->id/".basename(parse_url($first->json('url'),PHP_URL_PATH));$this->assertNotNull(Product::find($p->id)->main_image_url);Storage::disk('public')->assertExists($firstPath);
         $second=$this->postJson($base,$this->data('side.png',false))->assertCreated();$secondId=$second->json('id');
         $this->putJson($base.'/order',['items'=>[['id'=>$id,'position'=>1],['id'=>$secondId,'position'=>0]],'primary_id'=>$secondId])->assertOk()->assertJsonPath('0.id',$secondId)->assertJsonPath('0.is_primary',true);
+        $this->publishProductFixture($p->id);
         $p->update(['status'=>'published','is_visible'=>true,'published_at'=>'2020-01-01']);$this->getJson('/api/v1/products/'.$p->slug)->assertOk()->assertJsonCount(2,'images');
         $this->postJson("/api/v1/admin/catalog/images/$id/replace",$this->data('replacement.webp',false))->assertOk()->assertJsonPath('mime_type','image/webp');Storage::disk('public')->assertMissing($firstPath);
         $this->deleteJson("/api/v1/admin/catalog/images/$secondId")->assertNoContent();$this->assertNull(Product::find($p->id)->main_image_url);

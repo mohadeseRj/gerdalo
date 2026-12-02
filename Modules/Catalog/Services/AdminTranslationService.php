@@ -86,7 +86,7 @@ class AdminTranslationService
             }
             $payload = ['entity_type' => $entityType, $entityType.'_id' => $ownerId, 'locale' => $language->code, 'name' => $name, 'slug' => $slug];
             foreach ($fields as $field) $payload[$field] = array_key_exists($field, $values) ? $values[$field] : null;
-            ContentTranslation::query()->updateOrCreate([$entityType.'_id' => $ownerId, 'locale' => $language->code], $payload);
+            ContentTranslation::query()->firstOrNew([$entityType.'_id' => $ownerId, 'locale' => $language->code], ['status' => 'published'])->fill($payload)->save();
         }
     }
 

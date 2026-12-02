@@ -18,14 +18,13 @@ try {
     foreach (['fa','en'] as $locale) {
         $response=$kernel->handle(Illuminate\Http\Request::create('/api/v1/products?locale='.$locale,'GET',[],[],[],['HTTP_ACCEPT'=>'application/json']));
         $data=json_decode($response->getContent(),true);
-        if ($response->getStatusCode() !== 200 || $data['total'] !== 10) throw new RuntimeException('Public demo failed');
+        if ($response->getStatusCode() !== 200 || $data['total'] !== ($locale === 'fa' ? 10 : 9)) throw new RuntimeException('Public demo failed');
     }
     $response=$kernel->handle(Illuminate\Http\Request::create('/api/v1/products/demo-product-3?locale=en','GET',[],[],[],['HTTP_ACCEPT'=>'application/json']));
-    $data=json_decode($response->getContent(),true);
-    if (!$data['translation_fallback'] || $data['is_purchasable']) throw new RuntimeException('Missing English/out-of-stock fixture failed');
+    if ($response->getStatusCode() !== 404) throw new RuntimeException('Untranslated product must return 404');
     try { DB::table('languages')->where('code','fa')->update(['is_active'=>false]); throw new RuntimeException('Default guard failed'); }
     catch (Illuminate\Database\QueryException $expected) {}
-    echo 'PASS MySQL migrations, bilingual demo (12 products / 48 variants), fallback, unavailable product and default guard'.PHP_EOL;
+    echo 'PASS MySQL migrations, bilingual demo (12 products / 48 variants), locale isolation and default guard'.PHP_EOL;
 } finally {
     DB::disconnect('mysql');
     // Only the exact random database created above can be removed.

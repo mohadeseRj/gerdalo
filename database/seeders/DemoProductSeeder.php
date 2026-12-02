@@ -90,17 +90,17 @@ class DemoProductSeeder extends Seeder
             foreach ($categories as $type => $categoryId) {
                 $category = DB::table('catalog_categories')->find($categoryId);
                 foreach (['fa','en'] as $locale) DB::table('content_translations')->insert([
-                    'entity_type'=>'category','category_id'=>$categoryId,'locale'=>$locale,
+                    'status'=>'published','entity_type'=>'category','category_id'=>$categoryId,'locale'=>$locale,
                     'name'=>$locale === 'fa' ? $category->name : ucfirst($type).' (demo)',
                     'slug'=>$locale === 'fa' ? $category->slug : 'en-'.$category->slug,
                 ]);
             }
             foreach (DB::table('products')->get() as $product) {
                 foreach (['fa','en'] as $locale) {
-                    // One deliberately untranslated product exercises whole-record fallback.
+                    // One deliberately untranslated product is visible only in Persian.
                     if ($locale === 'en' && $product->slug === 'demo-product-3') continue;
                     DB::table('content_translations')->insert([
-                        'entity_type'=>'product','product_id'=>$product->id,'locale'=>$locale,
+                        'status'=>'published','entity_type'=>'product','product_id'=>$product->id,'locale'=>$locale,
                         'name'=>$locale === 'fa' ? $product->name : 'Demo product '.$product->id,
                         'title'=>$locale === 'fa' ? $product->title : 'Demo design '.$product->id,
                         'description'=>$locale === 'fa' ? $product->description : 'Demo product with multiple color and size combinations.',
@@ -111,13 +111,13 @@ class DemoProductSeeder extends Seeder
             foreach (DB::table('catalog_variants')->get() as $variant) foreach (['fa','en'] as $locale) {
                 $colors=['red'=>'قرمز','black'=>'مشکی','white'=>'سفید','آبی'=>'آبی'];
                 DB::table('content_translations')->insert([
-                    'entity_type'=>'variant','variant_id'=>$variant->id,'locale'=>$locale,
+                    'status'=>'published','entity_type'=>'variant','variant_id'=>$variant->id,'locale'=>$locale,
                     'color'=>$locale === 'fa' ? ($colors[$variant->color] ?? $variant->color) : ($variant->color === 'آبی' ? 'Blue' : ucfirst($variant->color)),
                     'size'=>$variant->size,'model'=>$locale === 'fa' ? 'کلاسیک' : 'Classic',
                 ]);
             }
             foreach (DB::table('product_images')->get() as $image) foreach (['fa','en'] as $locale) DB::table('content_translations')->insert([
-                'entity_type'=>'image','image_id'=>$image->id,'locale'=>$locale,
+                'status'=>'published','entity_type'=>'image','image_id'=>$image->id,'locale'=>$locale,
                 'alt'=>$locale === 'fa' ? $image->alt : 'Demo product side image',
             ]);
         });

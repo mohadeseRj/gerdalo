@@ -24,8 +24,10 @@ class CatalogServiceProvider extends ServiceProvider
                 $language->is_active=(bool)$language->is_active; $language->is_default=(bool)$language->is_default; return $language;
             })));
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
+        Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'index']);
+        Route::middleware('api')->get('/api/v1/categories/{slug}', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'show']);
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:catalog.categories.create'])
             ->post('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'store']);
         Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'index']);

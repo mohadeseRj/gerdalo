@@ -10,4 +10,10 @@ class Category extends Model
     protected $fillable = ['name', 'slug', 'is_active', 'position'];
     protected $casts = ['is_active' => 'boolean', 'position' => 'integer'];
     public function translations() { return $this->hasMany(\App\Models\ContentTranslation::class,'category_id'); }
+
+    public static function constrainPublic(\Illuminate\Database\Query\Builder $query, string $alias): void
+    {
+        $query->where("$alias.is_active", true);
+        \App\Services\ContentLocale::allowUnscheduledOrDue($query, "$alias.published_at");
+    }
 }

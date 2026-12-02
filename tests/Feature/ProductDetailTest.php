@@ -5,11 +5,14 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 class ProductDetailTest extends TestCase {
     use RefreshDatabase;
+    use \Tests\PublishesCatalogFixtures;
     private function setupProduct(): int {
         $c = DB::table('catalog_categories')->insertGetId(['name'=>'Clothing','slug'=>'clothing']);
         $m = DB::table('product_models')->insertGetId(['name'=>'Shirt','slug'=>'shirt','category_id'=>$c]);
         DB::table('catalog_variants')->insert(['product_model_id'=>$m,'sku'=>'A','price_toman'=>101,'stock'=>6,'color'=>'red','size'=>'M','model'=>'classic']);
-        return DB::table('products')->insertGetId(['name'=>'Shirt','title'=>'Title','slug'=>'shirt','product_model_id'=>$m,'published_at'=>'2020-01-01','discount_percent'=>50,'description'=>'Description','main_image_url'=>'/main.webp']);
+        $id = DB::table('products')->insertGetId(['name'=>'Shirt','title'=>'Title','slug'=>'shirt','product_model_id'=>$m,'published_at'=>'2020-01-01','discount_percent'=>50,'description'=>'Description','main_image_url'=>'/main.webp']);
+        $this->publishProductFixture($id);
+        return $id;
     }
     public function test_detail_and_listing_share_prices_and_availability(): void {
         $id=$this->setupProduct();
@@ -38,6 +41,8 @@ class ProductDetailTest extends TestCase {
             foreach (range(1,$size) as $i) {
                 DB::table('catalog_variants')->insertOrIgnore(['product_model_id'=>1,'sku'=>'V'.$i,'price_toman'=>200,'stock'=>2]);
                 DB::table('products')->insertOrIgnore(['name'=>'Related','slug'=>'related'.$i,'product_model_id'=>1,'published_at'=>'2021-01-01']);
+                $relatedId = DB::table('products')->where('slug', 'related'.$i)->value('id');
+                $this->publishProductFixture($relatedId);
                 DB::table('product_images')->insert(['product_id'=>$id,'url'=>'/image.webp','position'=>$i]);
             }
             DB::enableQueryLog(); DB::flushQueryLog();
@@ -45,8 +50,8 @@ class ProductDetailTest extends TestCase {
             $counts[]=count(DB::getQueryLog()); DB::disableQueryLog();
             $this->assertNotContains($id,array_column($response->json('related'),'id'));
         }
-        // One language lookup plus the five existing detail queries.
-        $this->assertSame([6,6],$counts);
+        // Language lookup and available locales are each one query.
+        $this->assertSame([7,7],$counts);
         $related=DB::table('products')->where('slug','related1')->value('id');
         DB::table('product_related')->insert(['product_id'=>$id,'related_product_id'=>$related]);
         $this->getJson('/api/v1/products/shirt')->assertJsonCount(1,'related')->assertJsonPath('related.0.slug','related1');

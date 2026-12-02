@@ -3,7 +3,6 @@
 namespace Modules\Catalog\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ProductIndexController
 {
@@ -21,10 +20,10 @@ class ProductIndexController
         $final = \Modules\Catalog\Services\ListingPrice::finalSql();
         if (isset($data['q'])) {
             $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['q'])).'%';
-            $query->where(fn ($q) => $q->whereRaw($locale->field('pt','name','products.name')." LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw($locale->field('pt','title','products.title')." LIKE ? ESCAPE '!'", [$term]));
+            $query->where(fn ($q) => $q->whereRaw("pt.name LIKE ? ESCAPE '!'", [$term])
+                ->orWhereRaw("pt.title LIKE ? ESCAPE '!'", [$term]));
         }
-        if (isset($data['category_id'])) $query->where('models.category_id', $data['category_id']);
+        if (isset($data['category_id'])) $query->where('ct.category_id', $data['category_id']);
         if (isset($data['type'])) $query->where('models.product_type', $data['type']);
         $sort = $data['sort'] ?? 'newest';
         if (str_starts_with($sort, 'price_')) {

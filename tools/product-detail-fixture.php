@@ -23,12 +23,12 @@ DB::transaction(function () use ($slug) {
     foreach ([
         'fa'=>['name'=>'دسته مرورگر','slug'=>$slug.'-category'],
         'en'=>['name'=>'Browser category','slug'=>'en-'.$slug.'-category'],
-    ] as $locale=>$translation) DB::table('content_translations')->insert(['entity_type'=>'category','category_id'=>$c,'locale'=>$locale]+$translation);
+    ] as $locale=>$translation) DB::table('content_translations')->insert(['status'=>'published','entity_type'=>'category','category_id'=>$c,'locale'=>$locale]+$translation);
     $m=DB::table('product_models')->insertGetId(['category_id'=>$c,'name'=>'Fixture','slug'=>$slug]);
     foreach ([[6,true],[3,true],[0,true],[5,false]] as $i=>[$stock,$active]) {
         $v=DB::table('catalog_variants')->insertGetId(['product_model_id'=>$m,'sku'=>$slug.$i,'price_toman'=>101+$i*100,'stock'=>$stock,'is_active'=>$active,'color'=>'Blue','size'=>['M','L','XL','S'][$i],'model'=>'Classic']);
         foreach (['fa'=>['color'=>'آبی','size'=>['متوسط','بزرگ','خیلی بزرگ','کوچک'][$i],'model'=>'کلاسیک'], 'en'=>['color'=>'Blue','size'=>['M','L','XL','S'][$i],'model'=>'Classic']] as $locale=>$translation) {
-            DB::table('content_translations')->insert(['entity_type'=>'variant','variant_id'=>$v,'locale'=>$locale]+$translation);
+            DB::table('content_translations')->insert(['status'=>'published','entity_type'=>'variant','variant_id'=>$v,'locale'=>$locale]+$translation);
         }
     }
     foreach ([$slug,$slug.'-related'] as $s) {
@@ -36,10 +36,10 @@ DB::transaction(function () use ($slug) {
         foreach ([
             'fa'=>['name'=>'محصول مرورگر','title'=>'عنوان محصول مرورگر','description'=>'توضیح واقعی محصول برای آزمون مرورگر.','slug'=>$s],
             'en'=>['name'=>'English browser product','title'=>'English browser product title','description'=>'English integration fixture description.','slug'=>'en-'.$s],
-        ] as $locale=>$translation) DB::table('content_translations')->insert(['entity_type'=>'product','product_id'=>$p,'locale'=>$locale]+$translation);
+        ] as $locale=>$translation) DB::table('content_translations')->insert(['status'=>'published','entity_type'=>'product','product_id'=>$p,'locale'=>$locale]+$translation);
         $image=DB::table('product_images')->insertGetId(['product_id'=>$p,'url'=>'/demo/products/product-2.webp','alt'=>'Side image','position'=>1]);
         foreach (['fa'=>'تصویر جانبی فارسی','en'=>'English side image'] as $locale=>$alt) {
-            DB::table('content_translations')->insert(['entity_type'=>'image','image_id'=>$image,'locale'=>$locale,'alt'=>$alt]);
+            DB::table('content_translations')->insert(['status'=>'published','entity_type'=>'image','image_id'=>$image,'locale'=>$locale,'alt'=>$alt]);
         }
     }
 });

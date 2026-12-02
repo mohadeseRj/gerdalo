@@ -9,6 +9,7 @@ use Tests\TestCase;
 class ProductListingTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\PublishesCatalogFixtures;
 
     private function product(string $slug, int $price, int $discount, string $type, string $date): int
     {
@@ -16,9 +17,11 @@ class ProductListingTest extends TestCase
         $m = DB::table('product_models')->insertGetId(['name' => $slug, 'slug' => $slug, 'category_id' => $c, 'product_type' => $type]);
         DB::table('catalog_variants')->insert(['product_model_id' => $m, 'sku' => $slug, 'price_toman' => $price, 'stock' => 0]);
         DB::table('catalog_variants')->insert(['product_model_id' => $m, 'sku' => $slug.'-inactive', 'price_toman' => 1, 'stock' => 9, 'is_active' => false]);
-        DB::table('products')->insert(['name' => $slug, 'title' => 'عنوان '.$slug, 'slug' => $slug,
+        $id = DB::table('products')->insertGetId(['name' => $slug, 'title' => 'عنوان '.$slug, 'slug' => $slug,
             'product_model_id' => $m, 'published_at' => $date, 'discount_percent' => $discount,
             'main_image_url' => '/images/'.$slug.'.webp']);
+        $this->publishProductFixture($id);
+        $this->publishFixture('category', 'catalog_categories', $c, ['name', 'slug']);
         return $c;
     }
 

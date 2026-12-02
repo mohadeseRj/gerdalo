@@ -9,14 +9,17 @@ use Tests\TestCase;
 class ProductIndexTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\PublishesCatalogFixtures;
 
     public function test_guest_only_sees_published_products_in_stable_pages(): void
     {
         foreach (range(1, 26) as $id) {
-            DB::table('products')->insert(['name' => 'محصول '.$id, 'slug' => 'product-'.$id,
+            $productId = DB::table('products')->insertGetId(['name' => 'محصول '.$id, 'slug' => 'product-'.$id,
                 'published_at' => $id === 26 ? now()->addDay() : ($id === 25 ? null : now()->subDay())]);
+            $this->publishProductFixture($productId);
         }
-        DB::table('products')->insert(['name' => 'جدید', 'slug' => 'new', 'published_at' => now()->subMinute()]);
+        $productId = DB::table('products')->insertGetId(['name' => 'جدید', 'slug' => 'new', 'published_at' => now()->subMinute()]);
+        $this->publishProductFixture($productId);
         $first = $this->getJson('/api/v1/products')->assertOk()->assertJsonPath('total', 25)
             ->assertJsonPath('data.0.slug', 'new')->assertJsonCount(24, 'data');
         $second = $this->getJson('/api/v1/products?page=2')->assertOk()->assertJsonCount(1, 'data');

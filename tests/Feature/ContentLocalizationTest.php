@@ -16,24 +16,27 @@ class ContentLocalizationTest extends TestCase {
         return compact('c','m','v','p','i');
     }
     private function translated(string $type,int $id,string $locale,array $fields): void {
-        ContentTranslation::create(['entity_type'=>$type,$type.'_id'=>$id,'locale'=>$locale]+$fields);
+        ContentTranslation::create(['entity_type'=>$type,$type.'_id'=>$id,'locale'=>$locale]+$fields+['status'=>'published']);
     }
-    public function test_languages_partial_fields_search_and_slug_fallback(): void {
+    public function test_search_and_details_never_fall_back_to_another_language(): void {
         extract($this->fixture());
         $this->translated('product',$p,'fa',['name'=>'Default product','title'=>'Default title','description'=>'Default description','slug'=>'default']);
         $this->translated('product',$p,'en',['name'=>'English product','title'=>'English title','slug'=>'english']);
         $this->translated('category',$c,'en',['name'=>'English category','slug'=>'english-category','description'=>'Category description']);
         $this->translated('variant',$v,'en',['color'=>'Blue','size'=>'Medium','model'=>'Regular']);
         $this->translated('image',$i,'en',['alt'=>'English alt']);
-        $this->getJson('/api/v1/products?locale=en&q=English')->assertOk()->assertJsonPath('data.0.name','English product')->assertJsonPath('data.0.translation_fallback',true)->assertJsonPath('data.0.category_name','English category');
-        $this->getJson('/api/v1/products/english?locale=en')->assertOk()->assertJsonPath('description','Default description')->assertJsonPath('variants.0.color','Blue')->assertJsonPath('variants.0.translation_fallback',false)->assertJsonPath('images.0.alt','English alt');
-        $this->getJson('/api/v1/products/default?locale=en')->assertOk()->assertJsonPath('slug','english');
-        $this->getJson('/api/v1/products/default?locale=fa')->assertOk()->assertJsonPath('name','Default product')->assertJsonPath('translation_fallback',false);
+        $this->getJson('/api/v1/products?locale=en&q=English')->assertOk()->assertJsonPath('data.0.name','English product')->assertJsonMissingPath('data.0.translation_fallback')->assertJsonPath('data.0.category_name','English category');
+        $this->getJson('/api/v1/products/english?locale=en')->assertOk()->assertJsonMissingPath('description')->assertJsonPath('available_locales',['fa','en'])->assertJsonPath('variants.0.color','Blue')->assertJsonMissingPath('variants.0.translation_fallback')->assertJsonPath('images.0.alt','English alt');
+        $this->getJson('/api/v1/products/default?locale=en')->assertNotFound();
+        $this->getJson("/api/v1/products/$p/localized-slug?locale=en")->assertOk()->assertExactJson(['slug'=>'english']);
+        $this->getJson('/api/v1/products/default?locale=fa')->assertOk()->assertJsonPath('name','Default product')->assertJsonMissingPath('translation_fallback');
         $this->getJson('/api/v1/products/english?locale=fa')->assertNotFound();
-        $this->getJson('/api/v1/categories?locale=en')->assertJsonPath('data.0.name','English category')->assertJsonPath('data.0.description','Category description')->assertJsonPath('data.0.translation_fallback',false);
+        $this->getJson('/api/v1/categories?locale=en')->assertJsonPath('data.0.name','English category')->assertJsonPath('data.0.description','Category description')->assertJsonMissingPath('data.0.translation_fallback');
         $this->getJson('/api/v1/products/default')->assertJsonPath('locale','fa');
         DB::table('content_translations')->where('entity_type','product')->where('locale','en')->delete();
-        $this->getJson('/api/v1/products/default?locale=en')->assertJsonPath('name','Default product')->assertJsonPath('translation_fallback',true);
+        $this->getJson("/api/v1/products/$p/localized-slug?locale=en")->assertNotFound();
+        $this->getJson('/api/v1/products/default?locale=en')->assertNotFound();
+        $this->getJson('/api/v1/products?locale=en')->assertJsonPath('total', 0);
     }
     public function test_inactive_and_unknown_languages_are_rejected_and_not_listed(): void {
         $this->fixture(); Language::where('code','en')->update(['is_active'=>false]);
@@ -92,19 +95,124 @@ class ContentLocalizationTest extends TestCase {
             foreach ($before[$table] as $row) foreach ($fields as $field) $this->assertDatabaseHas('content_translations',['entity_type'=>$type,$type.'_id'=>$row->id,'locale'=>'fa',$field=>$row->$field]);
         }
     }
+
+    public function test_publication_expansion_preserves_all_existing_rows_and_values(): void
+    {
+        extract($this->fixture());
+        $migration = require base_path('Modules/Catalog/Databases/Migrations/2026_12_02_000001_translation_publication.php');
+        $migration->down();
+        $rows = [];
+        foreach (['product' => $p, 'category' => $c, 'variant' => $v, 'image' => $i] as $type => $id) {
+            foreach (['fa', 'en'] as $lang) {
+                $rows[] = ['entity_type' => $type, $type.'_id' => $id, 'locale' => $lang, 'name' => "$type-$lang"];
+            }
+        }
+        foreach ($rows as $row) DB::table('content_translations')->insert($row);
+        $before = DB::table('content_translations')->orderBy('id')->get()->toArray();
+        $migration->up();
+        $after = DB::table('content_translations')->orderBy('id')->get()->toArray();
+        $this->assertCount(count($before), $after);
+        foreach ($after as $i => $row) {
+            $this->assertSame('published', $row->status);
+            $this->assertNull($row->published_at);
+            unset($row->status, $row->published_at);
+            $this->assertEquals($before[$i], $row);
+        }
+    }
+
+    public function test_visibility_matrix_matches_list_detail_and_related(): void
+    {
+        extract($this->fixture());
+        $anchor = DB::table('products')->insertGetId(['name' => 'Anchor', 'slug' => 'anchor', 'published_at' => '2020-01-01']);
+        foreach (['fa', 'en'] as $code) {
+            $this->translated('product', $anchor, $code, ['name' => 'Anchor', 'slug' => 'anchor']);
+            $this->translated('product', $p, $code, ['name' => $code, 'slug' => "item-$code"]);
+        }
+        DB::table('product_related')->insert(['product_id' => $anchor, 'related_product_id' => $p]);
+        $translations = DB::table('content_translations')->where('product_id', $p);
+        $product = DB::table('products')->where('id', $p);
+        $past = '2020-01-01';
+        $future = '2099-01-01';
+
+        foreach (['published', 'draft', 'inactive'] as $overall) {
+            foreach ([null, $past, $future] as $globalDate) {
+                $product->update(['status' => $overall, 'published_at' => $globalDate]);
+                foreach (['published', 'draft'] as $status) {
+                    foreach ([null, $past, $future] as $localDate) {
+                        (clone $translations)->where('locale', 'en')->update(['status' => $status, 'published_at' => $localDate]);
+                        foreach ([true, false] as $active) {
+                            Language::where('code', 'en')->update(['is_active' => $active]);
+                            $visible = $overall === 'published' && $globalDate === $past
+                                && $status === 'published' && $localDate !== $future;
+                            $this->getJson('/api/v1/products?locale=en')->assertStatus($active ? 200 : 404)
+                                ->when($active, fn ($response) => $response->assertJsonPath('total', $visible ? 2 : 1));
+                            $this->getJson('/api/v1/products/item-en?locale=en')->assertStatus($visible && $active ? 200 : 404)
+                                ->when($visible && $active, fn ($response) => $response->assertJsonPath('available_locales', ['fa', 'en']));
+                            $this->getJson('/api/v1/products/anchor?locale=en')->assertStatus($active ? 200 : 404)
+                                ->when($active, fn ($response) => $response->assertJsonCount($visible ? 1 : 0, 'related'));
+                        }
+                    }
+                }
+            }
+        }
+        Language::where('code', 'en')->update(['is_active' => true]);
+        $product->update(['status' => 'published', 'published_at' => $past]);
+        foreach ([[true, false], [false, true], [false, false], [true, true]] as [$fa, $en]) {
+            $available = [];
+            foreach (['fa' => $fa, 'en' => $en] as $code => $published) {
+                (clone $translations)->where('locale', $code)->update(['status' => $published ? 'published' : 'draft', 'published_at' => null]);
+                if ($published) $available[] = $code;
+            }
+            foreach (['fa' => $fa, 'en' => $en] as $code => $published) {
+                $detail = $this->getJson("/api/v1/products/item-$code?locale=$code")->assertStatus($published ? 200 : 404);
+                if ($published) $detail->assertJsonPath('available_locales', $available);
+                $this->getJson("/api/v1/products/anchor?locale=$code")->assertJsonCount($published ? 1 : 0, 'related');
+                $this->getJson("/api/v1/products?locale=$code")->assertJsonPath('total', $published ? 2 : 1);
+            }
+        }
+    }
+
+    public function test_category_visibility_filters_label_and_listing_without_hiding_product(): void
+    {
+        extract($this->fixture());
+        $this->translated('product', $p, 'en', ['name' => 'English', 'slug' => 'english']);
+        $this->translated('category', $c, 'fa', ['name' => 'Persian', 'slug' => 'persian']);
+        $this->translated('category', $c, 'en', ['name' => 'English', 'slug' => 'english', 'status' => 'draft']);
+        $categoryTranslation = DB::table('content_translations')->where('category_id', $c)->where('locale', 'en');
+        foreach ([['status' => 'draft'], ['status' => 'published', 'published_at' => '2099-01-01']] as $state) {
+            $categoryTranslation->update($state);
+            $this->getJson('/api/v1/categories?locale=en')->assertJsonPath('total', 0);
+            $this->getJson('/api/v1/categories/english?locale=en')->assertNotFound();
+            $this->getJson("/api/v1/products?locale=en&category_id=$c")->assertJsonPath('total', 0);
+            $this->getJson('/api/v1/products/english?locale=en')->assertOk()->assertJsonPath('category_name', null);
+        }
+        $categoryTranslation->update(['published_at' => null]);
+        $this->getJson('/api/v1/categories/english?locale=en')->assertJsonPath('available_locales', ['fa', 'en']);
+        $this->getJson("/api/v1/products?locale=en&category_id=$c")->assertJsonPath('total', 1);
+        Language::where('code', 'en')->update(['is_active' => false]);
+        $this->getJson('/api/v1/categories/persian?locale=fa')->assertJsonPath('available_locales', ['fa']);
+        $this->getJson('/api/v1/categories/english?locale=en')->assertNotFound();
+        Language::where('code', 'en')->update(['is_active' => true]);
+        $this->getJson('/api/v1/categories/english?locale=en')->assertJsonPath('available_locales', ['fa', 'en']);
+        DB::table('catalog_categories')->where('id', $c)->update(['published_at' => '2099-01-01']);
+        $this->getJson('/api/v1/categories/english?locale=en')->assertNotFound();
+        $this->getJson('/api/v1/products/english?locale=en')->assertOk()->assertJsonPath('category_name', null);
+    }
     public function test_translation_query_count_is_bounded_for_all_public_endpoints(): void {
         extract($this->fixture()); $counts=[];
+        foreach (['fa', 'en'] as $lang) $this->translated('product', $p, $lang, ['slug' => 'legacy', 'name' => $lang]);
+        foreach (['fa', 'en'] as $lang) $this->translated('category', $c, $lang, ['slug' => 'category', 'name' => $lang]);
         foreach ([1,30] as $size) {
             for ($n=1;$n<=$size;$n++) {
                 $id=DB::table('products')->insertGetId(['name'=>'Product','slug'=>'p'.$size.'-'.$n,'published_at'=>'2020-01-01','product_model_id'=>$m]);
                 foreach (['fa','en'] as $lang) $this->translated('product',$id,$lang,['name'=>$lang.' product','slug'=>$lang.'-'.$size.'-'.$n]);
             }
-            foreach (['fa','en'] as $lang) foreach (['products','products/legacy','categories'] as $path) {
+            foreach (['fa','en'] as $lang) foreach (['products','products/legacy','categories','categories/category'] as $path) {
                 DB::enableQueryLog(); DB::flushQueryLog();
                 $this->getJson('/api/v1/'.$path.'?locale='.$lang)->assertOk();
                 $count=count(DB::getQueryLog()); DB::disableQueryLog();
                 if ($size===1) $counts[$lang.$path]=$count; else $this->assertSame($counts[$lang.$path],$count);
-                $this->assertSame($path==='products/legacy'?6:3,$count);
+                $this->assertSame($path==='products/legacy'?7:3,$count);
             }
         }
     }

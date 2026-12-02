@@ -4,6 +4,7 @@ use Illuminate\Database\Eloquent\Model;
 class ContentTranslation extends Model {
     public $timestamps = false;
     protected $guarded = ['id'];
+    protected $casts = ['published_at' => 'datetime'];
     public function language() { return $this->belongsTo(Language::class,'locale','code'); }
     public function product() { return $this->belongsTo(\Modules\Catalog\Models\Product::class); }
     public function category() { return $this->belongsTo(\Modules\Catalog\Models\Category::class); }
