@@ -33,7 +33,7 @@ import { getAccountMenuForAuthState, getAccountMenuTranslationKey, HEADER_MAIN_N
 
 const MEGA_CLOSE_DELAY_MS = 180;
 
-export default function PublicHeader() {
+export default function PublicHeader({ activeLocales }: { activeLocales: string[] }) {
   const t = useTranslations("common.website.header");
   const pathname = usePathname();
   const theme = useTheme();
@@ -354,7 +354,7 @@ export default function PublicHeader() {
               </IconButton>
 
               <Box sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center", gap: 0.5 }}>
-                <LanguageSwitcher variant="public" />
+                <LanguageSwitcher activeLocales={activeLocales} />
                 <DarkMode variant="public" />
               </Box>
 
@@ -416,7 +416,7 @@ export default function PublicHeader() {
         <Stack direction="row" alignItems="center" justifyContent="space-between" dir={isRtl ? "rtl" : "ltr"} sx={{ mb: 3 }}>
           <SiteLogo imageHeight={36} />
           <Stack direction="row" alignItems="center" spacing={0.5}>
-            <LanguageSwitcher variant="public" />
+            <LanguageSwitcher activeLocales={activeLocales} />
             <DarkMode variant="public" />
             <IconButton onClick={() => setMobileOpen(false)} aria-label={t("closeMenu")} sx={{ color: INK }}>
               <CloseIcon />

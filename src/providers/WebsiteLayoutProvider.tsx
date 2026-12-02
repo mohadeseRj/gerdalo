@@ -9,6 +9,7 @@ import { PageUrls } from "@/lib/pages";
 
 interface WebsiteLayoutProviderProps {
   children: ReactNode;
+  activeLocales: string[];
 }
 
 /**
@@ -17,7 +18,7 @@ interface WebsiteLayoutProviderProps {
  * Width is full viewport; sections constrain themselves via contentContainerSx.
  * Header is fixed/overlay; homepage hero starts at the top edge under it.
  */
-export default function WebsiteLayoutProvider({ children }: WebsiteLayoutProviderProps) {
+export default function WebsiteLayoutProvider({ children, activeLocales }: WebsiteLayoutProviderProps) {
   const t = useTranslations("common.shared");
   const pathname = usePathname();
   const isHome = pathname === PageUrls.Website.Home;
@@ -33,7 +34,7 @@ export default function WebsiteLayoutProvider({ children }: WebsiteLayoutProvide
         overflowX: "clip",
       }}
     >
-      <PublicHeader />
+      <PublicHeader activeLocales={activeLocales} />
       <Box
         component="main"
         sx={{

@@ -1,3 +1,4 @@
+import { canonicalAdminPath } from "@/lib/admin-locale";
 import createMiddleware from "next-intl/middleware";
 import { routing, locales as supportedLocales, defaultLocale } from "@/i18n/routing";
 import { NextRequest, NextResponse } from "next/server";
@@ -138,6 +139,12 @@ export async function proxy(request: NextRequest) {
   const pathnameWithoutLocale = hasLocale ? "/" + pathnameSegments.slice(1).join("/") || "/" : pathname;
 
   const normalizedPath = normalizePath(pathnameWithoutLocale);
+  const adminPath = canonicalAdminPath(normalizedPath, WEBSITE_DASHBOARD_BASE, locale);
+  if (adminPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = adminPath;
+    return NextResponse.redirect(url, 308);
+  }
 
   try {
     const rules = await getSEORedirects(locale);
@@ -203,7 +210,7 @@ export async function proxy(request: NextRequest) {
       targetPath = getPostLoginPath(userTypeFromToken!);
     }
     const url = request.nextUrl.clone();
-    url.pathname = localizePath(targetPath, locale);
+    url.pathname = localizePath(targetPath, isWebsiteDashboardRoute(targetPath) ? "fa" : locale);
     url.search = "";
     return NextResponse.redirect(url);
   }

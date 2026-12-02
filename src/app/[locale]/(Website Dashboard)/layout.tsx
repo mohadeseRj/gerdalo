@@ -2,7 +2,8 @@ import "../../../../styles/left-sidebar-menu.css";
 import "../../../../styles/top-navbar.css";
 import React from "react";
 import type { Metadata } from "next";
-import { getLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
 import { fetchSiteSettings } from "@/lib/site-settings-server";
 import WebsiteDashboardSectionLayout from "./WebsiteDashboardSectionLayout";
 
@@ -15,12 +16,16 @@ export default async function WebsiteDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const locale = await getLocale();
-  const settings = await fetchSiteSettings(locale);
+  setRequestLocale("fa");
+  const [settings, messages] = await Promise.all([fetchSiteSettings("fa"), getMessages({ locale: "fa" })]);
 
   return (
-    <WebsiteDashboardSectionLayout settings={settings}>
-      {children}
-    </WebsiteDashboardSectionLayout>
+    <NextIntlClientProvider locale="fa" messages={messages}>
+      <div lang="fa" dir="rtl">
+        <WebsiteDashboardSectionLayout settings={settings}>
+          {children}
+        </WebsiteDashboardSectionLayout>
+      </div>
+    </NextIntlClientProvider>
   );
 }

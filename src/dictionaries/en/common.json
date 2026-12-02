@@ -2461,23 +2461,5 @@
     "addToCart": "Add to cart",
     "comingSoon": "Coming soon ? cart is not available yet.",
     "related": "Related products"
-  },
-  "catalogAdmin": {
-    "categories": "Product categories", "languages": "Languages", "newCategory": "New category", "editCategory": "Edit category",
-    "newLanguage": "New language", "editLanguage": "Edit language", "search": "Search", "name": "Name", "slug": "Slug",
-    "description": "Description", "printDescription": "Print instructions", "translations": "Translations", "translated": "Translated",
-    "missingTranslation": "Missing translation", "missing": "Missing", "order": "Display order", "status": "Status", "actions": "Actions",
-    "active": "Active", "inactive": "Inactive", "default": "Default", "edit": "Edit", "toggleStatus": "Toggle category status",
-    "code": "Language code", "direction": "Direction", "makeDefault": "Make default", "save": "Save", "cancel": "Cancel",
-    "saved": "Saved successfully.", "saveError": "Could not save changes.", "loadError": "Could not load data.", "retry": "Try again",
-    "loading": "Loading", "empty": "No records found", "products": "Products", "newProduct": "New product", "editProduct": "Edit product",
-    "title": "Title", "category": "Category", "all": "All", "price": "Price (Toman)", "basePrice": "Base price (Toman)",
-    "discountPercent": "Discount percent", "draft": "Draft", "published": "Published", "publishedAt": "Publish date", "close": "Close",
-    "variants": "Variants", "newVariant": "New variant", "editVariant": "Edit variant", "sku": "SKU", "combination": "Combination",
-    "stock": "Stock", "reason": "Reason", "color": "Color", "size": "Size", "model": "Model", "adjustInventory": "Adjust inventory",
-    "history": "History", "inventoryHistory": "Inventory history", "before": "Before", "after": "After", "change": "Change", "actor": "Changed by",
-    "images": "Product images", "uploadImage": "Upload image", "replaceImage": "Replace image", "deleteImage": "Delete image", "chooseImage": "Choose JPG, PNG or WEBP",
-    "mainImage": "Main image", "makeMain": "Set as main", "moveUp": "Move up", "moveDown": "Move down", "altText": "Alternative text",
-    "imageLimits": "Maximum 5 MB and 6000×6000 pixels.", "imagePlaceholder": "No image yet; the public list will show its placeholder.", "confirmDeleteImage": "Delete this image?"
   }
 }

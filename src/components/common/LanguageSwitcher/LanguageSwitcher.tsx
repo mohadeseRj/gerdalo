@@ -4,16 +4,14 @@ import { localizedProductPath, productApiPath } from '@/lib/product-locale';
 import apiClient from '@/lib/api-client';
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useLocale, useTranslations } from "next-intl";
-import { locales, usePathname, useRouter } from "@/i18n/routing";
+import { usePathname, useRouter } from "@/i18n/routing";
 import { BORDER, INK, MUTED, radii, softShadow, WHITE } from "@/components/website/GerdaloUI";
 
 type LanguageSwitcherProps = {
-  variant?: "public" | "dashboard";
+  activeLocales: string[];
 };
 
 const localeFontFamily = (code: string) =>
@@ -21,14 +19,14 @@ const localeFontFamily = (code: string) =>
     ? "var(--font-vazirmatn), 'Vazirmatn', sans-serif"
     : "var(--font-quicksand), 'Quicksand', sans-serif";
 
-const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" }) => {
+const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) => {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const t = useTranslations(variant === "public" ? "common.website.header" : "common.navbar.tooltips");
+  const t = useTranslations("common.website.header");
   const label = t("language");
 
   useEffect(() => {
@@ -68,30 +66,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
     });
   };
 
-  if (variant === "dashboard") {
-    const nextLocale = locale === "fa" ? "en" : "fa";
-    return (
-      <Tooltip title={label} arrow>
-        <IconButton
-          onClick={() => selectLocale(nextLocale)}
-          aria-label={label}
-          color="inherit"
-          size="small"
-          disabled={isPending}
-          sx={{
-            width: 40,
-            height: 40,
-            fontSize: 13,
-            fontWeight: 800,
-            letterSpacing: 0.2,
-            color: "var(--yellow-600)",
-            fontFamily: localeFontFamily(nextLocale),
-          }}>
-          {t(`languages.${nextLocale}`)}
-        </IconButton>
-      </Tooltip>
-    );
-  }
+  if (!activeLocales.length || (activeLocales.length === 1 && activeLocales[0] === locale)) return null;
 
   const menuId = "header-language-menu";
 
@@ -160,7 +135,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "public" 
           zIndex: 1300,
         }}>
         <Stack spacing={0.25}>
-          {locales.map((code) => {
+          {activeLocales.map((code) => {
             const selected = code === locale;
             return (
               <Box

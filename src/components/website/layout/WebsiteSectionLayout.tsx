@@ -14,9 +14,10 @@ import type { SEOSettings } from "@/types/seo";
 interface WebsiteSectionLayoutProps {
   children: React.ReactNode;
   settings: SEOSettings | null;
+  activeLocales: string[];
 }
 
-export default function WebsiteSectionLayout({ children, settings }: WebsiteSectionLayoutProps) {
+export default function WebsiteSectionLayout({ children, settings, activeLocales }: WebsiteSectionLayoutProps) {
   const locale = useLocale();
   const { isDarkMode } = useThemeMode();
   const direction = resolveTextDirection(settings?.text_direction, locale);
@@ -29,7 +30,7 @@ export default function WebsiteSectionLayout({ children, settings }: WebsiteSect
     <DirectionProvider direction={direction}>
       <SiteSettingsProvider settings={settings}>
         <ThemeProvider theme={theme}>
-          <WebsiteLayoutProvider>{children}</WebsiteLayoutProvider>
+          <WebsiteLayoutProvider activeLocales={activeLocales}>{children}</WebsiteLayoutProvider>
         </ThemeProvider>
       </SiteSettingsProvider>
     </DirectionProvider>

@@ -3,12 +3,10 @@
 import React, { ReactNode, useMemo } from "react";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
-import { useLocale } from "next-intl";
 import { createDashboardTheme } from "@/themeWebsiteDashboard";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import { DirectionProvider, useDirection } from "@/contexts/DirectionContext";
 import { SiteSettingsProvider } from "@/contexts/SiteSettingsContext";
-import { resolveTextDirection } from "@/lib/direction";
 import WebsiteDashboardLayoutProvider from "@/providers/WebsiteDashboardLayoutProvider";
 import WebsiteDashboardProtectedRoute from "@/components/WebsiteDashboardProtectedRoute";
 import type { SEOSettings } from "@/types/seo";
@@ -38,11 +36,8 @@ export default function WebsiteDashboardSectionLayout({
   children,
   settings,
 }: WebsiteDashboardSectionLayoutProps) {
-  const locale = useLocale();
-  const direction = resolveTextDirection(settings?.text_direction, locale);
-
   return (
-    <DirectionProvider direction={direction}>
+    <DirectionProvider direction="rtl">
       <SiteSettingsProvider settings={settings}>
         <DashboardMuiTheme>
           <WebsiteDashboardProtectedRoute>
