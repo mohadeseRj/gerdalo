@@ -29,10 +29,10 @@ class PublicBlogController extends BaseApiController
         $idOrSlug = trim(rawurldecode((string) $idOrSlug));
 
         if (is_numeric($idOrSlug)) {
-            return $repo->showPublic((int) $idOrSlug);
+            return $repo->showPublic((int) $idOrSlug, $request->route('lang'));
         }
 
-        return $repo->showPublicBySlug($idOrSlug);
+        return $repo->showPublicBySlug($idOrSlug, $request->route('lang'));
     }
 
     /**
@@ -42,7 +42,7 @@ class PublicBlogController extends BaseApiController
     {
         $slug = trim(rawurldecode((string) ($request->route('slug') ?? $slug)));
 
-        return $repo->showPublicBySlug($slug);
+        return $repo->showPublicBySlug($slug, $request->route('lang'));
     }
 
     public function categories(Request $request, BlogCategoryRepo $repo): JsonResponse

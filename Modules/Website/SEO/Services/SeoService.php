@@ -111,11 +111,11 @@ class SeoService
      * Get resolved SEO for a blog post by id or slug.
      * Uses pattern with {title} replaced by blog title; override wins if present.
      */
-    public function getBlogPostSeo(int|string $idOrSlug): ?array
+    public function getBlogPostSeo(int|string $idOrSlug, string $locale): ?array
     {
         $blog = is_numeric($idOrSlug)
-            ? Blog::published()->find($idOrSlug)
-            : Blog::published()->where('slug', $idOrSlug)->first();
+            ? Blog::publishedIn($locale)->find($idOrSlug)
+            : Blog::publishedIn($locale)->where('slug', $idOrSlug)->first();
 
         if (! $blog) {
             return null;

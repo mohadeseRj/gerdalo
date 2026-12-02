@@ -15,6 +15,7 @@ class StoreBlogRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
+            'locale' => ['sometimes', 'required', 'in:fa,en'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:blogs,slug'],
             'summary' => ['nullable', 'string', 'max:500'],
             'blog_category_id' => ['required', 'integer', 'exists:blog_categories,id'],

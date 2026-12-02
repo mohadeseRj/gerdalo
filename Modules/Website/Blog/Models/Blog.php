@@ -3,6 +3,7 @@
 namespace Modules\Website\Blog\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Media\Models\Media;
 
@@ -12,7 +13,10 @@ class Blog extends Model
 
     protected $table = 'blogs';
 
+    protected $attributes = ['locale' => 'fa'];
+
     protected $fillable = [
+        'locale',
         'photo_id',
         'title',
         'slug',
@@ -67,6 +71,11 @@ class Blog extends Model
     public function scopePublished($query)
     {
         return $query->whereNotNull('published_at')->where('published_at', '<=', now());
+    }
+
+    public function scopePublishedIn(Builder $query, string $locale): Builder
+    {
+        return $query->published()->where('blogs.locale', $locale);
     }
 
     public function getPhotoForApi(): ?array

@@ -95,9 +95,9 @@ class BlogAuthorRepo
             }
 
             $perPage = $this->getPerPage($request->get('per_page'));
-            $paginator = Blog::published()
+            $paginator = Blog::publishedIn($request->route('lang'))
                 ->where('author_id', $author->id)
-                ->with(['photo', 'category', 'tags', 'author.photo'])
+                ->with(['photo', 'category', 'tags', 'author.photo', 'relatedBlogs.photo'])
                 ->withCount(['comments as approved_comments_count' => function ($q) {
                     $q->where('status', BlogComment::STATUS_APPROVED);
                 }])

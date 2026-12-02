@@ -1,8 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Website\Pages\Http\Controllers\Api\V1\HomepageController;
 use Modules\Website\Pages\Http\Controllers\Api\V1\PageController;
 use Modules\Website\Pages\Http\Controllers\Api\V1\PublicPageController;
+
+Route::middleware('api')->get('api/v1/home', [HomepageController::class, 'show']);
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +37,10 @@ Route::group([
     'where' => ['lang' => '[a-z]{2}'],
 ], function () {
     Route::get('/', [PageController::class, 'index'])->middleware('permission:pages.view');
+    Route::middleware(['ensure-user-active', 'permission:pages.update'])->group(function () {
+        Route::get('homepage-settings', [HomepageController::class, 'settings']);
+        Route::put('homepage-settings', [HomepageController::class, 'update']);
+    });
     Route::get('/{id}', [PageController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:pages.view');
     Route::put('/{id}', [PageController::class, 'update'])->where('id', '[0-9]+')->middleware('permission:pages.update');
     Route::post('/{id}/photo', [PageController::class, 'uploadPhoto'])->where('id', '[0-9]+')->middleware('permission:pages.update');

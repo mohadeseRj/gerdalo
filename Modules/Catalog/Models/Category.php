@@ -2,7 +2,10 @@
 
 namespace Modules\Catalog\Models;
 
+use App\Services\ContentLocale;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 class Category extends Model
 {
@@ -15,5 +18,14 @@ class Category extends Model
     {
         $query->where("$alias.is_active", true);
         \App\Services\ContentLocale::allowUnscheduledOrDue($query, "$alias.published_at");
+    }
+
+    public static function publicQuery(ContentLocale $locale): Builder
+    {
+        $query = DB::table('catalog_categories as c');
+        self::constrainPublic($query, 'c');
+        $locale->join($query, 'category', 'c.id', 'ct');
+
+        return $query->whereNotNull('ct.id');
     }
 }

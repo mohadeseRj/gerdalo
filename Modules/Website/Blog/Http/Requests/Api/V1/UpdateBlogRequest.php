@@ -18,6 +18,7 @@ class UpdateBlogRequest extends FormRequest
 
         return [
             'title' => ['sometimes', 'string', 'max:255'],
+            'locale' => ['sometimes', 'required', 'in:fa,en'],
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('blogs', 'slug')->ignore($id)],
             'summary' => ['nullable', 'string', 'max:500'],
             'blog_category_id' => ['sometimes', 'integer', 'exists:blog_categories,id'],

@@ -31,11 +31,7 @@ class CategoryController
 
     private function publicQuery(ContentLocale $locale)
     {
-        $query = DB::table('catalog_categories as c');
-        Category::constrainPublic($query, 'c');
-        $locale->join($query, 'category', 'c.id', 'ct');
-
-        return $query->whereNotNull('ct.id')->select('c.id', 'ct.name', 'ct.slug', 'ct.description');
+        return Category::publicQuery($locale)->select('c.id', 'ct.name', 'ct.slug', 'ct.description');
     }
 
     public function store(Request $request)

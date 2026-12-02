@@ -56,9 +56,9 @@ class PublicSeoController extends BaseApiController
             $slug = $request->query('slug');
             $id = $request->query('id');
             if ($slug !== null && $slug !== '') {
-                $data = $this->seoService->getBlogPostSeo((string) $slug);
+                $data = $this->seoService->getBlogPostSeo((string) $slug, $request->route('lang'));
             } elseif ($id !== null && $id !== '') {
-                $data = $this->seoService->getBlogPostSeo(is_numeric($id) ? (int) $id : (string) $id);
+                $data = $this->seoService->getBlogPostSeo(is_numeric($id) ? (int) $id : (string) $id, $request->route('lang'));
             } else {
                 return $this->errorResponse('MISSING_IDENTIFIER', 'For blog-post provide slug or id.', 400);
             }

@@ -102,7 +102,7 @@ class BlogRepo
                 $tagIds = [];
             }
 
-            $query = Blog::published()
+            $query = Blog::publishedIn($request->route('lang'))
                 ->with(['photo', 'category', 'tags', 'relatedBlogs.photo', 'author.photo'])
                 ->withCount(['comments as approved_comments_count' => function ($q) {
                     $q->where('status', \Modules\Website\Blog\Models\BlogComment::STATUS_APPROVED);
@@ -143,10 +143,10 @@ class BlogRepo
     /**
      * Public API: show one published blog by ID. Returns 404 if not found or not published.
      */
-    public function showPublic(int $id): JsonResponse
+    public function showPublic(int $id, string $locale): JsonResponse
     {
         try {
-            $blog = Blog::published()
+            $blog = Blog::publishedIn($locale)
                 ->with(['photo', 'category', 'tags', 'relatedBlogs.photo', 'author.photo'])
                 ->withCount(['comments as approved_comments_count' => function ($q) {
                     $q->where('status', \Modules\Website\Blog\Models\BlogComment::STATUS_APPROVED);
@@ -167,11 +167,11 @@ class BlogRepo
     /**
      * Public API: show one published blog by slug. Returns 404 if not found or not published.
      */
-    public function showPublicBySlug(string $slug): JsonResponse
+    public function showPublicBySlug(string $slug, string $locale): JsonResponse
     {
         try {
             $slug = trim(rawurldecode($slug));
-            $blog = Blog::published()
+            $blog = Blog::publishedIn($locale)
                 ->with(['photo', 'category', 'tags', 'relatedBlogs.photo', 'author.photo'])
                 ->withCount(['comments as approved_comments_count' => function ($q) {
                     $q->where('status', \Modules\Website\Blog\Models\BlogComment::STATUS_APPROVED);
@@ -200,6 +200,7 @@ class BlogRepo
             try {
                 $blog = Blog::create([
                     'title' => $request->title,
+                    'locale' => $request->validated('locale', 'fa'),
                     'slug' => $slug,
                     'summary' => $request->summary,
                     'blog_category_id' => (int) $request->blog_category_id,
@@ -302,6 +303,7 @@ class BlogRepo
             try {
                 $blog->update([
                     'title' => $request->filled('title') ? $request->title : $blog->title,
+                    'locale' => $request->validated('locale', $blog->locale),
                     'slug' => $slug,
                     'summary' => $request->has('summary') ? $request->summary : $blog->summary,
                     'blog_category_id' => $request->filled('blog_category_id') ? (int) $request->blog_category_id : $blog->blog_category_id,
@@ -640,7 +642,7 @@ class BlogRepo
         $arr['tags'] = $blog->tags ? $blog->tags->map(fn ($t) => $t->only(['id', 'name', 'slug']))->values()->all() : [];
         $related = $blog->relatedBlogs;
         if ($forPublic && $related) {
-            $related = $related->filter(fn (Blog $b) => $b->published_at && $b->published_at->lte(now()));
+            $related = $related->filter(fn (Blog $b) => $b->locale === $blog->locale && $b->published_at && $b->published_at->lte(now()));
         }
         $arr['related_blogs'] = $related
             ? $related->map(fn (Blog $b) => [
