@@ -39,9 +39,22 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   assert.equal(await evaluate('document.querySelector("button[aria-describedby=cart-coming-soon]").disabled'),true);
   assert.ok(await evaluate('document.querySelector("tbody label").textContent.length>0'));
   const gallery='[role=group][tabindex="0"]';
+  const imageIsContained = `(() => {
+    const frame = document.querySelector('${gallery}');
+    const image = frame.querySelector('img');
+    if (!image?.naturalWidth) return false;
+    const box = frame.getBoundingClientRect();
+    const photo = image.getBoundingClientRect();
+    return Math.abs(box.width - box.height) <= 1
+      && photo.left >= box.left - 1 && photo.right <= box.right + 1
+      && photo.top >= box.top - 1 && photo.bottom <= box.bottom + 1
+      && getComputedStyle(image).objectFit === 'contain';
+  })()`;
+  await until(imageIsContained);
   await evaluate(`document.querySelector('${gallery}').focus()`);
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'End',code:'End',windowsVirtualKeyCode:35});
   await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(sideAlt)}`);
+  await until(imageIsContained);
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Home',code:'Home',windowsVirtualKeyCode:36});
   await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(title)}`);
   await evaluate(`(()=>{const el=document.querySelector('${gallery}');const point=new Touch({identifier:1,target:el,clientX:250,clientY:100});el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[point]}));el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:50,clientY:100})]}));})()`);

@@ -35,8 +35,18 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
           if (e.key === 'End') { e.preventDefault(); setActive(Math.max(0, images.length - 1)); }
         }} onTouchStart={e => { touch.current = e.touches[0].clientX; }} onTouchEnd={e => {
           if (touch.current !== null) { const delta = touch.current - e.changedTouches[0].clientX; if (Math.abs(delta) > 40) move((delta > 0 ? 1 : -1) * (locale === 'fa' ? -1 : 1)); } touch.current = null;
-        }} sx={{ aspectRatio: '1', display: 'grid', placeItems: 'center', bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-lg)', touchAction: 'pan-y', '&:focus-visible': { outline: '3px solid var(--ink-900)', outlineOffset: 3 } }}>
-          {src && !broken.includes(src) ? <Box component="img" src={src} alt={image.alt || product.title || product.name} onError={() => setBroken(b => [...b, src])} sx={{ width: '100%', height: '100%', objectFit: 'contain', minHeight: 0 }} /> : <Typography>{list('noImage')}</Typography>}
+        }} sx={{
+          position: 'relative', aspectRatio: '1', overflow: 'hidden', display: 'flex',
+          alignItems: 'center', justifyContent: 'center',
+          bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-lg)', touchAction: 'pan-y',
+          '&:focus-visible': { outline: '3px solid var(--ink-900)', outlineOffset: 3 },
+        }}>
+          {src && !broken.includes(src) ? (
+            <Box component="img" src={src} alt={image.alt || product.title || product.name}
+              onError={() => setBroken(b => [...b, src])}
+              style={{ width: '100%', height: '100%' }}
+              sx={{ position: 'absolute', inset: 0, display: 'block', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+          ) : <Typography>{list('noImage')}</Typography>}
         </Box>
         {images.length > 1 && <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 2 }}><Button onClick={() => move(-1)}>{t('previous')}</Button><Typography role="status" aria-live="polite">{t('imagePosition', { current: active + 1, total: images.length })}</Typography><Button onClick={() => move(1)}>{t('next')}</Button></Stack>}
       </Paper>
