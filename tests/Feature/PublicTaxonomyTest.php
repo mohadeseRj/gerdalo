@@ -122,9 +122,12 @@ final class PublicTaxonomyTest extends TestCase
             ->assertJsonPath('data.0.path', '/collections/english-admin');
         $this->getJson('/api/v1/products/product-1')->assertOk()->assertJsonCount(2, 'collections')
             ->assertJsonPath('tags.0.path', '/designers/owner-fa/tags/shared');
+        $this->getJson('/api/v1/designers/owner-fa')->assertOk()->assertJsonCount(1, 'data.collections')
+            ->assertJsonPath('data.collections.0.path', '/designers/owner-fa/collections/shared');
         $collection->update(['is_active' => false]);
         $tag->delete();
         $this->getJson('/api/v1/products/product-1')->assertOk()->assertJsonCount(1, 'collections')->assertJsonCount(0, 'tags');
+        $this->getJson('/api/v1/designers/owner-fa')->assertOk()->assertJsonCount(0, 'data.collections');
         $admin->update(['is_active' => false]);
         $this->getJson('/api/v1/collections/admin')->assertNotFound();
         $this->getJson('/api/v1/catalog-sitemap/collections')->assertOk()->assertJsonCount(0, 'data');
@@ -133,21 +136,28 @@ final class PublicTaxonomyTest extends TestCase
     public function test_pagination_order_and_query_count_after_membership_and_product_changes(): void
     {
         $entry = $this->entry('collection', null, 'fa', 'admin');
+        $designer = $this->designer('owner');
+        $tag = $this->entry('tag', $designer);
         $products = [];
-        $counts = [];
+        $counts = ['collection' => [], 'tag' => []];
         foreach (range(1, 26) as $number) {
-            $products[] = $this->product(null, $number);
+            $products[] = $this->product($designer, $number);
             if (in_array($number, [1, 26], true)) {
                 TaxonomyMembership::sync($entry, array_reverse($products));
-                DB::flushQueryLog();
-                DB::enableQueryLog();
-                $this->getJson('/api/v1/collections/admin')->assertOk()->assertJsonPath('products.total', $number)
-                    ->assertJsonPath('products.data.0.id', end($products))->assertJsonCount(min($number, 24), 'products.data');
-                $counts[] = count(DB::getQueryLog());
-                DB::disableQueryLog();
+                TaxonomyMembership::sync($tag, $products);
+                $paths = ['collection' => '/api/v1/collections/admin', 'tag' => '/api/v1/designers/owner-fa/tags/shared'];
+                foreach ($paths as $type => $path) {
+                    DB::flushQueryLog();
+                    DB::enableQueryLog();
+                    $this->getJson($path)->assertOk()->assertJsonPath('products.total', $number)
+                        ->assertJsonPath('products.data.0.id', $type === 'collection' ? end($products) : $products[0])
+                        ->assertJsonCount(min($number, 24), 'products.data');
+                    $counts[$type][] = count(DB::getQueryLog());
+                    DB::disableQueryLog();
+                }
             }
         }
-        $this->assertSame([5, 5], $counts);
+        $this->assertSame(['collection' => [5, 5], 'tag' => [5, 5]], $counts);
         $this->getJson('/api/v1/collections/admin?page=2')->assertOk()->assertJsonCount(2, 'products.data')
             ->assertJsonPath('products.data.0.id', $products[1]);
         DB::table('products')->where('id', end($products))->update(['status' => 'draft']);

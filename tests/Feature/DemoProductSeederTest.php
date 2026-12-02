@@ -3,10 +3,19 @@
 namespace Tests\Feature;
 
 use Database\Seeders\DemoProductSeeder;
+use Database\Seeders\DemoTaxonomySeeder;
 use Tests\TestCase;
 
 class DemoProductSeederTest extends TestCase
 {
+    public function test_taxonomy_demo_refuses_production_before_database_access(): void
+    {
+        $this->app->instance('env', 'production');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('only in local');
+        (new DemoTaxonomySeeder)->run();
+    }
+
     public function test_demo_refuses_production_before_database_access(): void
     {
         $this->app->instance('env', 'production');

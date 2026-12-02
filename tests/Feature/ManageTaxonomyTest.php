@@ -56,6 +56,7 @@ final class ManageTaxonomyTest extends TestCase
         foreach (['collections', 'tags'] as $type) {
             $path = self::STUDIO.$type;
             $data = $this->payload('shared');
+            $this->postJson($path, $data + ['product_ids' => ['not-a-list' => $one]])->assertUnprocessable()->assertJsonValidationErrors('product_ids');
             $this->postJson($path, $data + ['designer_id' => $second->id])->assertUnprocessable();
             $this->postJson($path, $data + ['product_ids' => [$foreign]])->assertUnprocessable()->assertJsonValidationErrors('product_ids');
             $id = $this->postJson($path, $data + ['product_ids' => [$one, $two]])->assertCreated()

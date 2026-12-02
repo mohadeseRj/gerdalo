@@ -175,9 +175,9 @@ final class DesignerProductController
     private function taxonomyRules(): array
     {
         return [
-            'collection_ids' => ['sometimes', 'array', 'max:'.config('catalog.taxonomies.designer_collections')],
+            'collection_ids' => ['sometimes', 'array', 'list', 'max:'.config('catalog.taxonomies.designer_collections')],
             'collection_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
-            'tag_ids' => ['sometimes', 'array', 'max:'.config('catalog.taxonomies.designer_tags')],
+            'tag_ids' => ['sometimes', 'array', 'list', 'max:'.config('catalog.taxonomies.designer_tags')],
             'tag_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
         ];
     }

@@ -56,6 +56,7 @@ final class PublicTaxonomyController
             ->withQueryString()->through(fn (object $row) => $locale->present(ProductOffer::present($row)));
         $data = [
             'name' => $entry->name,
+            'designer_name' => $entry->designer_name,
             'slug' => $entry->slug,
             'path' => PublicTaxonomy::path($type, $entry),
             'locale' => $locale->locale,

@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Services\AdminTranslationService as Translations;
 use Modules\Catalog\Services\CatalogHtmlSanitizer;
 use Modules\Catalog\Services\ProductOffer;
+use Modules\Catalog\Services\PublicTaxonomy;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 
@@ -155,7 +156,8 @@ final class DesignerProfileController
 
         return response()->json(['data' => [
             'profile' => $profile, 'locales' => $alternates->pluck('dt.slug', 'dt.locale'), 'products' => $products,
-        ]]);
+            'collections' => PublicTaxonomy::links('collection', $locale, designerId: $profile->id),
+        ]])->header('Cache-Control', 'no-store');
     }
 
     public static function profile(User $owner): array

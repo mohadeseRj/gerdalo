@@ -127,7 +127,7 @@ final class ManageTaxonomyController
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
             'is_active' => [$actor->isAdmin() && $current?->designer_id !== null ? 'prohibited' : 'sometimes', 'boolean'],
             'is_blocked' => [$id && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'boolean'],
-            'product_ids' => ['sometimes', 'array'],
+            'product_ids' => ['sometimes', 'array', 'list'],
             'product_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
             'position' => [$type === 'collection' && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'integer', 'min:0', 'max:1000000'],
             'image' => [$type === 'collection' ? 'sometimes' : 'prohibited', 'file', 'max:'.config('catalog.images.max_kb')],

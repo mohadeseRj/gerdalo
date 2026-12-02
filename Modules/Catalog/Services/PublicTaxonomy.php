@@ -20,7 +20,7 @@ final class PublicTaxonomy
                 $join->on('designer.id', 'entries.designer_id');
                 ContentLocale::constrainActiveDesigner($join, 'designer');
             })
-            ->select('entries.id', 'entries.designer_id', 'entries.updated_at', 'et.name', 'et.slug', 'dt.slug as designer_slug')
+            ->select('entries.id', 'entries.designer_id', 'entries.updated_at', 'et.name', 'et.slug', 'dt.slug as designer_slug', 'dt.name as designer_name')
             ->selectRaw('CASE WHEN entries.designer_id IS NULL THEN 1 ELSE 0 END AS is_indexable');
         $locale->join($query, $type, 'entries.id', 'et');
         $locale->join($query, 'designer', 'designer.id', 'dt');
@@ -50,7 +50,9 @@ final class PublicTaxonomy
         $query = self::query($type, $locale);
         if ($productId !== null) {
             $query->join("catalog_{$type}_product as membership", "membership.{$type}_id", 'entries.id')
-                ->where('membership.product_id', $productId);
+                ->where('membership.product_id', $productId)
+                ->join('products as member', 'member.id', 'membership.product_id')
+                ->where(fn (Builder $owner) => $owner->whereNull('entries.designer_id')->orWhereColumn('entries.designer_id', 'member.designer_id'));
         }
         if ($designerId !== null) {
             $query->where('entries.designer_id', $designerId);

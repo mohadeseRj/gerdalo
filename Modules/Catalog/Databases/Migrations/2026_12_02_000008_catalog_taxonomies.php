@@ -64,10 +64,11 @@ return new class extends Migration
     {
         $this->dropCheck('content_translations', 'translation_owner');
         DB::table('content_translations')->whereIn('entity_type', array_keys(self::TABLES))->delete();
-        Schema::table('content_translations', function (Blueprint $table) {
+        $sqlite = DB::getDriverName() === 'sqlite';
+        Schema::table('content_translations', function (Blueprint $table) use ($sqlite) {
             $table->dropUnique('translation_scoped_slug');
             foreach (self::TABLES as $type => $ownerTable) {
-                $table->dropForeign("{$type}_translation_owner");
+                $table->dropForeign($sqlite ? ["{$type}_id", 'slug_scope'] : "{$type}_translation_owner");
                 $table->dropUnique(["{$type}_id", 'locale']);
             }
         });
