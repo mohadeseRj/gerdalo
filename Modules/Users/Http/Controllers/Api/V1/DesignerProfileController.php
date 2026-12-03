@@ -16,7 +16,7 @@ use Modules\Users\Http\Requests\Api\V1\UpdateOwnDesignerProfileRequest;
 use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
 use Modules\Users\Services\DesignerProfileEditor;
-use Modules\Users\Support\DesignerAccess;
+use Modules\Users\Services\PublicDesignerProfile;
 
 final class DesignerProfileController extends Controller
 {
@@ -63,9 +63,7 @@ final class DesignerProfileController extends Controller
     {
         $locale = ContentLocale::fromRequest($request);
         $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
-        $query = DB::table('users')->where('users.type', User::TYPE_DESIGNER)->whereNull('users.deleted_at')
-            ->whereIn('users.designer_status', [DesignerAccess::APPROVED, DesignerAccess::DISABLED]);
-        $locale->join($query, 'designer', 'users.id', 'dt');
+        $query = PublicDesignerProfile::query($locale);
         $profile = $query->where('dt.slug', $slug)->first(['users.id', 'users.avatar_id', 'dt.name', 'dt.slug', 'dt.description']);
         abort_unless($profile, 404);
         $avatar = (new User(['avatar_id' => $profile->avatar_id]))->getAvatarForApi();

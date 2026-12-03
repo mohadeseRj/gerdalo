@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
+use App\Services\CatalogNameSearch;
 use Illuminate\Http\Request;
 
 class ProductIndexController
@@ -18,9 +19,7 @@ class ProductIndexController
         $locale = \App\Services\ContentLocale::fromRequest($request);
         $query = \Modules\Catalog\Services\ProductOffer::query($locale);
         if (isset($data['q'])) {
-            $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($data['q'])).'%';
-            $query->where(fn ($q) => $q->whereRaw("pt.name LIKE ? ESCAPE '!'", [$term])
-                ->orWhereRaw("pt.title LIKE ? ESCAPE '!'", [$term]));
+            CatalogNameSearch::apply($query, $data['q'], 'pt.name', 'pt.title');
         }
         if (isset($data['category_id'])) $query->where('ct.category_id', $data['category_id']);
         if (isset($data['type'])) $query->where('models.product_type', $data['type']);

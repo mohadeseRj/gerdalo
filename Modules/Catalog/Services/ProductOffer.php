@@ -22,13 +22,20 @@ class ProductOffer {
 
         return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND products.deleted_at IS NULL AND (products.review_status IS NULL OR products.review_status = '$approved') AND ($designer) AND $variant.is_active = 1 AND $variant.selection_enabled = 1 AND $variant.stock > 0";
     }
+    public static function visibleIn(\App\Services\ContentLocale $locale) {
+        $query = self::visibleProducts();
+        $locale->join($query, 'product', 'products.id', 'pt');
+
+        return $query->whereNotNull('pt.id');
+    }
+
     public static function query(\App\Services\ContentLocale $locale) {
         $prices = DB::table('catalog_variants')->select('product_model_id')
             ->selectRaw('MIN(price_toman) AS base_price_toman')->where('is_active', true)
             ->where('selection_enabled', true)->groupBy('product_model_id');
         $original = ListingPrice::withDesignerShareSql('prices.base_price_toman');
         $final = ListingPrice::finalSql($original);
-        $query = self::visibleProducts()
+        $query = self::visibleIn($locale)
             ->leftJoin('product_models as models', 'models.id', '=', 'products.product_model_id')
             ->leftJoin('catalog_categories as categories', function ($join) {
                 $join->on('categories.id', '=', 'models.category_id');
@@ -45,10 +52,9 @@ class ProductOffer {
             )) AS main_image_url")
             ->selectRaw("$final AS final_price")
             ->selectRaw('EXISTS (SELECT 1 FROM catalog_variants v WHERE v.product_model_id = models.id AND '.self::purchasableSql('v').') AS is_purchasable');
-        $locale->join($query, 'product', 'products.id', 'pt');
         $locale->join($query, 'category', 'categories.id', 'ct');
 
-        return $query->whereNotNull('pt.id')->addSelect('pt.name', 'pt.title', 'pt.description', 'pt.slug',
+        return $query->addSelect('pt.name', 'pt.title', 'pt.description', 'pt.slug',
             'ct.category_id', 'ct.name as category_name');
     }
     public static function present($row) {
