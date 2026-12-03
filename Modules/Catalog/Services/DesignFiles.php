@@ -37,7 +37,7 @@ final class DesignFiles
                 $current = DesignerProductType::query()->lockForUpdate()->findOrFail($policy->getKey());
                 abort_unless((int) $current->version === (int) $policy->version, 409);
                 $design = $existing
-                    ? Design::query()->where('designer_id', $owner->id)->lockForUpdate()->findOrFail($existing->id)
+                    ? Design::query()->ownedByDesigner($owner->id)->lockForUpdate()->findOrFail($existing->id)
                     : Design::create(['designer_id' => $owner->id, 'product_type' => $policy->getKey()]);
                 $version = $design->versions()->max('version') + 1;
                 if (! $disk->putFileAs('original', $file, basename($original)) || ! $disk->put($thumbnail, $preview)) {

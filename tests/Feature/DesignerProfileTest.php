@@ -13,27 +13,22 @@ use Modules\Auth\Notifications\PasswordChangeCodeNotification;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 use Tests\PublishesCatalogFixtures;
+use Tests\Support\CreatesPanelAccounts;
 use Tests\TestCase;
 
 class DesignerProfileTest extends TestCase
 {
-    use PublishesCatalogFixtures, RefreshDatabase;
+    use CreatesPanelAccounts, PublishesCatalogFixtures, RefreshDatabase;
 
     private const API = '/api/fa/v1/designer';
     private const PASSWORD = 'Fixture-password-12';
 
     private function user(string $suffix, string $type = User::TYPE_DESIGNER, string $status = DesignerAccess::APPROVED): User
     {
-        $user = new User([
-            'first_name' => 'Fixture', 'last_name' => $suffix, 'email' => "$suffix@example.test",
-            'password' => Hash::make(self::PASSWORD), 'type' => $type, 'is_active' => $status === DesignerAccess::APPROVED,
-        ]);
-        $user->forceFill(['designer_status' => $type === User::TYPE_DESIGNER ? $status : null, 'email_verified_at' => now()])->save();
-        if ($type === User::TYPE_DESIGNER) {
-            $user->assignRole('designer');
-        }
-
-        return $user->refresh();
+        return $this->panelAccount([
+            'last_name' => $suffix, 'email' => "$suffix@example.test", 'password' => Hash::make(self::PASSWORD),
+            'type' => $type, 'is_active' => $status === DesignerAccess::APPROVED,
+        ], $type === User::TYPE_DESIGNER ? $status : null)->refresh();
     }
 
     private function admin(array $permissions): User

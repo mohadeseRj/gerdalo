@@ -54,7 +54,7 @@ final class TaxonomyMembership
                 continue;
             }
             $ids = array_map('intval', $selection[$field]);
-            $entries = CatalogTaxonomy::forType($type)->newQuery()->where('designer_id', $actor->id)
+            $entries = CatalogTaxonomy::forType($type)->newQuery()->ownedByDesigner($actor->id)
                 ->where(fn (Builder $query) => $query->whereKey($ids)
                     ->orWhereHas('products', fn (Builder $products) => $products->whereKey($product->id)))
                 ->orderBy('id')->lockForUpdate()->get();

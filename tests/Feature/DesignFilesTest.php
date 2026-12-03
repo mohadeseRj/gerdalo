@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Services\DesignFiles;
 use Modules\Users\Models\User;
-use Modules\Users\Support\DesignerAccess;
+use Tests\Support\CreatesPanelAccounts;
 use Tests\TestCase;
 
 class DesignFilesTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesPanelAccounts, RefreshDatabase;
 
     private const ROUTE = '/api/fa/v1/designer/designs';
     private const SETTINGS = '/api/v1/admin/designer-product-types';
@@ -25,17 +25,7 @@ class DesignFilesTest extends TestCase
 
     private function user(string $type = 'designer', bool $accepted = true): User
     {
-        $user = User::create([
-            'first_name' => 'Fixture', 'last_name' => 'Designer', 'email' => uniqid().'@example.test',
-            'type' => $type, 'is_active' => true, 'password' => bcrypt('Fixture-123'),
-        ]);
-        $user->forceFill(['designer_status' => DesignerAccess::APPROVED, 'email_verified_at' => now()])->save();
-        if ($type === 'designer') {
-            $user->assignRole('designer');
-            if ($accepted) DB::table('designer_terms_acceptances')->insert(['designer_id' => $user->id, 'version' => 1, 'accepted_at' => now()]);
-        }
-
-        return $user;
+        return $this->panelAccount(['type' => $type, 'last_name' => 'Designer'], acceptedTerms: $accepted);
     }
 
     private function type(bool $configured = true): void

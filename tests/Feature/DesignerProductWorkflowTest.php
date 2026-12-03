@@ -12,12 +12,12 @@ use Modules\Catalog\Models\Design;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Services\DesignFiles;
 use Modules\Users\Models\User;
-use Modules\Users\Support\DesignerAccess;
+use Tests\Support\CreatesPanelAccounts;
 use Tests\TestCase;
 
 class DesignerProductWorkflowTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesPanelAccounts, RefreshDatabase;
 
     private const API = '/api/fa/v1/designer/products';
     private const ADMIN = '/api/v1/admin/designer-products';
@@ -30,15 +30,7 @@ class DesignerProductWorkflowTest extends TestCase
 
     private function person(string $type = 'designer', bool $accepted = true): User
     {
-        $user = User::create(['first_name' => 'Fixture', 'last_name' => 'Account', 'email' => uniqid().'@example.test',
-            'type' => $type, 'is_active' => true, 'password' => bcrypt('Fixture-123')]);
-        $user->forceFill(['designer_status' => DesignerAccess::APPROVED, 'email_verified_at' => now()])->save();
-        if ($type === 'designer') {
-            $user->assignRole('designer');
-            if ($accepted) DB::table('designer_terms_acceptances')->insert(['designer_id' => $user->id, 'version' => 1, 'accepted_at' => now()]);
-        }
-
-        return $user;
+        return $this->panelAccount(['type' => $type], acceptedTerms: $accepted);
     }
 
     private function model(string $type): int

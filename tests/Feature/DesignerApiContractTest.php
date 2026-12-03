@@ -9,11 +9,12 @@ use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Models\Product;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
+use Tests\Support\CreatesPanelAccounts;
 use Tests\TestCase;
 
 final class DesignerApiContractTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesPanelAccounts, RefreshDatabase;
 
     private const PREFIX = 'api/{lang}/v1/designer/';
     private const URL = '/api/fa/v1/designer/';
@@ -105,7 +106,8 @@ final class DesignerApiContractTest extends TestCase
         $this->getJson(self::URL.'product-models')->assertUnprocessable()
             ->assertJsonPath('code', 'VALIDATION_ERROR')->assertJsonValidationErrors('product_type');
         $this->getJson(self::URL.'designs?product_type=mug')->assertOk()->assertJsonStructure(self::PAGE)
-            ->assertJsonPath('per_page', 20)->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $design->id);
+            ->assertJsonPath('per_page', 20)->assertJsonPath('links.1.page', 1)
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $design->id);
         $this->getJson(self::URL.'products?status=draft')->assertOk()->assertJsonStructure(self::PAGE)
             ->assertJsonPath('per_page', 20)->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $product->id);
         $this->getJson(self::URL.'products?status=wrong')->assertUnprocessable()->assertJsonValidationErrors('status');
@@ -150,16 +152,33 @@ final class DesignerApiContractTest extends TestCase
         }
     }
 
+    public function test_terms_use_the_authenticated_designer_and_require_the_accept_permission(): void
+    {
+        $owner = $this->panelAccount();
+        $other = $this->panelAccount(acceptedTerms: true);
+        $path = self::URL.'terms';
+        $this->actingAs($owner, 'api');
+
+        $this->getJson($path.'?designer_id='.$other->id)->assertOk()
+            ->assertJsonPath('data.accepted', false)->assertJsonPath('data.latest_acceptance', null);
+
+        $owner->removeRole(User::TYPE_DESIGNER);
+        $owner->givePermissionTo(DesignerAccess::PANEL);
+        $payload = ['version' => 1, 'accepted' => true, 'designer_id' => $other->id];
+        $this->postJson($path, $payload)->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
+        $this->assertDatabaseMissing('designer_terms_acceptances', ['designer_id' => $owner->id]);
+
+        $owner->givePermissionTo(DesignerAccess::TERMS);
+        $this->postJson($path, $payload)->assertOk()
+            ->assertJsonPath('data.latest_acceptance.designer_id', $owner->id);
+        $this->assertDatabaseCount('designer_terms_acceptances', 2);
+    }
+
     private function designer(string $name, string $status = DesignerAccess::APPROVED): User
     {
-        $user = User::create([
-            'first_name' => $name, 'last_name' => 'Fixture', 'email' => "$name@example.test",
-            'password' => 'unused', 'type' => User::TYPE_DESIGNER, 'is_active' => true,
-        ]);
-        $user->forceFill(['designer_status' => $status, 'email_verified_at' => now()])->save();
-        $user->assignRole('designer');
-
-        return $user;
+        return $this->panelAccount([
+            'first_name' => $name, 'last_name' => 'Fixture', 'email' => "$name@example.test", 'password' => 'unused',
+        ], $status);
     }
 
     private function product(User $designer): Product
