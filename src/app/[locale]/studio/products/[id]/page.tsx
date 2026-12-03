@@ -1,23 +1,29 @@
-import { Paper, Stack, Typography } from "@mui/material";
+import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
+import { PanelFormCard } from "@/components/panel/PanelForm";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import DesignerProductForm from "@/components/designer/DesignerProductForm";
-import apiClient, { ApiError } from "@/lib/api-client";
+import DesignerProductForm from "@/components/designer/products/DesignerProductForm";
+import { ApiError } from "@/lib/api-client";
 import { requireDesigner } from "@/lib/studio-session";
-import { productsEndpoint, type ProductDetail } from "@/services/designerWorkflowService";
+import { getDesignerProduct } from "@/services/designerWorkflowService";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireDesigner();
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
-  const product = await apiClient<{ data: ProductDetail }>(`${productsEndpoint}/${id}`, { requiresAuth: true, cache: "no-store" })
+  const product = await getDesignerProduct(id)
     .catch(error => {
       if (error instanceof ApiError && error.status === 404) notFound();
       throw error;
     });
   const t = await getTranslations("designer");
-  return <Paper sx={{ p: { xs: 2, sm: 3 } }}><Stack spacing={2}>
-    <Typography component="h1" variant="h4">{product.data.name || t("editProduct")}</Typography>
-    <DesignerProductForm initial={product.data} />
-  </Stack></Paper>;
+  const title = product.data.name || t("editProduct");
+  return <>
+    <PanelBreadcrumb title={title} heading="h1" items={[
+      { href: "/studio/", label: t("dashboard"), home: true },
+      { href: "/studio/products/", label: t("designerProducts") },
+      { label: title },
+    ]} />
+    <PanelFormCard><DesignerProductForm initial={product.data} /></PanelFormCard>
+  </>;
 }

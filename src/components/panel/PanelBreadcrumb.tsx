@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import Typography from "@mui/material/Typography";
 import { Link } from "@/i18n/routing";
 import { BreadcrumbHomeIcon } from "@/components/common/BreadcrumbHomeIcon";
 
 type Crumb = { label: ReactNode; href?: string; home?: boolean };
 
 export default function PanelBreadcrumb({
-  title, items = [], heading: Heading = "h5",
+  title, items = [], heading = "h5",
 }: {
   title: ReactNode;
   items?: Crumb[];
@@ -13,7 +14,7 @@ export default function PanelBreadcrumb({
 }) {
   return (
     <div className="breadcrumb-card">
-      <Heading>{title}</Heading>
+      {heading === "h1" ? <Typography component="h1" variant="h5">{title}</Typography> : <h5>{title}</h5>}
       {items.length > 0 && (
         <ul className="breadcrumb">
           {items.map(({ label, href, home }, index) => (

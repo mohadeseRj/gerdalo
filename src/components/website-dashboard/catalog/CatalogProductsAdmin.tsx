@@ -16,7 +16,7 @@ import CatalogPublicationList, {
   addLanguageFilter, catalogApiMessage, emptyLanguageFilter, LanguageStates, PublicationCheckbox,
   translationApiErrors, type LanguageFilter, type Selection,
 } from './CatalogPublicationList';
-import { useCatalogUnsaved } from './useCatalogUnsaved';
+import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 
 function productForm(languages: AdminLanguage[], item?: AdminProduct | null): ProductPayload {
   return {
@@ -37,7 +37,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
  const [selection, setSelection] = useState<Selection>({});
  const [initial, setInitial] = useState('');
  const loadSequence = useRef(0);
- const close = useCatalogUnsaved(open && JSON.stringify(form) !== initial, () => setOpen(false));
+ const close = usePanelUnsaved(open && JSON.stringify(form) !== initial, () => setOpen(false));
  const canPublish = hasPermission(user?.permissions, 'catalog.products.publish');
  const canCreate=hasPermission(user?.permissions,'catalog.products.create'),canUpdate=hasPermission(user?.permissions,'catalog.products.update'),canVariant=hasPermission(user?.permissions,'catalog.variants.manage'),canInventory=hasPermission(user?.permissions,'catalog.inventory.adjust'),canViewVariants=hasPermission(user?.permissions,'catalog.variants.view'),canViewImages=hasPermission(user?.permissions,'catalog.images.view'),canManageImages=hasPermission(user?.permissions,'catalog.images.manage');const defaultCode=languages.find(l=>l.is_default)?.code||'fa';
  const load = async () => {

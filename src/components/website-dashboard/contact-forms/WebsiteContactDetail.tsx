@@ -10,11 +10,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 import CircularProgress from "@mui/material/CircularProgress";
 import Skeleton from "@mui/material/Skeleton";
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogActions from "@mui/material/DialogActions";
+import PanelConfirmDialog from "@/components/panel/PanelConfirmDialog";
 import Snackbar from "@mui/material/Snackbar";
 import { Link } from "@/i18n/routing";
 import { useRouter } from "@/lib/router";
@@ -302,22 +298,10 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
         </Box>
       </Box>
 
-      <Dialog open={deleteDialogOpen} onClose={() => !deleting && setDeleteDialogOpen(false)}>
-        <DialogTitle>{t("contactForms.detail.deleteTitle")}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {t("contactForms.detail.deleteDescription")}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>
-            {t("common.cancel")}
-          </Button>
-          <Button variant="contained" color="error" onClick={handleDelete} disabled={deleting}>
-            {deleting ? t("common.deleting") : t("common.delete")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <PanelConfirmDialog open={deleteDialogOpen} busy={deleting}
+        title={t("contactForms.detail.deleteTitle")} description={t("contactForms.detail.deleteDescription")}
+        cancel={t("common.cancel")} confirm={deleting ? t("common.deleting") : t("common.delete")}
+        onCancel={() => setDeleteDialogOpen(false)} onConfirm={handleDelete} />
 
       <Snackbar
         open={toast.open}

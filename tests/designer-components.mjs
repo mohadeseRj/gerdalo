@@ -181,6 +181,27 @@ async function productWorkflow() {
   await open("/studio/products/", contains(rejection));
   assert.equal(await evaluate(contains(title)), true);
   console.log("PASS admin review queue, recorded rejection and designer rejection reason");
+
+  const productRow = `[...document.querySelectorAll('tbody tr')].find(item => item.innerText.includes(${quote(title)}))`;
+  const remove = button(words.deleteProduct, `(${productRow})`);
+  await until(remove);
+  const productId = await evaluate(`(${productRow}).querySelector('a').pathname.split('/').filter(Boolean).at(-1)`);
+  await click(remove);
+  await until(`${dialog}?.innerText.includes(${quote(words.deleteProductConfirm)})`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await until(`!${dialog}`);
+  assert.equal(await evaluate(contains(title)), true);
+  await click(remove);
+  const confirm = button(words.deleteProduct, dialog);
+  await until(confirm);
+  await click(confirm);
+  await until(`!${productRow}`);
+  const token = await evaluate("localStorage.getItem('auth_token')");
+  const deleted = await fetch(new URL(`fa/v1/designer/products/${productId}`, api), {
+    headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+  });
+  assert.equal(deleted.status, 404);
+  console.log("PASS product deletion confirmation preserves the row on cancel and removes it on confirm");
 }
 
 async function taxonomyPanel() {

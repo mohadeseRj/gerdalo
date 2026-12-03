@@ -1,13 +1,9 @@
 "use client";
 
-import { Alert, Button, Container } from "@mui/material";
 import { useTranslations } from "next-intl";
+import { PanelFeedback } from "@/components/panel/PanelList";
 
 export default function StudioError({ reset }: { reset: () => void }) {
   const t = useTranslations("designer");
-  return (
-    <Container sx={{ py: 4 }}>
-      <Alert severity="error" action={<Button onClick={reset}>{t("retry")}</Button>}>{t("error")}</Alert>
-    </Container>
-  );
+  return <PanelFeedback error={t("error")} retry={{ label: t("retry"), run: reset }} />;
 }

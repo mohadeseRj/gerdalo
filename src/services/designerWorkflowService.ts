@@ -4,9 +4,7 @@ import { designerEndpoint } from "@/services/designerService";
 
 export const typePolicyFields = ["min_width", "min_height", "max_pixels", "max_bytes", "share_min_toman", "share_max_toman"] as const;
 export type TypePolicy = Record<typeof typePolicyFields[number], number> & { product_type: string; version: number };
-export type TypePolicies = { data: { product_type: string; settings: TypePolicy | null }[]; defaults: { max_pixels: number; max_bytes: number } };
 
-export const typePoliciesEndpoint = "/v1/admin/designer-product-types";
 export const designsEndpoint = designerEndpoint + "/designs";
 export type DesignVersion = {
   id: number;
@@ -44,13 +42,21 @@ export type ProductForm = {
   collection_ids: number[]; tag_ids: number[];
 };
 export type Paged<T> = { data: T[]; current_page: number; last_page: number; total: number };
-export const reviewEndpoint = "/v1/admin/designer-products";
-export type AdminReviewSummary = ProductSummary & { designer: { id: number; name: string } };
-export type AdminReviewDetail = ProductDetail & AdminReviewSummary & {
-  publication_status: "draft" | "published" | "inactive";
-  variants: { id: number; sku: string; base_price_toman: number; designer_share_toman: number | null; original_price: number; unit_price: number }[];
-};
 
+export function getDesignerProducts(page: number, status: ReviewState | "", signal: AbortSignal) {
+  const query = new URLSearchParams({ page: String(page), ...(status && { status }) });
+  return apiClient<Paged<ProductSummary>>(`${productsEndpoint}?${query}`, { requiresAuth: true, signal });
+}
+
+export function deleteDesignerProduct(product: ProductSummary) {
+  return apiClient(`${productsEndpoint}/${product.id}`, {
+    method: "DELETE", requiresAuth: true, body: JSON.stringify({ version: product.version }),
+  });
+}
+
+export function getDesignerProduct(id: string) {
+  return apiClient<{ data: ProductDetail }>(`${productsEndpoint}/${id}`, { requiresAuth: true, cache: "no-store" });
+}
 export function getTypePolicies(signal: AbortSignal) {
   return apiClient<{ data: TypePolicy[] }>(designerEndpoint + "/product-types", { requiresAuth: true, signal });
 }
@@ -83,8 +89,8 @@ export function submitDesignerProduct(product: ProductDetail) {
 
 const apiOrigin = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
-export function designFileEndpoint(version: DesignVersion, admin = false) {
-  return `${admin ? "/v1/admin/designs" : designsEndpoint}/${version.design_id}/versions/${version.id}`;
+export function designFileEndpoint(version: DesignVersion) {
+  return `${designsEndpoint}/${version.design_id}/versions/${version.id}`;
 }
 
 export async function designBlob(endpoint: string, signal?: AbortSignal) {
@@ -121,11 +127,5 @@ export function uploadDesign(file: File, productType: string, design: number | n
     request.onerror = () => reject(new ApiError(0, "Design upload failed."));
     request.onabort = () => reject(new DOMException("Upload cancelled.", "AbortError"));
     request.send(payload);
-  });
-}
-
-export function updateTypePolicy(type: string, value: Record<string, number>) {
-  return apiClient<{ data: TypePolicy }>(`${typePoliciesEndpoint}/${encodeURIComponent(type)}`, {
-    method: "PUT", requiresAuth: true, body: JSON.stringify(value),
   });
 }

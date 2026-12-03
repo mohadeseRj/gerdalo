@@ -63,6 +63,7 @@ test("studio renders the dashboard, rules and own settings only with a designer 
     ["/studio/", [words.dashboard, ...Object.values(words.counts), words.notAccepted]],
     ["/studio/terms/", [words.terms, words.acceptTerms, "موقت"]],
     ["/studio/settings/", [words.settings, words.profile, words.about, words.phone, words.changePassword, words.avatarHelp]],
+    ["/studio/taxonomies/", [words.dashboard]],
   ]) {
     const response = await request(path, designer);
     assert.equal(response.status, 200);

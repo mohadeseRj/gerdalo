@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, Step, StepLabel, Stepper, TextField, Typography } from "@mui/material";
+import PanelLanguageTabs from "@/components/panel/PanelLanguageTabs";
+import { PanelFeedback } from "@/components/panel/PanelList";
 import { useFormatter, useTranslations } from "next-intl";
 import RichTextEditor from "@/components/common/RichTextEditor";
 import ProductTaxonomyFields from "@/components/catalog/ProductTaxonomyFields";
-import DesignPreview from "@/components/designer/DesignPreview";
-import DesignUpload from "@/components/designer/DesignUpload";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import DesignPreview from "@/components/panel/DesignPreview";
+import DesignUpload from "@/components/designer/products/DesignUpload";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { estimatedProductPrices, productSteps, stepForProductField } from "@/lib/designer-product-form";
 import {
@@ -44,6 +46,14 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const [loadError, setLoadError] = useState(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [step, setStep] = useState(0);
+  const [language, setLanguage] = useState<"fa" | "en">("fa");
+  const languageTabsId = useId();
+  const languages = (["fa", "en"] as const).map(code => ({ code, name: t(`languages.${code}`) }));
+  function showField(field: string) {
+    setStep(stepForProductField(field));
+    if (field.startsWith("translations.fa.")) setLanguage("fa");
+    if (field.startsWith("translations.en.")) setLanguage("en");
+  }
   const [uploading, setUploading] = useState(false);
   const [unuploaded, setUnuploaded] = useState(false);
   const policy = policies?.find(row => row.product_type === form.product_type);
@@ -56,7 +66,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const onlyMembership = selectionsChanged && JSON.stringify(form) === JSON.stringify({
     ...previous, collection_ids: form.collection_ids, tag_ids: form.tag_ids,
   });
-  const goBack = useCatalogUnsaved(dirty, () => { window.location.assign("/studio/products/"); }, t("unsaved"));
+  const goBack = usePanelUnsaved(dirty, () => { window.location.assign("/studio/products/"); }, t("unsaved"));
 
   useEffect(() => {
     const abort = new AbortController();
@@ -171,12 +181,13 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
       {product?.review_reason && <Alert severity="warning">{t("reason")} — {product.review_reason}</Alert>}
       {locked && <Alert severity="info">{t("productLocked")}</Alert>}
       {notice && <Alert severity="success">{notice}</Alert>}
-      {loadError && <Alert severity="error" action={<Button onClick={() => { setLoadError(false); setRevision(value => value + 1); }}>{t("retry")}</Button>}>{t("error")}</Alert>}
+      <PanelFeedback error={loadError ? t("error") : undefined}
+        retry={{ label: t("retry"), run: () => { setLoadError(false); setRevision(value => value + 1); } }} />
       {error && <Alert severity="error">
         {error}
         <Box component="ul" sx={{ my: 0 }}>
           {Object.entries(errors).map(([key, messages]) => <li key={key}>
-            <Button size="small" onClick={() => setStep(stepForProductField(key))}>{fieldLabel(key)}</Button>
+            <Button size="small" onClick={() => showField(key)}>{fieldLabel(key)}</Button>
             {messages.map(message => {
               const label = `productIssues.${message.replaceAll(".", "_")}`;
               return t.has(label) ? <Typography component="span" variant="body2" key={message}>{t(label)}</Typography> : null;
@@ -198,7 +209,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         </TextField>
         {policies?.length === 0 && <Alert severity="info">{t("noConfiguredTypes")}</Alert>}
       </>}
-      {loading && <Typography role="status">{t("loading")}</Typography>}
+      <PanelFeedback loading={loading ? t("loading") : undefined} />
       {form.product_type && <Stack spacing={2} sx={{ display: at(1) ? "flex" : "none" }}>
         <TextField id="designer-product-design" select label={t("productFields.design_version_id")} value={selectedDesign ?? ""} disabled={disabled || loading}
           error={failed("design_version_id")} helperText={failed("design_version_id") ? t("invalidField") : undefined}
@@ -245,9 +256,11 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
           })}</li>)}
         </Box>}
       </>}
-      {at(4) && (["fa", "en"] as const).map(locale => (
-        <Stack component="section" dir={locale === "fa" ? "rtl" : "ltr"} lang={locale} key={locale} spacing={1}>
-          <Typography component="h2" variant="subtitle1">{t(`languages.${locale}`)}</Typography>
+      {at(4) && <Stack spacing={2}>
+        <PanelLanguageTabs id={languageTabsId} label={t("profileLanguages")} active={language} languages={languages} onChange={setLanguage} />
+        {languages.map(({ code: locale }) => language === locale && (
+        <Stack role="tabpanel" id={`${languageTabsId}-panel-${locale}`} aria-labelledby={`${languageTabsId}-tab-${locale}`}
+          dir={locale === "fa" ? "rtl" : "ltr"} lang={locale} key={locale} spacing={1}>
           <TextField id={`designer-product-name-${locale}`} label={t("name")} value={form.translations[locale].name}
             disabled={disabled} required={locale === "fa"} error={failed(`translations.${locale}.name`)}
             helperText={failed(`translations.${locale}.name`) && t("invalidField")}
@@ -258,7 +271,8 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
             onChange={description => patch({ translations: { ...form.translations, [locale]: { ...form.translations[locale], description } } })} />
           {failed(`translations.${locale}.description`) && <Typography color="error" id={`designer-description-error-${locale}`}>{t("invalidField")}</Typography>}
         </Stack>
-      ))}
+        ))}
+      </Stack>}
       {!locked && step === last && <Stack spacing={1}>
         <Typography>{t("productType")} — {form.product_type || t("none")}</Typography>
         <Typography>{t("designVersion")} — {chosenVersion?.original_name ?? t("none")}</Typography>

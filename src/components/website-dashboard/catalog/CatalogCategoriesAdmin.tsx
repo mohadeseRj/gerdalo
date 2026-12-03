@@ -16,7 +16,7 @@ import CatalogPublicationList, {
   addLanguageFilter, catalogApiMessage, emptyLanguageFilter, LanguageStates, PublicationCheckbox,
   translationApiErrors, type LanguageFilter, type Selection,
 } from './CatalogPublicationList';
-import { useCatalogUnsaved } from './useCatalogUnsaved';
+import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 
 export default function CatalogCategoriesAdmin() {
   const t = useTranslations('common.catalogAdmin');
@@ -44,7 +44,7 @@ export default function CatalogCategoriesAdmin() {
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
-  const close = useCatalogUnsaved(open && JSON.stringify(form) !== initial, () => setOpen(false));
+  const close = usePanelUnsaved(open && JSON.stringify(form) !== initial, () => setOpen(false));
 
   const load = async () => {
     const sequence = ++loadSequence.current;

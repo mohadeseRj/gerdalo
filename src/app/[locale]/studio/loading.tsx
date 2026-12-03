@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
+import { PanelFeedback } from "@/components/panel/PanelList";
 
 export default async function Loading() {
   const t = await getTranslations("designer");
-  return <p role="status">{t("loading")}</p>;
+  return <PanelFeedback loading={t("loading")} />;
 }

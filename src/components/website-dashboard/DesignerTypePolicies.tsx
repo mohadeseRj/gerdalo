@@ -4,10 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/contexts/AuthContext";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { hasPermission } from "@/lib/permissions";
-import { typePoliciesEndpoint, typePolicyFields, updateTypePolicy, type TypePolicies } from "@/services/designerWorkflowService";
+import { typePoliciesEndpoint, typePolicyFields, updateTypePolicy, type TypePolicies } from "@/services/designerAdminService";
 
 export default function DesignerTypePolicies() {
   const t = useTranslations("designer");
@@ -21,7 +21,7 @@ export default function DesignerTypePolicies() {
   const [error, setError] = useState(false);
   const [fields, setFields] = useState<Record<string, string[]>>();
   const [revision, setRevision] = useState(0);
-  useCatalogUnsaved(dirty, () => {}, t("unsaved"));
+  usePanelUnsaved(dirty, () => {}, t("unsaved"));
 
   useEffect(() => {
     if (!allowed) return;

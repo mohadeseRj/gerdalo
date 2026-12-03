@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-export function useCatalogUnsaved(dirty: boolean, close: () => void, message?: string) {
+export function usePanelUnsaved(dirty: boolean, close: () => void, message?: string) {
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {

@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { Alert, Autocomplete, Button, LinearProgress, Stack, TextField } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import { quickTagTranslation } from '@/lib/taxonomy-form';
-import { taxonomyService, type TaxonomyEntry, type TaxonomyKind } from '@/services/taxonomyService';
+import { designerTaxonomyService, type TaxonomyEntry, type TaxonomyKind } from '@/services/taxonomyService';
 
 type Props = {
   selection: { collection_ids: number[]; tag_ids: number[] };
@@ -32,7 +32,7 @@ export default function ProductTaxonomyFields({ selection, onChange, errors, dis
       let page = 1;
       let lastPage: number;
       do {
-        const result = await taxonomyService.list(false, type, new URLSearchParams({ page: String(page) }), abort.signal);
+        const result = await designerTaxonomyService.list(type, new URLSearchParams({ page: String(page) }), abort.signal);
         entries.push(...result.data);
         lastPage = result.last_page;
         page++;
@@ -55,7 +55,7 @@ export default function ProductTaxonomyFields({ selection, onChange, errors, dis
 
     setCreating(true);
     try {
-      const { data } = await taxonomyService.save(false, 'tags', { translations: { fa: translation } }, '');
+      const { data } = await designerTaxonomyService.save('tags', { translations: { fa: translation } }, '');
       setChoices({ ...choices, tags: [...choices.tags, data] });
       onChange({ tag_ids: [...selection.tag_ids, data.id] });
       setName('');

@@ -1,20 +1,22 @@
 'use client';
 
 import { useCallback, useId, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
-import { useCatalogUnsaved } from '@/components/website-dashboard/catalog/useCatalogUnsaved';
+import PanelLanguageTabs from "@/components/panel/PanelLanguageTabs";
+import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 import { ApiError } from '@/lib/api-client';
 import { hasPermission } from '@/lib/permissions';
 import { moveTaxonomyProduct } from '@/lib/taxonomy-form';
 import type { AdminLanguage } from '@/services/catalogAdminService';
 import {
-  taxonomyService, type TaxonomyDesigner, type TaxonomyDetail, type TaxonomyInput, type TaxonomyKind, type TaxonomyTranslation,
+  type TaxonomyService, type TaxonomyOwnerSearch, type TaxonomyDesigner, type TaxonomyDetail, type TaxonomyInput, type TaxonomyKind, type TaxonomyTranslation,
 } from '@/services/taxonomyService';
 import TaxonomyLookup from './TaxonomyLookup';
 
 type Props = {
-  admin: boolean;
+  service: TaxonomyService;
+  loadDesigners?: TaxonomyOwnerSearch;
   type: TaxonomyKind;
   permissions?: string[];
   languages: AdminLanguage[];
@@ -26,7 +28,8 @@ type Props = {
 
 const designerName = (designer: TaxonomyDesigner) => `${designer.first_name} ${designer.last_name}`;
 
-export default function TaxonomyEditor({ admin, type, permissions, languages, locale, initial, close, complete }: Props) {
+export default function TaxonomyEditor({ service, loadDesigners, type, permissions, languages, locale, initial, close, complete }: Props) {
+  const admin = !!loadDesigners;
   const t = useTranslations('taxonomyPanel');
   const id = useId();
   const [translations, setTranslations] = useState(initial?.translations ?? {});
@@ -42,7 +45,7 @@ export default function TaxonomyEditor({ admin, type, permissions, languages, lo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const closeForm = useCatalogUnsaved(dirty, close, t('unsaved'));
+  const closeForm = usePanelUnsaved(dirty, close, t('unsaved'));
   const collection = type === 'collections';
   const moderateOwner = admin && initial?.designer_id != null;
   const can = (op: string) => !admin || hasPermission(permissions, 'catalog.taxonomies.' + op);
@@ -52,9 +55,8 @@ export default function TaxonomyEditor({ admin, type, permissions, languages, lo
   const designerId = owner?.id;
   const loadProducts = useCallback((query: URLSearchParams, signal: AbortSignal) => {
     if (designerId) query.set('designer_id', String(designerId));
-    return taxonomyService.products(admin, type, query, signal);
-  }, [admin, designerId, type]);
-  const loadDesigners = useCallback((query: URLSearchParams, signal: AbortSignal) => taxonomyService.designers(query, signal), []);
+    return service.products(type, query, signal);
+  }, [service, designerId, type]);
   const updateTranslation = (code: string, patch: TaxonomyTranslation) => {
     setTranslations(current => ({ ...current, [code]: { ...current[code], ...patch } }));
     setDirty(true);
@@ -91,7 +93,7 @@ export default function TaxonomyEditor({ admin, type, permissions, languages, lo
     if (can('membership') && (initial || members.length)) input.product_ids = members.map(row => row.id);
     if (can('image') && removeImage) input.remove_image = true;
     try {
-      await taxonomyService.save(admin, type, input, locale, initial?.id, image);
+      await service.save(type, input, locale, initial?.id, image);
       complete('saved');
     } catch (failure) {
       fail(failure);
@@ -105,7 +107,7 @@ export default function TaxonomyEditor({ admin, type, permissions, languages, lo
     setBusy(true);
     setError('');
     try {
-      await taxonomyService.destroy(admin, type, initial.id, initial.version);
+      await service.destroy(type, initial.id, initial.version);
       complete('deleted');
     } catch (failure) {
       fail(failure);
@@ -119,7 +121,7 @@ export default function TaxonomyEditor({ admin, type, permissions, languages, lo
       <Typography component="h2" variant="h6">{t(initial ? 'edit' : 'add')}</Typography>
       {error && <Alert severity="error" role="alert">{error}</Alert>}
       {errors.translations && <Alert severity="error">{t('fieldError')}</Alert>}
-      {admin && <>
+      {loadDesigners && <>
         <Typography>{t('designer')} · {owner ? designerName(owner) : collection ? t('admin') : t('empty')}</Typography>
         {!initial && canEdit && <>
           <TaxonomyLookup label={t('designerSearch')} load={loadDesigners} name={designerName} disabled={disabled}
@@ -128,11 +130,10 @@ export default function TaxonomyEditor({ admin, type, permissions, languages, lo
         </>}
         {fieldError('designer_id') && <Alert severity="error">{t('fieldError')}</Alert>}
       </>}
-      <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" aria-label={t('languages')} selectionFollowsFocus>
-        {languages.map(language => <Tab key={language.code} id={`${id}-tab-${language.code}`}
-          aria-controls={`${id}-panel-${language.code}`} value={language.code}
-          label={language.name + (fieldError('translations.' + language.code) ? ' · ' + t('invalidTab') : '')} />)}
-      </Tabs>
+      <PanelLanguageTabs id={id} active={tab} label={t('languages')} onChange={setTab}
+        languages={languages.map(({ code, name }) => ({
+          code, name: name + (fieldError('translations.' + code) ? ' · ' + t('invalidTab') : ''),
+        }))} />
       {languages.map(({ code, direction }) => {
         const translation = translations[code] ?? {};
         const prefix = 'translations.' + code + '.';

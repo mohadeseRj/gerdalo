@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Alert, Button, Checkbox, FormControlLabel, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Button, Checkbox, FormControlLabel, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
+import { PanelForm, PanelFormCard } from "@/components/panel/PanelForm";
+import { PanelFeedback } from "@/components/panel/PanelList";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { designerEndpoint, getDesignerTerms, type DesignerTerms } from "@/services/designerService";
 
@@ -41,10 +43,9 @@ export default function DesignerTermsForm({ initial }: { initial: DesignerTerms 
   }
 
   return (
-    <Paper sx={{ p: { xs: 2, sm: 4 } }}>
-      <Stack component="form" spacing={2} onSubmit={submit} aria-busy={busy}>
-        <Typography variant="h4" component="h1">{t("terms")}</Typography>
-        {error && <Alert severity="error">{error}</Alert>}
+    <PanelFormCard>
+      <PanelForm onSubmit={submit} busy={busy}>
+        <PanelFeedback error={error} />
         {!terms.current ? <Alert severity="warning">{t("noTerms")}</Alert> : (
           <>
             <Typography>{t("termsVersion", { version: terms.current.version })}</Typography>
@@ -60,7 +61,7 @@ export default function DesignerTermsForm({ initial }: { initial: DesignerTerms 
             )}
           </>
         )}
-      </Stack>
-    </Paper>
+      </PanelForm>
+    </PanelFormCard>
   );
 }

@@ -4,7 +4,6 @@ import type { Translations } from "@/lib/catalog-publication-form";
 import type { ProductPage } from "@/services/productService";
 
 export const designerEndpoint = "/fa/v1/designer";
-export const adminDesignersEndpoint = "/v1/admin/designers";
 export const designerStatuses = ["pending_review", "approved", "rejected", "disabled"] as const;
 export type DesignerStatus = typeof designerStatuses[number];
 
@@ -53,6 +52,20 @@ export type DesignerProfile = {
 export const dashboardCounts = ["total", "published", "draft", "pending_review", "approved", "rejected"] as const;
 export type DesignerDashboard = Record<typeof dashboardCounts[number], number>;
 
+export async function getDesignerDashboard() {
+  const { data } = await apiClient<{ data: DesignerDashboard }>(designerEndpoint + "/dashboard", {
+    requiresAuth: true, cache: "no-store",
+  });
+  return data;
+}
+
+export async function getDesignerProfile() {
+  const { data } = await apiClient<{ data: DesignerProfile }>(designerEndpoint + "/profile", {
+    requiresAuth: true, cache: "no-store",
+  });
+  return data;
+}
+
 export type PublishedDesigner = {
   profile: { id: number; slug: string; name: string; description: string | null; avatar: DesignerAvatar | null };
   locales: Record<string, string>;
@@ -66,10 +79,3 @@ export async function getDesignerTerms(): Promise<DesignerTerms> {
   });
   return data;
 }
-
-export const designerTransitions = {
-  pending_review: ["approve", "reject"],
-  approved: ["disable"],
-  rejected: ["approve"],
-  disabled: ["enable"],
-} as const;

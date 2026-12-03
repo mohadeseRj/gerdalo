@@ -1,18 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, LinearProgress, MenuItem, Pagination, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Alert, Button, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useFormatter, useTranslations } from 'next-intl';
+import PanelBreadcrumb from '@/components/panel/PanelBreadcrumb';
+import { PanelFeedback, PanelPagination } from '@/components/panel/PanelList';
 import { useAuth } from '@/contexts/AuthContext';
 import { hasPermission } from '@/lib/permissions';
 import type { AdminLanguage } from '@/services/catalogAdminService';
 import type { Paged } from '@/services/designerWorkflowService';
-import { taxonomyService, type TaxonomyDesigner, type TaxonomyDetail, type TaxonomyEntry, type TaxonomyKind } from '@/services/taxonomyService';
+import { designerTaxonomyService, type TaxonomyService, type TaxonomyOwnerSearch, type TaxonomyDesigner, type TaxonomyDetail, type TaxonomyEntry, type TaxonomyKind } from '@/services/taxonomyService';
 import TaxonomyEditor from './TaxonomyEditor';
 import TaxonomyLookup from './TaxonomyLookup';
 
-export default function TaxonomyManager({ admin = false }: { admin?: boolean }) {
+export default function TaxonomyManager({ service = designerTaxonomyService, loadDesigners }: {
+  service?: TaxonomyService;
+  loadDesigners?: TaxonomyOwnerSearch;
+}) {
+  const admin = !!loadDesigners;
   const t = useTranslations('taxonomyPanel');
+  const studio = useTranslations('designer');
   const format = useFormatter();
   const { user, loading } = useAuth();
   const allowed = !admin || hasPermission(user?.permissions, 'catalog.taxonomies.view');
@@ -29,19 +36,25 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
   const [notice, setNotice] = useState<'saved' | 'deleted'>();
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const loadDesigners = useCallback((params: URLSearchParams, signal: AbortSignal) => taxonomyService.designers(params, signal), []);
+  const heading = (title: string, editing = false) => admin
+    ? <Typography component="h1" variant="h4">{title}</Typography>
+    : <PanelBreadcrumb title={title} heading="h1" items={[
+      { href: "/studio/", label: studio("dashboard"), home: true },
+      ...(editing ? [{ href: "/studio/taxonomies/", label: t("heading") }] : []),
+      { label: title },
+    ]} />;
 
   useEffect(() => {
     if (!allowed) return;
     const abort = new AbortController();
-    taxonomyService.languages(abort.signal).then(data => {
+    service.languages(abort.signal).then(data => {
       if (abort.signal.aborted) return;
       setLanguages(data);
       setLocale(current => data.some(row => row.code === current) ? current : data.find(row => row.is_default)?.code ?? data[0]?.code ?? '');
       if (!data.length) setError(true);
     }).catch(() => { if (!abort.signal.aborted) setError(true); });
     return () => abort.abort();
-  }, [allowed, revision]);
+  }, [allowed, revision, service]);
 
   useEffect(() => {
     if (!locale || !allowed) return;
@@ -52,7 +65,7 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
     setResult(undefined);
     setError(false);
     const timer = setTimeout(() => {
-      taxonomyService.list(admin, type, params, abort.signal)
+      service.list(type, params, abort.signal)
         .then(data => {
           if (abort.signal.aborted) return;
           if (page > data.last_page) setPage(data.last_page);
@@ -61,14 +74,14 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
         .catch(() => { if (!abort.signal.aborted) setError(true); });
     }, 250);
     return () => { clearTimeout(timer); abort.abort(); };
-  }, [admin, allowed, locale, owner, page, query, revision, state, type]);
+  }, [allowed, locale, owner, page, query, revision, service, state, type]);
 
   async function open(id: number) {
     setOpening(true);
     setError(false);
     setNotice(undefined);
     try {
-      setEditor((await taxonomyService.detail(admin, type, id, locale)).data);
+      setEditor((await service.detail(type, id, locale)).data);
     } catch {
       setError(true);
     } finally {
@@ -79,8 +92,8 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
   if (admin && loading) return <LinearProgress aria-label={t('loading')} />;
   if (!allowed) return <Alert severity="error">{t('forbidden')}</Alert>;
   if (editor) return <Stack dir="rtl" spacing={2} lang="fa">
-    <Typography component="h1" variant="h4">{t(type)}</Typography>
-    <TaxonomyEditor admin={admin} type={type} languages={languages} locale={locale} permissions={user?.permissions}
+    {heading(t(type), true)}
+    <TaxonomyEditor service={service} loadDesigners={loadDesigners} type={type} languages={languages} locale={locale} permissions={user?.permissions}
       initial={editor === 'new' ? undefined : editor} close={() => setEditor(undefined)} complete={value => {
         setEditor(undefined); setNotice(value); setRevision(current => current + 1);
       }} />
@@ -89,9 +102,9 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
   const language = languages.find(row => row.code === locale);
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium' });
   return <Stack dir="rtl" spacing={2} lang="fa" aria-busy={opening || (!result && !error)}>
-    <Typography component="h1" variant="h4">{t('heading')}</Typography>
+    {heading(t('heading'))}
     {notice && <Alert severity="success">{t(notice)}</Alert>}
-    {error && <Alert severity="error" action={<Button onClick={() => setRevision(value => value + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>}
+    <PanelFeedback error={error ? t('error') : undefined} retry={{ label: t('retry'), run: () => setRevision(value => value + 1) }} />
     <Tabs value={type} aria-label={t('heading')} onChange={(_, value: TaxonomyKind) => {
       setType(value); setOwner(null); setPage(1); setNotice(undefined);
     }}>
@@ -113,7 +126,7 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
       {language && (!admin || hasPermission(user?.permissions, 'catalog.taxonomies.create')) &&
         <Button variant="contained" disabled={opening} onClick={() => { setNotice(undefined); setEditor('new'); }}>{t('add')}</Button>}
     </Stack>
-    {admin && <Paper variant="outlined" sx={{ p: 2 }}><Stack spacing={1}>
+    {loadDesigners && <Paper variant="outlined" sx={{ p: 2 }}><Stack spacing={1}>
       <Typography>{t('designer')} · {owner ? owner === 'admin' ? t('admin') : `${owner.first_name} ${owner.last_name}` : t('all')}</Typography>
       <TaxonomyLookup label={t('designerSearch')} load={loadDesigners} name={row => `${row.first_name} ${row.last_name}`}
         disabled={opening} onSelect={row => { setOwner(row); setPage(1); }} />
@@ -139,6 +152,6 @@ export default function TaxonomyManager({ admin = false }: { admin?: boolean }) 
         </Stack>
       </Paper>;
     })}
-    {result && result.last_page > 1 && <Pagination page={page} count={result.last_page} onChange={(_, value) => setPage(value)} />}
+    {result && <PanelPagination page={page} count={result.last_page} onPage={setPage} />}
   </Stack>;
 }

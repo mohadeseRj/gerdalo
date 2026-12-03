@@ -32,36 +32,37 @@ export type TaxonomyDetail = TaxonomyEntry & { products: TaxonomyProduct[] };
 export type TaxonomyInput = Partial<Pick<TaxonomyEntry, 'designer_id' | 'version' | 'is_active' | 'is_blocked' | 'translations' | 'position'>>
   & { product_ids?: number[]; remove_image?: boolean };
 
-const adminEndpoint = '/v1/admin/catalog';
 const options = { requiresAuth: true, cache: 'no-store' } as const;
-export const taxonomyEndpoint = (admin: boolean, type: TaxonomyKind) =>
-  `${admin ? adminEndpoint : designerEndpoint}/${type}`;
+export function createTaxonomyService(base: string) {
+  const endpoint = (type: TaxonomyKind) => `${base}/${type}`;
+  return {
+    languages: (signal?: AbortSignal) => apiClient<AdminLanguage[]>('/v1/languages', { ...options, signal }),
+    list: (type: TaxonomyKind, query: URLSearchParams, signal?: AbortSignal) =>
+      apiClient<Paged<TaxonomyEntry>>(`${endpoint(type)}?${query}`, { ...options, signal }),
+    detail: (type: TaxonomyKind, id: number, locale: string) =>
+      apiClient<{ data: TaxonomyDetail }>(`${endpoint(type)}/${id}?locale=${locale}`, options),
+    products: (type: TaxonomyKind, query: URLSearchParams, signal: AbortSignal) =>
+      apiClient<Paged<TaxonomyProduct>>(`${endpoint(type)}/products?${query}`, { ...options, signal }),
+    save(type: TaxonomyKind, input: TaxonomyInput, locale: string, id?: number, image?: File) {
+      let method = id === undefined ? 'POST' : 'PUT';
+      let body: BodyInit = JSON.stringify(input);
+      if (image) {
+        const form = new FormData();
+        if (id !== undefined) form.set('_method', 'PUT');
+        form.set('payload', JSON.stringify(input));
+        form.set('image', image);
+        body = form;
+        method = 'POST';
+      }
+      return apiClient<{ data: TaxonomyDetail }>(
+        `${endpoint(type)}${id === undefined ? '' : '/' + id}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`, { ...options, method, body },
+      );
+    },
+    destroy: (type: TaxonomyKind, id: number, version: number) =>
+      apiClient<void>(`${endpoint(type)}/${id}`, { ...options, method: 'DELETE', body: JSON.stringify({ version }) }),
+  };
+}
 
-export const taxonomyService = {
-  languages: (signal?: AbortSignal) => apiClient<AdminLanguage[]>('/v1/languages', { ...options, signal }),
-  list: (admin: boolean, type: TaxonomyKind, query: URLSearchParams, signal?: AbortSignal) =>
-    apiClient<Paged<TaxonomyEntry>>(`${taxonomyEndpoint(admin, type)}?${query}`, { ...options, signal }),
-  detail: (admin: boolean, type: TaxonomyKind, id: number, locale: string) =>
-    apiClient<{ data: TaxonomyDetail }>(`${taxonomyEndpoint(admin, type)}/${id}?locale=${locale}`, options),
-  products: (admin: boolean, type: TaxonomyKind, query: URLSearchParams, signal: AbortSignal) =>
-    apiClient<Paged<TaxonomyProduct>>(`${taxonomyEndpoint(admin, type)}/products?${query}`, { ...options, signal }),
-  designers: (query: URLSearchParams, signal: AbortSignal) =>
-    apiClient<Paged<TaxonomyDesigner>>(`${adminEndpoint}/taxonomy-designers?${query}`, { ...options, signal }),
-  save(admin: boolean, type: TaxonomyKind, input: TaxonomyInput, locale: string, id?: number, image?: File) {
-    let method = id === undefined ? 'POST' : 'PUT';
-    let body: BodyInit = JSON.stringify(input);
-    if (image) {
-      const form = new FormData();
-      if (id !== undefined) form.set('_method', 'PUT');
-      form.set('payload', JSON.stringify(input));
-      form.set('image', image);
-      body = form;
-      method = 'POST';
-    }
-    return apiClient<{ data: TaxonomyDetail }>(
-      `${taxonomyEndpoint(admin, type)}${id === undefined ? '' : '/' + id}${locale ? '?locale=' + encodeURIComponent(locale) : ''}`, { ...options, method, body },
-    );
-  },
-  destroy: (admin: boolean, type: TaxonomyKind, id: number, version: number) =>
-    apiClient<void>(`${taxonomyEndpoint(admin, type)}/${id}`, { ...options, method: 'DELETE', body: JSON.stringify({ version }) }),
-};
+export type TaxonomyService = ReturnType<typeof createTaxonomyService>;
+export type TaxonomyOwnerSearch = (query: URLSearchParams, signal: AbortSignal) => Promise<Paged<TaxonomyDesigner>>;
+export const designerTaxonomyService = createTaxonomyService(designerEndpoint);

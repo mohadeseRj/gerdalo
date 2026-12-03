@@ -3,18 +3,20 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem,
-  Pagination, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
+  Stack, TableCell, TableRow, TextField, Typography,
 } from "@mui/material";
 import { useFormatter, useTranslations } from "next-intl";
 import { useAuth } from "@/contexts/AuthContext";
-import DesignPreview from "@/components/designer/DesignPreview";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import DesignPreview from "@/components/panel/DesignPreview";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { PageUrls } from "@/lib/pages";
 import { hasPermission } from "@/lib/permissions";
 import {
-  designFileEndpoint, reviewEndpoint, reviewStates, type AdminReviewDetail, type AdminReviewSummary, type DesignVersion, type Paged,
+  reviewStates, type DesignVersion, type Paged,
 } from "@/services/designerWorkflowService";
+import { adminDesignFileEndpoint, reviewEndpoint, type AdminReviewDetail, type AdminReviewSummary } from "@/services/designerAdminService";
+import { PanelFeedback, PanelPagination, PanelTable } from "@/components/panel/PanelList";
 
 const colors = { draft: "default", pending_review: "info", approved: "success", rejected: "error" } as const;
 type Decision = { scope: "product" | "design"; action: "approve" | "reject" | "reopen" };
@@ -59,7 +61,7 @@ export default function DesignerProductReviews() {
     return () => abort.abort();
   }, [allowed, selected, t]);
 
-  const close = useCatalogUnsaved(Boolean(reason.trim()), () => {
+  const close = usePanelUnsaved(Boolean(reason.trim()), () => {
     setSelected(undefined);
     setDetail(undefined);
     setPending(undefined);
@@ -86,7 +88,7 @@ export default function DesignerProductReviews() {
     setReasonError(false);
     try {
       if (decision.scope === "design" && design) {
-        const { data } = await apiClient<{ data: DesignVersion }>(`${designFileEndpoint(design, true)}/${decision.action}`, {
+        const { data } = await apiClient<{ data: DesignVersion }>(`${adminDesignFileEndpoint(design)}/${decision.action}`, {
           method: "POST", requiresAuth: true, body: JSON.stringify({ reason: reason || null }),
         });
         setDetail({ ...detail, design: data });
@@ -139,23 +141,21 @@ export default function DesignerProductReviews() {
         type="date" slotProps={{ inputLabel: { shrink: true } }} size="small" />)}
       <Button type="submit" variant="contained">{t("searchButton")}</Button>
     </Stack>
-    {listError && <Alert severity="error" action={<Button onClick={() => setRevision(value => value + 1)}>{t("retry")}</Button>}>{t("error")}</Alert>}
-    {!page && !listError && <Typography role="status">{t("loading")}</Typography>}
-    {page?.data.length === 0 && <Alert severity="info">{t("noDesignerProducts")}</Alert>}
-    {!!page?.data.length && <TableContainer>
-      <Table aria-label={t("reviewQueue")}>
-        <TableHead><TableRow>{["name", "designerName", "productType", "submittedAt", "status", "details"].map(key =>
-          <TableCell key={key} scope="col">{t(key)}</TableCell>)}</TableRow></TableHead>
-        <TableBody>{page.data.map(item => <TableRow key={item.id}>
+    <PanelFeedback error={listError ? t("error") : undefined}
+      retry={{ label: t("retry"), run: () => setRevision(value => value + 1) }}
+      loading={!page && !listError ? t("loading") : undefined}
+      empty={page?.data.length === 0 ? t("noDesignerProducts") : undefined} />
+    {!!page?.data.length && <PanelTable label={t("reviewQueue")}
+      columns={["name", "designerName", "productType", "submittedAt", "status", "details"].map(key => t(key))}>
+      {page.data.map(item => <TableRow key={item.id}>
           <TableCell component="th" scope="row">{item.name}</TableCell>
           <TableCell>{item.designer.name}</TableCell><TableCell>{item.product_type}</TableCell><TableCell>{date(item.review_submitted_at)}</TableCell>
           <TableCell><Chip size="small" color={colors[item.review_status]} label={t(`counts.${item.review_status}`)} /></TableCell>
           <TableCell><Button aria-label={`${t("details")} ${item.name}`} onClick={() => setSelected(item.id)}>{t("details")}</Button></TableCell>
-        </TableRow>)}</TableBody>
-      </Table>
-    </TableContainer>}
-    {page && page.last_page > 1 && <Pagination count={page.last_page} page={page.current_page}
-      onChange={(_, selectedPage) => setQuery({ ...query, page: String(selectedPage) })} />}
+        </TableRow>)}
+    </PanelTable>}
+    {page && <PanelPagination count={page.last_page} page={page.current_page}
+      onPage={selectedPage => setQuery({ ...query, page: String(selectedPage) })} />}
     <Dialog open={selected !== undefined} onClose={() => { if (!saving) close(); }} fullWidth maxWidth="md" aria-labelledby="product-review-title">
       <DialogTitle id="product-review-title">{detail?.name ?? t("details")}</DialogTitle>
       <DialogContent dividers>
@@ -184,7 +184,7 @@ export default function DesignerProductReviews() {
               <Typography component="h2" variant="h6">{t("designVersion")} — {detail.design.original_name}</Typography>
               <Typography>{t(`designReview.${detail.design.review_status || "pending"}`)}</Typography>
               {detail.design.review_reason && <Typography>{t("reason")} — {detail.design.review_reason}</Typography>}
-              <DesignPreview version={detail.design} admin />
+              <DesignPreview version={detail.design} endpoint={adminDesignFileEndpoint(detail.design)} />
               {!detail.design.review_status && !pending && <Stack direction="row" gap={1}>
                 {(["approve", "reject"] as const).map(action => {
                   const decision = { scope: "design", action } as const;

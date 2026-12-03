@@ -5,14 +5,13 @@ import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
 import { designBlob, designFileEndpoint, type DesignVersion } from "@/services/designerWorkflowService";
 
-export default function DesignPreview({ version, admin = false }: { version: DesignVersion; admin?: boolean }) {
+export default function DesignPreview({ version, endpoint = designFileEndpoint(version) }: { version: DesignVersion; endpoint?: string }) {
   const t = useTranslations("designer");
   const [image, setImage] = useState("");
   const [error, setError] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
-  const endpoint = designFileEndpoint(version, admin);
   useEffect(() => {
     const abort = new AbortController();
     let url = "";

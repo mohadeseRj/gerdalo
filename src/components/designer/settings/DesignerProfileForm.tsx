@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Alert, Box, Button, MenuItem, Stack, Tab, Tabs, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
 import RichTextEditor from "@/components/common/RichTextEditor";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import { PanelForm } from "@/components/panel/PanelForm";
+import PanelLanguageTabs from "@/components/panel/PanelLanguageTabs";
+import { PanelFeedback } from "@/components/panel/PanelList";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { firstErrorLocale, fromDateInput, localDateInput, translationEdits, type CatalogTranslation, type Translations } from "@/lib/catalog-publication-form";
 import { designerEndpoint, type DesignerLanguage, type DesignerProfile } from "@/services/designerService";
@@ -30,7 +33,7 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
   const [fields, setFields] = useState<Record<string, string[]>>({});
   const dirty = JSON.stringify(translations) !== JSON.stringify(baseline.translations) || phone !== (baseline.phone ?? "");
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
-  const reset = useCatalogUnsaved(dirty, () => {
+  const reset = usePanelUnsaved(dirty, () => {
     setTranslations(baseline.translations);
     setPhone(baseline.phone ?? "");
     setFields({});
@@ -93,18 +96,13 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
   const prefix = `translations.${selected}.`;
   const required = !admin && selected === "fa";
   return (
-    <Stack component="form" method="post" onSubmit={submit} spacing={2} aria-busy={busy}>
+    <PanelForm method="post" onSubmit={submit} busy={busy}>
       <Typography component="h2" variant="h6">{t("profile")}</Typography>
-      {error && <Alert severity="error">{error}</Alert>}
+      <PanelFeedback error={error} />
       {saved && <Alert severity="success">{t("saved")}</Alert>}
       {!admin && <Typography color="text.secondary">{t("publicationNotice")}</Typography>}
-      <Tabs value={selected ?? false} onChange={(_, code) => setSelected(code)}
-        aria-label={t("profileLanguages")} variant="scrollable" selectionFollowsFocus>
-        {languages.map(({ code, name }) => (
-          <Tab key={code} value={code} id={`${id}-tab-${code}`}
-            aria-controls={`${id}-panel-${code}`} label={name} />
-        ))}
-      </Tabs>
+      <PanelLanguageTabs id={id} active={selected ?? false} label={t("profileLanguages")}
+        languages={languages} onChange={setSelected} />
       {currentLanguage && (
         <Stack spacing={2} id={`${id}-panel-${selected}`} role="tabpanel"
           aria-labelledby={`${id}-tab-${selected}`} lang={selected} dir={currentLanguage.direction}>
@@ -146,6 +144,6 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
         <Button type="submit" variant="contained" loading={busy} disabled={!dirty}>{t("save")}</Button>
         <Button onClick={reset} disabled={busy || !dirty}>{t("reset")}</Button>
       </Stack>
-    </Stack>
+    </PanelForm>
   );
 }

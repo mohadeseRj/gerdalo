@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { PanelForm } from "@/components/panel/PanelForm";
 import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import { ApiError } from "@/lib/api-client";
 import authService from "@/services/auth.service";
 import type { ChangePasswordRequest } from "@/types/auth";
@@ -19,7 +20,7 @@ export default function DesignerPasswordForm() {
   const [error, setError] = useState("");
   const [invalid, setInvalid] = useState<Record<string, string[]>>({});
   const [notice, setNotice] = useState("");
-  const reset = useCatalogUnsaved(dirty, () => {
+  const reset = usePanelUnsaved(dirty, () => {
     form.current?.reset();
     setDirty(false);
     setError("");
@@ -61,8 +62,8 @@ export default function DesignerPasswordForm() {
   }
 
   return (
-    <Stack component="form" method="post" ref={form} spacing={2} onSubmit={submit}
-      onChange={event => setDirty([...new FormData(event.currentTarget).values()].some(Boolean))} aria-busy={!!busy}>
+    <PanelForm method="post" ref={form} onSubmit={submit}
+      onChange={event => setDirty([...new FormData(event.currentTarget).values()].some(Boolean))} busy={!!busy}>
       <Typography component="h2" variant="h6">{t("changePassword")}</Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {notice && <Alert severity="success">{notice}</Alert>}
@@ -78,6 +79,6 @@ export default function DesignerPasswordForm() {
         <Button type="submit" variant="contained" loading={busy === "change"} disabled={!!busy}>{t("changePassword")}</Button>
         <Button onClick={reset} disabled={!!busy || !dirty}>{t("reset")}</Button>
       </Stack>
-    </Stack>
+    </PanelForm>
   );
 }

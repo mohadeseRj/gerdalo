@@ -10,11 +10,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { hasPermission } from "@/lib/permissions";
 import { PageUrls } from "@/lib/pages";
-import DesignerProfileForm from "@/components/designer/DesignerProfileForm";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import DesignerProfileForm from "@/components/designer/settings/DesignerProfileForm";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import {
-  adminDesignersEndpoint as endpoint, designerStatuses, designerTransitions, type DesignerDetail, type DesignerSummary,
+  designerStatuses, type DesignerDetail, type DesignerSummary,
 } from "@/services/designerService";
+import { adminDesignersEndpoint as endpoint, designerTransitions } from "@/services/designerAdminService";
 
 type DesignerPage = { data: DesignerSummary[]; current_page: number; last_page: number };
 type Action = (typeof designerTransitions)[keyof typeof designerTransitions][number];
@@ -58,7 +59,7 @@ export default function DesignerAdmin() {
     return () => abort.abort();
   }, [allowed, selected, t]);
 
-  const discardAndClose = useCatalogUnsaved(Boolean(reason.trim()) || profileDirty, () => {
+  const discardAndClose = usePanelUnsaved(Boolean(reason.trim()) || profileDirty, () => {
     setSelected(undefined);
     setDetail(undefined);
     setExpanded(false);

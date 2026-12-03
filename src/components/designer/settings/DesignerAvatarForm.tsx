@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { PanelForm } from "@/components/panel/PanelForm";
 import { Alert, Avatar, Button, Stack, TextField, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
-import { useCatalogUnsaved } from "@/components/website-dashboard/catalog/useCatalogUnsaved";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import type { DesignerAvatar } from "@/services/designerService";
 
@@ -17,7 +18,7 @@ export default function DesignerAvatarForm({ initial }: { initial: DesignerAvata
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [invalidFile, setInvalidFile] = useState(false);
-  const reset = useCatalogUnsaved(hasFile, () => {
+  const reset = usePanelUnsaved(hasFile, () => {
     form.current?.reset();
     setHasFile(false);
     setInvalidFile(false);
@@ -51,7 +52,7 @@ export default function DesignerAvatarForm({ initial }: { initial: DesignerAvata
   }
 
   return (
-    <Stack component="form" method="post" ref={form} onSubmit={upload} spacing={2} aria-busy={busy}>
+    <PanelForm method="post" ref={form} onSubmit={upload} busy={busy}>
       <Typography component="h2" variant="h6">{t("avatar")}</Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {saved && <Alert severity="success">{t("saved")}</Alert>}
@@ -69,6 +70,6 @@ export default function DesignerAvatarForm({ initial }: { initial: DesignerAvata
         {hasFile && <Button onClick={reset} disabled={busy}>{t("reset")}</Button>}
         {avatar && !hasFile && <Button onClick={() => void save("DELETE")} disabled={busy}>{t("removeAvatar")}</Button>}
       </Stack>
-    </Stack>
+    </PanelForm>
   );
 }

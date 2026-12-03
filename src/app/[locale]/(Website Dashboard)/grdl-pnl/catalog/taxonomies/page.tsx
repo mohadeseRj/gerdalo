@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import TaxonomyManager from '@/components/catalog/TaxonomyManager';
+import AdminTaxonomyManager from '@/components/website-dashboard/catalog/AdminTaxonomyManager';
 
 export async function generateMetadata() {
   const t = await getTranslations('taxonomyPanel');
@@ -7,5 +7,5 @@ export async function generateMetadata() {
 }
 
 export default function Page() {
-  return <TaxonomyManager admin />;
+  return <AdminTaxonomyManager />;
 }

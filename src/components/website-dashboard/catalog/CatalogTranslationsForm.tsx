@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Alert, Box, Button, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import PanelLanguageTabs from '@/components/panel/PanelLanguageTabs';
+import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import RichTextEditor from '@/components/common/RichTextEditor';
 import type { AdminLanguage } from '@/services/catalogAdminService';
 import {
@@ -56,14 +57,11 @@ export default function CatalogTranslationsForm({
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 3fr) minmax(250px, 2fr)' }, gap: 2 }}>
       <Box sx={{ minWidth: 0 }}>
-        <Tabs value={codes.includes(active) ? active : codes[0]} onChange={(_, code) => onTab(code)}
-          aria-label="زبان‌های ترجمه" variant="scrollable" selectionFollowsFocus>
-          {languages.map(({ code, name }) => {
-            const invalid = Object.keys(errors).some(key => key.startsWith('translations.' + code + '.'));
-            return <Tab key={code} value={code} id={id + '-tab-' + code} aria-controls={id + '-panel-' + code}
-              label={name + (invalid ? ' · دارای خطا' : '')} />;
-          })}
-        </Tabs>
+        <PanelLanguageTabs id={id} active={codes.includes(active) ? active : codes[0]} onChange={onTab}
+          label={'زبان\u200cهای ترجمه'}
+          languages={languages.map(({ code, name }) => ({
+            code, name: name + (Object.keys(errors).some(key => key.startsWith('translations.' + code + '.')) ? ' · دارای خطا' : ''),
+          }))} />
         {languages.map(({ code, direction }) => {
           const translation = translations[code] ?? {};
           const visible = code === (codes.includes(active) ? active : codes[0]);
