@@ -1,7 +1,7 @@
 "use client";
 
 import React, { ReactNode } from "react";
-import { WebsiteDashboardLayout } from "@/components/website-dashboard";
+import { WebsiteDashboardLayout } from "@/components/website-dashboard/layout";
 
 interface WebsiteDashboardLayoutProviderProps {
   children: ReactNode;

@@ -1,5 +1,4 @@
-import { Link } from "@/i18n/routing";
-import { BreadcrumbHomeIcon } from "@/components/common/BreadcrumbHomeIcon";
+import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { WebsiteBlogList } from "@/components/website-dashboard";
 import { PageUrls } from "@/lib/pages";
 import { getTranslations } from "next-intl/server";
@@ -13,18 +12,10 @@ export default async function WebsiteBlogPage() {
   const t = await getTranslations("common.app.dashboard");
   return (
     <>
-      <div className="breadcrumb-card">
-        <h5>{t("blog")}</h5>
-        <ul className="breadcrumb">
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Base}>
-              <BreadcrumbHomeIcon />
-              {t("dashboard")}
-            </Link>
-          </li>
-          <li>{t("blog")}</li>
-        </ul>
-      </div>
+      <PanelBreadcrumb title={t("blog")} items={[
+        { href: PageUrls.WebsiteDashboard.Base, label: t("dashboard"), home: true },
+        { label: t("blog") },
+      ]} />
       <WebsiteBlogList />
     </>
   );

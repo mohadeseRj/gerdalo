@@ -1,35 +1,16 @@
 "use client";
 
-import React, { ReactNode, useMemo } from "react";
-import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
-import CssBaseline from "@mui/material/CssBaseline";
-import { createDashboardTheme } from "@/themeWebsiteDashboard";
-import { useThemeMode } from "@/contexts/ThemeContext";
-import { DirectionProvider, useDirection } from "@/contexts/DirectionContext";
+import { type ReactNode } from "react";
+import { DirectionProvider } from "@/contexts/DirectionContext";
 import { SiteSettingsProvider } from "@/contexts/SiteSettingsContext";
 import WebsiteDashboardLayoutProvider from "@/providers/WebsiteDashboardLayoutProvider";
 import WebsiteDashboardProtectedRoute from "@/components/WebsiteDashboardProtectedRoute";
+import PanelMuiTheme from "@/components/panel/PanelMuiTheme";
 import type { SEOSettings } from "@/types/seo";
 
 interface WebsiteDashboardSectionLayoutProps {
   children: ReactNode;
   settings: SEOSettings | null;
-}
-
-function DashboardMuiTheme({ children }: { children: ReactNode }) {
-  const { direction } = useDirection();
-  const { isDarkMode } = useThemeMode();
-  const theme = useMemo(
-    () => createDashboardTheme(direction, isDarkMode ? "dark" : "light"),
-    [direction, isDarkMode],
-  );
-
-  return (
-    <MuiThemeProvider theme={theme}>
-      <CssBaseline enableColorScheme />
-      {children}
-    </MuiThemeProvider>
-  );
 }
 
 export default function WebsiteDashboardSectionLayout({
@@ -39,11 +20,11 @@ export default function WebsiteDashboardSectionLayout({
   return (
     <DirectionProvider direction="rtl">
       <SiteSettingsProvider settings={settings}>
-        <DashboardMuiTheme>
+        <PanelMuiTheme>
           <WebsiteDashboardProtectedRoute>
             <WebsiteDashboardLayoutProvider>{children}</WebsiteDashboardLayoutProvider>
           </WebsiteDashboardProtectedRoute>
-        </DashboardMuiTheme>
+        </PanelMuiTheme>
       </SiteSettingsProvider>
     </DirectionProvider>
   );

@@ -1,5 +1,4 @@
-import { Link } from "@/i18n/routing";
-import { BreadcrumbHomeIcon } from "@/components/common/BreadcrumbHomeIcon";
+import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { RoleForm } from "@/components/website-dashboard/rbac";
 import { PageUrls } from "@/lib/pages";
 import { getTranslations } from "next-intl/server";
@@ -24,21 +23,11 @@ export default async function EditRolePage({
 
   return (
     <>
-      <div className="breadcrumb-card">
-        <h5>{t("editRole")}</h5>
-        <ul className="breadcrumb">
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Base}>
-              <BreadcrumbHomeIcon />
-              {t("dashboard")}
-            </Link>
-          </li>
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Roles}>{t("roles")}</Link>
-          </li>
-          <li>{t("editRole")}</li>
-        </ul>
-      </div>
+      <PanelBreadcrumb title={t("editRole")} items={[
+        { href: PageUrls.WebsiteDashboard.Base, label: t("dashboard"), home: true },
+        { href: PageUrls.WebsiteDashboard.Roles, label: t("roles") },
+        { label: t("editRole") },
+      ]} />
       <RoleForm roleId={roleId} />
     </>
   );

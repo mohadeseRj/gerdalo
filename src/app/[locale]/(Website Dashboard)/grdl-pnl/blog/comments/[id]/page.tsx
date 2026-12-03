@@ -1,5 +1,5 @@
+import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { Link } from "@/i18n/routing";
-import { BreadcrumbHomeIcon } from "@/components/common/BreadcrumbHomeIcon";
 import { WebsiteBlogCommentDetail } from "@/components/website-dashboard";
 import { PageUrls } from "@/lib/pages";
 import { getTranslations } from "next-intl/server";
@@ -23,24 +23,12 @@ export default async function WebsiteBlogCommentDetailPage({ params }: { params:
 
   return (
     <>
-      <div className="breadcrumb-card">
-        <h5>{t("comment")}</h5>
-        <ul className="breadcrumb">
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Base}>
-              <BreadcrumbHomeIcon />
-              {t("dashboard")}
-            </Link>
-          </li>
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Blog}>{t("blog")}</Link>
-          </li>
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.BlogComments}>{t("comments")}</Link>
-          </li>
-          <li>{t("view")}</li>
-        </ul>
-      </div>
+      <PanelBreadcrumb title={t("comment")} items={[
+        { href: PageUrls.WebsiteDashboard.Base, label: t("dashboard"), home: true },
+        { href: PageUrls.WebsiteDashboard.Blog, label: t("blog") },
+        { href: PageUrls.WebsiteDashboard.BlogComments, label: t("comments") },
+        { label: t("view") },
+      ]} />
       <WebsiteBlogCommentDetail id={numericId} />
     </>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import type { MenuItemProps } from "@mui/material/MenuItem";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
@@ -17,11 +18,9 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/contexts/AuthContext";
 import Skeleton from "@mui/material/Skeleton";
 
-/**
- * User info box in the website dashboard header — avatar, name, dropdown with logout.
- * Same look as main dashboard Profile but only shows Logout (no profile/settings).
- */
-export default function WebsiteDashboardProfile() {
+type LogoutAction = { href: string } | { run: () => void; busy?: boolean };
+
+export default function PanelAccountMenu({ logout, logoutLabel }: { logout: LogoutAction; logoutLabel?: string }) {
   const t = useTranslations("common.navbar.profile");
   const { user, loading } = useAuth();
 
@@ -34,6 +33,15 @@ export default function WebsiteDashboardProfile() {
 
   const handleClose = () => {
     setAnchorEl(null);
+  };
+
+  const actionProps: MenuItemProps = {
+    onClick: () => {
+      handleClose();
+      if ("run" in logout) logout.run();
+    },
+    disabled: "run" in logout && logout.busy,
+    sx: { padding: "8px 20px" },
   };
 
   return (
@@ -143,18 +151,27 @@ export default function WebsiteDashboardProfile() {
 
         <Divider sx={{ borderColor: "#F6F7F9" }} />
 
-        <MenuItem
-          component={Link}
-          href="/authentication/logout/"
-          onClick={handleClose}
-          sx={{ padding: "8px 20px" }}
-        >
-          <ListItemIcon sx={{ mr: "-10px", mt: "-3px" }}>
-            <Logout sx={{ fontSize: "20px" }} />
-          </ListItemIcon>
-          <span style={{ fontSize: "13px" }}>{t("logout")}</span>
-        </MenuItem>
+        {"href" in logout ? (
+          <MenuItem component={Link} href={logout.href} {...actionProps}>
+            <LogoutLabel label={logoutLabel ?? t("logout")} />
+          </MenuItem>
+        ) : (
+          <MenuItem {...actionProps}>
+            <LogoutLabel label={logoutLabel ?? t("logout")} />
+          </MenuItem>
+        )}
       </Menu>
+    </>
+  );
+}
+
+function LogoutLabel({ label }: { label: string }) {
+  return (
+    <>
+      <ListItemIcon sx={{ mr: "-10px", mt: "-3px" }}>
+        <Logout sx={{ fontSize: "20px" }} />
+      </ListItemIcon>
+      <span style={{ fontSize: "13px" }}>{label}</span>
     </>
   );
 }

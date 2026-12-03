@@ -1,5 +1,5 @@
+import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { Link } from "@/i18n/routing";
-import { BreadcrumbHomeIcon } from "@/components/common/BreadcrumbHomeIcon";
 import { WebsiteContactDetail } from "@/components/website-dashboard";
 import { PageUrls } from "@/lib/pages";
 import { getTranslations } from "next-intl/server";
@@ -23,21 +23,11 @@ export default async function WebsiteContactDetailPage({ params }: { params: Pro
 
   return (
     <>
-      <div className="breadcrumb-card">
-        <h5>{t("contact")}</h5>
-        <ul className="breadcrumb">
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Base}>
-              <BreadcrumbHomeIcon />
-              {t("dashboard")}
-            </Link>
-          </li>
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.ContactForms}>{t("contactForms")}</Link>
-          </li>
-          <li>{t("view")}</li>
-        </ul>
-      </div>
+      <PanelBreadcrumb title={t("contact")} items={[
+        { href: PageUrls.WebsiteDashboard.Base, label: t("dashboard"), home: true },
+        { href: PageUrls.WebsiteDashboard.ContactForms, label: t("contactForms") },
+        { label: t("view") },
+      ]} />
       <WebsiteContactDetail id={numericId} />
     </>
   );

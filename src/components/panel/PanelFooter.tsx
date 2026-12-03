@@ -5,12 +5,9 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useTranslations } from "next-intl";
 
-/**
- * Website dashboard footer.
- */
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 
-export default function WebsiteDashboardFooter() {
+export default function PanelFooter() {
   const { settings } = useSiteSettings();
   const t = useTranslations("common.dashboard");
   const sitename = settings?.sitename?.trim() || t("footer.defaultSiteName");

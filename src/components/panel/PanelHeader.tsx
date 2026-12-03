@@ -9,19 +9,19 @@ import { Link } from "@/i18n/routing";
 import Tooltip from "@mui/material/Tooltip";
 import { useTranslations } from "next-intl";
 import MenuIcon from "@mui/icons-material/Menu";
-import { PageUrls } from "@/lib/pages";
 import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
-import WebsiteDashboardProfile from "./WebsiteDashboardProfile";
 
-interface WebsiteDashboardNavbarProps {
+export default function PanelHeader({
+  baseHref, toggleActive, account, sidebarId, expanded, toggleRef,
+}: {
+  baseHref: string;
   toggleActive: () => void;
-}
-
-/**
- * Website Dashboard top navbar — same structure as Main Dashboard, empty content for now.
- */
-export default function WebsiteDashboardNavbar({ toggleActive }: WebsiteDashboardNavbarProps) {
+  account: React.ReactNode;
+  sidebarId: string;
+  expanded: boolean;
+  toggleRef: React.Ref<HTMLButtonElement>;
+}) {
   const t = useTranslations("common.navbar");
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export default function WebsiteDashboardNavbar({ toggleActive }: WebsiteDashboar
               }}
             >
               <Box className="logos">
-                <Link href={PageUrls.WebsiteDashboard.Base} className="logo">
+                <Link href={baseHref} className="logo">
                   <SiteLogo imageHeight={36} />
                 </Link>
               </Box>
@@ -84,6 +84,10 @@ export default function WebsiteDashboardNavbar({ toggleActive }: WebsiteDashboar
                   size="small"
                   edge="start"
                   color="inherit"
+                  ref={toggleRef}
+                  aria-label={t("tooltips.hideShow")}
+                  aria-controls={sidebarId}
+                  aria-expanded={expanded}
                   onClick={toggleActive}
                   className="top-burger"
                 >
@@ -102,7 +106,7 @@ export default function WebsiteDashboardNavbar({ toggleActive }: WebsiteDashboar
               }}
             >
               <DarkMode />
-              <WebsiteDashboardProfile />
+              {account}
             </Box>
           </Toolbar>
         </Box>

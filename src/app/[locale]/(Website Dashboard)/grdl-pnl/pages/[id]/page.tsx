@@ -1,5 +1,5 @@
+import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { Link } from "@/i18n/routing";
-import { BreadcrumbHomeIcon } from "@/components/common/BreadcrumbHomeIcon";
 import { WebsitePageEdit } from "@/components/website-dashboard";
 import { PageUrls } from "@/lib/pages";
 import { getTranslations } from "next-intl/server";
@@ -23,21 +23,11 @@ export default async function WebsitePageEditPage({ params }: { params: Promise<
 
   return (
     <>
-      <div className="breadcrumb-card">
-        <h5>{t("editPage")}</h5>
-        <ul className="breadcrumb">
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Base}>
-              <BreadcrumbHomeIcon />
-              {t("dashboard")}
-            </Link>
-          </li>
-          <li>
-            <Link href={PageUrls.WebsiteDashboard.Pages}>{t("pages")}</Link>
-          </li>
-          <li>{t("edit")}</li>
-        </ul>
-      </div>
+      <PanelBreadcrumb title={t("editPage")} items={[
+        { href: PageUrls.WebsiteDashboard.Base, label: t("dashboard"), home: true },
+        { href: PageUrls.WebsiteDashboard.Pages, label: t("pages") },
+        { label: t("edit") },
+      ]} />
       <WebsitePageEdit id={numericId} />
     </>
   );

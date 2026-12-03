@@ -1,4 +1,4 @@
-export { WebsiteDashboardLayout, WebsiteDashboardSidebar, WebsiteDashboardNavbar, WebsiteDashboardFooter, WebsiteDashboardProfile } from "./layout";
+export { WebsiteDashboardLayout } from "./layout";
 export { WebsiteAdminsList, AddWebsiteAdmin } from "./admins";
 export { RolesList, RoleForm } from "./rbac";
 export {
