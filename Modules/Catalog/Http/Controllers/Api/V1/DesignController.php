@@ -1,7 +1,8 @@
 <?php
 
-namespace Modules\Catalog\Http\Controllers;
+namespace Modules\Catalog\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Modules\Catalog\Services\DesignFiles;
 use Modules\Log\Models\LogEntry;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-final class DesignController
+final class DesignController extends Controller
 {
     public function index(Request $request): JsonResponse
     {

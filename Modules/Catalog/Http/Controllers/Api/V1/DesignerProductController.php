@@ -1,7 +1,8 @@
 <?php
 
-namespace Modules\Catalog\Http\Controllers;
+namespace Modules\Catalog\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Support\DesignerTerms;
 
-final class DesignerProductController
+final class DesignerProductController extends Controller
 {
     public function __construct(private DesignerModelOptions $options, private ProductReview $review, private DesignerTerms $terms) {}
 

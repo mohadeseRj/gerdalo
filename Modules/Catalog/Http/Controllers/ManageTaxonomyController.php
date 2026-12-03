@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
+use App\Http\Controllers\Controller;
 use App\Services\ContentLocale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,7 +20,7 @@ use Modules\Catalog\Services\TaxonomyMembership;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 
-final class ManageTaxonomyController
+final class ManageTaxonomyController extends Controller
 {
     public const PERMISSIONS = [
         'catalog.taxonomies.view' => 'View collections and tags',

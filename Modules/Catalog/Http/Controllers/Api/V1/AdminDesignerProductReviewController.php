@@ -1,7 +1,8 @@
 <?php
 
-namespace Modules\Catalog\Http\Controllers;
+namespace Modules\Catalog\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use App\Services\ContentLocale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ use Modules\Catalog\Models\Product;
 use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\ProductReview;
 
-final class AdminDesignerProductReviewController
+final class AdminDesignerProductReviewController extends Controller
 {
     public function index(Request $request, DesignerProductController $products): JsonResponse
     {

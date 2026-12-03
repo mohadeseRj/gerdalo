@@ -2,6 +2,7 @@
 
 namespace Modules\Users\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Support\DesignerTerms;
 
-final class AdminDesignerController
+final class AdminDesignerController extends Controller
 {
     public function index(Request $request): JsonResponse
     {

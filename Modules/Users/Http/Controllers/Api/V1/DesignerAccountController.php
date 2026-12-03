@@ -2,6 +2,7 @@
 
 namespace Modules\Users\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Support\DesignerTerms;
 
-final class DesignerAccountController
+final class DesignerAccountController extends Controller
 {
     public function register(Request $request): JsonResponse
     {

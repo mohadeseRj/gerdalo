@@ -2,6 +2,7 @@
 
 namespace Modules\Users\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use App\Services\ContentLocale;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,7 @@ use Modules\Catalog\Services\PublicTaxonomy;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 
-final class DesignerProfileController
+final class DesignerProfileController extends Controller
 {
     public function own(Request $request): JsonResponse
     {
