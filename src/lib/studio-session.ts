@@ -4,6 +4,8 @@ import { ApiError } from "@/lib/api-client";
 import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
 import { getDesignerTerms } from "@/services/designerService";
 
+// The proxy routes by account type. The terms endpoint verifies the current
+// designer account and supplies acceptance status for the existing workflows.
 export const requireDesigner = cache(async () => {
   try {
     return await getDesignerTerms();

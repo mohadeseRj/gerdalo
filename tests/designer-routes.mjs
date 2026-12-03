@@ -68,6 +68,10 @@ test("studio renders the dashboard, rules and own settings only with a designer 
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.match(html, /<html[^>]+lang="fa"[^>]+dir="rtl"/);
+    const navigation = html.match(/<nav[^>]*class="[^"]*sidebar-inner[^"]*"[^>]*>(.*?)<\/nav>/s);
+    assert.ok(navigation, "The studio uses the shared panel navigation");
+    assert.deepEqual([...navigation[1].matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
+      ["/studio/", "/studio/products/", "/studio/taxonomies/", "/studio/settings/", "/studio/terms/"]);
     for (const label of labels) assert.ok(html.includes(label), `${path} is missing ${label}`);
   }
   const admin = await login("admin");
