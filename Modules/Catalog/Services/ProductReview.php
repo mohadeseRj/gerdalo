@@ -5,7 +5,7 @@ namespace Modules\Catalog\Services;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Events\DesignerProductReviewChanged;
 use Modules\Catalog\Models\Product;
-use Modules\Log\Models\LogEntry;
+use Modules\Log\Services\LogService;
 use Modules\Users\Models\User;
 
 final class ProductReview
@@ -42,12 +42,9 @@ final class ProductReview
         }
         $product->reviewed_at = in_array($to, [self::APPROVED, self::REJECTED], true) ? now() : null;
 
-        LogEntry::create([
-            'type' => 'audit', 'category' => 'catalog', 'action' => 'designer_product.'.$action,
-            'actor_id' => $actor->id, 'actor_type' => 'user', 'user_type' => $actor->type,
-            'subject_type' => 'product', 'subject_id' => $product->id, 'status' => 'success',
-            'meta' => ['before' => $before, 'after' => $to, 'reason' => $reason, 'design_version_id' => $product->design_version_id],
-        ]);
+        LogService::audit($actor, 'catalog', 'designer_product.'.$action, [
+            'before' => $before, 'after' => $to, 'reason' => $reason, 'design_version_id' => $product->design_version_id,
+        ], 'product', $product->id);
         if ($to !== self::DRAFT) {
             $event = new DesignerProductReviewChanged($product->id, $actor->id, $before, $to, $reason);
             DB::afterCommit(fn () => event($event));

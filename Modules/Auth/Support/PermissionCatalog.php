@@ -2,8 +2,8 @@
 
 namespace Modules\Auth\Support;
 
+use Modules\Catalog\Policies\TaxonomyPolicy;
 use Modules\Users\Support\DesignerAccess;
-use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 
 class PermissionCatalog
 {
@@ -28,8 +28,8 @@ class PermissionCatalog
         return [
             ...array_map(
                 fn ($name, $label) => ['name' => $name, 'display_name' => $label, 'group' => 'Catalog', 'description' => $label],
-                array_keys(ManageTaxonomyController::PERMISSIONS),
-                array_values(ManageTaxonomyController::PERMISSIONS),
+                array_keys(TaxonomyPolicy::PERMISSIONS),
+                array_values(TaxonomyPolicy::PERMISSIONS),
             ),
             ...array_map(
                 fn ($name, $label) => ['name' => $name, 'display_name' => $label, 'group' => 'Designers', 'description' => $label],

@@ -7,13 +7,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Modules\Catalog\Http\Requests\Api\V1\DesignIndexRequest;
+use Modules\Catalog\Http\Requests\Api\V1\UploadDesignRequest;
 use Modules\Catalog\Models\Design;
 use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Services\DesignFiles;
-use Modules\Log\Models\LogEntry;
+use Modules\Log\Services\LogService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class DesignController extends Controller
@@ -21,7 +21,7 @@ final class DesignController extends Controller
     public function index(DesignIndexRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $designs = Design::where('designer_id', $request->user()->id)
+        $designs = Design::query()->ownedByDesigner($request->user()->id)
             ->when(isset($data['product_type']), fn ($query) => $query->where('product_type', $data['product_type']))
             ->withCount('versions')->with(['versions' => fn ($query) => $query->latest('version')->limit(1)])
             ->latest('id')->paginate(20);
@@ -34,13 +34,10 @@ final class DesignController extends Controller
         return $this->panelData($this->design($request)->load(['versions' => fn ($query) => $query->latest('version')]));
     }
 
-    public function upload(Request $request, DesignFiles $files): JsonResponse
+    public function upload(UploadDesignRequest $request, DesignFiles $files): JsonResponse
     {
-        $design = $request->route('design') !== null ? $this->design($request) : null;
-        $data = $request->validate([
-            'product_type' => $design ? ['prohibited'] : ['required', 'string', Rule::exists('designer_product_types', 'product_type')],
-            'file' => ['required', 'file', 'max:25600'],
-        ]);
+        $design = $request->design;
+        $data = $request->validated();
         $policy = DesignerProductType::query()->findOrFail($design?->product_type ?? $data['product_type']);
         $version = $files->upload($request->user(), $policy, $request->file('file'), $design);
 
@@ -71,12 +68,9 @@ final class DesignController extends Controller
             $version = $design->versions()->lockForUpdate()->findOrFail($request->route('version'));
             abort_if($version->review_status !== null, 409);
             $version->update(['review_status' => $status, 'review_reason' => $data['reason'] ?? null]);
-            LogEntry::create([
-                'type' => 'audit', 'category' => 'catalog', 'action' => 'design_version.'.$status,
-                'actor_id' => $request->user()->id, 'actor_type' => 'user', 'user_type' => 'admin',
-                'subject_type' => 'design_version', 'subject_id' => $version->id, 'status' => 'success',
-                'meta' => ['before' => null, 'after' => $status, 'reason' => $version->review_reason],
-            ]);
+            LogService::audit($request->user(), 'catalog', 'design_version.'.$status, [
+                'before' => null, 'after' => $status, 'reason' => $version->review_reason,
+            ], 'design_version', $version->id);
 
             return $version;
         });
@@ -86,7 +80,7 @@ final class DesignController extends Controller
 
     private function design(Request $request): Design
     {
-        return Design::query()->when(! $request->routeIs('admin.designs.*'), fn ($query) => $query->where('designer_id', $request->user()->id))
+        return Design::query()->when(! $request->routeIs('admin.designs.*'), fn ($query) => $query->ownedByDesigner($request->user()->id))
             ->findOrFail($request->route('design'));
     }
 

@@ -6,14 +6,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\CatalogTaxonomy;
 use Modules\Catalog\Models\Product;
-use Modules\Log\Models\LogEntry;
+use Modules\Log\Services\LogService;
 use Modules\Users\Models\User;
 
 final class TaxonomyMembership
 {
     public static function candidates(?int $designerId): Builder
     {
-        return Product::query()->when($designerId !== null, fn (Builder $query) => $query->where('designer_id', $designerId));
+        return Product::query()->when($designerId !== null, fn (Builder $query) => $query->ownedByDesigner($designerId));
     }
 
     // The calling transaction must hold a lock on the entry before replacing membership.
@@ -37,7 +37,7 @@ final class TaxonomyMembership
         $selection = [];
         foreach (['collection', 'tag'] as $type) {
             $model = CatalogTaxonomy::forType($type);
-            $selection[$type.'_ids'] = $model->newQuery()->where('designer_id', $product->designer_id)
+            $selection[$type.'_ids'] = $model->newQuery()->ownedByDesigner($product->designer_id)
                 ->whereHas('products', fn (Builder $query) => $query->whereKey($product->id))
                 ->orderBy('id')->pluck('id')->all();
         }
@@ -88,11 +88,8 @@ final class TaxonomyMembership
 
     public static function audit(User $actor, CatalogTaxonomy $entry, string $action, ?array $before, array $after): void
     {
-        LogEntry::create([
-            'type' => 'audit', 'category' => 'catalog', 'action' => 'taxonomy.'.$action,
-            'actor_id' => $actor->id, 'actor_type' => 'user', 'user_type' => $actor->type,
-            'subject_type' => $entry::TYPE, 'subject_id' => $entry->id, 'status' => 'success',
-            'meta' => ['before' => $before, 'after' => $after],
-        ]);
+        LogService::audit($actor, 'catalog', 'taxonomy.'.$action, [
+            'before' => $before, 'after' => $after,
+        ], $entry::TYPE, $entry->id);
     }
 }

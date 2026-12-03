@@ -1,10 +1,11 @@
 <?php
 namespace Modules\Catalog\Models;
+use App\Models\ContentTranslation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\ContentTranslation;
+use Modules\Catalog\Models\Concerns\BelongsToDesigner;
 class Product extends Model {
-    use SoftDeletes;
+    use BelongsToDesigner, SoftDeletes;
     protected $guarded = ['id'];
     protected $casts = ['published_at'=>'datetime','is_visible'=>'boolean','base_price_toman'=>'integer','discount_percent'=>'integer','version'=>'integer',
         'designer_share_toman' => 'integer', 'review_submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];

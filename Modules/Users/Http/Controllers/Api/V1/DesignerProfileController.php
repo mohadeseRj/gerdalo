@@ -4,12 +4,10 @@ namespace Modules\Users\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Services\ContentLocale;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Modules\Catalog\Services\AdminTranslationService as Translations;
+use Modules\Catalog\Models\Product;
 use Modules\Catalog\Services\CatalogHtmlSanitizer;
 use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\PublicTaxonomy;
@@ -17,6 +15,7 @@ use Modules\Users\Http\Requests\Api\V1\UpdateDesignerProfileRequest;
 use Modules\Users\Http\Requests\Api\V1\UpdateOwnDesignerProfileRequest;
 use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
+use Modules\Users\Services\DesignerProfileEditor;
 use Modules\Users\Support\DesignerAccess;
 
 final class DesignerProfileController extends Controller
@@ -26,86 +25,16 @@ final class DesignerProfileController extends Controller
         return $this->panelData((new DesignerProfileResource($request->user()))->resolve($request));
     }
 
-    public function updateOwn(UpdateOwnDesignerProfileRequest $request): JsonResponse
+    public function updateOwn(UpdateOwnDesignerProfileRequest $request, DesignerProfileEditor $editor): JsonResponse
     {
-        $user = $request->user();
-        $codes = ['fa', 'en'];
-        $rules = Translations::rules('designer', $codes);
-        foreach ($codes as $code) {
-            $rules["translations.$code"] = ['sometimes', 'array:name,description'];
-        }
-        $data = $request->validated();
-        if (is_string($data['phone'])) {
-            $data['phone'] = trim($data['phone']);
-        }
-        try {
-            $saved = Translations::write('designer', $user->id, $data['translations'], function () use ($request, $data, $user) {
-                $owner = User::query()->designers()->lockForUpdate()->findOrFail($user->id);
-                abort_unless(DesignerAccess::allowsPanel($owner), 403);
-                abort_unless($owner->designer_profile_version === (int) $data['version'], 409);
-                $existing = self::translations($owner);
-                $changes = Translations::prepare('designer', $data['translations'], $existing);
-                $fa = $changes['fa'] ?? $existing['fa'] ?? [];
-                $errors = [];
-                if (blank($fa['name'] ?? null)) {
-                    $errors['translations.fa.name'] = 'A Persian display name is required.';
-                }
-                if (! self::hasBiography($fa['description'] ?? null)) {
-                    $errors['translations.fa.description'] = 'A Persian biography is required.';
-                }
-                if ($errors) {
-                    throw ValidationException::withMessages($errors);
-                }
-                foreach ($changes as $code => &$row) {
-                    $before = $existing[$code] ?? [];
-                    if (blank($row['slug'] ?? null) && filled($row['name'] ?? null)) {
-                        $slug = Translations::normalizeSlug($row['name']);
-                        $row['slug'] = ($slug === '' ? 'designer' : mb_substr($slug, 0, 180)).'-'.$owner->id;
-                    }
-                    if (($row['name'] ?? null) !== ($before['name'] ?? null)
-                        || ($row['description'] ?? null) !== ($before['description'] ?? null)) {
-                        $row['status'] = 'draft';
-                        $row['published_at'] = null;
-                    }
-                }
-                unset($row);
-                Translations::save($request, $owner, 'designer', $changes, $existing);
-                $owner->phone = $data['phone'];
-                $owner->designer_profile_version++;
-                $owner->save();
-
-                return $owner;
-            });
-        } catch (UniqueConstraintViolationException $exception) {
-            if ($data['phone'] === null || ! DB::table('users')->where('phone', $data['phone'])->where('id', '!=', $user->id)->exists()) {
-                throw $exception;
-            }
-            throw ValidationException::withMessages(['phone' => __('validation.unique', ['attribute' => 'phone'])]);
-        }
+        $saved = $editor->updateOwn($request, $request->validated());
 
         return $this->panelData((new DesignerProfileResource($saved))->resolve($request));
     }
 
-    public function updateByAdmin(UpdateDesignerProfileRequest $request, string $id): JsonResponse
+    public function updateByAdmin(UpdateDesignerProfileRequest $request, string $id, DesignerProfileEditor $editor): JsonResponse
     {
-        $codes = Translations::languages()->pluck('code')->all();
-        $data = $request->validated();
-        $owner = Translations::write('designer', (int) $id, $data['translations'], function () use ($request, $id, $data) {
-            $owner = User::query()->designers()->lockForUpdate()->findOrFail($id);
-            abort_unless($owner->designer_profile_version === (int) $data['version'], 409);
-            $existing = self::translations($owner);
-            $changes = Translations::prepare('designer', $data['translations'], $existing);
-            foreach ($changes as $code => $row) {
-                if ($row['status'] === 'published' && ! self::hasBiography($row['description'] ?? null)) {
-                    throw ValidationException::withMessages(["translations.$code.description" => 'A biography is required to publish this language.']);
-                }
-            }
-            Translations::save($request, $owner, 'designer', $changes, $existing);
-            $owner->designer_profile_version++;
-            $owner->save();
-
-            return $owner;
-        });
+        $owner = $editor->updateByAdmin($request, $request->validated(), $id);
 
         return $this->panelData((new DesignerProfileResource($owner))->resolve($request));
     }
@@ -113,7 +42,7 @@ final class DesignerProfileController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         $id = $request->user()->id;
-        $counts = DB::table('products')->where('designer_id', $id)->whereNull('deleted_at')
+        $counts = Product::query()->ownedByDesigner($id)->toBase()
             ->selectRaw('review_status, COUNT(*) AS quantity')->groupBy('review_status')->pluck('quantity', 'review_status');
         $published = ProductOffer::visibleProducts()->where('products.designer_id', $id)
             ->whereExists(function ($query) {
@@ -156,15 +85,5 @@ final class DesignerProfileController extends Controller
             'profile' => $profile, 'locales' => $alternates->pluck('dt.slug', 'dt.locale'), 'products' => $products,
             'collections' => PublicTaxonomy::links('collection', $locale, designerId: $profile->id),
         ])->header('Cache-Control', 'no-store');
-    }
-
-    private static function translations(User $owner): array
-    {
-        return Translations::map('designer', [$owner->id])[$owner->id] ?? [];
-    }
-
-    private static function hasBiography(?string $html): bool
-    {
-        return preg_match('/[^\s\p{Z}]/u', html_entity_decode(strip_tags($html ?? ''), ENT_QUOTES, 'UTF-8')) === 1;
     }
 }

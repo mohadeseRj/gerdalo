@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Modules\Log\Models\LogEntry;
 use Modules\Log\Services\LogService;
 use Modules\Users\Http\Requests\Api\V1\AdminDesignerIndexRequest;
 use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
@@ -73,12 +72,9 @@ final class AdminDesignerController extends Controller
             $designer->is_active = $target === DesignerAccess::APPROVED;
             $designer->designer_rejection_reason = $data['reason'] ?? null;
             $designer->save();
-            LogEntry::create([
-                'type' => 'audit', 'category' => 'user', 'action' => 'designer.'.$action,
-                'actor_id' => $request->user()->id, 'actor_type' => 'user', 'user_type' => User::TYPE_ADMIN,
-                'subject_type' => 'user', 'subject_id' => $designer->id, 'status' => 'success',
-                'meta' => ['changes' => $logs->buildChangesMeta($before, $designer->only(array_keys($before)))],
-            ]);
+            LogService::audit($request->user(), 'user', 'designer.'.$action, [
+                'changes' => $logs->buildChangesMeta($before, $designer->only(array_keys($before))),
+            ], 'user', $designer->id);
 
             return $designer;
         });

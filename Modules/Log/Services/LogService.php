@@ -5,9 +5,32 @@ namespace Modules\Log\Services;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Log\Models\LogEntry;
+use Modules\Users\Models\User;
 
 class LogService
 {
+    /** A transactional mutation must fail when its audit record cannot be written. */
+    public static function audit(
+        User $actor,
+        string $category,
+        string $action,
+        array $meta,
+        ?string $subjectType = null,
+        ?int $subjectId = null,
+    ): LogEntry {
+        $entry = [
+            'type' => 'audit', 'category' => $category, 'action' => $action,
+            'actor_id' => $actor->id, 'actor_type' => 'user', 'user_type' => $actor->type,
+            'status' => 'success', 'meta' => $meta,
+        ];
+        if ($subjectType !== null) {
+            $entry['subject_type'] = $subjectType;
+            $entry['subject_id'] = $subjectId;
+        }
+
+        return LogEntry::create($entry);
+    }
+
     /**
      * Write a log entry. All parameters are optional; pass only what applies.
      *

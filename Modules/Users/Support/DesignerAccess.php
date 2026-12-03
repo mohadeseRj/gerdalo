@@ -6,6 +6,7 @@ use Modules\Auth\Models\Permission;
 use Modules\Auth\Models\Role;
 use Modules\Auth\Support\PermissionCatalog;
 use Modules\Users\Models\User;
+use Modules\Users\Policies\DesignerPanelPolicy;
 use Spatie\Permission\PermissionRegistrar;
 
 final class DesignerAccess
@@ -21,8 +22,7 @@ final class DesignerAccess
 
     public static function allowsPanel(User $user): bool
     {
-        return $user->isDesigner() && $user->is_active && $user->hasVerifiedEmail()
-            && $user->designer_status === self::APPROVED && $user->checkPermissionTo(self::PANEL);
+        return DesignerPanelPolicy::access($user);
     }
 
     public static function permissions(): array

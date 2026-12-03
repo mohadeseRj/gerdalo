@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Models\ProductModel;
-use Modules\Log\Models\LogEntry;
 use Modules\Log\Services\LogService;
 
 final class DesignerProductTypeController extends Controller
@@ -54,10 +53,8 @@ final class DesignerProductTypeController extends Controller
             if ($settings->isDirty()) {
                 $settings->version = $settings->exists ? $settings->version + 1 : 1;
                 $settings->save();
-                LogEntry::create([
-                    'type' => 'audit', 'category' => 'catalog', 'action' => 'designer_type.updated',
-                    'actor_id' => $request->user()->id, 'actor_type' => 'user', 'user_type' => 'admin',
-                    'status' => 'success', 'meta' => ['product_type' => $type, 'changes' => $logs->buildChangesMeta($before, $data)],
+                LogService::audit($request->user(), 'catalog', 'designer_type.updated', [
+                    'product_type' => $type, 'changes' => $logs->buildChangesMeta($before, $data),
                 ]);
             }
 
