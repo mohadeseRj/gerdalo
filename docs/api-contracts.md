@@ -1,64 +1,74 @@
-# ??????? API ??? ????
+# قرارداد API پنل طراح
 
-??????? ??? ?? ?????? `/api/{lang}/v1/designer/` ???? ???????. ?? ???? GET ?? HEAD ?? ???????? ??????. ????? middleware ????? ????? `php artisan route:list --json` ???.
+تمام مسیرهای جدول زیر پیشوند `/api/{lang}/v1/designer/` دارند. ترتیب middleware مطابق `php artisan route:list --json` است.
 
-- **L** = `set-locale ? api`. ???? `api` ???? ??? ??????????? ??? GET ???.
-- **D** = `L ? auth:api ? Modules\Users\Http\Middleware\EnsureDesignerAccess`. ???? ??????? D ?? ??????? ????? ??? ? ???? ????? ???? ????? ??? ??? ?????. ??????? ?????? ???? ???? ????????? ?? ???????? ??? ????.
-- ??? ?? ??? ???? route ?????? ???. ????? ???? ??? ???????? ??????? ????? ?? ??? ? ?????? ???????? ?????.
+- **L** شامل `set-locale → api` است. middleware ثبت درخواست‌های غیر GET عضو گروه `api` است.
+- **D** شامل `L → auth:api → Modules\Users\Http\Middleware\EnsureDesignerAccess` است. مسیرهای D برای مهمان ۴۰۱ و برای کاربر فاقد شرایط پنل ۴۰۳ می‌دهند. شماری از عملیات نوشتن، دسترسی حساب را داخل تراکنش هم دوباره بررسی می‌کنند.
+- «—» در ستون نام یعنی route بی‌نام است. ستون خطا، وضعیت‌های کاربردی اضافه بر گیت و خطاهای زیرساختی را فهرست می‌کند.
 
-| ??? | ???? ???? | middleware | ??? | ?????? ?????? ???? | ?????? ??????? |
+| متد | مسیر نسبی | middleware | نام | نمونهٔ ساختار موفق | خطاهای کاربردی |
 |---|---|---|---|---|---|
-| POST | `auth/login` | L ? `throttle:12,1,designer-login` | ? | `200 Login / AccountStatus` | 401? 422? 429 |
-| POST | `auth/register` | L ? `throttle:5,1,designer-register` | ? | `201 {data: {status}}` | 422? 429 |
-| GET / HEAD | `collections` | D | ? | `200 Page<Taxonomy>` | 422 |
-| POST | `collections` | D ? `throttle:30,1,studio-taxonomy` | ? | `201 {data: TaxonomyDetail}` | 422? 429 |
-| GET / HEAD | `collections/products` | D | ? | `200 Page<{id, name, designer_id, status, review_status}>` | 422 |
-| GET / HEAD | `collections/{id}` | D | ? | `200 {data: TaxonomyDetail}` | 404 |
-| PUT | `collections/{id}` | D ? `throttle:30,1,studio-taxonomy` | ? | `200 {data: TaxonomyDetail}` | 404? 409? 422? 429 |
-| DELETE | `collections/{id}` | D ? `throttle:30,1,studio-taxonomy` | ? | `204 ???? ????` | 404? 409? 422? 429 |
-| GET / HEAD | `dashboard` | D | ? | `200 {data: {total, published, draft, pending_review, approved, rejected}}` | ? |
-| GET / HEAD | `designs` | D | ? | `200 Page<Design>` | 422 |
-| POST | `designs` | D ? `throttle:10,1,designer-upload` | ? | `201 {data: Version}` | 403? 422? 429 |
-| GET / HEAD | `designs/{design}` | D | ? | `200 {data: Design}` | 404 |
-| POST | `designs/{design}/versions` | D ? `throttle:10,1,designer-upload` | ? | `201 {data: Version}` | 403? 404? 422? 429 |
-| GET / HEAD | `designs/{design}/versions/{version}/download` | D | ? | `200 ????? ?????? attachment` | 404 |
-| GET / HEAD | `designs/{design}/versions/{version}/preview` | D | ? | `200 ????? image/webp` | 404 |
-| GET / HEAD | `product-models` | D | ? | `200 {data: [{id, name, variants: [{id, name, base_price_toman}]}]}` | 422 |
-| GET / HEAD | `product-types` | D | ? | `200 {data: [TypeSettings]}` | ? |
-| GET / HEAD | `products` | D | ? | `200 Page<Product>` | 422 |
-| POST | `products` | D | ? | `201 {data: ProductDetail}` | 422 |
-| GET / HEAD | `products/{product}` | D | ? | `200 {data: ProductDetail}` | 404 |
-| PUT | `products/{product}` | D | ? | `200 {data: ProductDetail}` | 404? 409? 422 |
-| DELETE | `products/{product}` | D | ? | `204 ???? ????` | 404? 409? 422 |
-| POST | `products/{product}/submit` | D | ? | `200 {data: ProductDetail}` | 404? 409? 422 |
-| PUT | `products/{product}/taxonomies` | D ? `throttle:30,1,studio-taxonomy` | ? | `200 {data: ProductDetail}` | 404? 409? 422? 429 |
-| GET / HEAD | `profile` | D | ? | `200 Profile` | ? |
-| PUT | `profile` | D | ? | `200 Profile` | 409? 422 |
-| GET / HEAD | `tags` | D | ? | `200 Page<Taxonomy>` | 422 |
-| POST | `tags` | D ? `throttle:30,1,studio-taxonomy` | ? | `201 {data: TaxonomyDetail}` | 422? 429 |
-| GET / HEAD | `tags/products` | D | ? | `200 Page<{id, name, designer_id, status, review_status}>` | 422 |
-| GET / HEAD | `tags/{id}` | D | ? | `200 {data: TaxonomyDetail}` | 404 |
-| PUT | `tags/{id}` | D ? `throttle:30,1,studio-taxonomy` | ? | `200 {data: TaxonomyDetail}` | 404? 409? 422? 429 |
-| DELETE | `tags/{id}` | D ? `throttle:30,1,studio-taxonomy` | ? | `204 ???? ????` | 404? 409? 422? 429 |
-| GET / HEAD | `terms` | D | ? | `200 Terms` | ? |
-| POST | `terms` | D ? `permission:designer.terms.accept` | designer.terms.accept | `200 Terms` | 403 permission? 422 |
+| POST | `auth/login` | L → `throttle:12,1,designer-login` | — | `200 Login / AccountStatus` | 401، 422، 429 |
+| POST | `auth/register` | L → `throttle:5,1,designer-register` | — | `201 {data: {status}}` | 422، 429 |
+| GET / HEAD | `collections` | D | — | `200 Page<Taxonomy>` | 422 |
+| POST | `collections` | D → `throttle:30,1,studio-taxonomy` | — | `201 {data: TaxonomyDetail}` | 422، 429 |
+| GET / HEAD | `collections/products` | D | — | `200 Page<{id, name, designer_id, status, review_status}>` | 422 |
+| GET / HEAD | `collections/{id}` | D | — | `200 {data: TaxonomyDetail}` | 404 |
+| PUT | `collections/{id}` | D → `throttle:30,1,studio-taxonomy` | — | `200 {data: TaxonomyDetail}` | 404، 409، 422، 429 |
+| DELETE | `collections/{id}` | D → `throttle:30,1,studio-taxonomy` | — | `204 بدون بدنه` | 404، 409، 422، 429 |
+| GET / HEAD | `dashboard` | D | — | `200 {data: {total, published, draft, pending_review, approved, rejected}}` | — |
+| GET / HEAD | `designs` | D | — | `200 Page<Design>` | 422 |
+| POST | `designs` | D → `throttle:10,1,designer-upload` | — | `201 {data: Version}` | 403، 422، 429 |
+| GET / HEAD | `designs/{design}` | D | — | `200 {data: Design}` | 404 |
+| POST | `designs/{design}/versions` | D → `throttle:10,1,designer-upload` | — | `201 {data: Version}` | 403، 404، 422، 429 |
+| GET / HEAD | `designs/{design}/versions/{version}/download` | D | — | `200 جریان باینری attachment` | 404 |
+| GET / HEAD | `designs/{design}/versions/{version}/preview` | D | — | `200 جریان image/webp` | 404 |
+| GET / HEAD | `product-models` | D | — | `200 {data: [{id, name, variants: [{id, name, base_price_toman}]}]}` | 422 |
+| GET / HEAD | `product-types` | D | — | `200 {data: [TypeSettings]}` | — |
+| GET / HEAD | `products` | D | — | `200 Page<Product>` | 422 |
+| POST | `products` | D | — | `201 {data: ProductDetail}` | 422 |
+| GET / HEAD | `products/{product}` | D | — | `200 {data: ProductDetail}` | 404 |
+| PUT | `products/{product}` | D | — | `200 {data: ProductDetail}` | 404، 409، 422 |
+| DELETE | `products/{product}` | D | — | `204 بدون بدنه` | 404، 409، 422 |
+| POST | `products/{product}/submit` | D | — | `200 {data: ProductDetail}` | 404، 409، 422 |
+| PUT | `products/{product}/taxonomies` | D → `throttle:30,1,studio-taxonomy` | — | `200 {data: ProductDetail}` | 404، 409، 422، 429 |
+| GET / HEAD | `profile` | D | — | `200 Profile` | — |
+| PUT | `profile` | D | — | `200 Profile` | 409، 422 |
+| GET / HEAD | `tags` | D | — | `200 Page<Taxonomy>` | 422 |
+| POST | `tags` | D → `throttle:30,1,studio-taxonomy` | — | `201 {data: TaxonomyDetail}` | 422، 429 |
+| GET / HEAD | `tags/products` | D | — | `200 Page<{id, name, designer_id, status, review_status}>` | 422 |
+| GET / HEAD | `tags/{id}` | D | — | `200 {data: TaxonomyDetail}` | 404 |
+| PUT | `tags/{id}` | D → `throttle:30,1,studio-taxonomy` | — | `200 {data: TaxonomyDetail}` | 404، 409، 422، 429 |
+| DELETE | `tags/{id}` | D → `throttle:30,1,studio-taxonomy` | — | `204 بدون بدنه` | 404، 409، 422، 429 |
+| GET / HEAD | `terms` | D | — | `200 Terms` | — |
+| POST | `terms` | D → `permission:designer.terms.accept` | designer.terms.accept | `200 Terms` | 403 permission، 422 |
 
-## ??? ???????
+## شکل داده‌ها
 
-- `Page<T>` ???? `current_page, data: [T], first_page_url, from, last_page, last_page_url, links, next_page_url, path, per_page, prev_page_url, to, total` ???. ?? ???? ???? `url, label, active` ???. ??????? ????? ? ???? ?? ? ???????? ? ????????? ????? ?? ???.
-- `Login` ? `AccountStatus` ??? `{success, code, message, data}` ?????. ????? ???? ???? `access_token, token_type, expires_in_minutes, user` ? ?? `LOGIN_SUCCESS` ???. ????? ????? ???? `status, email_verified, reason` ? ?? `DESIGNER_ACCOUNT_STATUS` ???. ??????? ????? ?? serializer ????? ???? ????? ??????.
-- `Terms` ??? `{data: {current, accepted, latest_acceptance}}` ????. `current` ???? ????? ???? ?? null ???. ?????? ????? ????? ?? ????? ???? ?? null ???.
-- `Profile` ??? `{data: {version, phone, avatar, translations}}` ????. ????? ?? ???? ???? ? ??????? `name, slug, description, status, published_at` ?? ???? ???? ? ?????? nullable ???.
-- `TypeSettings` ???? `product_type, min_width, min_height, max_pixels, max_bytes, share_min_toman, share_max_toman, version` ???.
-- `Design` ???? `id, designer_id, product_type, created_at, updated_at, versions` ? ?? ????? `versions_count` ???. ????? ??? ????? ????? ?? ??? ?? ??????. `Version` ???? ????????? ?????? ????? ??? ?????? MIME? ?????? ???? SHA256? ???? ??? ? ?????? ????? ?? ???? ???????? ?? DB ???. ??????? ?????????? ?? JSON ??? ???????. stream ?? `Cache-Control: private, no-store` ? `X-Content-Type-Options: nosniff` ?????????.
-- `Product` ???? `id, name, review_status, review_reason, review_submitted_at, reviewed_at, version, updated_at, product_type` ???. `ProductDetail` ???????? ?? `design, share_toman, model_ids, models, translations, collection_ids, tag_ids` ????. `models` ?? `id, name` ? ????? ?? ??????? `name, description, slug, status, published_at` ????? ??????.
-- `Taxonomy` ???? `id, designer_id, is_active, is_blocked, position` (?? ???? ????)? `version, created_at, updated_at, products_count, public_count, designer, image_url, translations` ???. `TaxonomyDetail` ???????? ?? `products: [{id, name, status, review_status}]` ????.
+- `Page<T>` شامل `current_page, data: [T], first_page_url, from, last_page, last_page_url, links, next_page_url, path, per_page, prev_page_url, to, total` است. لینک‌ها `url, label, active` و برای پیوندهای صفحه، قبلی و بعدی فیلد `page` دارند. اندازهٔ صفحه برای محصول و فایل ۲۰ و برای رده‌بندی و گزینه‌های عضویت ۲۵ است.
+- `Login` و `AccountStatus` شکل `{success, code, message, data}` دارند. دادهٔ ورود شامل `access_token, token_type, expires_in_minutes, user` و کد `LOGIN_SUCCESS` است. دادهٔ وضعیت شامل `status, email_verified, reason` و کد `DESIGNER_ACCOUNT_STATUS` است. فیلد `user` از serializer احراز هویت مشترک می‌آید.
+- `Terms` شکل `{data: {current, accepted, latest_acceptance}}` دارد. `current` شامل `version, body, effective_at` یا null است و `latest_acceptance` شامل `designer_id, version, accepted_at` یا null.
+- `Profile` شکل `{data: {version, phone, avatar, translations}}` دارد. ترجمه با کلید زبان و فیلدهای `name, slug, description, status, published_at` در صورت وجود و آواتار nullable است.
+- `TypeSettings` شامل `product_type, min_width, min_height, max_pixels, max_bytes, share_min_toman, share_max_toman, version` است.
+- `Design` شامل `id, designer_id, product_type, created_at, updated_at, versions` و در فهرست `versions_count` است. فهرست فقط آخرین نسخهٔ هر طرح را می‌دهد. `Version` شامل `id, design_id, version, original_name, mime_type, width, height, size_bytes, sha256, created_at` و در نسخهٔ خوانده‌شده از DB فیلدهای `review_status, review_reason` است. مسیرهای ذخیره‌سازی در JSON حذف شده‌اند. stream با `Cache-Control: private, no-store` و `X-Content-Type-Options: nosniff` برمی‌گردد.
+- `Product` شامل `id, name, review_status, review_reason, review_submitted_at, reviewed_at, version, updated_at, product_type` است. `ProductDetail` علاوه‌بر آن `design, share_toman, model_ids, models, translations, collection_ids, tag_ids` دارد. `models` از `id, name` و ترجمه از فیلدهای `name, description, slug, status, published_at` تشکیل می‌شود.
+- `Taxonomy` شامل `id, designer_id, is_active, is_blocked, position` (در صورت وجود)، `version, created_at, updated_at, products_count, public_count, designer, image_url, translations` است. `TaxonomyDetail` علاوه‌بر آن `products: [{id, name, status, review_status}]` دارد.
 
-## ??? ??? ? ???? ????????
+## شکل خطا و تقدم بررسی‌ها
 
-- ????? `{status: false, code: "UNAUTHENTICATED", message}` ?? ???. ?????? ??????? ???? `{success: false, code: "INVALID_CREDENTIALS", message}` ?? ???.
-- ???? ?????????? `{status: false, code: "VALIDATION_ERROR", message, errors: {field: [message]}}` ?? ???. ???? Spatie `{success: false, code: "FORBIDDEN", message}` ?? ???. ???? ?????? HTTP ?? renderer ????? `{status: false, code: "ERROR", message}` ???????.
-- ?? ?????? ? ??? ???????? ? ?????? ???????????? ????? ? ???????? ????? ???? ???? ???? ?????? ??? ?? ?????????? ???? ??? ??????. ?? ?????? ????? ???? ????? ? ??? ????? validation ????? ????? ????? ??????. ?? ????????? parsing ???? multipart ?? ??? `payload` ??? ?? lookup ????? ??????.
-- ??????? ????? ??????? ? ????? ????? ???????? ??? `/api/v1/designers/` ? ??????? ?????? ???? ?? ?????? ??? ????? ??????? ??? ?????? ? ?? ??????? ?????? route?? ????? ???????.
+- مهمان `{status: false, code: "UNAUTHENTICATED", message}` با ۴۰۱. اعتبار نامعتبر ورود `{success: false, code: "INVALID_CREDENTIALS", message}` با ۴۰۱.
+- خطای اعتبارسنجی `{status: false, code: "VALIDATION_ERROR", message, errors: {field: [message]}}` با ۴۲۲. خطای Spatie `{success: false, code: "FORBIDDEN", message}` با ۴۰۳. سایر خطاهای HTTP از renderer مشترک `{status: false, code: "ERROR", message}` می‌آیند.
+- در ویرایش و حذف رده‌بندی، ویرایش رده‌بندی‌های محصول و بارگذاری نسخهٔ جدید طرح، نبود مالکیت پیش از اعتبارسنجی اصلی ۴۰۴ می‌دهد. در ذخیره، ارسال برای بررسی و حذف محصول validation اولیه زودتر انجام می‌شود. در رده‌بندی، parsing فیلد multipart با نام `payload` قبل از lookup انجام می‌شود.
+- مسیرهای عمومی پروفایل و صفحات عمومی رده‌بندی زیر `/api/v1/designers/` و مسیرهای مدیریت طراح در ادمین، عضو فهرست مسیرهای پنل نیستند و در مقایسهٔ سراسری routeها بررسی می‌شوند.
 
-??????? Feature ????? ???????? ???? ?????? ????? ???????? ? ??????? HTTP ????? ??? ??? ?????.
+## پوشش قرارداد و مالکیت
+
+| خانوادهٔ مسیرها | تست Feature | بررسی مالکیت و دسترسی |
+|---|---|---|
+| همهٔ مسیرهای محافظت‌شده | `DesignerApiContractTest` | متد، مسیر، نام و middleware هر ۳۴ route، و پاسخ ۴۰۱ مهمان و ۴۰۳ طراح فاقد شرایط برای هر ۳۲ مسیر خصوصی |
+| ورود، ثبت‌نام و قوانین | `DesignerAccountTest` و `DesignerApiContractTest` | ورود محدود به حساب طراح و احراز هویت، ثبت‌نام با وضعیت اولیه، و خواندن و ثبت پذیرش برای کاربر جاری |
+| پروفایل و داشبورد | `DesignerProfileTest` | تلاش با شناسهٔ طراح دیگر در query و ورودی، عدم تغییر پروفایل او و شمارندهٔ محدود به طراح |
+| فایل و نسخه | `DesignFilesTest` و `DesignerApiContractTest` | فهرست، جزئیات، افزودن نسخه، پیش‌نمایش، دانلود و شناسهٔ نسخهٔ طرح دیگر زیر URL طرح خود |
+| نوع و مدل قابل انتخاب | `DesignerProductWorkflowTest` و `DesignerApiContractTest` | تنظیمات و مدل‌های مجاز از کاتالوگ‌اند. دسترسی با گیت پنل و قیود نوع آزموده شده است. |
+| محصول | `DesignerProductWorkflowTest`، `DesignerApiContractTest` و `ManageTaxonomyTest` | فهرست، جزئیات، ساخت با owner سمت سرور، ویرایش، حذف، submit، اتصال نسخه و رده‌بندی خارجی |
+| Collection و Tag | `ManageTaxonomyTest` و `DesignerApiContractTest` | فهرست، ایجاد، جزئیات، ویرایش، حذف، جست‌وجوی گزینه‌های عضویت و رد شناسهٔ محصول خارجی برای هر دو نوع |
