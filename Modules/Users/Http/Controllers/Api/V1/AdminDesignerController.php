@@ -6,28 +6,25 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Modules\Log\Models\LogEntry;
 use Modules\Log\Services\LogService;
+use Modules\Users\Http\Requests\Api\V1\AdminDesignerIndexRequest;
+use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Support\DesignerTerms;
 
 final class AdminDesignerController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(AdminDesignerIndexRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(DesignerAccess::STATUSES)],
-            'page' => ['sometimes', 'integer', 'min:1'],
-        ]);
+        $data = $request->validated();
         $query = User::query()->designers()->with(['translations' => fn ($relation) => $relation->where('locale', 'fa')]);
         if (! empty($data['status'])) {
             $query->where('designer_status', $data['status']);
         }
         if (isset($data['q'])) {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $data['q']).'%';
+            $pattern = $this->containsPattern($data['q']);
             $query->where(function ($search) use ($pattern) {
                 foreach (['first_name', 'last_name', 'email', 'phone'] as $field) {
                     $search->orWhereRaw("$field LIKE ? ESCAPE '!'", [$pattern]);
@@ -36,16 +33,16 @@ final class AdminDesignerController extends Controller
             });
         }
 
-        return response()->json($query->latest('id')->paginate(20)->through($this->summary(...)));
+        return $this->panelPage($query->latest('id')->paginate(20)->through($this->summary(...)));
     }
 
-    public function show(string $id, DesignerTerms $terms): JsonResponse
+    public function show(Request $request, string $id, DesignerTerms $terms): JsonResponse
     {
         $designer = User::query()->designers()->findOrFail($id);
         $current = $terms->current();
-        $profile = DesignerProfileController::profile($designer);
+        $profile = (new DesignerProfileResource($designer))->resolve($request);
 
-        return response()->json(['data' => array_replace($this->summary($designer), [
+        return $this->panelData(array_replace($this->summary($designer), [
             'name' => $profile['translations']['fa']['name'] ?: $this->accountName($designer),
             'profile' => $profile,
             'languages' => \Modules\Catalog\Services\AdminTranslationService::languages(),
@@ -54,7 +51,7 @@ final class AdminDesignerController extends Controller
             'accepted_current_terms' => $current && $terms->accepted($designer, $current->version),
             'latest_acceptance' => $terms->latestAcceptance($designer),
             'last_login_at' => $designer->last_login_at,
-        ])]);
+        ]));
     }
 
     public function transition(Request $request, string $id, string $action, LogService $logs): JsonResponse
@@ -86,7 +83,7 @@ final class AdminDesignerController extends Controller
             return $designer;
         });
 
-        return response()->json(['data' => $this->summary($designer)]);
+        return $this->panelData($this->summary($designer));
     }
 
     private function summary(User $designer): array

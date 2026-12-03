@@ -8,27 +8,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Modules\Auth\Http\Requests\Api\V1\DesignerLoginRequest;
 use Modules\Auth\Repositories\AuthRepo;
+use Modules\Users\Http\Requests\Api\V1\AcceptDesignerTermsRequest;
+use Modules\Users\Http\Requests\Api\V1\RegisterDesignerRequest;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Support\DesignerTerms;
 
 final class DesignerAccountController extends Controller
 {
-    public function register(Request $request): JsonResponse
+    public function register(RegisterDesignerRequest $request): JsonResponse
     {
-        if (is_string($request->input('email'))) {
-            $request->merge(['email' => Str::lower($request->input('email'))]);
-        }
-        $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'password' => ['required', 'string', 'max:72', 'confirmed', Password::min(8)->letters()->numbers()],
-        ]);
+        $data = $request->validated();
         $data['password'] = Hash::make($data['password']);
         try {
             $user = DB::transaction(function () use ($data) {
@@ -53,10 +46,10 @@ final class DesignerAccountController extends Controller
         }
         $user->sendEmailVerificationNotification();
 
-        return response()->json(['data' => ['status' => DesignerAccess::PENDING]], 201);
+        return $this->panelData(['status' => DesignerAccess::PENDING], 201);
     }
 
-    public function login(Request $request, AuthRepo $auth): JsonResponse
+    public function login(DesignerLoginRequest $request, AuthRepo $auth): JsonResponse
     {
         return $auth->designerLogin($request);
     }
@@ -65,16 +58,16 @@ final class DesignerAccountController extends Controller
     {
         $current = $terms->current();
 
-        return response()->json(['data' => [
+        return $this->panelData([
             'current' => $current,
             'accepted' => $current && $terms->accepted($request->user(), $current->version),
             'latest_acceptance' => $terms->latestAcceptance($request->user()),
-        ]]);
+        ]);
     }
 
-    public function acceptTerms(Request $request, DesignerTerms $terms): JsonResponse
+    public function acceptTerms(AcceptDesignerTermsRequest $request, DesignerTerms $terms): JsonResponse
     {
-        $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'accepted' => ['required', 'accepted']]);
+        $data = $request->validated();
         $terms->accept($request->user(), (int) $data['version']);
 
         return $this->terms($request, $terms);

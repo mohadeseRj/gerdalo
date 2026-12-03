@@ -8,12 +8,14 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Services\AdminTranslationService as Translations;
 use Modules\Catalog\Services\CatalogHtmlSanitizer;
 use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\PublicTaxonomy;
+use Modules\Users\Http\Requests\Api\V1\UpdateDesignerProfileRequest;
+use Modules\Users\Http\Requests\Api\V1\UpdateOwnDesignerProfileRequest;
+use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
 use Modules\Users\Support\DesignerAccess;
 
@@ -21,10 +23,10 @@ final class DesignerProfileController extends Controller
 {
     public function own(Request $request): JsonResponse
     {
-        return response()->json(['data' => self::profile($request->user())]);
+        return $this->panelData((new DesignerProfileResource($request->user()))->resolve($request));
     }
 
-    public function updateOwn(Request $request): JsonResponse
+    public function updateOwn(UpdateOwnDesignerProfileRequest $request): JsonResponse
     {
         $user = $request->user();
         $codes = ['fa', 'en'];
@@ -32,10 +34,7 @@ final class DesignerProfileController extends Controller
         foreach ($codes as $code) {
             $rules["translations.$code"] = ['sometimes', 'array:name,description'];
         }
-        $data = $request->validate($rules + [
-            'version' => ['required', 'integer', 'min:1'],
-            'phone' => ['present', 'nullable', 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique('users')->ignore($user)],
-        ]);
+        $data = $request->validated();
         if (is_string($data['phone'])) {
             $data['phone'] = trim($data['phone']);
         }
@@ -84,15 +83,13 @@ final class DesignerProfileController extends Controller
             throw ValidationException::withMessages(['phone' => __('validation.unique', ['attribute' => 'phone'])]);
         }
 
-        return response()->json(['data' => self::profile($saved)]);
+        return $this->panelData((new DesignerProfileResource($saved))->resolve($request));
     }
 
-    public function updateByAdmin(Request $request, string $id): JsonResponse
+    public function updateByAdmin(UpdateDesignerProfileRequest $request, string $id): JsonResponse
     {
         $codes = Translations::languages()->pluck('code')->all();
-        $data = $request->validate(Translations::rules('designer', $codes) + [
-            'version' => ['required', 'integer', 'min:1'],
-        ]);
+        $data = $request->validated();
         $owner = Translations::write('designer', (int) $id, $data['translations'], function () use ($request, $id, $data) {
             $owner = User::query()->designers()->lockForUpdate()->findOrFail($id);
             abort_unless($owner->designer_profile_version === (int) $data['version'], 409);
@@ -110,7 +107,7 @@ final class DesignerProfileController extends Controller
             return $owner;
         });
 
-        return response()->json(['data' => self::profile($owner)]);
+        return $this->panelData((new DesignerProfileResource($owner))->resolve($request));
     }
 
     public function dashboard(Request $request): JsonResponse
@@ -126,11 +123,11 @@ final class DesignerProfileController extends Controller
                 ContentLocale::constrainPublished($query, 'translation');
             })->count();
 
-        return response()->json(['data' => [
+        return $this->panelData([
             'total' => (int) $counts->sum(), 'published' => $published,
             'draft' => (int) $counts->get('draft', 0), 'pending_review' => (int) $counts->get('pending_review', 0),
             'approved' => (int) $counts->get('approved', 0), 'rejected' => (int) $counts->get('rejected', 0),
-        ]]);
+        ]);
     }
 
     public function publicProfile(Request $request, string $slug): JsonResponse
@@ -155,28 +152,10 @@ final class DesignerProfileController extends Controller
             ->orderByDesc('products.published_at')->orderByDesc('products.id')->paginate(20, page: $data['page'] ?? 1);
         $products->through(fn ($row) => $locale->present(ProductOffer::present($row)));
 
-        return response()->json(['data' => [
+        return $this->panelData([
             'profile' => $profile, 'locales' => $alternates->pluck('dt.slug', 'dt.locale'), 'products' => $products,
             'collections' => PublicTaxonomy::links('collection', $locale, designerId: $profile->id),
-        ]])->header('Cache-Control', 'no-store');
-    }
-
-    public static function profile(User $owner): array
-    {
-        $translations = self::translations($owner);
-        $translations['fa'] ??= ['name' => trim($owner->first_name.' '.$owner->last_name), 'status' => 'draft'];
-        $fields = array_flip(['name', 'slug', 'description', 'status', 'published_at']);
-
-        return [
-            'version' => $owner->designer_profile_version,
-            'phone' => $owner->phone,
-            'avatar' => $owner->getAvatarForApi(),
-            'translations' => array_map(function (array $translation) use ($fields) {
-                $translation['description'] = CatalogHtmlSanitizer::forDisplay($translation['description'] ?? null);
-
-                return array_intersect_key($translation, $fields);
-            }, $translations),
-        ];
+        ])->header('Cache-Control', 'no-store');
     }
 
     private static function translations(User $owner): array

@@ -16,7 +16,7 @@ final class DesignerProductTypeController extends Controller
 {
     public function available(): JsonResponse
     {
-        return response()->json(['data' => DesignerProductType::query()->orderBy('product_type')->get()]);
+        return $this->panelData(DesignerProductType::query()->orderBy('product_type')->get());
     }
 
     public function index(): JsonResponse
@@ -25,9 +25,9 @@ final class DesignerProductTypeController extends Controller
         $types = ProductModel::query()->whereNotNull('product_type')->where('product_type', '!=', '')
             ->orderBy('product_type')->distinct()->pluck('product_type');
 
-        return response()->json(['data' => $types->map(fn ($type) => [
+        return $this->panelData($types->map(fn ($type) => [
             'product_type' => $type, 'settings' => $settings->get($type),
-        ]), 'defaults' => ['max_bytes' => DesignerProductType::MAX_BYTES, 'max_pixels' => DesignerProductType::DEFAULT_PIXELS]]);
+        ]), extra: ['defaults' => ['max_bytes' => DesignerProductType::MAX_BYTES, 'max_pixels' => DesignerProductType::DEFAULT_PIXELS]]);
     }
 
     public function update(Request $request, string $type, LogService $logs): JsonResponse
@@ -64,6 +64,6 @@ final class DesignerProductTypeController extends Controller
             return $settings;
         });
 
-        return response()->json(['data' => $settings]);
+        return $this->panelData($settings);
     }
 }

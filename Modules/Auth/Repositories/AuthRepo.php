@@ -20,6 +20,7 @@ use Modules\Auth\Notifications\PasswordResetSuccessNotification;
 use Modules\Log\Services\LogService;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Models\User;
+use Modules\Auth\Http\Requests\Api\V1\DesignerLoginRequest;
 
 class AuthRepo
 {
@@ -199,12 +200,9 @@ class AuthRepo
         return $this->completeLogin($user, $request, $identifier);
     }
 
-    public function designerLogin(Request $request): JsonResponse
+    public function designerLogin(DesignerLoginRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'email' => ['required', 'email', 'max:190'],
-            'password' => ['required', 'string', 'max:255'],
-        ]);
+        $validated = $request->validated();
         $email = Str::lower($validated['email']);
         $user = User::query()->designers()->where('email', $email)->first();
         $passwordHash = $user?->password ?? '$2y$12$PWKn5JfnRaF1kDVpI8XtdOQXiS9cIn1uTUU9Q2.VYIlOfIrAm49da';

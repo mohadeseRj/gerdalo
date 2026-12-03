@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Http\Requests\Api\V1\TaxonomyIndexRequest;
+use Modules\Catalog\Http\Requests\Api\V1\TaxonomyProductChoicesRequest;
 use Modules\Catalog\Models\CatalogTaxonomy;
 use Modules\Catalog\Services\AdminTranslationService as Translations;
 use Modules\Catalog\Services\ProductOffer;
@@ -33,14 +35,9 @@ final class ManageTaxonomyController extends Controller
         'catalog.taxonomies.delete' => 'Delete collections and tags',
     ];
 
-    public function index(Request $request): JsonResponse
+    public function index(TaxonomyIndexRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'designer_id' => ['sometimes', 'integer', 'min:0'],
-            'status' => ['sometimes', 'in:active,inactive,blocked'],
-            'q' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
-        ]);
+        $data = $request->validated();
         $query = $this->scope($request)->with(['translations', 'designer:id,first_name,last_name']);
         if ($request->user()->isAdmin() && isset($data['designer_id'])) {
             $query->where('designer_id', (int) $data['designer_id'] ?: null);
@@ -52,7 +49,7 @@ final class ManageTaxonomyController extends Controller
             default => null,
         };
         if (filled($data['q'] ?? null)) {
-            $term = self::searchTerm($data['q']);
+            $term = $this->containsPattern(trim($data['q']));
             $query->whereHas('translations', fn (Builder $translated) => $translated
                 ->whereRaw("name LIKE ? ESCAPE '!'", [$term])->orWhereRaw("slug LIKE ? ESCAPE '!'", [$term]));
         }
@@ -61,33 +58,30 @@ final class ManageTaxonomyController extends Controller
             $query->orderBy('position');
         }
 
-        return response()->json($query->orderByDesc('id')->paginate(25)
+        return $this->panelPage($query->orderByDesc('id')->paginate(25)
             ->through(fn (CatalogTaxonomy $entry) => $this->present($entry)));
     }
 
     public function show(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->detail($this->scope($request)
-            ->findOrFail($request->route('id')), ContentLocale::fromRequest($request))]);
+        return $this->panelData($this->detail($this->scope($request)
+            ->findOrFail($request->route('id')), ContentLocale::fromRequest($request)));
     }
 
-    public function choices(Request $request): JsonResponse
+    public function choices(TaxonomyProductChoicesRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'designer_id' => ['sometimes', 'integer', 'min:1'],
-            'q' => ['sometimes', 'nullable', 'string', 'max:200'],
-        ]);
+        $data = $request->validated();
         $owner = $request->user()->isAdmin() ? ($data['designer_id'] ?? null) : $request->user()->id;
         abort_if($request->route('type') === 'tag' && $owner === null, 422);
         $query = TaxonomyMembership::candidates($owner);
         if (filled($data['q'] ?? null)) {
-            $term = self::searchTerm($data['q']);
+            $term = $this->containsPattern(trim($data['q']));
             $query->where(fn (Builder $matches) => $matches
                 ->whereRaw("products.name LIKE ? ESCAPE '!'", [$term])
                 ->orWhereHas('translations', fn (Builder $translated) => $translated->whereRaw("name LIKE ? ESCAPE '!'", [$term])));
         }
 
-        return response()->json($query->latest('id')->paginate(25, ['id', 'name', 'designer_id', 'status', 'review_status']));
+        return $this->panelPage($query->latest('id')->paginate(25, ['id', 'name', 'designer_id', 'status', 'review_status']));
     }
 
     public function designers(Request $request): JsonResponse
@@ -95,12 +89,12 @@ final class ManageTaxonomyController extends Controller
         $data = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:200']]);
         $query = User::query()->where('type', User::TYPE_DESIGNER);
         if (filled($data['q'] ?? null)) {
-            $term = self::searchTerm($data['q']);
+            $term = $this->containsPattern(trim($data['q']));
             $query->where(fn (Builder $matches) => $matches->whereRaw("first_name LIKE ? ESCAPE '!'", [$term])
                 ->orWhereRaw("last_name LIKE ? ESCAPE '!'", [$term]));
         }
 
-        return response()->json($query->orderBy('last_name')->orderBy('id')->paginate(25, ['id', 'first_name', 'last_name']));
+        return $this->panelPage($query->orderBy('last_name')->orderBy('id')->paginate(25, ['id', 'first_name', 'last_name']));
     }
 
     public function save(Request $request): JsonResponse
@@ -206,7 +200,7 @@ final class ManageTaxonomyController extends Controller
             throw $error;
         }
 
-        return response()->json(['data' => $this->detail($entry, $locale)], $id ? 200 : 201);
+        return $this->panelData($this->detail($entry, $locale), $id ? 200 : 201);
     }
 
     public function destroy(Request $request): JsonResponse
@@ -296,10 +290,5 @@ final class ManageTaxonomyController extends Controller
                 abort_unless($actor->checkPermissionTo('catalog.taxonomies.update'), 403);
             }
         }
-    }
-
-    private static function searchTerm(string $value): string
-    {
-        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($value)).'%';
     }
 }

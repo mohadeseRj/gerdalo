@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Modules\Catalog\Http\Requests\Api\V1\DesignIndexRequest;
 use Modules\Catalog\Models\Design;
 use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Models\DesignVersion;
@@ -17,20 +18,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class DesignController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(DesignIndexRequest $request): JsonResponse
     {
-        $data = $request->validate(['product_type' => ['sometimes', 'string', 'max:255']]);
+        $data = $request->validated();
         $designs = Design::where('designer_id', $request->user()->id)
             ->when(isset($data['product_type']), fn ($query) => $query->where('product_type', $data['product_type']))
             ->withCount('versions')->with(['versions' => fn ($query) => $query->latest('version')->limit(1)])
             ->latest('id')->paginate(20);
 
-        return response()->json($designs);
+        return $this->panelPage($designs);
     }
 
     public function show(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->design($request)->load(['versions' => fn ($query) => $query->latest('version')])]);
+        return $this->panelData($this->design($request)->load(['versions' => fn ($query) => $query->latest('version')]));
     }
 
     public function upload(Request $request, DesignFiles $files): JsonResponse
@@ -43,7 +44,7 @@ final class DesignController extends Controller
         $policy = DesignerProductType::query()->findOrFail($design?->product_type ?? $data['product_type']);
         $version = $files->upload($request->user(), $policy, $request->file('file'), $design);
 
-        return response()->json(['data' => $version], 201);
+        return $this->panelData($version, 201);
     }
 
     public function download(Request $request): StreamedResponse
@@ -80,7 +81,7 @@ final class DesignController extends Controller
             return $version;
         });
 
-        return response()->json(['data' => $version]);
+        return $this->panelData($version);
     }
 
     private function design(Request $request): Design

@@ -7,8 +7,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Http\Requests\Api\V1\DesignerModelOptionsRequest;
+use Modules\Catalog\Http\Requests\Api\V1\DesignerProductIndexRequest;
+use Modules\Catalog\Http\Requests\Api\V1\DesignerProductVersionRequest;
+use Modules\Catalog\Http\Requests\Api\V1\SaveDesignerProductRequest;
+use Modules\Catalog\Http\Resources\Api\V1\DesignerProductResource;
+use Modules\Catalog\Http\Resources\Api\V1\DesignerProductSummaryResource;
 use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Models\Product;
@@ -28,19 +33,19 @@ final class DesignerProductController extends Controller
 {
     public function __construct(private DesignerModelOptions $options, private ProductReview $review, private DesignerTerms $terms) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(DesignerProductIndexRequest $request): JsonResponse
     {
-        $data = $request->validate(['status' => ['sometimes', Rule::in(ProductReview::STATES)]]);
+        $data = $request->validated();
         $page = $this->owned($request)->with('productModel:id,product_type')->latest('id')
             ->when(isset($data['status']), fn ($query) => $query->where('review_status', $data['status']))
-            ->paginate(20)->through(fn (Product $product) => $this->summary($product));
+            ->paginate(20)->through(fn (Product $product) => (new DesignerProductSummaryResource($product))->resolve($request));
 
-        return response()->json($page);
+        return $this->panelPage($page);
     }
 
-    public function choices(Request $request): JsonResponse
+    public function choices(DesignerModelOptionsRequest $request): JsonResponse
     {
-        $input = $request->validate(['product_type' => ['required', 'string', Rule::exists('designer_product_types', 'product_type')]]);
+        $input = $request->validated();
         $models = $this->options->eligible($input['product_type'])->get()->map(fn ($model) => [
             'id' => $model->id, 'name' => $model->name,
             'variants' => $model->variants->map(fn (Variant $variant) => [
@@ -49,29 +54,22 @@ final class DesignerProductController extends Controller
             ]),
         ]);
 
-        return response()->json(['data' => $models]);
+        return $this->panelData($models);
     }
 
     public function show(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->detail($this->owned($request)->findOrFail($request->route('product')))]);
+        return $this->panelData((new DesignerProductResource($this->owned($request)->findOrFail($request->route('product'))))->resolve($request));
     }
 
-    public function save(Request $request): JsonResponse
+    public function save(SaveDesignerProductRequest $request): JsonResponse
     {
         $id = $request->route('product');
         $rules = Translations::rules('product', ['fa', 'en']);
         foreach (['fa', 'en'] as $locale) {
             $rules["translations.$locale"] = ['sometimes', 'array:name,description'];
         }
-        $data = $request->validate($rules + [
-            'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
-            'product_type' => [$id ? 'prohibited' : 'required', 'string', Rule::exists('designer_product_types', 'product_type')],
-            'design_version_id' => ['present', 'nullable', 'integer', 'min:1'],
-            'share_toman' => ['present', 'nullable', 'integer', 'min:0', 'max:'.DesignerProductType::MAX_PRICE],
-            'model_ids' => ['present', 'array'],
-            'model_ids.*' => ['integer', 'min:1', 'distinct'],
-        ] + $this->taxonomyRules());
+        $data = $request->validated();
 
         $product = Translations::write('product', $id, [], function () use ($request, $data, $id) {
             $owner = $this->lockOwner($request);
@@ -153,13 +151,13 @@ final class DesignerProductController extends Controller
             return $product;
         });
 
-        return response()->json(['data' => $this->detail($product)], $id ? 200 : 201);
+        return $this->panelData((new DesignerProductResource($product))->resolve($request), $id ? 200 : 201);
     }
 
     public function updateTaxonomies(Request $request): JsonResponse
     {
         $product = $this->owned($request)->findOrFail($request->route('product'));
-        $data = $request->validate($this->taxonomyRules() + ['version' => ['required', 'integer', 'min:1']]);
+        $data = $request->validate(SaveDesignerProductRequest::taxonomyRules() + ['version' => ['required', 'integer', 'min:1']]);
         $product = DB::transaction(function () use ($request, $data, $product) {
             $owner = $this->lockOwner($request);
             $locked = $this->owned($request)->lockForUpdate()->findOrFail($product->id);
@@ -170,22 +168,12 @@ final class DesignerProductController extends Controller
             return $locked;
         });
 
-        return response()->json(['data' => $this->detail($product)]);
+        return $this->panelData((new DesignerProductResource($product))->resolve($request));
     }
 
-    private function taxonomyRules(): array
+    public function submit(DesignerProductVersionRequest $request): JsonResponse
     {
-        return [
-            'collection_ids' => ['sometimes', 'array', 'list', 'max:'.config('catalog.taxonomies.designer_collections')],
-            'collection_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
-            'tag_ids' => ['sometimes', 'array', 'list', 'max:'.config('catalog.taxonomies.designer_tags')],
-            'tag_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
-        ];
-    }
-
-    public function submit(Request $request): JsonResponse
-    {
-        $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
+        $data = $request->validated();
         $product = DB::transaction(function () use ($request, $data) {
             $owner = $this->lockOwner($request);
             $product = $this->owned($request)->lockForUpdate()->findOrFail($request->route('product'));
@@ -199,12 +187,12 @@ final class DesignerProductController extends Controller
             return $product;
         }, 3);
 
-        return response()->json(['data' => $this->detail($product)]);
+        return $this->panelData((new DesignerProductResource($product))->resolve($request));
     }
 
-    public function destroy(Request $request): JsonResponse
+    public function destroy(DesignerProductVersionRequest $request): JsonResponse
     {
-        $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
+        $data = $request->validated();
         DB::transaction(function () use ($request, $data) {
             $this->lockOwner($request);
             $product = $this->owned($request)->lockForUpdate()->findOrFail($request->route('product'));
@@ -243,28 +231,7 @@ final class DesignerProductController extends Controller
             return $product;
         }, 3);
 
-        return response()->json(['data' => $this->detail($product)]);
-    }
-
-    public function summary(Product $product): array
-    {
-        return $product->only(['id', 'name', 'review_status', 'review_reason', 'review_submitted_at', 'reviewed_at', 'version', 'updated_at'])
-            + ['product_type' => $product->productModel?->product_type];
-    }
-
-    public function detail(Product $product): array
-    {
-        $product->loadMissing(['productModel:id,product_type', 'selectedModels:id,name', 'designVersion']);
-        $fields = array_flip(['name', 'description', 'slug', 'status', 'published_at']);
-        $translations = Translations::map('product', [$product->id])[$product->id] ?? [];
-
-        return $this->summary($product) + [
-            'design' => $product->designVersion,
-            'share_toman' => $product->designer_share_toman,
-            'model_ids' => $product->selectedModels->modelKeys(),
-            'models' => $product->selectedModels->map(fn ($model) => $model->only(['id', 'name'])),
-            'translations' => array_map(fn ($row) => array_intersect_key($row, $fields), $translations),
-        ] + TaxonomyMembership::productSelections($product);
+        return $this->panelData((new DesignerProductResource($product))->resolve($request));
     }
 
     private function owned(Request $request)
