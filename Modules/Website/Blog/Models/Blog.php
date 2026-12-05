@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Media\Models\Media;
+use Modules\Catalog\Models\Product;
 
 class Blog extends Model
 {
@@ -65,6 +66,11 @@ class Blog extends Model
         return $this->hasMany(BlogComment::class);
     }
 
+    public function products()
+    {
+        return $this->belongsToMany(Product::class, 'blog_products')->orderByPivot('position');
+    }
+
     /**
      * Scope: only published blogs (published_at set and in the past).
      */
@@ -75,7 +81,9 @@ class Blog extends Model
 
     public function scopePublishedIn(Builder $query, string $locale): Builder
     {
-        return $query->published()->where('blogs.locale', $locale);
+        return $query->published()->where('blogs.locale', $locale)
+            ->whereExists(fn ($languages) => $languages->selectRaw('1')->from('languages')
+                ->whereColumn('languages.code', 'blogs.locale')->where('languages.is_active', true));
     }
 
     public function getPhotoForApi(): ?array

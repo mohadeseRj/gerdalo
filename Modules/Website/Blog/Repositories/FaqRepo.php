@@ -67,14 +67,7 @@ class FaqRepo
     public function indexPublicFor(string $type, int $entityId): JsonResponse
     {
         try {
-            $faqs = Faq::query()
-                ->active()
-                ->forType($type)
-                ->forEntity($entityId)
-                ->orderByRaw('COALESCE(sort_order, 999999), id')
-                ->get(['id', 'title', 'body', 'sort_order']);
-
-            return $this->successResponse($faqs->toArray(), 'SUCCESS', 'FAQs retrieved successfully.');
+            return $this->successResponse(self::publicItems($type, $entityId), 'SUCCESS', 'FAQs retrieved successfully.');
         } catch (\Exception $e) {
             Log::error('FAQ indexPublicFor failed: ' . $e->getMessage(), [
                 'type' => $type,
@@ -83,6 +76,13 @@ class FaqRepo
 
             return $this->errorResponse('RETRIEVAL_FAILED', 'Failed to retrieve FAQs.', 500);
         }
+    }
+
+    public static function publicItems(string $type, int $entityId): array
+    {
+        return Faq::active()->forType($type)->forEntity($entityId)
+            ->orderByRaw('COALESCE(sort_order, 999999), id')
+            ->get(['id', 'title', 'body', 'sort_order'])->toArray();
     }
 
     public function store(Request $request): JsonResponse

@@ -46,14 +46,19 @@ class BlogController extends BaseApiController
         return $repo->update($request, $validation['id']);
     }
 
-    public function destroy(string $id, BlogRepo $repo): JsonResponse
+    public function destroy(Request $request, string $id, BlogRepo $repo): JsonResponse
     {
         $validation = $this->getValidatedId($id, 'id');
         if ($validation['error']) {
             return $validation['error'];
         }
 
-        return $repo->destroy($validation['id']);
+        $data = $request->validate([
+            'redirect_to' => ['nullable', 'string', 'max:500'],
+            'redirect_code' => ['sometimes', 'integer', 'in:307,308'],
+        ]);
+
+        return $repo->destroy($validation['id'], $data['redirect_to'] ?? null, $data['redirect_code'] ?? 308);
     }
 
     public function uploadPhoto(UploadBlogPhotoRequest $request, string $id, BlogRepo $repo): JsonResponse

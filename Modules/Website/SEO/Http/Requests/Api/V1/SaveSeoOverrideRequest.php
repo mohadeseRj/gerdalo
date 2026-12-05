@@ -18,6 +18,11 @@ class SaveSeoOverrideRequest extends FormRequest
             'seo_description' => ['nullable', 'string', 'max:500'],
             'is_indexable' => ['sometimes', 'boolean'],
             'canonical_url' => ['nullable', 'string', 'max:500'],
+            'og_title' => ['nullable', 'string', 'max:255'],
+            'og_description' => ['nullable', 'string', 'max:500'],
+            'og_image' => ['nullable', 'url:http,https', 'max:500'],
+            'og_url' => ['nullable', 'url:http,https', 'max:500'],
+            'og_type' => ['nullable', 'in:article,website'],
             'include_sitename' => ['sometimes', 'boolean'],
         ];
     }

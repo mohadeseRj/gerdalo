@@ -31,6 +31,8 @@ class UpdateBlogRequest extends FormRequest
             'photo_id' => ['nullable', 'integer', 'exists:media,id'],
             'related_blog_ids' => ['nullable', 'array'],
             'related_blog_ids.*' => ['integer', 'exists:blogs,id'],
+            'product_ids' => ['sometimes', 'array', 'max:50'],
+            'product_ids.*' => ['integer', 'distinct', 'exists:products,id'],
         ];
     }
 }

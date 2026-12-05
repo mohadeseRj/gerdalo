@@ -3,6 +3,7 @@
 namespace Modules\Website\Blog\Repositories;
 
 use App\Traits\ApiResponse;
+use App\Services\ContentLocale;
 use App\Traits\PaginationResponse;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -11,11 +12,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Log\Services\LogService;
+use Modules\Catalog\Services\ProductOffer;
 use Modules\Media\Models\Media;
 use Modules\Media\Services\ImageProcessingService;
 use Modules\Website\Blog\Models\Blog;
 use Modules\Website\Blog\Support\BlogLinkCounter;
+use Modules\Website\Blog\Support\BlogContent;
+use Modules\Website\Blog\Support\BlogRedirect;
+use Modules\Website\SEO\Models\SeoOverride;
+use Modules\Website\SEO\Models\SeoPattern;
 
 class BlogRepo
 {
@@ -123,6 +130,17 @@ class BlogRepo
             if ($authorId) {
                 $query->where('author_id', (int) $authorId);
             }
+            if ($request->boolean('indexable')) {
+                $defaultIndexable = SeoPattern::where('type', SeoPattern::TYPE_BLOG_POST)
+                    ->value('is_indexable') ?? true;
+                $overrides = SeoOverride::where('entity_type', SeoOverride::ENTITY_BLOG_POST);
+                $overrides->where('is_indexable', !$defaultIndexable)->select('entity_id');
+                if ($defaultIndexable) {
+                    $query->whereNotIn('blogs.id', $overrides);
+                } else {
+                    $query->whereIn('blogs.id', $overrides);
+                }
+            }
             if (! empty($tagIds)) {
                 $query->whereHas('tags', function ($q) use ($tagIds) {
                     $q->whereIn('blog_tags.id', $tagIds);
@@ -156,7 +174,7 @@ class BlogRepo
                 return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
             }
 
-            return $this->successResponse($this->formatBlogForApi($blog, true), 'SUCCESS', 'Blog retrieved successfully.');
+            return $this->successResponse($this->formatPublicDetail($blog), 'SUCCESS', 'Blog retrieved successfully.');
         } catch (\Exception $e) {
             Log::error('Blog showPublic failed: ' . $e->getMessage(), ['id' => $id]);
 
@@ -182,7 +200,7 @@ class BlogRepo
                 return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
             }
 
-            return $this->successResponse($this->formatBlogForApi($blog, true), 'SUCCESS', 'Blog retrieved successfully.');
+            return $this->successResponse($this->formatPublicDetail($blog), 'SUCCESS', 'Blog retrieved successfully.');
         } catch (\Exception $e) {
             Log::error('Blog showPublicBySlug failed: ' . $e->getMessage(), ['slug' => $slug]);
 
@@ -206,7 +224,7 @@ class BlogRepo
                     'blog_category_id' => (int) $request->blog_category_id,
                     'author_id' => $request->filled('author_id') ? (int) $request->author_id : null,
                     'published_at' => $request->filled('published_at') ? $request->published_at : null,
-                    'body' => $request->body,
+                    'body' => BlogContent::render($request->body)['html'],
                 ]);
 
                 if ($request->hasFile('photo')) {
@@ -231,6 +249,8 @@ class BlogRepo
                     $blog->relatedBlogs()->sync($this->publishedRelatedIds($request->related_blog_ids, $blog->id));
                 }
 
+                $this->syncProducts($blog, $request);
+                $this->auditPublication($request, $blog, null);
                 DB::commit();
                 $blog->load(['photo', 'category', 'tags', 'relatedBlogs.photo', 'author.photo']);
 
@@ -249,7 +269,7 @@ class BlogRepo
                     'http_status' => 201,
                 ]);
 
-                return $this->successResponse($this->formatBlogForApi($blog), 'BLOG_CREATED', 'Blog created successfully.', 201);
+                return $this->successResponse($this->formatBlogForApi($blog) + ['product_ids' => $this->productIds($blog)], 'BLOG_CREATED', 'Blog created successfully.', 201);
             } catch (\Exception $e) {
                 DB::rollBack();
                 throw $e;
@@ -273,7 +293,7 @@ class BlogRepo
                 return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
             }
 
-            return $this->successResponse($this->formatBlogForApi($blog), 'SUCCESS', 'Blog retrieved successfully.');
+            return $this->successResponse($this->formatBlogForApi($blog) + ['product_ids' => $this->productIds($blog)], 'SUCCESS', 'Blog retrieved successfully.');
         } catch (\Exception $e) {
             Log::error('Blog show failed: ' . $e->getMessage(), ['id' => $id]);
 
@@ -301,6 +321,17 @@ class BlogRepo
 
             DB::beginTransaction();
             try {
+                $blog = Blog::lockForUpdate()->findOrFail($id);
+                $before = $blog->published_at;
+                $oldPath = BlogRedirect::path($blog);
+                $newPublication = $request->input('published_at');
+                $publicationChanged = $request->has('published_at') && (
+                    $newPublication === null ? $before !== null : !$before?->eq(\Illuminate\Support\Carbon::parse($newPublication))
+                );
+                if ($publicationChanged && !$request->user()->can('blog.posts.publish')) {
+                    DB::rollBack();
+                    return $this->errorResponse('FORBIDDEN', 'You cannot change blog publication.', 403);
+                }
                 $blog->update([
                     'title' => $request->filled('title') ? $request->title : $blog->title,
                     'locale' => $request->validated('locale', $blog->locale),
@@ -311,7 +342,7 @@ class BlogRepo
                         ? ($request->author_id !== null && $request->author_id !== '' ? (int) $request->author_id : null)
                         : $blog->author_id,
                     'published_at' => $request->has('published_at') ? $request->published_at : $blog->published_at,
-                    'body' => $request->has('body') ? $request->body : $blog->body,
+                    'body' => $request->has('body') ? BlogContent::render($request->body)['html'] : $blog->body,
                 ]);
 
                 if ($request->hasFile('photo')) {
@@ -343,6 +374,12 @@ class BlogRepo
                     $blog->relatedBlogs()->sync($this->publishedRelatedIds($ids, $blog->id));
                 }
 
+                $this->syncProducts($blog, $request);
+                $newPath = BlogRedirect::path($blog);
+                if ($before?->lte(now()) && $blog->published_at?->lte(now()) && $oldPath !== $newPath) {
+                    BlogRedirect::write($oldPath, $newPath, 308, 'slug');
+                }
+                $this->auditPublication($request, $blog, $before);
                 DB::commit();
                 $blog->load(['photo', 'category', 'tags', 'relatedBlogs.photo', 'author.photo']);
 
@@ -361,11 +398,15 @@ class BlogRepo
                     'http_status' => 200,
                 ]);
 
-                return $this->successResponse($this->formatBlogForApi($blog), 'SUCCESS', 'Blog updated successfully.');
+                return $this->successResponse($this->formatBlogForApi($blog) + ['product_ids' => $this->productIds($blog)], 'SUCCESS', 'Blog updated successfully.');
             } catch (\Exception $e) {
                 DB::rollBack();
                 throw $e;
             }
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (UniqueConstraintViolationException $e) {
+            return $this->errorResponse('SLUG_EXISTS', 'A blog with this slug already exists.', 422);
         } catch (\Exception $e) {
             Log::error('Blog update failed: ' . $e->getMessage(), ['id' => $id]);
 
@@ -373,7 +414,7 @@ class BlogRepo
         }
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(int $id, ?string $redirect = null, int $code = 308): JsonResponse
     {
         try {
             $blog = Blog::with('photo')->find($id);
@@ -383,11 +424,18 @@ class BlogRepo
 
             DB::beginTransaction();
             try {
+                $blog = Blog::lockForUpdate()->findOrFail($id);
+                if ($redirect !== null) {
+                    BlogRedirect::write(BlogRedirect::path($blog), $redirect, $code, 'redirect_to');
+                }
+                $before = $blog->only(['slug', 'locale', 'published_at']);
                 $blog->tags()->detach();
                 $blog->relatedBlogs()->detach();
                 // Do not forceDelete media: it may be from the media library and shared
                 $blog->update(['photo_id' => null]);
                 $blog->delete();
+                LogService::audit(request()->user(), 'blog', 'blog.deleted',
+                    ['before' => $before, 'after' => ['deleted_at' => $blog->deleted_at, 'redirect_to' => $redirect]], 'blog', $id);
                 DB::commit();
 
                 $this->logService->log([
@@ -410,6 +458,8 @@ class BlogRepo
                 DB::rollBack();
                 throw $e;
             }
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Blog destroy failed: ' . $e->getMessage(), ['id' => $id]);
 
@@ -653,6 +703,9 @@ class BlogRepo
             ])->values()->all()
             : [];
         $arr['last_modified'] = $blog->updated_at?->toIso8601String();
+        $content = BlogContent::render($blog->body);
+        $arr['body'] = $content['html'];
+        $arr['toc'] = $content['toc'];
 
         if ($forPublic) {
             $arr['approved_comments_count'] = (int) ($blog->approved_comments_count ?? $blog->comments()->where('status', \Modules\Website\Blog\Models\BlogComment::STATUS_APPROVED)->count());
@@ -668,5 +721,52 @@ class BlogRepo
     public function formatBlogForPublic(Blog $blog): array
     {
         return $this->formatBlogForApi($blog, true);
+    }
+
+    private function formatPublicDetail(Blog $blog): array
+    {
+        if ($blog->relatedBlogs->isEmpty() && $blog->blog_category_id) {
+            $blog->setRelation('relatedBlogs', Blog::publishedIn($blog->locale)
+                ->where('blog_category_id', $blog->blog_category_id)
+                ->where('blogs.id', '!=', $blog->id)
+                ->with('photo')->orderByDesc('published_at')->orderByDesc('id')->limit(4)->get());
+        }
+
+        $locale = new ContentLocale($blog->locale);
+        $products = ProductOffer::query($locale)->join('blog_products', 'blog_products.product_id', '=', 'products.id')
+            ->where('blog_products.blog_id', $blog->id)->orderBy('blog_products.position')->get()
+            ->map(fn ($product) => $locale->present(ProductOffer::present($product)));
+
+        return $this->formatBlogForApi($blog, true) + [
+            'products' => $products,
+            'faqs' => FaqRepo::publicItems('blog', $blog->id),
+        ];
+    }
+
+    private function syncProducts(Blog $blog, Request $request): void
+    {
+        if ($request->has('product_ids')) {
+            $ordered = [];
+            foreach (array_values($request->validated('product_ids')) as $position => $id) {
+                $ordered[$id] = ['position' => $position];
+            }
+            $blog->products()->sync($ordered);
+        }
+    }
+
+    private function productIds(Blog $blog): array
+    {
+        return $blog->products()->pluck('products.id')->all();
+    }
+
+    private function auditPublication(Request $request, Blog $blog, ?\Carbon\CarbonInterface $before): void
+    {
+        $after = $blog->published_at;
+        if ($before?->toISOString() === $after?->toISOString()) {
+            return;
+        }
+        $action = $after === null ? 'blog.unpublished' : ($after->isFuture() ? 'blog.scheduled' : 'blog.published');
+        LogService::audit($request->user(), 'blog', $action,
+            ['before' => ['published_at' => $before], 'after' => ['published_at' => $after]], 'blog', $blog->id);
     }
 }

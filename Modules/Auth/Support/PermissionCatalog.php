@@ -131,6 +131,12 @@ class PermissionCatalog
                 'description' => 'Update posts, cover photos, and post FAQs.',
             ],
             [
+                'name' => 'blog.posts.publish',
+                'display_name' => 'Publish blog posts',
+                'group' => 'Blog',
+                'description' => 'Publish, schedule, and unpublish blog posts.',
+            ],
+            [
                 'name' => 'blog.posts.delete',
                 'display_name' => 'Delete blog posts',
                 'group' => 'Blog',
@@ -348,7 +354,7 @@ class PermissionCatalog
     {
         $allowed = [
             'dashboard.view',
-            'blog.posts.view', 'blog.posts.create', 'blog.posts.update',
+            'blog.posts.view', 'blog.posts.create', 'blog.posts.update', 'blog.posts.publish',
             'blog.categories.view', 'blog.categories.create', 'blog.categories.update',
             'blog.tags.view', 'blog.tags.create', 'blog.tags.update',
             'blog.authors.view', 'blog.authors.create', 'blog.authors.update',

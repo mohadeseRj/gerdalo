@@ -20,6 +20,11 @@ class SeoOverride extends Model
         'is_indexable',
         'canonical_url',
         'include_sitename',
+        'og_title',
+        'og_description',
+        'og_image',
+        'og_url',
+        'og_type',
     ];
 
     protected $casts = [

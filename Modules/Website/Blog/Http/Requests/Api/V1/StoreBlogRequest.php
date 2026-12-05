@@ -8,7 +8,8 @@ class StoreBlogRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && (auth()->user()->can('blog.posts.create'));
+        return $this->user()?->can('blog.posts.create')
+            && (!$this->filled('published_at') || $this->user()->can('blog.posts.publish'));
     }
 
     public function rules(): array
@@ -28,6 +29,8 @@ class StoreBlogRequest extends FormRequest
             'photo_id' => ['nullable', 'integer', 'exists:media,id'],
             'related_blog_ids' => ['nullable', 'array'],
             'related_blog_ids.*' => ['integer', 'exists:blogs,id'],
+            'product_ids' => ['sometimes', 'array', 'max:50'],
+            'product_ids.*' => ['integer', 'distinct', 'exists:products,id'],
         ];
     }
 }

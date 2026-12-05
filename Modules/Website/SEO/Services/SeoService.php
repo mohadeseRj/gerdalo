@@ -127,8 +127,8 @@ class SeoService
 
         if ($override) {
             return $this->formatResolvedSeo(
-                $override->seo_title,
-                $override->seo_description,
+                $override->seo_title ?: $blog->title,
+                $override->seo_description ?: $blog->summary,
                 $override->is_indexable,
                 $override->canonical_url,
                 $override->include_sitename,
@@ -136,7 +136,7 @@ class SeoService
                 $blog->id,
                 $blog->slug,
                 null
-            );
+            ) + $this->blogOpenGraph($blog, $override);
         }
 
         $pattern = SeoPattern::where('type', SeoPattern::TYPE_BLOG_POST)->first();
@@ -151,10 +151,10 @@ class SeoService
                 $blog->id,
                 $blog->slug,
                 null
-            );
+            ) + $this->blogOpenGraph($blog);
         }
 
-        $title = str_replace('{title}', $blog->title, $pattern->seo_title_pattern ?? '');
+        $title = str_replace('{title}', $blog->title, $pattern->seo_title_pattern ?: $blog->title);
         $description = str_replace('{title}', $blog->title, $pattern->seo_description_pattern ?? $blog->summary ?? '');
         $canonical = $pattern->canonical_url_pattern
             ? str_replace('{title}', $blog->slug, $pattern->canonical_url_pattern)
@@ -170,7 +170,18 @@ class SeoService
             $blog->id,
             $blog->slug,
             $this->getSettings()
-        );
+        ) + $this->blogOpenGraph($blog);
+    }
+
+    private function blogOpenGraph(Blog $blog, ?SeoOverride $override = null): array
+    {
+        return [
+            'og_title' => $override?->og_title,
+            'og_description' => $override?->og_description,
+            'og_image' => $override?->og_image ?: $blog->getPhotoForApi()['url'] ?? null,
+            'og_url' => $override?->og_url,
+            'og_type' => $override?->og_type ?: 'article',
+        ];
     }
 
     /**
