@@ -18,6 +18,7 @@ use Modules\Catalog\Models\ProductModel;
 use Modules\Catalog\Services\DesignFiles;
 use Modules\Catalog\Services\DesignerModelOptions;
 use Modules\Catalog\Services\ProductReview;
+use Modules\Media\Models\Media;
 
 class DemoProductSeeder extends Seeder
 {
@@ -50,8 +51,22 @@ class DemoProductSeeder extends Seeder
         }
 
         $stored = [];
-        $seed = function () use (&$stored) {
+        $avatarPath = null;
+        $seed = function () use (&$stored, &$avatarPath) {
             $designers = $this->designers();
+            $avatarPath = 'demo/designers/'.Str::uuid().'.webp';
+            $avatarSource = public_path('demo/products/product-1.webp');
+            $avatarBytes = file_get_contents($avatarSource);
+            if ($avatarBytes === false || ! Storage::disk('public')->put($avatarPath, $avatarBytes)) {
+                throw new \RuntimeException('Unable to write the local demo designer avatar.');
+            }
+            $avatar = Media::create([
+                'user_id' => $designers[DesignerAccess::APPROVED],
+                'filename' => basename($avatarPath), 'original_filename' => basename($avatarSource),
+                'disk' => 'public', 'path' => $avatarPath, 'mime_type' => 'image/webp',
+                'size' => strlen($avatarBytes), 'type' => Media::TYPE_IMAGE, 'is_private' => false,
+            ]);
+            User::findOrFail($designers[DesignerAccess::APPROVED])->update(['avatar_id' => $avatar->id]);
             $categories = [];
             foreach (['tshirt' => 'تی‌شرت', 'mug' => 'ماگ', 'hoodie' => 'هودی', 'poster' => 'پوستر'] as $type => $name) {
                 $categories[$type] = DB::table('catalog_categories')->insertGetId([
@@ -93,7 +108,9 @@ class DemoProductSeeder extends Seeder
                 $productId = DB::table('products')->insertGetId([
                     'designer_id' => match ($index + 1) {
                         1, 2, 4, 5, 11 => $designers[DesignerAccess::APPROVED],
+                        3 => $designers['fa-only'],
                         6, 8 => $designers[DesignerAccess::DISABLED],
+                        7 => $designers['second-approved'],
                         default => null,
                     },
                     'product_model_id' => $model, 'name' => $name.' (دمو)', 'title' => $name,
@@ -151,9 +168,12 @@ class DemoProductSeeder extends Seeder
             if ($stored) {
                 Storage::disk(DesignFiles::DISK)->delete($stored);
             }
+            if ($avatarPath) {
+                Storage::disk('public')->delete($avatarPath);
+            }
             throw $failure;
         }
-        $this->command?->info('Created 12 catalog products, four designer products and four demo designers.');
+        $this->command?->info('Created 12 catalog products, four designer products and seven demo designers.');
     }
 
     private function designers(): array
@@ -162,7 +182,10 @@ class DemoProductSeeder extends Seeder
         foreach ([
             DesignerAccess::APPROVED => ['آوا', 'نقش', 'Ava Naghsh', DesignerAccess::APPROVED],
             'second-approved' => ['سارا', 'شکل', 'Sara Shekl', DesignerAccess::APPROVED],
+            'no-products' => ['مینا', 'کاغذ', 'Mina Kaghaz', DesignerAccess::APPROVED],
+            'fa-only' => ['کیانا', 'نقش', null, DesignerAccess::APPROVED],
             DesignerAccess::PENDING => ['نیما', 'رنگ', 'Nima Rang', DesignerAccess::PENDING],
+            DesignerAccess::REJECTED => ['سامان', 'خط', 'Saman Khat', DesignerAccess::REJECTED],
             DesignerAccess::DISABLED => ['رویا', 'طرح', 'Roya Tarh', DesignerAccess::DISABLED],
         ] as $key => [$firstName, $lastName, $englishName, $status]) {
             $designer = new User([
@@ -174,12 +197,15 @@ class DemoProductSeeder extends Seeder
             $designer->assignRole(User::TYPE_DESIGNER);
             $designers[$key] = $designer->id;
             foreach (['fa', 'en'] as $locale) {
+                if ($locale === 'en' && $englishName === null) {
+                    continue;
+                }
                 $designer->translations()->create([
                     'locale' => $locale, 'entity_type' => 'designer',
                     'name' => $locale === 'fa' ? "$firstName $lastName" : $englishName,
                     'slug' => ($locale === 'fa' ? 'طراح-نمایشی-' : 'demo-designer-').$designer->id,
                     'description' => $locale === 'fa' ? '<p>طراح نمونه برای نمایش کاتالوگ گردالو.</p>' : '<p>Demo designer for the Gerdalo catalog.</p>',
-                    'status' => $status === DesignerAccess::PENDING ? 'draft' : 'published',
+                    'status' => in_array($status, [DesignerAccess::PENDING, DesignerAccess::REJECTED], true) ? 'draft' : 'published',
                 ]);
             }
         }
