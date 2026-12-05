@@ -80,6 +80,7 @@ Route::group([
     Route::get('/', [BlogController::class, 'index'])->middleware('permission:blog.posts.view');
     Route::post('/', [BlogController::class, 'store'])->middleware('permission:blog.posts.create');
     Route::post('inline-image', [BlogController::class, 'uploadInlineImage'])->middleware('permission:blog.posts.create|blog.posts.update');
+    Route::get('product-options', [BlogController::class, 'productOptions'])->middleware('permission:blog.posts.update');
     Route::get('/{id}', [BlogController::class, 'show'])->where('id', '[0-9]+')->middleware('permission:blog.posts.view');
     Route::put('/{id}', [BlogController::class, 'update'])->where('id', '[0-9]+')->middleware('permission:blog.posts.update');
     Route::delete('/{id}', [BlogController::class, 'destroy'])->where('id', '[0-9]+')->middleware('permission:blog.posts.delete');

@@ -3,9 +3,11 @@
 namespace Modules\Website\Blog\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\BaseApiController;
+use App\Services\CatalogNameSearch;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Media\Repositories\MediaRepo;
 use Modules\Website\Blog\Http\Requests\Api\V1\StoreBlogRequest;
 use Modules\Website\Blog\Http\Requests\Api\V1\UpdateBlogRequest;
@@ -24,6 +26,24 @@ class BlogController extends BaseApiController
     public function store(StoreBlogRequest $request, BlogRepo $repo): JsonResponse
     {
         return $repo->store($request);
+    }
+
+    public function productOptions(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:200'],
+            'ids' => ['sometimes', 'array', 'max:50'],
+            'ids.*' => ['integer', 'min:1'],
+        ]);
+        $query = DB::table('products')->whereNull('deleted_at')->select('id', 'name');
+        if (isset($data['ids'])) {
+            $query->whereIn('id', $data['ids']);
+        } else {
+            CatalogNameSearch::apply($query, $data['q'] ?? '', 'name', 'slug');
+            $query->limit(20);
+        }
+
+        return $this->successResponse($query->orderByDesc('id')->get(), 'SUCCESS', 'Product options retrieved.');
     }
 
     public function show(string $id, BlogRepo $repo): JsonResponse

@@ -157,6 +157,10 @@ class BlogApiTest extends TestCase
             ]);
         }
         $ids = [$products['last'], $products['hidden'], $products['first']];
+        $options = $this->url('/product-options?q=hidden');
+        $this->getJson($options)->assertUnauthorized();
+        $this->getJson($options, $this->authHeader())->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $products['hidden']);
         $this->postJson($this->url('/'), [
             'title' => 'Gifts', 'locale' => 'en', 'blog_category_id' => $category->id,
             'product_ids' => $ids, 'published_at' => now()->subDay()->toDateTimeString(),
