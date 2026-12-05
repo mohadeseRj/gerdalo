@@ -50,7 +50,7 @@ export const PageUrls = {
     Products: "/products/",
     ProductCategory: (slug: string) => `/products/category/${slug}/`,
     Designers: "/designers/",
-    DesignerSearch: "/designers/search/",
+    DesignerSearch: "/designers/#designer-directory-search",
     Collections: "/collections/",
     Search: "/search/",
     Cart: "/cart/",

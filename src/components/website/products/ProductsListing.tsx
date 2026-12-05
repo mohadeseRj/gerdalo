@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Alert, Box, Breadcrumbs, Button, Paper, Pagination, Skeleton, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Pagination, Skeleton, Stack, Typography } from '@mui/material';
 import Section from '@/components/website/ds/Section';
-import { Link } from '@/i18n/routing';
+import CatalogListingHero from '@/components/website/ds/CatalogListingHero';
 import { productService, type ProductPage, type Category } from '@/services/productService';
 import ProductCard from '@/components/website/products/ProductCard';
 import { productGrid as grid } from '@/components/website/products/product-grid';
@@ -36,13 +36,8 @@ export default function ProductsListing({ categoryId }: { categoryId: string }) 
   const apply = () => { setPage(1); setFilters({ ...form }); };
   const sort = (value: string) => { setPage(1); setForm(f => ({ ...f, sort: value })); setFilters(f => ({ ...f, sort: value })); };
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
-    <Box sx={{ background: 'radial-gradient(ellipse at top, var(--yellow-100), var(--paper-0))', py: { xs: 3, md: 6 } }}>
-      <Section>
-        <Breadcrumbs aria-label={t('breadcrumb')} sx={{ mb: 3 }}><Link href="/" prefetch={false}>{t('home')}</Link><Typography color="text.primary">{t('breadcrumbProducts')}</Typography></Breadcrumbs>
-        <Typography component="h1" sx={{ fontSize: { xs: '2rem', md: '3rem' }, fontWeight: 800, mb: 1.5 }}>{t('title')}</Typography>
-        <Typography color="text.secondary" sx={{ maxWidth: '60ch', fontSize: { xs: '1rem', md: '1.125rem' } }}>{t('subtitle')}</Typography>
-      </Section>
-    </Box>
+    <CatalogListingHero breadcrumb={t('breadcrumb')} home={t('home')} current={t('breadcrumbProducts')}
+      title={t('title')} subtitle={t('subtitle')} />
     <Section>
       <Box component="form" onSubmit={e => { e.preventDefault(); apply(); }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '240px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>

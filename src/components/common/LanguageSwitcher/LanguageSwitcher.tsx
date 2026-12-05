@@ -60,7 +60,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) =>
         return;
       }
       const designerSlugs = document.querySelector<HTMLMetaElement>('meta[name=designer-profile-slugs]')?.content;
-      if (designerSlugs && pathname.startsWith("/designers/")) {
+      if (designerSlugs && /^\/designers\/[^/]+\/?$/.test(pathname)) {
         const slug = (JSON.parse(designerSlugs) as Record<string, string>)[nextLocale];
         router.replace(slug ? `/designers/${encodeURIComponent(slug)}` : "/", { locale: nextLocale });
         return;

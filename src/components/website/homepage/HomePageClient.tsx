@@ -5,7 +5,8 @@ import { INK } from "@/components/website/GerdaloUI";
 import HeroSection from "./sections/HeroSection";
 import StudioComboSection from "./sections/StudioComboSection";
 import CategorySection from "./sections/CategorySection";
-import { LatestProducts, DesignerInvitation, LatestPosts } from "./sections/HomeContent";
+import DesignerInvitation from "@/components/website/designers/DesignerInvitation";
+import { LatestProducts, LatestPosts } from "./sections/HomeContent";
 import type { HomepageData } from "@/lib/homepage-server";
 
 export default function HomePageClient({ data }: { data: HomepageData }) {

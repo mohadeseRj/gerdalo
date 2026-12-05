@@ -2466,6 +2466,27 @@
     "clearAll": "Clear all",
     "showProducts": "{count, plural, one {Show # product} other {Show # products}}"
   },
+  "designerDirectory": {
+    "title": "Gerdalo designers",
+    "subtitle": "Meet the designers behind Gerdalo and explore their published products.",
+    "search": "Search designer names",
+    "sort": "Sort by",
+    "sorts": {
+      "newest": "Newest members",
+      "popular": "Most products",
+      "alphabetical": "Alphabetical"
+    },
+    "loading": "Loading designers…",
+    "count": "{count, plural, one {# designer} other {# designers}}",
+    "pagination": "Designer directory pages",
+    "products": "{count, plural, one {# product} other {# products}}",
+    "empty": "There are no designers to show in this language yet.",
+    "noResults": "No designers match this search.",
+    "error": "The designer directory could not be loaded.",
+    "retry": "Try again",
+    "profileLink": "View the profile of {name}",
+    "avatarAlt": "Profile image of {name}"
+  },
   "publicDesigner": {
     "products": "Designer’s products",
     "empty": "There are no published products in this language.",

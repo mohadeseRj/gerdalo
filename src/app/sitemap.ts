@@ -3,6 +3,7 @@ import { locales, defaultLocale } from "@/i18n/routing";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { blogService } from "@/services/blogService";
 import { fetchSitemapCollections, taxonomyPathname } from "@/lib/catalog-taxonomy-server";
+import { fetchActivePublicLocales } from "@/lib/public-languages";
 import type { Blog, BlogCategory } from "@/types/blog";
 
 export const revalidate = 3600;
@@ -74,11 +75,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const primaryLocale = defaultLocale;
-  const [blogsByLocale, categories, collectionsByLocale] = await Promise.all([
+  const [blogsByLocale, categories, collectionsByLocale, designerLocales] = await Promise.all([
     Promise.all(locales.map(locale => fetchAllBlogs(locale))),
     fetchAllCategories(primaryLocale),
     Promise.all(locales.map(async locale => ({ locale, collections: await fetchSitemapCollections(locale) }))),
+    fetchActivePublicLocales(),
   ]);
+
+  for (const locale of designerLocales) {
+    entries.push({ url: absoluteUrl(locale, ["designers"]), changeFrequency: "weekly", priority: 0.8 });
+  }
 
   for (const { locale, collections } of collectionsByLocale) {
     for (const collection of collections) {
