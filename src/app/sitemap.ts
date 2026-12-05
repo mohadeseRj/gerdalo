@@ -32,7 +32,7 @@ async function fetchAllBlogs(locale: string): Promise<Blog[]> {
   let lastPage = 1;
   do {
     try {
-      const res = await blogService.list(locale, { page, per_page: 100 });
+      const res = await blogService.list(locale, { page, per_page: 100, indexable: true });
       blogs.push(...(res.data?.data ?? []));
       lastPage = res.data?.last_page ?? 1;
     } catch {

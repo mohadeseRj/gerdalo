@@ -32,12 +32,13 @@ export const blogService = {
    */
   async list(
     locale: string,
-    params?: BlogListParams,
+    params?: BlogListParams & { indexable?: boolean },
     fetchOpts?: { signal?: AbortSignal }
   ): Promise<BlogListResponse> {
     const query: Record<string, string | number | undefined> = {};
     if (params?.per_page != null) query.per_page = params.per_page;
     if (params?.page != null) query.page = params.page;
+    if (params?.indexable) query.indexable = 1;
     if (params?.search) query.search = params.search;
     if (params?.category_id != null) query.category_id = params.category_id;
     if (params?.tag_ids?.length) query.tag_ids = params.tag_ids.join(",");
