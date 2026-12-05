@@ -113,6 +113,32 @@ class BlogApiTest extends TestCase
         $this->getJson('/api/fa/v1/blog/safe-post')->assertOk()->assertJsonPath('data.body', $read->json('data.body'));
     }
 
+    public function test_public_blog_queries_are_bounded_as_the_page_grows(): void
+    {
+        $category = BlogCategory::create(['name' => 'Journal', 'slug' => 'journal']);
+        $related = Blog::create([
+            'title' => 'Related', 'slug' => 'related', 'blog_category_id' => $category->id, 'published_at' => now()->subDay(),
+        ]);
+        $queryCounts = [];
+        foreach (range(1, 15) as $index) {
+            $blog = Blog::create([
+                'title' => "Post $index", 'slug' => "post-$index", 'blog_category_id' => $category->id, 'published_at' => now()->subDay(),
+            ]);
+            $blog->relatedBlogs()->attach($related->id);
+            if ($index !== 1 && $index !== 15) continue;
+
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            try {
+                $this->getJson('/api/fa/v1/blog?per_page=20')->assertOk()->assertJsonCount($index + 1, 'data.data');
+                $queryCounts[] = count(DB::getQueryLog());
+            } finally {
+                DB::disableQueryLog();
+            }
+        }
+        $this->assertSame($queryCounts[0], $queryCounts[1]);
+    }
+
     public function test_slug_and_delete_redirect_are_transactional(): void
     {
         $this->websiteEditor->givePermissionTo('blog.posts.delete');

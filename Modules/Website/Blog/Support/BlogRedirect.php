@@ -21,7 +21,7 @@ final class BlogRedirect
 
         $rules = [];
         $sourceIds = [];
-        foreach (SeoRedirect::orderBy('id')->get() as $rule) {
+        foreach (SeoRedirect::orderBy('id')->lockForUpdate()->get() as $rule) {
             $path = self::normalize($rule->old_url);
             $rules[$path] ??= $rule->new_url;
             if ($path === $source) {

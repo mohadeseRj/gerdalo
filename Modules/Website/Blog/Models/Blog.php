@@ -96,7 +96,7 @@ class Blog extends Model
         }
         $media = $this->photo;
 
-        return $media ? [
+        return $media && !$media->is_private ? [
             'id' => $media->id,
             'url' => $media->url,
             'width' => $media->width,

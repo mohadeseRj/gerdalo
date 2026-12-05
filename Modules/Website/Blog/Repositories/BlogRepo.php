@@ -304,24 +304,23 @@ class BlogRepo
     public function update(Request $request, int $id): JsonResponse
     {
         try {
-            $blog = Blog::with(['photo', 'category', 'tags', 'relatedBlogs.photo', 'author.photo'])->find($id);
-            if (! $blog) {
-                return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
-            }
-
-            $slug = $blog->slug;
-            if ($request->filled('slug')) {
-                $slug = $this->makeBlogSlug((string) $request->slug);
-                if ($this->slugExists($slug, $id)) {
-                    return $this->errorResponse('SLUG_EXISTS', 'A blog with this slug already exists.', 422);
-                }
-            } elseif ($request->filled('title')) {
-                $slug = $this->uniqueBlogSlug($this->makeBlogSlug((string) $request->title), $id);
-            }
-
             DB::beginTransaction();
             try {
-                $blog = Blog::lockForUpdate()->findOrFail($id);
+                $blog = Blog::lockForUpdate()->find($id);
+                if (!$blog) {
+                    DB::rollBack();
+                    return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
+                }
+                $slug = $blog->slug;
+                if ($request->filled('slug')) {
+                    $slug = $this->makeBlogSlug((string) $request->slug);
+                    if ($this->slugExists($slug, $id)) {
+                        DB::rollBack();
+                        return $this->errorResponse('SLUG_EXISTS', 'A blog with this slug already exists.', 422);
+                    }
+                } elseif ($request->filled('title')) {
+                    $slug = $this->uniqueBlogSlug($this->makeBlogSlug((string) $request->title), $id);
+                }
                 $before = $blog->published_at;
                 $oldPath = BlogRedirect::path($blog);
                 $newPublication = $request->input('published_at');
@@ -417,14 +416,13 @@ class BlogRepo
     public function destroy(int $id, ?string $redirect = null, int $code = 308): JsonResponse
     {
         try {
-            $blog = Blog::with('photo')->find($id);
-            if (! $blog) {
-                return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
-            }
-
             DB::beginTransaction();
             try {
-                $blog = Blog::lockForUpdate()->findOrFail($id);
+                $blog = Blog::lockForUpdate()->find($id);
+                if (!$blog) {
+                    DB::rollBack();
+                    return $this->errorResponse('NOT_FOUND', 'Blog not found.', 404);
+                }
                 if ($redirect !== null) {
                     BlogRedirect::write(BlogRedirect::path($blog), $redirect, $code, 'redirect_to');
                 }
@@ -557,7 +555,7 @@ class BlogRepo
     protected function setPhotoFromMediaId(int $mediaId, Blog $blog): ?JsonResponse
     {
         $media = Media::find($mediaId);
-        if (! $media) {
+        if (! $media || $media->is_private) {
             return $this->errorResponse('MEDIA_NOT_FOUND', 'Media not found.', 404);
         }
         if ($media->type !== Media::TYPE_IMAGE) {
