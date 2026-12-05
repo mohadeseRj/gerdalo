@@ -96,6 +96,7 @@ export function getBlogImageUrl(
 export type BlogTocItem = {
   id: string;
   title: string;
+  level?: number;
 };
 
 const stripTags = (value: string): string => value.replace(/<[^>]+>/g, " ");
@@ -156,13 +157,14 @@ function wrapBlogTables(html: string): string {
     if (/<div\b[^>]*\btableWrapper\b[^>]*>\s*$/i.test(before)) {
       return table;
     }
-    return `<div class="tableWrapper">${table}</div>`;
+    return `<div class="tableWrapper" tabindex="0">${table}</div>`;
   });
 }
 
-export function addBlogHeadingIds(html?: string | null): string {
+export function addBlogHeadingIds(html?: string | null, hasServerToc = false): string {
   if (!html) return "";
   const prepared = rewriteWordpressMediaHtml(html);
+  if (hasServerToc) return wrapBlogTables(prepared);
   const seen = new Map<string, number>();
 
   const withHeadingIds = prepared.replace(/<h2\b([^>]*)>([\s\S]*?)<\/h2>/gi, (match, attrs: string, content: string) => {

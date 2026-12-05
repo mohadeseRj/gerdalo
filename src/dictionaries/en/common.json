@@ -675,6 +675,10 @@
           "displayName": "Edit blog posts",
           "description": "Update posts, cover photos, and post FAQs."
         },
+        "blog_posts_publish": {
+          "displayName": "Publish blog posts",
+          "description": "Publish, schedule, and unpublish blog posts."
+        },
         "blog_posts_delete": {
           "displayName": "Delete blog posts",
           "description": "Delete blog posts from the CMS."
@@ -1734,6 +1738,10 @@
       "publishedOn": "Published on {date}",
       "publishedAndUpdated": "Published on {publishedAt} | Last update {updatedAt}",
       "frequentlyAskedQuestions": "Frequently asked questions",
+      "featuredProducts": "Products featured in this article",
+      "loadError": "The blog could not be loaded.",
+      "retry": "Try again",
+      "loading": "Loading articles",
       "relatedArticles": "Related articles",
       "categories": {
         "category": "Category",

@@ -54,6 +54,10 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) =>
     setOpen(false);
     if (nextLocale === locale) return;
     startTransition(async () => {
+      if (/^\/blog\/[^/]+\/?$/.test(pathname)) {
+        router.replace("/blog", { locale: nextLocale });
+        return;
+      }
       const taxonomyPaths = document.querySelector<HTMLMetaElement>('meta[name=catalog-taxonomy-paths]')?.content;
       if (taxonomyPaths) {
         router.replace(localizedTaxonomyPath(taxonomyPaths, nextLocale), { locale: nextLocale });

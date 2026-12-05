@@ -43,7 +43,7 @@ export const blogService = {
     if (params?.category_id != null) query.category_id = params.category_id;
     if (params?.tag_ids?.length) query.tag_ids = params.tag_ids.join(",");
     const endpoint = `${BASE(locale)}${buildQueryString(query)}`;
-    return apiClient<BlogListResponse>(endpoint, { method: "GET", ...fetchOpts });
+    return apiClient<BlogListResponse>(endpoint, { method: "GET", ...(params?.indexable && { cache: "no-store" }), ...fetchOpts });
   },
 
   /**

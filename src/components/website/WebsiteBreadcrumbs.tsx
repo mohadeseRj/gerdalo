@@ -9,6 +9,7 @@ import { Link } from "@/i18n/routing";
 import { useLocale, useTranslations } from "next-intl";
 import { PageUrls } from "@/lib/pages";
 import { buildBreadcrumbListJsonLd, type BreadcrumbItem } from "@/lib/breadcrumb-schema";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 type WebsiteBreadcrumbsProps = {
   items: BreadcrumbItem[];
@@ -33,7 +34,7 @@ export default function WebsiteBreadcrumbs({ items }: WebsiteBreadcrumbsProps) {
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       ) : null}
       <Breadcrumbs

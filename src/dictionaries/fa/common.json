@@ -702,6 +702,10 @@
           "displayName": "ویرایش مطالب وبلاگ",
           "description": "به‌روزرسانی مطالب، تصویر کاور و پرسش‌های متداول مطلب."
         },
+        "blog_posts_publish": {
+          "displayName": "انتشار مطالب وبلاگ",
+          "description": "انتشار، زمان‌بندی و لغو انتشار مقاله‌های وبلاگ."
+        },
         "blog_posts_delete": {
           "displayName": "حذف مطالب وبلاگ",
           "description": "حذف مطالب وبلاگ از CMS."
@@ -1762,6 +1766,10 @@
       "publishedAndUpdated": "منتشرشده در {publishedAt} | آخرین به‌روزرسانی {updatedAt}",
       "frequentlyAskedQuestions": "پرسش‌های متداول",
       "relatedArticles": "مطالب مرتبط",
+      "featuredProducts": "محصولات معرفی‌شده در این مقاله",
+      "loadError": "بارگذاری بلاگ ناموفق بود.",
+      "retry": "تلاش دوباره",
+      "loading": "در حال بارگذاری مقالات",
       "categories": {
         "category": "دسته‌بندی",
         "allCategories": "همه دسته‌بندی‌ها"

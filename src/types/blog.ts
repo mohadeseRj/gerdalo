@@ -30,8 +30,15 @@ export interface RelatedBlogRef {
   photo?: BlogPhoto | null;
 }
 
+import type { Product } from "@/services/productService";
+
+export type BlogTocItem = { id: string; text: string; level: number };
+
 export interface Blog {
   product_ids?: number[];
+  products?: Product[];
+  toc?: BlogTocItem[];
+  faqs?: BlogFaqPublic[];
   id: number;
   locale: "fa" | "en";
   title: string;

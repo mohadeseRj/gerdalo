@@ -282,3 +282,17 @@
   border-radius: 0.75rem;
   display: block;
 }
+.blog-body :is(h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: 6rem;
+}
+
+.blog-body .tableWrapper:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.blog-body) {
+    scroll-behavior: smooth;
+  }
+}

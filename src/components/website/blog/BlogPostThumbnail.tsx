@@ -64,7 +64,7 @@ export function BlogPostThumbnail({
         ...sx,
       }}>
       {imageUrl ? (
-        <Box component="img" src={imageUrl} alt={title} sx={blogImageFillSx} />
+        <Box component="img" src={imageUrl} alt={title} loading="lazy" sx={blogImageFillSx} />
       ) : (
         <Box
           sx={{

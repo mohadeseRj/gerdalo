@@ -147,3 +147,9 @@ describe("helpers", () => {
     assert.equal(redirectStatus(399), 308);
   });
 });
+it("blog redirect chains keep the first status and cycles leave the path unresolved", () => {
+  const first = { old_url: "/en/blog/old", new_url: "/en/blog/new", code: 308 };
+  const origin = "https://example.test/en/blog/old/";
+  assert.deepEqual(findSEORedirect(first.old_url, [first, { old_url: "/en/blog/new", new_url: "/en/blog", code: 307 }], origin), first);
+  assert.equal(findSEORedirect(first.old_url, [first, { old_url: "/en/blog/new", new_url: "/en/blog/old", code: 307 }], origin), null);
+});

@@ -7,6 +7,7 @@ import type { SEOPageData } from "@/types/seo";
 import { seoService, type SEOPageKey, NON_INDEXABLE_SEO_PAGES } from "@/services/seoService";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { resolveFaviconSrc } from "@/lib/branding";
+import { rewriteWordpressMediaUrl } from "@/lib/wordpress-media";
 import { locales, defaultLocale } from "@/i18n/routing";
 
 export interface GetSEOMetadataOptions {
@@ -66,11 +67,24 @@ export async function getSEOMetadata(locale: string, pageKey: SEOPageKey, option
   const pathSegments = getPathSegmentsForPage(pageKey, options);
   const pathname = getCanonicalPathname(locale, pathSegments);
   const selfCanonical = origin ? `${origin}${pathname}` : undefined;
-  const languages = buildLanguageAlternates(origin, pathSegments);
-
   const data = await seoService.getPageSEO(locale, pageKey, options);
+  const languages = pageKey === "blog-post" ? undefined : buildLanguageAlternates(origin, pathSegments);
   if (data) {
-    const metadata = buildMetadataFromSEO(data, selfCanonical, languages);
+    const articleUrl = pageKey === "blog-post" && data.entity_slug
+      ? `${origin}${getCanonicalPathname(locale, ["blog", data.entity_slug])}`
+      : selfCanonical;
+    const metadata = buildMetadataFromSEO(data, articleUrl, languages);
+    if (pageKey === "blog-post") {
+      const image = rewriteWordpressMediaUrl(data.og_image);
+      metadata.openGraph = {
+        type: data.og_type ?? "article",
+        title: data.og_title || data.seo_title,
+        description: data.og_description || data.seo_description || undefined,
+        url: data.og_url || data.canonical_url || articleUrl,
+        images: image ? [new URL(image, origin).href] : undefined,
+        locale: locale === "fa" ? "fa_IR" : "en_US",
+      };
+    }
     if (NON_INDEXABLE_SEO_PAGES.has(pageKey)) {
       metadata.robots = { index: false, follow: false };
     }

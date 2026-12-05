@@ -1,4 +1,5 @@
-import { Alert, Button, Stack } from "@mui/material";
+import { Suspense } from "react";
+import { Button, Skeleton, Stack } from "@mui/material";
 import { getLocale, getTranslations } from "next-intl/server";
 import BlogListingPage from "@/components/website/blog/BlogListingPage";
 import Section from "@/components/website/ds/Section";
@@ -12,6 +13,21 @@ export async function generateMetadata() {
 }
 
 export default async function BlogPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const t = await getTranslations("common.website.blog");
+  return (
+    <Suspense fallback={
+      <Section sx={{ py: 4 }}>
+        <Stack role="status" aria-label={t("loading")} spacing={2}>
+          {[1, 2, 3].map(item => <Skeleton key={item} variant="rounded" height={140} />)}
+        </Stack>
+      </Section>
+    }>
+      <BlogPageContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function BlogPageContent({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const [locale, params, t] = await Promise.all([getLocale(), searchParams, getTranslations("common.website.home.blog")]);
   const value = Number(params.page);
   const page = Number.isSafeInteger(value) && value > 0 && value <= 1_000_000 ? value : 1;
@@ -20,7 +36,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
     blogService.listCategories(locale, { per_page: 100 }),
   ]);
   if (list.status === "rejected") {
-    return <Section sx={{ py: 4 }}><Alert severity="error">{t("error")}</Alert></Section>;
+    throw list.reason;
   }
   const { data: posts, last_page: lastPage, total } = list.value.data;
   const pageLink = (target: number) => `${PageUrls.Website.BlogList}?page=${target}`;

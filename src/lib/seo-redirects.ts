@@ -100,6 +100,30 @@ export function findSEORedirect(
   rules: SEORedirectRule[],
   requestUrl?: string
 ): SEORedirectRule | null {
+  const first = matchRedirect(requestPath, rules, requestUrl);
+  if (!first || !requestUrl) return first;
+
+  const origin = new URL(requestUrl).origin;
+  const seen = new Set([normalizeRedirectPath(requestPath)]);
+  let rule: SEORedirectRule | null = first;
+  let currentUrl = requestUrl;
+  while (rule) {
+    const destination = buildRedirectLocation(rule.new_url, currentUrl);
+    if (!destination || destination.origin !== origin) return first;
+    const path = normalizeRedirectPath(destination.pathname);
+    if (seen.has(path)) return null;
+    seen.add(path);
+    currentUrl = destination.href;
+    rule = matchRedirect(path, rules, currentUrl);
+  }
+  return first;
+}
+
+function matchRedirect(
+  requestPath: string,
+  rules: SEORedirectRule[],
+  requestUrl?: string,
+): SEORedirectRule | null {
   const incoming = normalizeRedirectPath(requestPath);
   if (!incoming || incoming === "/") return null;
 

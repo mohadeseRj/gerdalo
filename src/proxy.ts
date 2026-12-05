@@ -29,9 +29,9 @@ let redirectCache: { rules: SEORedirectRule[]; fetchedAt: number } | null = null
 
 type AuthUserType = "admin" | "designer" | "customer";
 
-async function getSEORedirects(locale: string): Promise<SEORedirectRule[]> {
+async function getSEORedirects(locale: string, fresh = false): Promise<SEORedirectRule[]> {
   const now = Date.now();
-  if (redirectCache && now - redirectCache.fetchedAt < SEO_REDIRECT_CACHE_MS) {
+  if (!fresh && redirectCache && now - redirectCache.fetchedAt < SEO_REDIRECT_CACHE_MS) {
     return redirectCache.rules;
   }
   try {
@@ -40,14 +40,14 @@ async function getSEORedirects(locale: string): Promise<SEORedirectRule[]> {
       cache: "no-store",
     });
     if (!res.ok) {
-      return redirectCache?.rules ?? [];
+      return fresh ? [] : redirectCache?.rules ?? [];
     }
     const json = await res.json();
     const rules: SEORedirectRule[] = json?.data?.redirects ?? [];
     redirectCache = { rules, fetchedAt: now };
     return rules;
   } catch {
-    return redirectCache?.rules ?? [];
+    return fresh ? [] : redirectCache?.rules ?? [];
   }
 }
 
@@ -192,8 +192,10 @@ export async function proxy(request: NextRequest) {
   }
 
   try {
-    const rules = await getSEORedirects(locale);
-    const match = findSEORedirect(pathnameWithoutLocale, rules, request.url);
+    const isBlogArticle = /^\/blog\/[^/]+$/.test(normalizedPath);
+    const rules = await getSEORedirects(locale, isBlogArticle);
+    const sourcePath = isBlogArticle && locale !== defaultLocale ? pathname : pathnameWithoutLocale;
+    const match = findSEORedirect(sourcePath, rules, request.url);
     if (match) {
       const dest = buildRedirectLocation(match.new_url, request.url);
       if (dest) {

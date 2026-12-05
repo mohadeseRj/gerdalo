@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { Link, usePathname } from "@/i18n/routing";
+import { Link } from "@/i18n/routing";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -18,6 +18,7 @@ import WebsiteBreadcrumbs from "@/components/website/WebsiteBreadcrumbs";
 import BlogTableOfContents from "./BlogTableOfContents";
 import BlogCategoryPanel from "./BlogCategoryPanel";
 import { BlogPostComments } from "./BlogPostComments";
+import ProductCard from "@/components/website/products/ProductCard";
 
 interface BlogDetailPageProps {
   blog: Blog;
@@ -28,12 +29,11 @@ interface BlogDetailPageProps {
 export default function BlogDetailPage({ blog, faqs = [], categories = [] }: BlogDetailPageProps) {
   const t = useTranslations("common.website.blog");
   const tBlog = useTranslations("common.app.blog");
-  const pathname = usePathname();
   const locale = useLocale();
   const imageUrl = getBlogImageUrl(blog);
   const publishedAt = formatBlogDate(blog.published_at || blog.last_modified, locale);
-  const articleHtml = useMemo(() => addBlogHeadingIds(blog.body), [blog.body]);
-  const tocItems = useMemo(() => buildBlogToc(articleHtml), [articleHtml]);
+  const articleHtml = useMemo(() => addBlogHeadingIds(blog.body, blog.toc !== undefined), [blog.body, blog.toc]);
+  const tocItems = useMemo(() => blog.toc?.map(({ id, text, level }) => ({ id, title: text, level })) ?? buildBlogToc(articleHtml), [blog.toc, articleHtml]);
   const relatedPosts = blog.related_blogs ?? [];
 
   const sortedFaqs = faqs
@@ -51,7 +51,7 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
           <WebsiteBreadcrumbs
             items={[
               { label: tBlog("blog"), href: PageUrls.Website.BlogList },
-              { label: tBlog("article"), href: pathname?.endsWith("/") ? pathname : `${pathname ?? ""}/` },
+              { label: blog.title, href: PageUrls.Website.BlogPost(blog.slug) },
             ]}
           />
           <Box component="section">
@@ -144,6 +144,8 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
 
             <Box
               className="blog-article blog-body"
+              lang={locale}
+              dir={locale === "fa" ? "rtl" : "ltr"}
               sx={{ mt: 2.5, minWidth: 0, maxWidth: "100%", wordBreak: "break-word" }}
               dangerouslySetInnerHTML={{ __html: articleHtml }}
             />
@@ -177,7 +179,7 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
                       bgcolor: "transparent",
                     }}
                   >
-                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <AccordionSummary id={`blog-faq-${faq.id}`} aria-controls={`blog-faq-answer-${faq.id}`} expandIcon={<ExpandMoreIcon />}>
                       <Typography sx={{ fontWeight: 500 }}>{faq.title}</Typography>
                     </AccordionSummary>
                     {faq.body ? (
@@ -191,36 +193,15 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
             </Box>
           ) : null}
 
-          <BlogPostComments blogId={blog.id} initialCount={blog.approved_comments_count} />
-        </Box>
-
-        <Box
-          component="aside"
-          sx={{
-            display: { xs: "none", lg: "flex" },
-            flexDirection: "column",
-            gap: 2.5,
-            alignSelf: "start",
-            position: "sticky",
-            top: { xs: 80, md: 92 },
-            maxHeight: { lg: "calc(100dvh - 112px)" },
-            minHeight: 0,
-          }}
-        >
-          {categories.length ? (
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                minHeight: 0,
-                flex: relatedPosts.length ? "0 1 auto" : "1 1 auto",
-                maxHeight: relatedPosts.length ? "calc((100dvh - 132px) / 2)" : "calc(100dvh - 112px)",
-              }}
-            >
-              <BlogCategoryPanel categories={categories} activeCategory={blog.category ?? null} />
+          {blog.products?.length ? (
+            <Box component="section" sx={{ my: 5 }} aria-labelledby="blog-products">
+              <Typography id="blog-products" component="h2" sx={{ mb: 2, fontSize: "1.125rem", fontWeight: 600 }}>{t("featuredProducts")}</Typography>
+              <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" } }}>
+                {blog.products.map(product => <ProductCard key={product.id} product={product} heading="h3" />)}
+              </Box>
             </Box>
           ) : null}
-
+          <BlogPostComments blogId={blog.id} initialCount={blog.approved_comments_count} />
           {relatedPosts.length ? (
             <Box
               component="section"
@@ -228,8 +209,7 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
                 display: "flex",
                 flexDirection: "column",
                 minHeight: 0,
-                flex: "1 1 auto",
-                maxHeight: categories.length ? "calc((100dvh - 132px) / 2)" : "calc(100dvh - 112px)",
+                mt: 5,
                 overflow: "hidden",
                 borderRadius: 2,
                 border: "1px solid",
@@ -241,7 +221,7 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
               <Typography component="h2" sx={{ mb: 2, flexShrink: 0, fontSize: "0.875rem", fontWeight: 700 }}>
                 {t("relatedArticles")}
               </Typography>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" }}>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, minHeight: 0, alignItems: "stretch" }}>
                 {relatedPosts.map((post) => {
                   const thumbUrl = getBlogImageUrl(post);
                   return (
@@ -306,6 +286,36 @@ export default function BlogDetailPage({ blog, faqs = [], categories = [] }: Blo
               </Box>
             </Box>
           ) : null}
+        </Box>
+
+        <Box
+          component="aside"
+          sx={{
+            display: { xs: "none", lg: "flex" },
+            flexDirection: "column",
+            gap: 2.5,
+            alignSelf: "start",
+            position: "sticky",
+            top: { xs: 80, md: 92 },
+            maxHeight: { lg: "calc(100dvh - 112px)" },
+            minHeight: 0,
+          }}
+        >
+          {categories.length ? (
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                minHeight: 0,
+                flex: "1 1 auto",
+                maxHeight: "calc(100dvh - 112px)",
+              }}
+            >
+              <BlogCategoryPanel categories={categories} activeCategory={blog.category ?? null} />
+            </Box>
+          ) : null}
+
+
         </Box>
       </Box>
     </Box>

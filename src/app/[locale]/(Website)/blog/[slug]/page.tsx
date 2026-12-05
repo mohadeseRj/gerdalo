@@ -5,8 +5,8 @@ import { getSEOMetadata } from "@/lib/seo-metadata";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { getBlogImageUrl } from "@/lib/blog-utils";
 import { ApiError } from "@/lib/api-client";
+import { serializeJsonLd } from "@/lib/json-ld";
 import { blogService } from "@/services/blogService";
-import { blogFaqService } from "@/services/blogFaqService";
 import type { Blog, BlogCategory, BlogFaqPublic } from "@/types/blog";
 import BlogPostPageClient from "./BlogPostPageClient";
 
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return getSEOMetadata(locale, "blog-post", { slug });
 }
 
-function buildFaqJsonLd(blog: Blog, faqs: BlogFaqPublic[]) {
+function buildFaqJsonLd(faqs: BlogFaqPublic[]) {
   if (!faqs.length) return null;
   const mainEntity = faqs
     .filter((f) => f.title && f.body)
@@ -43,6 +43,7 @@ function buildFaqJsonLd(blog: Blog, faqs: BlogFaqPublic[]) {
 function buildArticleJsonLd(blog: Blog, locale: string) {
   const origin = getSiteOrigin();
   const url = `${origin}${getCanonicalPathname(locale, ["blog", blog.slug])}`;
+  const image = getBlogImageUrl(blog);
   const author = blog.author
     ? {
         "@type": "Person",
@@ -53,10 +54,11 @@ function buildArticleJsonLd(blog: Blog, locale: string) {
 
   return {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
+    "@type": "Article",
     headline: blog.title,
     description: blog.summary || undefined,
-    image: getBlogImageUrl(blog) || undefined,
+    image: image ? new URL(image, origin).href : undefined,
+    inLanguage: locale,
     datePublished: blog.published_at || undefined,
     dateModified: blog.last_modified || undefined,
     url,
@@ -83,13 +85,6 @@ export default async function BlogPostPage({ params }: PageProps) {
     throw err;
   }
 
-  let faqs: BlogFaqPublic[] = [];
-  try {
-    faqs = await blogFaqService.listPublicForBlog(locale, blog.id);
-  } catch {
-    faqs = [];
-  }
-
   let categories: BlogCategory[] = [];
   try {
     const categoriesRes = await blogService.listCategories(locale, { per_page: 100 });
@@ -98,26 +93,8 @@ export default async function BlogPostPage({ params }: PageProps) {
     categories = [];
   }
 
-  const related = blog.related_blogs ?? [];
-  if (related.length) {
-    const enrichedRelated = await Promise.all(
-      related.map(async (item) => {
-        if (item.photo?.url) return item;
-        try {
-          const relatedRes = await blogService.getBySlugOrId(locale, item.slug);
-          return {
-            ...item,
-            photo: relatedRes.data?.photo ?? null,
-          };
-        } catch {
-          return { ...item, photo: item.photo ?? null };
-        }
-      }),
-    );
-    blog = { ...blog, related_blogs: enrichedRelated };
-  }
-
-  const faqJsonLd = buildFaqJsonLd(blog, faqs);
+  const faqs = blog.faqs ?? [];
+  const faqJsonLd = buildFaqJsonLd(faqs);
   const articleJsonLd = buildArticleJsonLd(blog, locale);
 
   return (
@@ -125,13 +102,13 @@ export default async function BlogPostPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
       />
       {faqJsonLd && (
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
         />
       )}
       <BlogPostPageClient blog={blog} faqs={faqs} categories={categories} />
