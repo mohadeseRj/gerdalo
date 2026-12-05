@@ -170,6 +170,13 @@ export default function WebsiteBlogList() {
     severity: "success",
   });
 
+  useEffect(() => {
+    if (window.sessionStorage.getItem("gerdalo-blog-deleted") === "true") {
+      window.sessionStorage.removeItem("gerdalo-blog-deleted");
+      setSnack({ open: true, message: t("blog.posts.deleted"), severity: "success" });
+    }
+  }, [t]);
+
   const fetchBlogs = async () => {
     try {
       setLoading(true);

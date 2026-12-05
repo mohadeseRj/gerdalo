@@ -85,10 +85,18 @@ export const blogAdminService = {
   },
 
   /** Delete blog */
-  async delete(locale: string, id: number): Promise<{ success: boolean; data: null }> {
+  async delete(locale: string, id: number, redirect?: { redirect_to: string; redirect_code: 307 | 308 }): Promise<{ success: boolean; data: null }> {
     return apiClient<{ success: boolean; data: null }>(`${BASE(locale)}/${id}`, {
       method: "DELETE",
+      body: redirect ? JSON.stringify(redirect) : undefined,
       requiresAuth: true,
+    });
+  },
+
+  productOptions(locale: string, params: URLSearchParams, signal?: AbortSignal) {
+    return apiClient<{ data: { id: number; name: string }[] }>(`${BASE(locale)}/product-options?${params}`, {
+      requiresAuth: true,
+      signal,
     });
   },
 

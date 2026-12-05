@@ -4,6 +4,7 @@ import React, { useState, useEffect, useImperativeHandle, forwardRef, useCallbac
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
@@ -32,7 +33,10 @@ interface SEOOverridePanelProps {
   hideActions?: boolean;
 }
 
-type SeoFormState = {
+const OG_FIELDS = ["og_title", "og_description", "og_image", "og_url"] as const;
+
+type SeoFormState = Record<(typeof OG_FIELDS)[number], string> & {
+  og_type: "" | "article" | "website";
   seoTitle: string;
   seoDescription: string;
   canonicalUrl: string;
@@ -44,6 +48,11 @@ const EMPTY_FORM: SeoFormState = {
   seoTitle: "",
   seoDescription: "",
   canonicalUrl: "",
+  og_title: "",
+  og_description: "",
+  og_image: "",
+  og_url: "",
+  og_type: "",
   isIndexable: true,
   includeSitename: true,
 };
@@ -60,11 +69,14 @@ export const SEOOverridePanel = forwardRef<SEOOverridePanelHandle, SEOOverridePa
   const [form, setForm] = useState<SeoFormState>(EMPTY_FORM);
   const [savedForm, setSavedForm] = useState<SeoFormState>(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
   const dirty =
     form.seoTitle !== savedForm.seoTitle ||
     form.seoDescription !== savedForm.seoDescription ||
     form.canonicalUrl !== savedForm.canonicalUrl ||
+    OG_FIELDS.some(field => form[field] !== savedForm[field]) ||
+    form.og_type !== savedForm.og_type ||
     form.isIndexable !== savedForm.isIndexable ||
     form.includeSitename !== savedForm.includeSitename;
 
@@ -86,6 +98,11 @@ export const SEOOverridePanel = forwardRef<SEOOverridePanelHandle, SEOOverridePa
               seoTitle: res.override.seo_title ?? "",
               seoDescription: res.override.seo_description ?? "",
               canonicalUrl: res.override.canonical_url ?? "",
+              og_title: res.override.og_title ?? "",
+              og_description: res.override.og_description ?? "",
+              og_image: res.override.og_image ?? "",
+              og_url: res.override.og_url ?? "",
+              og_type: res.override.og_type ?? "",
               isIndexable: res.override.is_indexable,
               includeSitename: res.override.include_sitename,
             }
@@ -111,12 +128,20 @@ export const SEOOverridePanel = forwardRef<SEOOverridePanelHandle, SEOOverridePa
       canonical_url: form.canonicalUrl.trim() || null,
       is_indexable: form.isIndexable,
       include_sitename: form.includeSitename,
+      ...(entityType === "blog_post" && {
+        og_title: form.og_title.trim() || null,
+        og_description: form.og_description.trim() || null,
+        og_image: form.og_image.trim() || null,
+        og_url: form.og_url.trim() || null,
+        og_type: form.og_type || null,
+      }),
     };
-  }, [form]);
+  }, [entityType, form]);
 
   const save = useCallback(async (): Promise<boolean> => {
     setSaving(true);
     setError(null);
+    setFieldErrors({});
     try {
       await seoAdminService.upsertOverride(locale, entityType, entityId, buildPayload());
       setFollowsPattern(false);
@@ -124,6 +149,7 @@ export const SEOOverridePanel = forwardRef<SEOOverridePanelHandle, SEOOverridePa
       onSnack(t("seo.overrideSaved"), "success");
       return true;
     } catch (err) {
+      if (err instanceof ApiError) setFieldErrors(err.errors ?? {});
       setError(err instanceof ApiError ? err.message : t("common.saveFailed"));
       onSnack(err instanceof ApiError ? err.message : t("common.saveFailed"), "error");
       return false;
@@ -206,6 +232,22 @@ export const SEOOverridePanel = forwardRef<SEOOverridePanelHandle, SEOOverridePa
         size="small"
         placeholder={t("common.optional")}
       />
+      {entityType === "blog_post" && (
+        <>
+          {OG_FIELDS.map(field => (
+            <TextField key={field} size="small" fullWidth label={t(`seo.${field}`)} value={form[field]}
+              error={!!fieldErrors[field]?.length} helperText={fieldErrors[field]?.[0]}
+              onChange={event => setForm(previous => ({ ...previous, [field]: event.target.value }))} />
+          ))}
+          <TextField select size="small" label={t("seo.og_type")} value={form.og_type}
+            error={!!fieldErrors.og_type?.length} helperText={fieldErrors.og_type?.[0]}
+            onChange={event => setForm(previous => ({ ...previous, og_type: event.target.value as SeoFormState["og_type"] }))}>
+            <MenuItem value="">{t("common.optional")}</MenuItem>
+            <MenuItem value="article">{t("seo.ogArticle")}</MenuItem>
+            <MenuItem value="website">{t("seo.ogWebsite")}</MenuItem>
+          </TextField>
+        </>
+      )}
       <FormControlLabel
         control={<Switch checked={form.isIndexable} onChange={(e) => setForm((prev) => ({ ...prev, isIndexable: e.target.checked }))} color="primary" />}
         label={t("seo.indexable")}

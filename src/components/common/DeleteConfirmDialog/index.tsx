@@ -23,6 +23,7 @@ interface DeleteConfirmDialogProps {
   message: string;
   itemName?: string;
   isLoading?: boolean;
+  children?: React.ReactNode;
 }
 
 const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
@@ -33,6 +34,7 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
   message,
   itemName,
   isLoading = false,
+  children,
 }) => {
   const t = useTranslations("common.shared");
   const handleConfirm = async () => {
@@ -100,6 +102,7 @@ const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
             <strong>{t("delete.warningLabel")}</strong> {t("delete.warningMessage")}
           </Typography>
         </Box>
+        {children}
       </DialogContent>
 
       <DialogActions sx={{ p: 2, gap: 1 }}>

@@ -32,7 +32,15 @@ export type SEOStaticPageKey =
   | "blog-parent";
 
 /** Public API: GET /seo response. */
-export interface SEOPageData {
+export interface SEOOpenGraph {
+  og_title?: string | null;
+  og_description?: string | null;
+  og_image?: string | null;
+  og_url?: string | null;
+  og_type?: "article" | "website" | null;
+}
+
+export interface SEOPageData extends SEOOpenGraph {
   page_key: string;
   entity_id?: number;
   entity_slug?: string;
@@ -90,7 +98,7 @@ export interface SEOPatternUpdate {
 }
 
 /** Admin: override (per entity). */
-export interface SEOOverride {
+export interface SEOOverride extends SEOOpenGraph {
   id: number;
   entity_type: "blog_category" | "blog_post";
   entity_id: number;
@@ -104,7 +112,7 @@ export interface SEOOverride {
 }
 
 /** Admin: create/update override payload. */
-export interface SEOOverrideUpdate {
+export interface SEOOverrideUpdate extends SEOOpenGraph {
   seo_title?: string | null;
   seo_description?: string | null;
   is_indexable?: boolean;

@@ -31,6 +31,7 @@ export interface RelatedBlogRef {
 }
 
 export interface Blog {
+  product_ids?: number[];
   id: number;
   locale: "fa" | "en";
   title: string;
@@ -171,6 +172,7 @@ export interface BlogTagsListParams {
 
 /** Partial payload for PUT api/{lang}/v1/website/blog/{id} */
 export interface BlogUpdateRequest {
+  product_ids?: number[];
   title?: string;
   slug?: string;
   summary?: string;

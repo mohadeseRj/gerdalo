@@ -37,6 +37,11 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import BlogRichTextEditor from "./BlogRichTextEditor";
+import BlogProductPicker from "./BlogProductPicker";
+import { parseFaqOrder } from "@/lib/blog-admin-form";
+import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
+import { useAuth } from "@/contexts/AuthContext";
+import { hasPermission } from "@/lib/permissions";
 import { BlogSEOOverridePanel } from "./BlogSEOOverridePanel";
 import type { SEOOverridePanelHandle } from "./SEOOverridePanel";
 import { useRouter } from "@/lib/router";
@@ -149,6 +154,7 @@ function FaqItem({
   const t = useTranslations("common.dashboard");
   const [title, setTitle] = useState(initialFaq.title);
   const [body, setBody] = useState(initialFaq.body || "");
+  const [sortOrder, setSortOrder] = useState(String(initialFaq.sort_order ?? ""));
   const [isActive, setIsActive] = useState(initialFaq.is_active);
   const [saving, setSaving] = useState(false);
 
@@ -160,10 +166,11 @@ function FaqItem({
   const handleBlurSave = async () => {
     const currentTitle = title.trim();
     const currentBody = body.trim();
+    const position = parseFaqOrder(sortOrder);
 
     // Prevent saving if nothing changed or title is empty
-    if (!currentTitle) return;
-    if (currentTitle === lastSavedTitle.current && currentBody === lastSavedBody.current && isActive === initialFaq.is_active) {
+    if (!currentTitle || position === undefined || saving) return;
+    if (currentTitle === lastSavedTitle.current && currentBody === lastSavedBody.current && isActive === initialFaq.is_active && position === initialFaq.sort_order) {
       return;
     }
 
@@ -176,7 +183,7 @@ function FaqItem({
           title: currentTitle,
           body: currentBody,
           is_active: isActive,
-          sort_order: initialFaq.sort_order,
+          sort_order: position,
         });
         lastSavedTitle.current = currentTitle;
         lastSavedBody.current = currentBody;
@@ -187,6 +194,7 @@ function FaqItem({
           title: currentTitle,
           body: currentBody,
           is_active: isActive,
+          sort_order: position,
         });
         lastSavedTitle.current = currentTitle;
         lastSavedBody.current = currentBody;
@@ -241,6 +249,7 @@ function FaqItem({
           fullWidth
           size="small"
           value={title}
+          disabled={saving}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={handleBlurSave}
           InputProps={{ sx: { borderRadius: 2, fontSize: "0.875rem", bgcolor: "background.paper" } }}
@@ -250,10 +259,16 @@ function FaqItem({
           multiline
           minRows={2}
           value={body}
+          disabled={saving}
           onChange={(e) => setBody(e.target.value)}
           onBlur={handleBlurSave}
           InputProps={{ sx: { borderRadius: 2, fontSize: "0.875rem", bgcolor: "background.paper" } }}
         />
+        <TextField size="small" label={t("blog.faq.sortOrder")} value={sortOrder} disabled={saving}
+          slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
+          error={parseFaqOrder(sortOrder) === undefined}
+          helperText={parseFaqOrder(sortOrder) === undefined ? t("blog.faq.invalidSortOrder") : undefined}
+          onChange={event => setSortOrder(event.target.value)} onBlur={handleBlurSave} />
       </Box>
 
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", pl: 4 }}>
@@ -305,6 +320,10 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [redirectTo, setRedirectTo] = useState("");
+  const [redirectCode, setRedirectCode] = useState<307 | 308>(308);
+  const [redirectError, setRedirectError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [snack, setSnack] = useState<{ open: boolean; message: string; severity: "success" | "error" | "info" }>({
     open: false,
@@ -327,6 +346,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
   const [publishedAt, setPublishedAt] = useState("");
   const [contentLocale, setContentLocale] = useState<Blog["locale"]>("fa");
   const [relatedBlogIds, setRelatedBlogIds] = useState<number[]>([]);
+  const [productIds, setProductIds] = useState<number[]>([]);
+  const { user } = useAuth();
+  const canPublish = hasPermission(user?.permissions, "blog.posts.publish");
   const [body, setBody] = useState("");
 
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -366,6 +388,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
         setPublishedAt(toDatetimeLocal(b.published_at ?? null));
         setContentLocale(b.locale ?? "fa");
         setRelatedBlogIds(b.related_blogs?.map((r) => r.id) ?? []);
+        setProductIds(b.product_ids ?? []);
         setBody(b.body || "");
         setCategories(catRes.data.data ?? []);
         setTags(tagRes.data.data ?? []);
@@ -414,20 +437,22 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
     const currentTagIds = [...(blog.tags?.map((t) => t.id) ?? [])].sort();
     const newTagIds = [...blogTagIds].sort();
     if (JSON.stringify(currentTagIds) !== JSON.stringify(newTagIds)) return true;
-    const newPublished = fromDatetimeLocal(publishedAt);
-    if (newPublished !== (blog.published_at || null)) return true;
+    if (publishedAt !== toDatetimeLocal(blog.published_at ?? null)) return true;
+    if (JSON.stringify(productIds) !== JSON.stringify(blog.product_ids ?? [])) return true;
     const currentRelated = [...(blog.related_blogs?.map((r) => r.id) ?? [])].sort();
     if (JSON.stringify(currentRelated) !== JSON.stringify([...relatedBlogIds].sort())) return true;
     if (body !== (blog.body || "")) return true;
     return false;
-  }, [blog, title, slug, summary, blogCategoryId, authorId, blogTagIds, publishedAt, relatedBlogIds, body, contentLocale]);
+  }, [blog, title, slug, summary, blogCategoryId, authorId, blogTagIds, publishedAt, relatedBlogIds, productIds, body, contentLocale]);
 
   const hasChanges = contentHasChanges || seoDirty;
+  const leaveEditor = usePanelUnsaved(hasChanges, () => router.push(PageUrls.WebsiteDashboard.Blog));
 
   const handleSave = async () => {
     if (!blog) return;
     setSaving(true);
     setError(null);
+    setFieldErrors({});
     try {
       const payload: Parameters<typeof blogAdminService.update>[2] = {};
       if (title !== blog.title) payload.title = title;
@@ -443,7 +468,8 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
       if (JSON.stringify([...blogTagIds].sort()) !== JSON.stringify([...currentTagIds].sort())) payload.blog_tag_ids = blogTagIds;
 
       const newPublished = fromDatetimeLocal(publishedAt);
-      if (newPublished !== (blog.published_at || null)) payload.published_at = newPublished;
+      if (publishedAt !== toDatetimeLocal(blog.published_at ?? null)) payload.published_at = newPublished;
+      if (JSON.stringify(productIds) !== JSON.stringify(blog.product_ids ?? [])) payload.product_ids = productIds;
 
       const currentRelated = blog.related_blogs?.map((r) => r.id) ?? [];
       if (JSON.stringify([...relatedBlogIds].sort()) !== JSON.stringify([...currentRelated].sort())) payload.related_blog_ids = relatedBlogIds;
@@ -462,6 +488,8 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
       if (needContentSave) {
         const res = await blogAdminService.update(locale, id, payload);
         setBlog(res.data);
+        setSlug(res.data.slug);
+        setBody(res.data.body ?? "");
       }
 
       if (needSeoSave) {
@@ -471,6 +499,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
         setSnack({ open: true, message: t("common.savedSuccessfully"), severity: "success" });
       }
     } catch (err) {
+      if (err instanceof ApiError) setFieldErrors(err.errors ?? {});
       setError(err instanceof ApiError ? err.message : t("blog.posts.errors.update"));
       setSnack({ open: true, message: err instanceof ApiError ? err.message : t("common.saveFailed"), severity: "error" });
     } finally {
@@ -546,12 +575,13 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
   const handleDelete = async () => {
     if (!blog) return;
     setDeleting(true);
+    setRedirectError("");
     try {
-      await blogAdminService.delete(locale, id);
-      setSnack({ open: true, message: t("blog.posts.deleted"), severity: "success" });
+      await blogAdminService.delete(locale, id, redirectTo.trim() ? { redirect_to: redirectTo.trim(), redirect_code: redirectCode } : undefined);
+      window.sessionStorage.setItem("gerdalo-blog-deleted", "true");
       router.push(PageUrls.WebsiteDashboard.Blog)
     } catch (err) {
-      setSnack({ open: true, message: err instanceof ApiError ? err.message : t("common.deleteFailed"), severity: "error" });
+      setRedirectError(err instanceof ApiError ? err.errors?.redirect_to?.[0] ?? err.message : t("common.deleteFailed"));
     } finally {
       setDeleting(false);
     }
@@ -626,8 +656,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 4, flexWrap: "wrap" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0, flex: 1 }}>
           <Button
-            component={Link}
-            href={PageUrls.WebsiteDashboard.Blog}
+            onClick={leaveEditor}
             startIcon={<ArrowBackIcon fontSize="small" />}
             sx={{
               color: "text.secondary",
@@ -777,7 +806,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                       locale={locale}
                       blogId={id}
                       onSnack={(msg, severity) => setSnack({ open: true, message: msg, severity })}
-                      onSaved={(updated) => setFaqs((prev) => prev.map((x) => (x._clientId === f._clientId ? updated : x)))}
+                      onSaved={(updated) => setFaqs((prev) => prev
+                        .map((x) => x._clientId === f._clientId ? updated : x)
+                        .sort((a, b) => (a.sort_order ?? Infinity) - (b.sort_order ?? Infinity) || a.id - b.id))}
                       onDeleteRequest={(faq) => {
                         if (faq.id < 0) {
                           setFaqs((prev) => prev.filter((x) => x._clientId !== faq._clientId));
@@ -798,6 +829,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                 <Box
                   component="input"
                   value={title}
+                  aria-label={t("blog.posts.catchyTitlePlaceholder")}
+                  aria-invalid={!!fieldErrors.title?.length}
+                  aria-describedby={fieldErrors.title?.length ? "blog-title-error" : undefined}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)}
                   placeholder={t("blog.posts.catchyTitlePlaceholder")}
                   maxLength={60}
@@ -817,6 +851,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                     "&::placeholder": { color: "grey.300" },
                   }}
                 />
+                {fieldErrors.title?.length ? <Typography id="blog-title-error" color="error" variant="body2">{fieldErrors.title[0]}</Typography> : null}
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", mb: 3 }}>
                 <Box
                   className="wd-slug"
@@ -840,6 +875,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                       component="input"
                       className="wd-slug-input"
                       value={slug}
+                      aria-label={t("blog.posts.slugPlaceholder")}
+                      aria-invalid={!!fieldErrors.slug?.length}
+                      aria-describedby={fieldErrors.slug?.length ? "blog-slug-error" : undefined}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSlug(e.target.value)}
                       placeholder={t("blog.posts.slugPlaceholder")}
                       sx={{
@@ -859,10 +897,12 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                     {t("common.characterShortCount", { count: title.length, max: 60 })}
                   </Typography>
                 </Box>
+                {fieldErrors.slug?.length ? <Typography id="blog-slug-error" color="error" variant="body2">{fieldErrors.slug[0]}</Typography> : null}
                 <Divider sx={{ my: 3, borderColor: "grey.100" }} />
                 <TextField
                   placeholder={t("blog.posts.summaryPlaceholder")}
                   value={summary}
+                  error={!!fieldErrors.summary?.length}
                   onChange={(e) => setSummary(e.target.value)}
                   multiline
                   rows={3}
@@ -870,7 +910,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                   variant="outlined"
                   label={t("blog.posts.summary")}
                   inputProps={{ maxLength: 156 }}
-                  helperText={t("blog.posts.summaryCount", { count: summary.length, max: 156 })}
+                  helperText={fieldErrors.summary?.[0] ?? t("blog.posts.summaryCount", { count: summary.length, max: 156 })}
                   sx={{
                     "& .MuiOutlinedInput-root": {
                       borderRadius: 2,
@@ -905,7 +945,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                   </Typography>
                 </Box>
                 <Box sx={{ p: 0, minHeight: 500 }}>
-                  <BlogRichTextEditor key={id} value={body} onChange={setBody} placeholder={t("blog.posts.bodyPlaceholder")} minHeight={500} />
+                  <Box dir={contentLocale === "fa" ? "rtl" : "ltr"}>
+                    <BlogRichTextEditor key={id} value={body} onChange={setBody} placeholder={t("blog.posts.bodyPlaceholder")} minHeight={500} />
+                  </Box>
                 </Box>
               </Box>
             </>
@@ -927,6 +969,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                 <JalaliDateTimePicker
                   label={t("blog.posts.publishDate")}
                   value={publishedAt}
+                  disabled={!canPublish}
                   onChange={setPublishedAt}
                   helperText={t("blog.posts.publishDateHelp")}
                   sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: "0.875rem", bgcolor: "grey.50" } }}
@@ -936,7 +979,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                     <Button
                       variant="contained"
                       color="primary"
-                      disabled={publishToggling}
+                      disabled={publishToggling || !canPublish}
                       onClick={handlePublishNow}
                       disableElevation
                       fullWidth
@@ -949,7 +992,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                     <Button
                       variant="outlined"
                       color="inherit"
-                      disabled={publishToggling}
+                      disabled={publishToggling || !canPublish}
                       onClick={handleUnpublish}
                       fullWidth
                       startIcon={publishToggling ? <CircularProgress size={14} /> : undefined}
@@ -1159,6 +1202,9 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                 </Select>
               </FormControl>
             </SidebarSection>
+            <SidebarSection title={t("blog.posts.featuredProducts")} defaultOpen={false}>
+              <BlogProductPicker locale={locale} ids={productIds} onChange={setProductIds} />
+            </SidebarSection>
           </Box>
 
           {/* Unsaved Changes Banner */}
@@ -1223,12 +1269,24 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
       <DeleteConfirmDialog
         open={deleteDialogOpen}
         onClose={() => {
-          setDeleteDialogOpen(false);
+          if (!deleting) setDeleteDialogOpen(false);
         }}
         onConfirm={handleDelete}
         title={t("blog.posts.deleteTitle", { title })}
         message={t("blog.posts.deleteMessage", { title })}
-      />
+        isLoading={deleting}
+      >
+        <TextField fullWidth size="small" label={t("blog.posts.redirectDestination")} value={redirectTo}
+          disabled={deleting} placeholder="/blog/" slotProps={{ htmlInput: { dir: "ltr" } }}
+          error={!!redirectError} helperText={redirectError}
+          onChange={event => setRedirectTo(event.target.value)} />
+        <TextField select fullWidth size="small" sx={{ mt: 2 }} label={t("blog.posts.redirectStatus")}
+          disabled={deleting || !redirectTo.trim()} value={redirectCode}
+          onChange={event => setRedirectCode(Number(event.target.value) === 307 ? 307 : 308)}>
+          <MenuItem value={307}>{t("blog.posts.redirectTemporary")}</MenuItem>
+          <MenuItem value={308}>{t("blog.posts.redirectPermanent")}</MenuItem>
+        </TextField>
+      </DeleteConfirmDialog>
     </Box>
 
   );
