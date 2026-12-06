@@ -2509,6 +2509,8 @@
     "noImage": "تصویر موجود نیست",
     "original": "قیمت اصلی",
     "discountLabel": "{percent}٪ تخفیف",
+    "availableColors": "رنگ‌های موجود",
+    "openProduct": "مشاهدهٔ محصول {name}",
     "unpriced": "قیمت موجود نیست",
     "pagination": "صفحه‌بندی محصولات",
     "page": "صفحه {page}",

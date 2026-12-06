@@ -2482,6 +2482,8 @@
     "noImage": "No image available",
     "original": "Original price",
     "discountLabel": "{percent}% off",
+    "availableColors": "Available colors",
+    "openProduct": "View product {name}",
     "unpriced": "Price unavailable",
     "pagination": "Product pages",
     "page": "Page {page}",
