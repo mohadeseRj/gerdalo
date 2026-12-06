@@ -77,7 +77,7 @@ final class DesignerProfileController extends Controller
 
         $products = ProductOffer::query($locale)->where('products.designer_id', $profile->id)
             ->orderByDesc('products.published_at')->orderByDesc('products.id')->paginate(20, page: $data['page'] ?? 1);
-        $products->through(fn ($row) => $locale->present(ProductOffer::present($row)));
+        $products->setCollection(ProductOffer::presentCards($products->getCollection(), $locale));
 
         return $this->panelData([
             'profile' => $profile, 'locales' => $alternates->pluck('dt.slug', 'dt.locale'), 'products' => $products,

@@ -1,5 +1,7 @@
 <?php
 namespace Modules\Catalog\Services;
+use App\Services\ContentLocale;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Category;
 class ProductOffer {
@@ -67,6 +69,30 @@ class ProductOffer {
         $row->is_purchasable = (bool) $row->is_purchasable;
         return $row;
     }
+
+    public static function presentCards(Collection $products, ContentLocale $locale): Collection
+    {
+        $colors = collect();
+        $ids = $products->where('is_purchasable', true)->pluck('id');
+        if ($ids->isNotEmpty()) {
+            $query = DB::table('products')->join('catalog_variants as v', 'v.product_model_id', '=', 'products.product_model_id')
+                ->whereIntegerInRaw('products.id', $ids->all())->whereRaw(self::purchasableSql('v'));
+            $locale->join($query, 'variant', 'v.id', 'vt');
+            (new ContentLocale('en'))->join($query, 'variant', 'v.id', 'en');
+            $colors = $query->orderBy('v.id')->get(['products.id', 'vt.color as label', 'en.color as swatch'])
+                ->filter(fn ($row) => trim((string) $row->label) !== '')
+                ->groupBy('id');
+        }
+
+        return $products->map(function ($product) use ($colors, $locale) {
+            $product->colors = $colors->get($product->id, collect())
+                ->map(fn ($row) => ['label' => trim($row->label), 'swatch' => trim((string) $row->swatch) ?: trim($row->label)])
+                ->unique('label')->values()->all();
+
+            return $locale->present(self::present($product));
+        });
+    }
+
     public static function variants(int $productId, \App\Services\ContentLocale $locale) {
         $original = ListingPrice::withDesignerShareSql('v.price_toman');
         $query = DB::table('catalog_variants as v')->join('products', 'products.product_model_id', '=', 'v.product_model_id')

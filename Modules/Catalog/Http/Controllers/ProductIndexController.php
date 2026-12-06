@@ -30,7 +30,7 @@ class ProductIndexController
             $query->orderByDesc('products.discount_percent');
         }
         $page = $query->orderByDesc('products.published_at')->orderByDesc('products.id')->paginate(24)->withQueryString();
-        $page->through(fn ($row) => $locale->present(\Modules\Catalog\Services\ProductOffer::present($row)));
+        $page->setCollection(\Modules\Catalog\Services\ProductOffer::presentCards($page->getCollection(), $locale));
         return response()->json($page);
     }
 }

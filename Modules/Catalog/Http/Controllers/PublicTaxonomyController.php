@@ -53,7 +53,8 @@ final class PublicTaxonomyController
             $products->orderBy('membership.position');
         }
         $products = $products->orderBy('products.id')->paginate(24, page: $page['page'] ?? 1)
-            ->withQueryString()->through(fn (object $row) => $locale->present(ProductOffer::present($row)));
+            ->withQueryString();
+        $products->setCollection(ProductOffer::presentCards($products->getCollection(), $locale));
         $data = [
             'name' => $entry->name,
             'designer_name' => $entry->designer_name,

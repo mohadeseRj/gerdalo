@@ -103,7 +103,7 @@ class HomepageTest extends TestCase
 
             if (in_array($index, [1, 30], true)) {
                 Cache::flush();
-                $this->assertSame(6, $this->homeQueries(min($index, 3)));
+                $this->assertSame(7, $this->homeQueries(min($index, 3)));
                 $this->assertSame(1, $this->homeQueries(min($index, 3)));
             }
         }

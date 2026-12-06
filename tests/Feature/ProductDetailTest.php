@@ -65,8 +65,8 @@ class ProductDetailTest extends TestCase {
             $counts[]=count(DB::getQueryLog()); DB::disableQueryLog();
             $this->assertNotContains($id,array_column($response->json('related'),'id'));
         }
-        // Language lookup, available locales and each type of taxonomy link take one query each.
-        $this->assertSame([9,9],$counts);
+        // Related cards load their colors in one query regardless of the catalog size.
+        $this->assertSame([10,10],$counts);
         $related=DB::table('products')->where('slug','related1')->value('id');
         DB::table('product_related')->insert(['product_id'=>$id,'related_product_id'=>$related]);
         $this->getJson('/api/v1/products/shirt')->assertJsonCount(1,'related')->assertJsonPath('related.0.slug','related1');

@@ -732,11 +732,10 @@ class BlogRepo
 
         $locale = new ContentLocale($blog->locale);
         $products = ProductOffer::query($locale)->join('blog_products', 'blog_products.product_id', '=', 'products.id')
-            ->where('blog_products.blog_id', $blog->id)->orderBy('blog_products.position')->get()
-            ->map(fn ($product) => $locale->present(ProductOffer::present($product)));
+            ->where('blog_products.blog_id', $blog->id)->orderBy('blog_products.position')->get();
 
         return $this->formatBlogForApi($blog, true) + [
-            'products' => $products,
+            'products' => ProductOffer::presentCards($products, $locale),
             'faqs' => FaqRepo::publicItems('blog', $blog->id),
         ];
     }

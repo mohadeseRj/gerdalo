@@ -22,12 +22,11 @@ class HomepageController
         $data = Cache::remember('homepage:v1:'.$locale->locale, self::CACHE_TTL, function () use ($locale) {
             $products = ProductOffer::query($locale)
                 ->orderByDesc('products.published_at')->orderByDesc('products.id')
-                ->limit($this->productCount())->get()
-                ->map(fn ($product) => ProductOffer::present($product));
+                ->limit($this->productCount())->get();
 
             return [
                 'categories' => Category::publicQuery($locale)->orderBy('c.position')->orderBy('c.id')->get(['c.id', 'ct.name', 'ct.slug']),
-                'products' => $products->map(fn ($product) => [
+                'products' => ProductOffer::presentCards($products, $locale)->map(fn ($product) => [
                     'id' => $product->id,
                     'slug' => $product->slug,
                     'name' => $product->name,
@@ -38,6 +37,7 @@ class HomepageController
                     'has_discount' => $product->has_discount,
                     'discount_percent' => (int) $product->discount_percent,
                     'is_purchasable' => $product->is_purchasable,
+                    'colors' => $product->colors,
                 ]),
                 'posts' => Blog::publishedIn($locale->locale)->with('photo')
                     ->orderByDesc('published_at')->orderByDesc('id')->limit(3)->get()

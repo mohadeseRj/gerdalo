@@ -34,7 +34,7 @@ class ProductShowController {
         else $related->where('models.category_id', $relatedCategoryId);
         $items = $related->orderByDesc('products.published_at')->orderByDesc('products.id')->limit(8)->get();
         if ($manual->isNotEmpty()) $items = $items->sortBy(fn ($p) => $manual->search($p->id))->values();
-        $product->related = $items->map(fn ($row) => $locale->present(ProductOffer::present($row)));
+        $product->related = ProductOffer::presentCards($items, $locale);
         $product->collections = PublicTaxonomy::links('collection', $locale, productId: $product->id);
         $product->tags = PublicTaxonomy::links('tag', $locale, productId: $product->id);
         return response()->json($product)->header('Cache-Control', 'no-store');
