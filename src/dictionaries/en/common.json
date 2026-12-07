@@ -1313,7 +1313,7 @@
     },
     "home": {
       "categories": { "title": "Shop by category", "previous": "Previous categories", "next": "Next categories" },
-      "latest": { "title": "Latest products" },
+      "latest": { "title": "Latest products", "previous": "Previous products", "next": "Next products" },
       "invitation": {
         "title": "Sell your designs on Gerdalo",
         "description": "Put your artwork on products and offer them to shoppers through your own storefront.",

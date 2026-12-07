@@ -1,26 +1,69 @@
 "use client";
 
-import { Box, Button, Stack, Typography } from "@mui/material";
+import ChevronLeft from "@mui/icons-material/ChevronLeft";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import { Box, Button, IconButton, Stack, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { useLocale, useTranslations } from "next-intl";
+import { A11y, Navigation } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
 import Section from "@/components/website/ds/Section";
 import ProductCard from "@/components/website/products/ProductCard";
-import { productGrid } from "@/components/website/products/product-grid";
 import { BlogPostThumbnail } from "@/components/website/blog/BlogPostThumbnail";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
 import { formatBlogDate, getBlogImageUrl } from "@/lib/blog-utils";
 import type { HomepageData } from "@/lib/homepage-server";
+import { useReducedMotion } from "../useReducedMotion";
 
 const sectionSpacing = { py: { xs: 3, md: 5 } };
 
 export function LatestProducts({ products }: { products: HomepageData["products"] }) {
   const t = useTranslations("common.website.home.latest");
+  const { breakpoints, direction } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const PreviousIcon = direction === "rtl" ? ChevronRight : ChevronLeft;
+  const NextIcon = direction === "rtl" ? ChevronLeft : ChevronRight;
+
   if (!products.length) return null;
+
   return (
     <Section sx={sectionSpacing}>
-      <Typography id="home-products-heading" component="h2" variant="h5" fontWeight={800} mb={2}>{t("title")}</Typography>
-      <Box sx={productGrid} role="group" aria-labelledby="home-products-heading">
-        {products.map(product => <ProductCard key={product.id} product={product} heading="h3" />)}
+      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
+        <Typography id="home-products-heading" component="h2" variant="h5" fontWeight={800}>{t("title")}</Typography>
+        <Stack direction="row" sx={{ "& .swiper-button-lock": { display: "none" } }}>
+          <IconButton id="home-products-previous" aria-label={t("previous")}>
+            <PreviousIcon />
+          </IconButton>
+          <IconButton id="home-products-next" aria-label={t("next")}>
+            <NextIcon />
+          </IconButton>
+        </Stack>
+      </Stack>
+      <Box
+        role="group"
+        aria-labelledby="home-products-heading"
+        sx={{ "& .swiper-slide": { height: "auto" } }}>
+        <Swiper
+          key={direction}
+          dir={direction}
+          modules={[Navigation, A11y]}
+          slidesPerView={2}
+          breakpoints={{
+            [breakpoints.values.md]: { slidesPerView: 3 },
+            [breakpoints.values.lg]: { slidesPerView: 4 },
+          }}
+          spaceBetween={16}
+          speed={reducedMotion ? 0 : 300}
+          watchOverflow
+          navigation={{ prevEl: "#home-products-previous", nextEl: "#home-products-next", addIcons: false }}
+          a11y={{ prevSlideMessage: t("previous"), nextSlideMessage: t("next"), slideLabelMessage: "{{index}} / {{slidesLength}}" }}>
+          {products.map(product => (
+            <SwiperSlide key={product.id}>
+              <ProductCard product={product} heading="h3" />
+            </SwiperSlide>
+          ))}
+        </Swiper>
       </Box>
     </Section>
   );

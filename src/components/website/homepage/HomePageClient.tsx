@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import { INK } from "@/components/website/GerdaloUI";
 import HeroSection from "./sections/HeroSection";
 import StudioComboSection from "./sections/StudioComboSection";
+import PopularDesignsSection from "./sections/PopularDesignsSection";
 import CategorySection from "./sections/CategorySection";
 import DesignerInvitation from "@/components/website/designers/DesignerInvitation";
 import { LatestProducts, LatestPosts } from "./sections/HomeContent";
@@ -24,6 +25,7 @@ export default function HomePageClient({ data }: { data: HomepageData }) {
       <LatestProducts products={data.products} />
       <DesignerInvitation />
       <LatestPosts posts={data.posts} />
+      <PopularDesignsSection />
     </Box>
   );
 }
