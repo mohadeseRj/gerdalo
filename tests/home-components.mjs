@@ -3,6 +3,7 @@
 // HOME_TEST_EMPTY=1 runs the same page checks against an empty catalog and blog.
 // HOME_TEST_ADMIN=1 exercises the settings form with the local fixture account.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const origin = process.env.HOME_TEST_ORIGIN ?? "http://localhost:3100";
 const api = process.env.HOME_TEST_API ?? "http://localhost:8000/api";
@@ -82,11 +83,22 @@ try {
     await until(`location.pathname === ${JSON.stringify(path)} && document.documentElement?.lang === "${locale}" && document.querySelector("h1")`);
     assert.equal(await evaluate("document.documentElement.dir"), locale === "fa" ? "rtl" : "ltr");
     assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${pathFor(locale, "designer/register/")}"]'))`));
-    for (const route of ["authentication/sign-in/", "designer/sign-in/"]) {
-      const href = pathFor(locale, route);
-      assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${href}"]'))`), href);
-      assert.ok((await fetch(`${origin}${href}`)).ok, href);
-    }
+    const designerLogin = pathFor(locale, "designer/sign-in/");
+    assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${designerLogin}"]'))`));
+    assert.ok((await fetch(`${origin}${designerLogin}`)).ok);
+    const sharedLogin = pathFor(locale, "authentication/sign-in/");
+    assert.ok((await fetch(`${origin}${sharedLogin}`)).ok);
+    const messages = JSON.parse(readFileSync(new URL(`../src/dictionaries/${locale}/common.json`, import.meta.url), "utf8"));
+    const buyerLabel = JSON.stringify(messages.website.home.hero.buyerSignIn);
+    await until(`(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      if (dialog) return dialog.querySelector('input[inputmode="tel"]') && dialog.querySelector('input[type="password"]');
+      [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${buyerLabel})?.click();
+      return false;
+    })()`);
+    assert.equal(await evaluate("location.pathname"), path);
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await until(`!document.querySelector('[role="dialog"]')`);
     assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
     if (empty) {
       assert.deepEqual(data, { categories: [], products: [], posts: [] });

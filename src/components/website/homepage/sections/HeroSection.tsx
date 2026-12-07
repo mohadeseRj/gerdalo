@@ -12,8 +12,8 @@ import { useTheme } from "@mui/material/styles";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { PageUrls } from "@/lib/pages";
 import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import { FullWidthLayout } from "@/components/website/layout";
 import { fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
@@ -242,6 +242,7 @@ function HeroAtmosphere() {
 
 export default function HeroSection() {
   const t = useTranslations("common.website.home");
+  const { openAuthModal } = useAuthModal();
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const reducedMotion = useReducedMotion();
@@ -395,7 +396,7 @@ export default function HeroSection() {
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.designerSignIn")}
             </Button>
-            <Button component={Link} href={PageUrls.Authentication.SignIn} variant="outlined"
+            <Button type="button" onClick={() => openAuthModal({ role: "customer", view: "login" })} variant="outlined"
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.buyerSignIn")}
             </Button>
