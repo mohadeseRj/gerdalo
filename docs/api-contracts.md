@@ -69,6 +69,11 @@
 
 - `GET /api/{lang}/v1/account/wishlist?locale=fa` کارت محصولات ذخیره‌شده و منتشرشده در زبان درخواست را با همان ساختار کاتالوگ و صفحه‌بندی برمی‌گرداند. `GET .../wishlist/ids` شناسه‌های ذخیره‌شده را برای نمایش وضعیت قلب‌ها می‌دهد.
 - `PUT .../wishlist/{product}?locale=fa` محصول عمومی را به علاقه‌مندی‌های کاربر جاری اضافه می‌کند و `DELETE .../wishlist/{product}` آن را برای همان کاربر برمی‌دارد. هر دو پاسخ ۲۰۴ دارند و تکرار درخواست رکورد افزوده ایجاد نمی‌کند. محصولی که از انتشار خارج شود در فهرست عمومی کارت‌ها ظاهر نمی‌شود.
+
+### دیدگاه‌ها و پرسش‌های حساب بازار
+
+- `GET /api/{lang}/v1/account/comments` دیدگاه‌ها و پاسخ‌های ثبت‌شده با شناسهٔ حساب جاری را با متن ساده، زمان، وضعیت بررسی و اطلاعات مقالهٔ عمومی برمی‌گرداند. نتیجه خصوصی، صفحه‌بندی‌شده و از جدید به قدیم است.
+- `POST /api/{lang}/v1/blog/comments` همچنان دیدگاه مهمان می‌پذیرد. اگر درخواست با توکن معتبر یک حساب فعال ارسال شود، مالکیت از همان توکن ثبت می‌شود. توکن نامعتبر پاسخ ۴۰۱ دارد. دیدگاه‌های مهمان بر اساس ایمیل یا نام به حسابی منتسب نمی‌شوند.
 - `Terms` شکل `{data: {current, accepted, latest_acceptance}}` دارد. `current` شامل `version, body, effective_at` یا null است و `latest_acceptance` شامل `designer_id, version, accepted_at` یا null.
 - `Profile` شکل `{data: {version, phone, avatar, translations}}` دارد. ترجمه با کلید زبان و فیلدهای `name, slug, description, status, published_at` در صورت وجود و آواتار nullable است.
 - `TypeSettings` شامل `product_type, min_width, min_height, max_pixels, max_bytes, share_min_toman, share_max_toman, version` است.

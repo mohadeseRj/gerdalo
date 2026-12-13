@@ -57,6 +57,7 @@ export const PageUrls = {
     Wishlist: "/account/wishlist/",
     Account: "/account/",
     AccountAddresses: "/account/addresses/",
+    AccountComments: "/account/comments/",
     Orders: "/account/orders/",
     AccountSettings: "/account/settings/",
     Studio: "/studio/",

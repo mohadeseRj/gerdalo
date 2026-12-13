@@ -81,7 +81,12 @@ class Blog extends Model
 
     public function scopePublishedIn(Builder $query, string $locale): Builder
     {
-        return $query->published()->where('blogs.locale', $locale)
+        return $query->publishedInActiveLanguage()->where('blogs.locale', $locale);
+    }
+
+    public function scopePublishedInActiveLanguage(Builder $query): Builder
+    {
+        return $query->published()
             ->whereExists(fn ($languages) => $languages->selectRaw('1')->from('languages')
                 ->whereColumn('languages.code', 'blogs.locale')->where('languages.is_active', true));
     }

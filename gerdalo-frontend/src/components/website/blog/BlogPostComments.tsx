@@ -169,7 +169,7 @@ export function BlogPostComments({ blogId, initialCount }: BlogPostCommentsProps
   const showHeaderAndList = loading || showCount > 0 || !!listError;
 
   return (
-    <Box sx={{ mt: 5 }}>
+    <Box id="blog-comments" sx={{ mt: 5, scrollMarginTop: 110 }}>
       {showHeaderAndList && (
         <>
           <Divider sx={{ mb: 4 }} />

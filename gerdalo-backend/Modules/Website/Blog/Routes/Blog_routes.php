@@ -32,8 +32,8 @@ Route::group([
     Route::get('slug/{slug}', [PublicBlogController::class, 'showBySlug'])->where('slug', '[^/]+');
     Route::middleware(['optional-jwt-auth'])->group(function () {
         Route::get('{blogId}/comments', [PublicBlogCommentController::class, 'index'])->where('blogId', '[0-9]+');
+        Route::post('comments', [PublicBlogCommentController::class, 'store']);
     });
-    Route::post('comments', [PublicBlogCommentController::class, 'store']);
     Route::middleware(['auth:api', 'ensure-user-active'])->group(function () {
         Route::post('comments/{commentId}/like', [PublicBlogCommentController::class, 'like'])->where('commentId', '[0-9]+');
         Route::delete('comments/{commentId}/like', [PublicBlogCommentController::class, 'unlike'])->where('commentId', '[0-9]+');

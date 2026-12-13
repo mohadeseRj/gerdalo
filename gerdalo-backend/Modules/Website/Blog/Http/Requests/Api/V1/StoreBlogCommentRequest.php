@@ -12,7 +12,14 @@ class StoreBlogCommentRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return true;
+        if (! $this->bearerToken()) {
+            return true;
+        }
+
+        $user = $this->user('api');
+        abort_unless($user, 401);
+
+        return $user->is_active;
     }
 
     public function rules(): array

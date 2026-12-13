@@ -9,12 +9,12 @@ use Modules\Website\Blog\Http\Requests\Api\V1\StoreBlogCommentRequest;
 use Modules\Website\Blog\Repositories\BlogCommentRepo;
 
 /**
- * Public API for blog comments: list approved; guest submit; like requires auth.
+ * Public API for blog comments. Comment submission supports guest and authenticated users.
  */
 class PublicBlogCommentController extends BaseApiController
 {
     /**
-     * Submit a guest comment (name, email, body). No auth. Status pending.
+     * Submit a comment for moderation.
      */
     public function store(StoreBlogCommentRequest $request, BlogCommentRepo $repo): JsonResponse
     {

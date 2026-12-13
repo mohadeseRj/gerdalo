@@ -35,8 +35,7 @@ class BlogCommentRepo
     private const RATE_LIMIT_EMAIL_DECAY = 3600;
 
     /**
-     * Public: submit a guest comment (no auth). Always stores as guest (user_id null).
-     * New comments get status pending.
+     * Public: submit a comment for moderation and retain its authenticated author when present.
      */
     public function store(Request $request): JsonResponse
     {
@@ -88,7 +87,7 @@ class BlogCommentRepo
             $comment = BlogComment::create([
                 'blog_id' => $blogId,
                 'parent_id' => $parentId,
-                'user_id' => null,
+                'user_id' => $request->bearerToken() ? $request->user('api')?->id : null,
                 'email' => $email,
                 'name' => $name,
                 'last_name' => '',

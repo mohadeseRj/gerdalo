@@ -357,6 +357,22 @@
     "retry": "Retry",
     "signIn": "Sign in"
   },
+  "accountComments": {
+    "title": "Comments and questions",
+    "empty": "You haven't posted any comments with this account.",
+    "browse": "Browse the blog",
+    "loading": "Loading your comments…",
+    "error": "Your comments could not be loaded.",
+    "retry": "Retry",
+    "comment": "Blog comment",
+    "reply": "Reply to a comment",
+    "unavailableSource": "The original page is unavailable",
+    "statuses": {
+      "pending": "Awaiting review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    }
+  },
   "accountWishlist": {
     "title": "Wishlist",
     "addProduct": "Add {name} to your wishlist",

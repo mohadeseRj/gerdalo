@@ -1,5 +1,5 @@
 /**
- * Blog Comments API – public list + guest submit; likes require auth.
+ * Blog Comments API – public list and submit; likes require auth.
  */
 import apiClient from "@/lib/api-client";
 import type {
