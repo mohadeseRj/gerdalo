@@ -10,6 +10,7 @@ use Modules\Users\Http\Controllers\Api\V1\DesignerAccountController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerApplicationController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceAddressController;
+use Modules\Users\Http\Controllers\Api\V1\MarketplaceOrderController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceProfileController;
 use Modules\Users\Http\Middleware\EnsureDesignerAccess;
 use Modules\Users\Support\DesignerAccess;
@@ -21,6 +22,7 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
         Route::get('address-locations', [MarketplaceAddressController::class, 'locations']);
         Route::get('addresses', [MarketplaceAddressController::class, 'index']);
         Route::post('addresses', [MarketplaceAddressController::class, 'store'])->middleware('throttle:20,1,marketplace-addresses');
+        Route::get('orders', [MarketplaceOrderController::class, 'index']);
         Route::get('seller-application', [DesignerApplicationController::class, 'show']);
         Route::post('seller-application', [DesignerApplicationController::class, 'store'])
             ->middleware('throttle:10,1,seller-application');

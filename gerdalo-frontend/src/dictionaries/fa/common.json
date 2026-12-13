@@ -357,6 +357,31 @@
     "retry": "تلاش دوباره",
     "signIn": "ورود"
   },
+  "accountOrders": {
+    "title": "سفارش‌های من",
+    "tabs": { "all": "همه", "current": "جاری", "shipped": "ارسال شده", "cancelled": "لغو شده" },
+    "empty": {
+      "all": "هنوز سفارشی ثبت نکرده‌ای.",
+      "current": "سفارش جاری نداری.",
+      "shipped": "هنوز سفارشی ارسال نشده است.",
+      "cancelled": "سفارش لغوشده‌ای نداری."
+    },
+    "statuses": {
+      "pending_payment": "در انتظار پرداخت",
+      "paid": "پرداخت شده",
+      "processing": "در حال پردازش",
+      "preparing": "در حال آماده‌سازی",
+      "shipped": "ارسال شده",
+      "delivered": "تحویل داده شده",
+      "cancelled": "لغو شده",
+      "refunded": "بازگشت وجه"
+    },
+    "orderNumber": "سفارش شمارهٔ {number}",
+    "total": "{amount} تومان",
+    "loading": "در حال بارگذاری سفارش‌ها…",
+    "error": "سفارش‌ها بارگذاری نشدند.",
+    "retry": "تلاش دوباره"
+  },
   "accountAddresses": {
     "title": "آدرس‌های من",
     "add": "افزودن آدرس",

@@ -59,6 +59,11 @@
 - `GET /api/{lang}/v1/account/address-locations` فهرست استان‌ها و شهرها، نام فارسی و انگلیسی، و مختصات مرکز شهر را از دادهٔ محلی پروژه می‌دهد.
 - `GET /api/{lang}/v1/account/addresses` آدرس‌های صاحب حساب و کلیدهای اطلاعات هویتی ناقص را برمی‌گرداند. `POST` در همان مسیر آدرس ثبت‌شده و وضعیت جدید اطلاعات هویتی را با پاسخ ۲۰۱ می‌دهد.
 - ورودی شامل استان، شهر متعلق به آن استان، مختصات انتخابی، آدرس پستی، پلاک، واحد اختیاری و کد پستی است. اطلاعات گیرندهٔ دیگر با `recipient_is_other` الزامی می‌شوند. اعتبارسنجی اطلاعات هویتی فقط روی فیلدهای خالی حساب انجام می‌شود و تکمیل آن‌ها در همان تراکنش ثبت آدرس انجام می‌گیرد.
+
+### فهرست سفارش‌های حساب بازار
+
+- `GET /api/{lang}/v1/account/orders` خلاصهٔ سفارش‌های صاحب حساب را با شناسه، وضعیت، تاریخ ثبت و مبلغ تومان برمی‌گرداند. پاسخ از جدید به قدیم و با ۱۲ سفارش در هر صفحه مرتب می‌شود.
+- `tab=all` همهٔ وضعیت‌ها را می‌دهد. `current` وضعیت‌های در انتظار پرداخت، پرداخت‌شده، پردازش و آماده‌سازی را دارد. `shipped` شامل ارسال‌شده و تحویل‌شده است. `cancelled` سفارش‌های لغوشده را می‌دهد. بازگشت وجه در «همه» دیده می‌شود.
 - `Terms` شکل `{data: {current, accepted, latest_acceptance}}` دارد. `current` شامل `version, body, effective_at` یا null است و `latest_acceptance` شامل `designer_id, version, accepted_at` یا null.
 - `Profile` شکل `{data: {version, phone, avatar, translations}}` دارد. ترجمه با کلید زبان و فیلدهای `name, slug, description, status, published_at` در صورت وجود و آواتار nullable است.
 - `TypeSettings` شامل `product_type, min_width, min_height, max_pixels, max_bytes, share_min_toman, share_max_toman, version` است.

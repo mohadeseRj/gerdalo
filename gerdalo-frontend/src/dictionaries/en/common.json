@@ -357,6 +357,31 @@
     "retry": "Retry",
     "signIn": "Sign in"
   },
+  "accountOrders": {
+    "title": "My orders",
+    "tabs": { "all": "All", "current": "Current", "shipped": "Shipped", "cancelled": "Cancelled" },
+    "empty": {
+      "all": "You haven't placed an order yet.",
+      "current": "You have no current orders.",
+      "shipped": "No orders have been shipped yet.",
+      "cancelled": "You have no cancelled orders."
+    },
+    "statuses": {
+      "pending_payment": "Awaiting payment",
+      "paid": "Paid",
+      "processing": "Processing",
+      "preparing": "Preparing",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded"
+    },
+    "orderNumber": "Order #{number}",
+    "total": "{amount} toman",
+    "loading": "Loading your orders…",
+    "error": "Your orders could not be loaded.",
+    "retry": "Retry"
+  },
   "accountAddresses": {
     "title": "My addresses",
     "add": "Add address",

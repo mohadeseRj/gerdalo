@@ -2,6 +2,7 @@
 
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { List, ListItemButton, ListItemIcon, ListItemText, Paper } from "@mui/material";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
@@ -10,6 +11,7 @@ import { PageUrls } from "@/lib/pages";
 const pages = [
   { href: PageUrls.Website.Account, label: "marketplaceProfile.personalInformation", icon: PersonOutlineIcon },
   { href: PageUrls.Website.AccountAddresses, label: "accountAddresses.title", icon: LocationOnOutlinedIcon },
+  { href: PageUrls.Website.Orders, label: "accountOrders.title", icon: ReceiptLongOutlinedIcon },
 ] as const;
 
 export default function AccountNavigation() {
