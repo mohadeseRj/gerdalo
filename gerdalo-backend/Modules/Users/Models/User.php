@@ -71,6 +71,10 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     protected $hidden = [
         'password',
         'remember_token',
+        'national_id',
+        'birth_date',
+        'gender',
+        'contact_email',
     ];
 
 
@@ -80,6 +84,8 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'is_active'                => 'boolean',
         'designer_profile_version' => 'integer',
         'designer_application'     => 'array',
+        'national_id'               => 'encrypted',
+        'birth_date'                => 'date:Y-m-d',
         'role_ids'                 => 'array',
         'failed_login_attempts'    => 'integer',
         'last_failed_login_at'     => 'datetime',

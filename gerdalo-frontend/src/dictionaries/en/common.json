@@ -310,6 +310,29 @@
   },
   "marketplaceProfile": {
     "title": "My profile",
+    "navigation": "Profile navigation",
+    "personalInformation": "Personal information",
+    "fields": {
+      "first_name": "First name",
+      "last_name": "Last name",
+      "national_id": "National ID",
+      "birth_date": "Date of birth",
+      "gender": "Gender",
+      "contact_email": "Email"
+    },
+    "fieldErrors": {
+      "first_name": "Enter your first name.",
+      "last_name": "Enter your last name.",
+      "national_id": "Enter a 10-digit national ID.",
+      "birth_date": "Enter a valid date of birth.",
+      "gender": "Choose a gender option.",
+      "contact_email": "Enter a valid email address."
+    },
+    "genders": { "female": "Female", "male": "Male", "other": "Other" },
+    "unspecifiedGender": "Prefer not to say",
+    "contactEmailHint": "Contact email",
+    "save": "Save information",
+    "saved": "Your personal information was saved.",
     "levelOne": "Level 1 access",
     "levelTwo": "Level 2 access",
     "levelOneDescription": "Your account has access to shopping and personal product customization.",

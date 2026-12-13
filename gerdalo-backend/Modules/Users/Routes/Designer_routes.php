@@ -9,13 +9,17 @@ use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerAccountController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerApplicationController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
+use Modules\Users\Http\Controllers\Api\V1\MarketplaceProfileController;
 use Modules\Users\Http\Middleware\EnsureDesignerAccess;
 use Modules\Users\Support\DesignerAccess;
 
 Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer'])
-    ->prefix('api/{lang}/v1/account/seller-application')->controller(DesignerApplicationController::class)->group(function () {
-        Route::get('/', 'show');
-        Route::post('/', 'store')->middleware('throttle:10,1,seller-application');
+    ->prefix('api/{lang}/v1/account')->group(function () {
+        Route::get('profile', [MarketplaceProfileController::class, 'show']);
+        Route::put('profile', [MarketplaceProfileController::class, 'update']);
+        Route::get('seller-application', [DesignerApplicationController::class, 'show']);
+        Route::post('seller-application', [DesignerApplicationController::class, 'store'])
+            ->middleware('throttle:10,1,seller-application');
     });
 
 Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->group(function () {

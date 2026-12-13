@@ -72,9 +72,7 @@ export default function MarketplaceProfile() {
   }
 
   return (
-    <Stack component="main" spacing={3} sx={{ maxWidth: 680, mx: "auto", px: 2, py: { xs: 4, md: 7 } }}>
-      <Typography variant="h4" component="h1">{t("title")}</Typography>
-      {user && <Typography>{user.full_name}</Typography>}
+    <Stack component="section" spacing={2} sx={{ p: { xs: 2, md: 3 }, border: 1, borderColor: "divider", borderRadius: 1 }}>
       {loadError ? (
         <Alert severity="error" action={<Button onClick={() => setRetry((count) => count + 1)}>{t("retry")}</Button>}>{t("error")}</Alert>
       ) : state ? (

@@ -310,6 +310,29 @@
   },
   "marketplaceProfile": {
     "title": "پروفایل من",
+    "navigation": "منوی پروفایل",
+    "personalInformation": "اطلاعات کاربری",
+    "fields": {
+      "first_name": "نام",
+      "last_name": "نام خانوادگی",
+      "national_id": "کد ملی",
+      "birth_date": "تاریخ تولد",
+      "gender": "جنسیت",
+      "contact_email": "ایمیل"
+    },
+    "fieldErrors": {
+      "first_name": "نام را وارد کنید.",
+      "last_name": "نام خانوادگی را وارد کنید.",
+      "national_id": "کد ملی باید ۱۰ رقم باشد.",
+      "birth_date": "تاریخ تولد معتبر وارد کنید.",
+      "gender": "یکی از گزینه‌های جنسیت را انتخاب کنید.",
+      "contact_email": "یک آدرس ایمیل معتبر وارد کنید."
+    },
+    "genders": { "female": "زن", "male": "مرد", "other": "سایر" },
+    "unspecifiedGender": "ترجیح می‌دهم نگویم",
+    "contactEmailHint": "ایمیل تماس",
+    "save": "ذخیرهٔ اطلاعات",
+    "saved": "اطلاعات کاربری ذخیره شد.",
     "levelOne": "دسترسی سطح اول",
     "levelTwo": "دسترسی سطح دوم",
     "levelOneDescription": "این سطح شامل خرید و شخصی‌سازی محصول برای سفارش شخصی است.",
