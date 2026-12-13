@@ -79,6 +79,7 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'deleted_at'               => 'datetime',
         'is_active'                => 'boolean',
         'designer_profile_version' => 'integer',
+        'designer_application'     => 'array',
         'role_ids'                 => 'array',
         'failed_login_attempts'    => 'integer',
         'last_failed_login_at'     => 'datetime',
@@ -111,7 +112,12 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
      */
     public function scopeDesigners(Builder $query): Builder
     {
-        return $query->where('type', self::TYPE_DESIGNER);
+        return $query->marketplace()->whereNotNull('designer_status');
+    }
+
+    public function scopeMarketplace(Builder $query): Builder
+    {
+        return $query->whereIn('type', [self::TYPE_CUSTOMER, self::TYPE_DESIGNER]);
     }
 
     /**
@@ -129,7 +135,8 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
 
     public function isDesigner(): bool
     {
-        return $this->type === self::TYPE_DESIGNER;
+        return $this->type === self::TYPE_DESIGNER
+            || ($this->isCustomer() && $this->designer_status !== null);
     }
 
     public function translations()

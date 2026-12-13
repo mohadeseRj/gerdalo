@@ -11,6 +11,8 @@ import {
   STUDIO_BASE,
   DESIGNER_SIGN_IN_PATH,
   DESIGNER_REGISTER_PATH,
+  MARKETPLACE_SIGN_IN_PATH,
+  isAllowedLoginRedirect,
   ACCOUNT_BASE,
 } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
@@ -107,9 +109,9 @@ function localizePath(path: string, locale: string): string {
   return `/${locale}${clean}/`;
 }
 
-function redirectToSignIn(request: NextRequest, locale: string, pathnameWithoutLocale: string, clearToken: boolean) {
+function redirectToSignIn(request: NextRequest, locale: string, pathnameWithoutLocale: string, clearToken: boolean, signIn = SIGN_IN_PATH) {
   const url = request.nextUrl.clone();
-  url.pathname = localizePath(SIGN_IN_PATH, locale);
+  url.pathname = localizePath(signIn, locale);
   url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale)}`;
   const response = NextResponse.redirect(url);
   if (clearToken) {
@@ -175,15 +177,18 @@ export async function proxy(request: NextRequest) {
   }
 
   const isDesignerAuth = normalizedPath === DESIGNER_SIGN_IN_PATH || normalizedPath === DESIGNER_REGISTER_PATH;
-  if (isDesignerAuth || isStudioRoute(normalizedPath)) {
+  if (isDesignerAuth) {
     const url = request.nextUrl.clone();
-    if (!isDesignerAuth && userTypeFromToken !== "designer") {
-      url.pathname = localizePath(DESIGNER_SIGN_IN_PATH, "fa");
-      url.search = "";
-      const response = NextResponse.redirect(url);
-      if (hasStaleToken) response.cookies.delete("auth_token");
-      return response;
-    }
+    url.pathname = localizePath(MARKETPLACE_SIGN_IN_PATH, locale);
+    url.search = "";
+    url.searchParams.set("redirect", ACCOUNT_BASE);
+    if (normalizedPath === DESIGNER_REGISTER_PATH) url.searchParams.set("view", "register");
+    return NextResponse.redirect(url);
+  }
+  if (isStudioRoute(normalizedPath)) {
+    const url = request.nextUrl.clone();
+    if (!isAuthenticated) return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);
+    if (userTypeFromToken === "admin") return redirectHome(request, locale);
     if (locale !== "fa") {
       url.pathname = localizePath(normalizedPath, "fa");
       return NextResponse.redirect(url, 308);
@@ -207,30 +212,18 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAccountRoute(normalizedPath)) {
-    if (!isAuthenticated || userTypeFromToken !== "customer") {
+    if (!isAuthenticated || userTypeFromToken === "admin") {
       if (!isAuthenticated) {
-        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken);
+        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);
       }
       return redirectHome(request, locale);
     }
   }
 
-  if (isAuthenticated && isAuthRoute) {
+  if (isAuthenticated && (isAuthRoute || normalizedPath === MARKETPLACE_SIGN_IN_PATH)) {
     const redirectParam = request.nextUrl.searchParams.get("redirect");
-    const safeRedirect = redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//");
-    let targetPath: string;
-    if (safeRedirect) {
-      const r = redirectParam!;
-      const allowed =
-        (userTypeFromToken === "admin" && r.startsWith(WEBSITE_DASHBOARD_BASE)) ||
-        (userTypeFromToken === "designer" && r.startsWith(STUDIO_BASE)) ||
-        (userTypeFromToken === "customer" &&
-          !r.startsWith(WEBSITE_DASHBOARD_BASE) &&
-          !r.startsWith(STUDIO_BASE));
-      targetPath = allowed ? r : getPostLoginPath(userTypeFromToken!);
-    } else {
-      targetPath = getPostLoginPath(userTypeFromToken!);
-    }
+    const targetPath = isAllowedLoginRedirect(redirectParam, userTypeFromToken === "admin")
+      ? redirectParam : getPostLoginPath(userTypeFromToken!);
     const url = request.nextUrl.clone();
     url.pathname = localizePath(targetPath, isWebsiteDashboardRoute(targetPath) ? "fa" : locale);
     url.search = "";
@@ -241,7 +234,8 @@ export async function proxy(request: NextRequest) {
   const blogPath = normalizePath(PageUrls.Website.BlogList);
   const designersPath = normalizePath(PageUrls.Website.Designers);
   const footerPaths = [PageUrls.Website.About, PageUrls.Website.Contact, PageUrls.Website.PrivacyPolicy, PageUrls.Website.Terms];
-  const usesPersianRewrite = isAuthRoute || normalizedPath === "/" || footerPaths.some(path => normalizePath(path) === normalizedPath)
+  const usesPersianRewrite = isAuthRoute || isAccountRoute(normalizedPath) || normalizedPath === MARKETPLACE_SIGN_IN_PATH
+    || normalizedPath === "/" || footerPaths.some(path => normalizePath(path) === normalizedPath)
     || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
     || normalizedPath === designersPath || normalizedPath.startsWith(designersPath + "/");

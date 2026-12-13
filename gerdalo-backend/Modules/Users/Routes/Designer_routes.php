@@ -1,18 +1,26 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Auth\Http\Controllers\Api\V1\AuthController;
 use Modules\Catalog\Http\Controllers\Api\V1\DesignController;
 use Modules\Catalog\Http\Controllers\Api\V1\DesignerProductController;
 use Modules\Catalog\Http\Controllers\Api\V1\DesignerProductTypeController;
 use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerAccountController;
+use Modules\Users\Http\Controllers\Api\V1\DesignerApplicationController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
 use Modules\Users\Http\Middleware\EnsureDesignerAccess;
 use Modules\Users\Support\DesignerAccess;
 
+Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer'])
+    ->prefix('api/{lang}/v1/account/seller-application')->controller(DesignerApplicationController::class)->group(function () {
+        Route::get('/', 'show');
+        Route::post('/', 'store')->middleware('throttle:10,1,seller-application');
+    });
+
 Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->group(function () {
-    Route::post('auth/register', [DesignerAccountController::class, 'register'])->middleware('throttle:5,1,designer-register');
-    Route::post('auth/login', [DesignerAccountController::class, 'login'])->middleware('throttle:12,1,designer-login');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1,designer-register');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:12,1,designer-login');
     Route::middleware(['auth:api', EnsureDesignerAccess::class])->group(function () {
         Route::get('terms', [DesignerAccountController::class, 'terms']);
         Route::post('terms', [DesignerAccountController::class, 'acceptTerms'])

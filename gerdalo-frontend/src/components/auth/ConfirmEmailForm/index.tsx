@@ -14,12 +14,12 @@ import LoginIcon from "@mui/icons-material/Login";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import AuthLayout from "../AuthLayout";
 import authService from "@/services/auth.service";
-import { DESIGNER_SIGN_IN_PATH, SIGN_IN_PATH } from "@/lib/redirects";
+import { MARKETPLACE_SIGN_IN_PATH, SIGN_IN_PATH } from "@/lib/redirects";
 
 const ConfirmEmailForm: React.FC = () => {
   const t = useTranslations("common.auth");
   const searchParams = useSearchParams();
-  const signInPath = searchParams.get("account") === "designer" ? DESIGNER_SIGN_IN_PATH : SIGN_IN_PATH;
+  const signInPath = searchParams.get("account") === "designer" ? MARKETPLACE_SIGN_IN_PATH : SIGN_IN_PATH;
   const locale = useLocale();
   const [loading, setLoading] = React.useState(true);
   const [verified, setVerified] = React.useState(false);

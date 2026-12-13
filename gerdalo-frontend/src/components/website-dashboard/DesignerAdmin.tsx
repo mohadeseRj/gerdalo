@@ -22,6 +22,7 @@ type Action = (typeof designerTransitions)[keyof typeof designerTransitions][num
 
 export default function DesignerAdmin() {
   const t = useTranslations("designer");
+  const account = useTranslations("common.marketplaceProfile");
   const format = useFormatter();
   const { user, loading } = useAuth();
   const permissions = user?.permissions;
@@ -90,7 +91,10 @@ export default function DesignerAdmin() {
     setReasonError(false);
     try {
       await apiClient(`${endpoint}/${detail.id}/${action}`, {
-        method: "POST", requiresAuth: true, body: JSON.stringify(action === "reject" ? { reason } : {}),
+        method: "POST", requiresAuth: true, body: JSON.stringify({
+          application_id: detail.application?.id,
+          ...(action === "reject" ? { reason } : {}),
+        }),
       });
       setReason("");
       setExpanded(false);
@@ -164,6 +168,18 @@ export default function DesignerAdmin() {
                     </Stack>
                   ))}
                 </Stack>
+                {detail.application && (
+                  <Stack component="dl" spacing={1} m={0}>
+                    <Typography component="dt" fontWeight={700}>{account("apply")}</Typography>
+                    <Typography component="dd">{date(detail.application.submitted_at)}</Typography>
+                    {(["experience", "plans", "portfolio"] as const).map((field) => (
+                      <Box key={field}>
+                        <Typography component="dt" fontWeight={700}>{account(field)}</Typography>
+                        <Typography component="dd" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{detail.application?.[field] || t("none")}</Typography>
+                      </Box>
+                    ))}
+                  </Stack>
+                )}
                 {!editingProfile && detail.profile.translations.fa?.description && (
                   <Box>
                     <Typography fontWeight={700}>{t("about")}</Typography>

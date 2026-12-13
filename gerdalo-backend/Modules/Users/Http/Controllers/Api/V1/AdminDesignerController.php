@@ -46,6 +46,7 @@ final class AdminDesignerController extends Controller
             'profile' => $profile,
             'languages' => \Modules\Catalog\Services\AdminTranslationService::languages(),
             'reason' => $designer->designer_rejection_reason,
+            'application' => $designer->designer_application,
             'current_terms_version' => $current?->version,
             'accepted_current_terms' => $current && $terms->accepted($designer, $current->version),
             'latest_acceptance' => $terms->latestAcceptance($designer),
@@ -55,11 +56,12 @@ final class AdminDesignerController extends Controller
 
     public function transition(Request $request, string $id, string $action, LogService $logs): JsonResponse
     {
-        $data = $action === 'reject'
-            ? $request->validate(['reason' => ['required', 'string', 'max:2000']])
-            : [];
+        $data = $request->validate([
+            'reason' => [$action === 'reject' ? 'required' : 'nullable', 'string', 'max:2000'],
+            'application_id' => ['nullable', 'uuid'],
+        ]);
         [$allowed, $target] = match ($action) {
-            'approve' => [[DesignerAccess::PENDING, DesignerAccess::REJECTED], DesignerAccess::APPROVED],
+            'approve' => [[DesignerAccess::PENDING], DesignerAccess::APPROVED],
             'reject' => [[DesignerAccess::PENDING], DesignerAccess::REJECTED],
             'disable' => [[DesignerAccess::APPROVED], DesignerAccess::DISABLED],
             'enable' => [[DesignerAccess::DISABLED], DesignerAccess::APPROVED],
@@ -67,11 +69,18 @@ final class AdminDesignerController extends Controller
         $designer = DB::transaction(function () use ($id, $request, $action, $allowed, $target, $data, $logs) {
             $designer = User::query()->designers()->lockForUpdate()->findOrFail($id);
             abort_unless(in_array($designer->designer_status, $allowed, true), 409);
-            $before = $designer->only(['designer_status', 'is_active', 'designer_rejection_reason']);
+            if (in_array($action, ['approve', 'reject'], true)) {
+                abort_unless(($designer->designer_application['id'] ?? null) === ($data['application_id'] ?? null), 409);
+            }
+            $before = $designer->only(['designer_status', 'designer_rejection_reason']);
             $designer->designer_status = $target;
-            $designer->is_active = $target === DesignerAccess::APPROVED;
-            $designer->designer_rejection_reason = $data['reason'] ?? null;
+            $designer->designer_rejection_reason = $action === 'reject' ? $data['reason'] : null;
             $designer->save();
+            if ($target === DesignerAccess::APPROVED) {
+                $designer->assignRole(User::TYPE_DESIGNER);
+            } elseif ($target === DesignerAccess::DISABLED) {
+                $designer->removeRole(User::TYPE_DESIGNER);
+            }
             LogService::audit($request->user(), 'user', 'designer.'.$action, [
                 'changes' => $logs->buildChangesMeta($before, $designer->only(array_keys($before))),
             ], 'user', $designer->id);

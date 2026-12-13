@@ -49,7 +49,7 @@ DB::transaction(function () {
     foreach (['fixture' => DesignerAccess::APPROVED, 'pending' => DesignerAccess::PENDING, 'disabled' => DesignerAccess::DISABLED] as $code => $status) {
         $profile = User::create([
             'email' => "designer-test-$code@example.test", 'password' => $password, 'type' => User::TYPE_DESIGNER,
-            'first_name' => 'طراح', 'last_name' => 'آزمایشی', 'is_active' => $status === DesignerAccess::APPROVED,
+            'first_name' => 'طراح', 'last_name' => 'آزمایشی', 'is_active' => true,
             'phone' => $code === 'fixture' ? '09111112345' : null,
         ]);
         $profile->forceFill(['designer_status' => $status, 'email_verified_at' => now()])->save();

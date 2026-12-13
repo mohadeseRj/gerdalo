@@ -7,7 +7,7 @@ import PanelMuiTheme from "@/components/panel/PanelMuiTheme";
 import PanelShell from "@/components/panel/PanelShell";
 import { DirectionProvider } from "@/contexts/DirectionContext";
 import { SiteSettingsProvider } from "@/contexts/SiteSettingsContext";
-import { DESIGNER_SIGN_IN_PATH, STUDIO_BASE } from "@/lib/redirects";
+import { MARKETPLACE_SIGN_IN_PATH, STUDIO_BASE } from "@/lib/redirects";
 import authService from "@/services/auth.service";
 import type { SEOSettings } from "@/types/seo";
 
@@ -19,7 +19,7 @@ export default function StudioShell({ children, settings }: { children: ReactNod
   async function logout() {
     setLogoutBusy(true);
     await authService.logout("fa");
-    window.location.assign(DESIGNER_SIGN_IN_PATH + "/");
+    window.location.assign(MARKETPLACE_SIGN_IN_PATH + "/");
   }
 
   return (

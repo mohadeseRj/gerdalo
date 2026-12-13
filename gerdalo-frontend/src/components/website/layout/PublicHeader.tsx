@@ -53,11 +53,11 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   const lastScrollY = useRef(0);
 
   const authState = resolveHeaderAuthState(isAuthenticated, user?.type);
-  const isMarketplaceUser = authState === "buyer" || authState === "designer";
+  const isMarketplaceUser = authState === "buyer";
   const accountMenu =
     authState === "guest"
       ? []
-      : getAccountMenuForAuthState(authState).map((item) => ({
+      : getAccountMenuForAuthState(authState, user?.can_sell).map((item) => ({
           ...item,
           label: t(`${getAccountMenuTranslationKey(authState)}.${item.labelKey}`),
         }));
@@ -380,7 +380,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                   userName={user?.full_name || user?.email || ""}
                   avatarUrl={user?.avatar?.url ?? null}
                   buyerLabel={t("myAccount")}
-                  designerLabel={t("myStore")}
                   adminLabel={t("adminPanel")}
                   guestLabel={t("signInRegister")}
                   menuItems={accountMenu}
@@ -581,7 +580,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               type="button"
               onClick={() => {
                 setMobileOpen(false);
-                openAuthModal({ role: "customer", view: "login" });
+                openAuthModal();
               }}
               sx={{
                 mt: 1,
@@ -608,7 +607,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
             <>
               <Box sx={{ borderTop: `1px solid ${BORDER}`, my: 1.5 }} />
               <Typography sx={{ px: 2, pt: 1, pb: 0.5, color: MUTED, fontSize: 12, fontWeight: 700 }}>
-                {authState === "admin" ? t("adminPanel") : authState === "designer" ? t("myStore") : t("myAccount")}
+                {authState === "admin" ? t("adminPanel") : t("myAccount")}
               </Typography>
               {accountMenu.map((item) =>
                 item.danger ? (

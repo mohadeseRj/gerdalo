@@ -18,7 +18,8 @@ class AdminProductController
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'search' => ['sometimes', 'string', 'max:200'],
             'category_id' => ['sometimes', 'integer', 'exists:catalog_categories,id'],
-            'designer_id' => ['sometimes', 'integer', Rule::exists('users', 'id')->where('type', 'designer')],
+            'designer_id' => ['sometimes', 'integer', Rule::exists('users', 'id')
+                ->whereIn('type', ['customer', 'designer'])->whereNotNull('designer_status')->withoutTrashed()],
             'product_id' => ['sometimes', 'integer', 'min:1'],
             'status' => ['sometimes', Rule::in(['draft', 'published', 'inactive'])],
         ]);

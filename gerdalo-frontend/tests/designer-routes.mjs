@@ -10,8 +10,7 @@ const api = process.env.DESIGNER_TEST_API ? new URL(process.env.DESIGNER_TEST_AP
 if (api) assert.ok(["localhost", "127.0.0.1"].includes(api.hostname));
 
 async function login(account) {
-  const path = account === "admin" ? "fa/v1/auth/login" : "fa/v1/designer/auth/login";
-  const response = await fetch(new URL(path, api), {
+  const response = await fetch(new URL("fa/v1/auth/login", api), {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ email: `designer-test-${account}@example.test`, password: "Designer-fixture-123" }),
@@ -22,27 +21,22 @@ async function login(account) {
   return { Cookie: `auth_token=${data.access_token}` };
 }
 
-test("designer sign-in and registration are independent, labelled Persian forms", async () => {
-  for (const [path, title, fields] of [
-    ["sign-in", words.signIn, ["email", "password"]],
-    ["register", words.register, ["first_name", "last_name", "email", "password", "password_confirmation"]],
-  ]) {
+test("legacy designer links open the shared marketplace entry", async () => {
+  for (const [path, view] of [["sign-in", null], ["register", "register"]]) {
     const response = await request(`/designer/${path}/`);
-    assert.equal(response.status, 200);
-    const html = await response.text();
-    assert.match(html, /<html[^>]+lang="fa"[^>]+dir="rtl"/);
-    assert.ok(html.includes(title));
-    for (const field of fields) {
-      assert.match(html, new RegExp(`<label[^>]+for="designer-${field}"`));
-      assert.match(html, new RegExp(`<input[^>]+name="${field}"`));
-    }
-    assert.doesNotMatch(html, /name="(?:type|designer_status|role_ids)"/);
+    assert.equal(response.status, 307);
+    const destination = new URL(response.headers.get("location"), origin);
+    assert.equal(destination.pathname, "/account-access/");
+    assert.equal(destination.searchParams.get("redirect"), "/account/");
+    assert.equal(destination.searchParams.get("view"), view);
+    assert.equal((await request(destination.pathname + destination.search)).status, 200);
   }
 });
 
-test("guest studio redirects to designer login while guest admin redirects to admin login", async () => {
+test("guest studio and profile share marketplace sign-in while admin uses admin sign-in", async () => {
   for (const [path, destination] of [
-    ["/studio/terms/", "/designer/sign-in/"],
+    ["/studio/terms/", "/account-access/"],
+    ["/account/", "/account-access/"],
     ["/grdl-pnl/designers/", "/authentication/sign-in/"],
   ]) {
     const response = await request(path);
@@ -51,10 +45,10 @@ test("guest studio redirects to designer login while guest admin redirects to ad
   }
 });
 
-test("the English-prefixed designer login canonicalizes to the Persian route", async () => {
+test("the English legacy designer login opens the English marketplace entry", async () => {
   const response = await request("/en/designer/sign-in/");
-  assert.equal(response.status, 308);
-  assert.equal(new URL(response.headers.get("location"), origin).pathname, "/designer/sign-in/");
+  assert.equal(response.status, 307);
+  assert.equal(new URL(response.headers.get("location"), origin).pathname, "/en/account-access/");
 });
 
 test("studio renders the dashboard, rules and own settings only with a designer account", { skip: !api }, async () => {

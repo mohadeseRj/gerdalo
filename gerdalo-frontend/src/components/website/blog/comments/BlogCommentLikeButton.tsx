@@ -52,7 +52,7 @@ export function BlogCommentLikeButton({
       applyUpdate(res.data.liked_by_current_user, res.data.likes_count);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        openAuthModal({ role: "customer", view: "login", redirect: pathname });
+        openAuthModal({ redirect: pathname });
       }
     } finally {
       setLoading(false);
@@ -116,7 +116,7 @@ export function BlogCommentLikeButton({
         variant="soft"
         size="small"
         sx={buttonSx}
-        onClick={() => openAuthModal({ role: "customer", view: "login", redirect: pathname })}>
+        onClick={() => openAuthModal({ redirect: pathname })}>
         {content}
       </Button>
     );

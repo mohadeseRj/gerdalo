@@ -82,17 +82,14 @@ try {
     await send("Page.navigate", { url: `${origin}${path}` });
     await until(`location.pathname === ${JSON.stringify(path)} && document.documentElement?.lang === "${locale}" && document.querySelector("h1")`);
     assert.equal(await evaluate("document.documentElement.dir"), locale === "fa" ? "rtl" : "ltr");
-    assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${pathFor(locale, "designer/register/")}"]'))`));
-    const designerLogin = pathFor(locale, "designer/sign-in/");
-    assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${designerLogin}"]'))`));
-    assert.ok((await fetch(`${origin}${designerLogin}`)).ok);
-    const sharedLogin = pathFor(locale, "authentication/sign-in/");
+    assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${pathFor(locale, "account/")}"]'))`));
+    const sharedLogin = pathFor(locale, "account-access/");
     assert.ok((await fetch(`${origin}${sharedLogin}`)).ok);
     const messages = JSON.parse(readFileSync(new URL(`../src/dictionaries/${locale}/common.json`, import.meta.url), "utf8"));
     const buyerLabel = JSON.stringify(messages.website.home.hero.buyerSignIn);
     await until(`(() => {
       const dialog = document.querySelector('[role="dialog"]');
-      if (dialog) return dialog.querySelector('input[inputmode="tel"]') && dialog.querySelector('input[type="password"]');
+      if (dialog) return dialog.querySelector('input[name="identifier"]') && dialog.querySelector('input[type="password"]') && !dialog.querySelector('[role="tablist"]');
       [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${buyerLabel})?.click();
       return false;
     })()`);
@@ -144,7 +141,8 @@ try {
     await until(`location.pathname === "${detail}" && document.querySelector("main h1")?.textContent === ${JSON.stringify(data.posts[0].title)}`);
     const registration = await fetch(`${origin}${pathFor(locale, "designer/register/")}`);
     assert.equal(registration.status, 200);
-    assert.equal(new URL(registration.url).pathname, "/designer/register/");
+    assert.equal(new URL(registration.url).pathname, pathFor(locale, "account-access/"));
+    assert.equal(new URL(registration.url).searchParams.get("view"), "register");
     for (const route of ["about/", "contact/", "terms/", "privacy-policy/"]) {
       const href = pathFor(locale, route);
       assert.ok(await evaluate(`Boolean(document.querySelector('footer a[href="${href}"]'))`), href);
@@ -152,7 +150,7 @@ try {
     }
     console.log(`PASS ${locale}: category controls and filter, product visibility and prices, blog archive and detail`);
   }
-  if (empty) console.log("PASS fa/en: empty sections are hidden and designer registration remains available");
+  if (empty) console.log("PASS fa/en: empty sections are hidden and shared account entry remains available");
 
   if (testAdmin && !empty) {
     const login = await fetch(`${api}/fa/v1/auth/login`, {

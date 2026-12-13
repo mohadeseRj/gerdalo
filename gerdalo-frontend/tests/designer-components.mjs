@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 // Component smoke checks against disposable Laravel fixtures and a local Next.js build.
@@ -8,6 +8,8 @@ const api = new URL(process.env.DESIGNER_TEST_API ?? "http://127.0.0.1:8186/api/
 const cdp = new URL(process.env.DESIGNER_TEST_CDP ?? "http://127.0.0.1:9228");
 for (const url of [origin, api, cdp]) assert.ok(["localhost", "127.0.0.1"].includes(url.hostname));
 const words = JSON.parse(await readFile(new URL("../src/dictionaries/fa/designer.json", import.meta.url), "utf8"));
+const common = JSON.parse(await readFile(new URL("../src/dictionaries/fa/common.json", import.meta.url), "utf8"));
+const profileWords = common.marketplaceProfile;
 const password = "Designer-fixture-123";
 const tab = await (await fetch(new URL("/json/new?about:blank", cdp), { method: "PUT" })).json();
 const socket = new WebSocket(tab.webSocketDebuggerUrl);
@@ -65,12 +67,23 @@ function setValue(css, value) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
 }
-async function signIn(account, secret = password) {
-  await open("/designer/sign-in/", selector("#designer-email"));
-  await until(hydrated("main form"));
-  await setInput("email", `designer-test-${account}@example.test`);
+async function openMarketplaceAuth(destination, register = false) {
+  await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
+  const params = new URLSearchParams({ redirect: destination });
+  if (register) params.set("view", "register");
+  await send("Page.navigate", { url: new URL(`/account-access/?${params}`, origin).href });
+  await until(hydrated(register ? 'input[name="first_name"]' : 'input[name="identifier"]'));
+}
+
+async function signInWith(identifier, secret, destination) {
+  await openMarketplaceAuth(destination);
+  await setInput("identifier", identifier);
   await setInput("password", secret);
-  await click(selector('form button[type="submit"]'));
+  await click(selector('[role="dialog"] form button[type="submit"]'));
+}
+
+function signIn(account, secret = password, destination = "/studio/") {
+  return signInWith(`designer-test-${account}@example.test`, secret, destination);
 }
 async function adminSession() {
   const response = await fetch(new URL("fa/v1/auth/login", api), {
@@ -358,22 +371,67 @@ async function designerComponents() {
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 
-  await open("/designer/register/", hydrated("main form"));
+  await openMarketplaceAuth("/account/", true);
   await setInput("first_name", "طراح");
   await setInput("last_name", "آزمایشی");
-  await setInput("email", `designer-browser-${randomUUID()}@example.test`);
+  const phoneNumber = `091${randomInt(10_000_000, 99_999_999)}`;
+  await setInput("phone", phoneNumber);
   await setInput("password", password);
   await setInput("password_confirmation", password);
-  await click(selector('main form button[type="submit"]'));
-  await until(contains(words.registered));
-  console.log("PASS registration form and email verification notice");
+  await click(selector('[role="dialog"] form button[type="submit"]'));
+  await until(contains(common.auth.modal.registerSuccess));
+  await setInput("identifier", phoneNumber);
+  await setInput("password", password);
+  await click(selector('[role="dialog"] form button[type="submit"]'));
+  await until(`location.pathname === '/account/' && ${contains(profileWords.levelOne)}`);
+  await click(button(profileWords.apply));
+  await until(hydrated('textarea[name="experience"]'));
+  await setValue('textarea[name="experience"]', "Textile illustration");
+  await setValue('textarea[name="plans"]', "Original patterns");
+  await click(button(profileWords.send));
+  await until(contains(profileWords.pending_review));
+  console.log("PASS common registration, phone sign-in, application modal and profile notification");
 
-  await signIn("pending", "Invalid-123");
-  await until(contains(words.invalidLogin));
-  await signIn("pending");
-  await until(contains(words.statusMessages.pending_review));
+  const applicationDialog = selector('[role="dialog"]');
+  const openApplicationInAdmin = async (answer) => {
+    await adminSession();
+    await open("/grdl-pnl/designers/", selector("tbody tr"));
+    await setInput("q", phoneNumber);
+    await click(button(words.searchButton));
+    await until("document.querySelectorAll('tbody tr').length === 1");
+    await click(selector("tbody button"));
+    await until(`${applicationDialog}?.innerText.includes(${quote(answer)})`);
+  };
+  const reviewNote = "Please include your portfolio.";
+  await openApplicationInAdmin("Original patterns");
+  await click(button(words.actions.reject, applicationDialog));
+  await until(hydrated("#designer-reason"));
+  await setValue("#designer-reason", reviewNote);
+  await click(`${applicationDialog}.querySelector('button[type="submit"]')`);
+  await until(contains(words.saved));
+  await signInWith(phoneNumber, password, "/account/");
+  await until(contains(reviewNote));
+  await click(button(profileWords.resubmit));
+  await until(hydrated('input[name="portfolio"]'));
+  assert.equal(await evaluate(`${selector('textarea[name="experience"]')}.value`), "Textile illustration");
+  await setInput("portfolio", "https://example.test/portfolio");
+  await click(button(profileWords.send));
+  await until(contains(profileWords.pending_review));
+  await openApplicationInAdmin("https://example.test/portfolio");
+  await click(button(words.actions.approve, applicationDialog));
+  await until(contains(words.saved));
+  await signInWith(phoneNumber, password, "/account/");
+  await until(contains(profileWords.levelTwo));
+  assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="/studio/"]'))`));
+  console.log("PASS admin rejection, private reason, corrected application and level-two approval");
+
+  await signIn("pending", "Invalid-123", "/account/");
+  await until(selector('[role="dialog"] [role="alert"]'));
   assert.equal(await evaluate("Boolean(localStorage.getItem('auth_token'))"), false);
-  console.log("PASS login errors and pending account status");
+  await signIn("pending", password, "/account/");
+  await until(contains(profileWords.pending_review));
+  assert.equal(await evaluate("Boolean(localStorage.getItem('auth_token'))"), true);
+  console.log("PASS login errors and level-one access while the application is pending");
 
   await signIn("fixture");
   await until(`location.pathname === '/studio/' && ${contains(words.counts.total)}`);

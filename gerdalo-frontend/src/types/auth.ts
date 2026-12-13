@@ -18,6 +18,7 @@ export interface User {
   phone?: string;
   about?: string | null;
   type: 'customer' | 'designer' | 'admin';
+  can_sell?: boolean;
   role_ids: number[];
   roles?: { id: number; name: string; display_name: string }[];
   permissions?: string[];

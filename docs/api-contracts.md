@@ -8,8 +8,8 @@
 
 | متد | مسیر نسبی | middleware | نام | نمونهٔ ساختار موفق | خطاهای کاربردی |
 |---|---|---|---|---|---|
-| POST | `auth/login` | L → `throttle:12,1,designer-login` | — | `200 Login / AccountStatus` | 401، 422، 429 |
-| POST | `auth/register` | L → `throttle:5,1,designer-register` | — | `201 {data: {status}}` | 422، 429 |
+| POST | `auth/login` | L → `throttle:12,1,designer-login` | — | `200 Login` | 401، 403، 422، 423، 429 |
+| POST | `auth/register` | L → `throttle:5,1,designer-register` | — | `201 Registration` | 422، 429 |
 | GET / HEAD | `collections` | D | — | `200 Page<Taxonomy>` | 422 |
 | POST | `collections` | D → `throttle:30,1,studio-taxonomy` | — | `201 {data: TaxonomyDetail}` | 422، 429 |
 | GET / HEAD | `collections/products` | D | — | `200 Page<{id, name, designer_id, status, review_status}>` | 422 |
@@ -46,7 +46,13 @@
 ## شکل داده‌ها
 
 - `Page<T>` شامل `current_page, data: [T], first_page_url, from, last_page, last_page_url, links, next_page_url, path, per_page, prev_page_url, to, total` است. لینک‌ها `url, label, active` و برای پیوندهای صفحه، قبلی و بعدی فیلد `page` دارند. اندازهٔ صفحه برای محصول و فایل ۲۰ و برای رده‌بندی و گزینه‌های عضویت ۲۵ است.
-- `Login` و `AccountStatus` شکل `{success, code, message, data}` دارند. دادهٔ ورود شامل `access_token, token_type, expires_in_minutes, user` و کد `LOGIN_SUCCESS` است. دادهٔ وضعیت شامل `status, email_verified, reason` و کد `DESIGNER_ACCOUNT_STATUS` است. فیلد `user` از serializer احراز هویت مشترک می‌آید.
+- مسیرهای قدیمی احراز هویت طراح به همان کنترلر مشترک مسیرهای `/api/{lang}/v1/auth` وصل‌اند. `Login` با کد `LOGIN_SUCCESS` توکن و `user.can_sell` را برمی‌گرداند. `Registration` با کد `ACCOUNT_CREATED` حساب سطح اول می‌سازد. هر دو شکل `{success, code, message, data}` دارند.
+
+### درخواست دسترسی فروش
+
+- `GET /api/{lang}/v1/account/seller-application` برای کاربر بازار فعال، `{data: {level, status, reason, application}}` را برمی‌گرداند. `application` آخرین پاسخ‌ها، زمان و شناسهٔ درخواست را دارد. قبل از درخواست اول، `status` و `application` تهی هستند.
+- `POST` در همان مسیر `experience` و `plans` را می‌گیرد. `portfolio` یک URL اختیاری HTTP/HTTPS است. ثبت موفق پاسخ ۲۰۱ و درخواست در حال بررسی پاسخ ۴۰۹ دارد. بعد از رد می‌توان درخواست اصلاح‌شده فرستاد.
+- جزئیات ادمین شامل آخرین درخواست است. `approve` و `reject` برای فرم‌های جدید به `application_id` نیاز دارند. تصمیم دربارهٔ درخواست قدیمی پاسخ ۴۰۹ دارد و برای رد `reason` الزامی است. `disable` و `enable` دسترسی فروش را تغییر می‌دهند.
 - `Terms` شکل `{data: {current, accepted, latest_acceptance}}` دارد. `current` شامل `version, body, effective_at` یا null است و `latest_acceptance` شامل `designer_id, version, accepted_at` یا null.
 - `Profile` شکل `{data: {version, phone, avatar, translations}}` دارد. ترجمه با کلید زبان و فیلدهای `name, slug, description, status, published_at` در صورت وجود و آواتار nullable است.
 - `TypeSettings` شامل `product_type, min_width, min_height, max_pixels, max_bytes, share_min_toman, share_max_toman, version` است.
@@ -66,7 +72,7 @@
 | خانوادهٔ مسیرها | تست Feature | بررسی مالکیت و دسترسی |
 |---|---|---|
 | همهٔ مسیرهای محافظت‌شده | `DesignerApiContractTest` | متد، مسیر، نام و middleware هر ۳۴ route، و پاسخ ۴۰۱ مهمان و ۴۰۳ طراح فاقد شرایط برای هر ۳۲ مسیر خصوصی |
-| ورود، ثبت‌نام و قوانین | `DesignerAccountTest` و `DesignerApiContractTest` | ورود محدود به حساب طراح و احراز هویت، ثبت‌نام با وضعیت اولیه، و خواندن و ثبت پذیرش برای کاربر جاری |
+| ورود، ثبت‌نام و قوانین | `DesignerAccountTest` و `DesignerApiContractTest` | ورود مشترک، رد و اصلاح درخواست، تصمیم روی نسخهٔ جاری، ارتقا و تعلیق فروش با حفظ شناسهٔ حساب، و خواندن و ثبت پذیرش برای کاربر جاری |
 | پروفایل و داشبورد | `DesignerProfileTest` | تلاش با شناسهٔ طراح دیگر در query و ورودی، عدم تغییر پروفایل او و شمارندهٔ محدود به طراح |
 | فایل و نسخه | `DesignFilesTest` و `DesignerApiContractTest` | فهرست، جزئیات، افزودن نسخه، پیش‌نمایش، دانلود و شناسهٔ نسخهٔ طرح دیگر زیر URL طرح خود |
 | نوع و مدل قابل انتخاب | `DesignerProductWorkflowTest` و `DesignerApiContractTest` | تنظیمات و مدل‌های مجاز از کاتالوگ‌اند. دسترسی با گیت پنل و قیود نوع آزموده شده است. |

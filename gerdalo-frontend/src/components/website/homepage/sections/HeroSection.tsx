@@ -12,7 +12,7 @@ import { useTheme } from "@mui/material/styles";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
+import { ACCOUNT_BASE } from "@/lib/redirects";
 import { useAuthModal } from "@/contexts/AuthModalContext";
 import { FullWidthLayout } from "@/components/website/layout";
 import { fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
@@ -391,12 +391,12 @@ export default function HeroSection() {
             }}>
             <Button
               component={Link}
-              href={DESIGNER_SIGN_IN_PATH}
+              href={ACCOUNT_BASE}
               variant="contained"
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.designerSignIn")}
             </Button>
-            <Button type="button" onClick={() => openAuthModal({ role: "customer", view: "login" })} variant="outlined"
+            <Button type="button" onClick={() => openAuthModal()} variant="outlined"
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.buyerSignIn")}
             </Button>

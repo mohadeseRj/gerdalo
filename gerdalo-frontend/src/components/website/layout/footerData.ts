@@ -1,5 +1,4 @@
 import { PageUrls } from "@/lib/pages";
-import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
 
 export type FooterNavLink = {
   id: string;
@@ -13,8 +12,7 @@ export type FooterNavLink = {
     | "contact"
     | "privacy"
     | "terms"
-    | "buyers"
-    | "designersAuth";
+    | "account";
   href: string;
 };
 
@@ -51,8 +49,7 @@ export const FOOTER_GERDALO_LINKS: FooterNavLink[] = [
 
 /** Sign-in / register column links. */
 export const FOOTER_AUTH_LINKS: FooterNavLink[] = [
-  { id: "buyers", labelKey: "buyers", href: PageUrls.Authentication.SignIn },
-  { id: "designersAuth", labelKey: "designersAuth", href: DESIGNER_SIGN_IN_PATH },
+  { id: "account", labelKey: "account", href: PageUrls.Website.Account },
 ];
 
 export type FooterColumn = {

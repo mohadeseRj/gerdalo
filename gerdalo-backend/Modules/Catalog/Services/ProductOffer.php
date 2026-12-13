@@ -16,7 +16,7 @@ class ProductOffer {
     // Shared by listing, detail and future cart validation. Never persist this snapshot as inventory truth.
     public static function purchasableSql(string $variant): string {
         $designer = "products.designer_id IS NULL OR EXISTS (
-            SELECT 1 FROM users AS owner WHERE owner.id = products.designer_id AND owner.type = 'designer'
+            SELECT 1 FROM users AS owner WHERE owner.id = products.designer_id AND owner.type IN ('customer', 'designer')
                 AND owner.designer_status = 'approved' AND owner.is_active = 1 AND owner.deleted_at IS NULL
         )";
 

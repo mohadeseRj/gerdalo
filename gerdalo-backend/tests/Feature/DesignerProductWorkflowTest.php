@@ -117,6 +117,7 @@ class DesignerProductWorkflowTest extends TestCase
     {
         Event::fake([DesignerProductReviewChanged::class]);
         $owner = $this->person();
+        $owner->update(['type' => User::TYPE_CUSTOMER]);
         $payload = $this->complete($owner);
         $this->actingAs($owner, 'api');
         $created = $this->postJson(self::API, $payload)->assertCreated();

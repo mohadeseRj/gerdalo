@@ -75,7 +75,7 @@ final class ManageTaxonomyController extends Controller
     public function designers(Request $request): JsonResponse
     {
         $data = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:200']]);
-        $query = User::query()->where('type', User::TYPE_DESIGNER);
+        $query = User::query()->designers();
         if (filled($data['q'] ?? null)) {
             $term = $this->containsPattern(trim($data['q']));
             $query->where(fn (Builder $matches) => $matches->whereRaw("first_name LIKE ? ESCAPE '!'", [$term])

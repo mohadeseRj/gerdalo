@@ -29,7 +29,7 @@ final class TaxonomyEditor
         try {
             $entry = DB::transaction(function () use ($request, $data, $id, $type, $owner, $actor, $disk, &$newImage) {
                 if ($owner !== null) {
-                    $designer = User::query()->where('type', User::TYPE_DESIGNER)->lockForUpdate()->find($owner);
+                    $designer = User::query()->designers()->lockForUpdate()->find($owner);
                     if (!$designer) {
                         throw ValidationException::withMessages(['designer_id' => 'The designer was not found.']);
                     }

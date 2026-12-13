@@ -295,6 +295,7 @@
         "designer": "Designer"
       },
       "phonePlaceholder": "09123456789",
+      "identifier": "Phone number or email",
       "sendOtp": "Send verification code",
       "smsNotConnected": "SMS gateway is not connected",
       "forgotDescription": "Enter your phone number to receive a verification code.",
@@ -306,6 +307,32 @@
       "passwordMismatch": "Password confirmation does not match.",
       "close": "Close"
     }
+  },
+  "marketplaceProfile": {
+    "title": "My profile",
+    "levelOne": "Level 1 access",
+    "levelTwo": "Level 2 access",
+    "levelOneDescription": "Your account has access to shopping and personal product customization.",
+    "levelTwoDescription": "Your account also has access to the studio for selling your designs.",
+    "notifications": "Notifications",
+    "noNotifications": "You have no notifications.",
+    "pending_review": "Your application is under review.",
+    "approved": "Your application was approved. You can now open the studio.",
+    "rejected": "Please address the issue below and submit your application again.",
+    "disabled": "Your selling access has been suspended.",
+    "verifyEmail": "Your application was approved. Verify your email to open the studio.",
+    "apply": "Apply for selling access",
+    "resubmit": "Edit and resubmit",
+    "experience": "What design experience do you have?",
+    "plans": "What kinds of designs would you like to sell?",
+    "portfolio": "Portfolio URL (optional)",
+    "cancel": "Cancel",
+    "send": "Submit application",
+    "studio": "Open studio",
+    "loading": "Loading your profile…",
+    "error": "Something went wrong. Please try again.",
+    "retry": "Retry",
+    "signIn": "Sign in"
   },
   "navbar": {
     "profile": {
@@ -1247,6 +1274,7 @@
       },
       "buyerMenu": {
         "account": "My account",
+        "studio": "Studio",
         "orders": "My orders",
         "wishlist": "Wishlist",
         "settings": "Settings",
@@ -1284,7 +1312,7 @@
         "terms": "Terms & Conditions",
         "privacy": "Privacy Policy",
         "buyers": "Buyers",
-        "designersAuth": "Designers"
+        "account": "My account"
       },
       "social": {
         "instagram": "Instagram",
@@ -1317,7 +1345,7 @@
       "invitation": {
         "title": "Sell your designs on Gerdalo",
         "description": "Put your artwork on products and offer them to shoppers through your own storefront.",
-        "cta": "Register as a designer"
+        "cta": "Apply to sell designs"
       },
       "blog": {
         "title": "From the blog",
@@ -1330,8 +1358,8 @@
         "eyebrow": "Your taste, your style",
         "titleLine1": "Create and sell",
         "titleAccent": "custom products",
-        "designerSignIn": "Designer sign-in",
-        "buyerSignIn": "Buyer sign-in",
+        "designerSignIn": "Apply to sell designs",
+        "buyerSignIn": "Sign in or sign up",
         "benefits": {
           "choices": "Discover a wide range of products and original designs.",
           "madeToOrder": "Each product is printed to order for you.",

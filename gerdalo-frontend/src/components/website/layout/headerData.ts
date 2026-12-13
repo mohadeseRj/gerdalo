@@ -1,6 +1,6 @@
 import { PageUrls } from "@/lib/pages";
 
-export type HeaderAuthState = "guest" | "buyer" | "designer" | "admin";
+export type HeaderAuthState = "guest" | "buyer" | "admin";
 
 export type HeaderNavLink = {
   id: string;
@@ -210,20 +210,10 @@ export const collectionsMenu: LinksMenuData = {
 
 export const buyerAccountMenu: AccountMenuItem[] = [
   { id: "account", labelKey: "account", href: PageUrls.Website.Account },
-  { id: "orders", labelKey: "orders", href: PageUrls.Website.Orders },
-  { id: "wishlist", labelKey: "wishlist", href: PageUrls.Website.Wishlist },
-  { id: "settings", labelKey: "settings", href: PageUrls.Website.AccountSettings },
   { id: "logout", labelKey: "logout", href: "#logout", danger: true },
 ];
 
-export const designerAccountMenu: AccountMenuItem[] = [
-  { id: "dashboard", labelKey: "dashboard", href: PageUrls.Website.Studio },
-  { id: "products", labelKey: "products", href: PageUrls.Website.StudioProducts },
-  { id: "orders", labelKey: "orders", href: PageUrls.Website.StudioOrders },
-  { id: "earnings", labelKey: "earnings", href: PageUrls.Website.StudioEarnings },
-  { id: "settings", labelKey: "settings", href: PageUrls.Website.StudioSettings },
-  { id: "logout", labelKey: "logout", href: "#logout", danger: true },
-];
+const studioMenuItem = { id: "studio", labelKey: "studio", href: PageUrls.Website.Studio };
 
 export const adminAccountMenu: AccountMenuItem[] = [
   { id: "panel", labelKey: "panel", href: PageUrls.WebsiteDashboard.Base },
@@ -236,19 +226,16 @@ export function resolveHeaderAuthState(
 ): HeaderAuthState {
   if (!isAuthenticated || !userType) return "guest";
   if (userType === "admin") return "admin";
-  if (userType === "designer") return "designer";
-  if (userType === "customer") return "buyer";
+  if (userType === "customer" || userType === "designer") return "buyer";
   return "guest";
 }
 
-export function getAccountMenuForAuthState(authState: HeaderAuthState): AccountMenuItem[] {
+export function getAccountMenuForAuthState(authState: HeaderAuthState, canSell = false): AccountMenuItem[] {
   switch (authState) {
     case "admin":
       return adminAccountMenu;
-    case "designer":
-      return designerAccountMenu;
     case "buyer":
-      return buyerAccountMenu;
+      return canSell ? [studioMenuItem, ...buyerAccountMenu] : buyerAccountMenu;
     default:
       return [];
   }
@@ -256,9 +243,8 @@ export function getAccountMenuForAuthState(authState: HeaderAuthState): AccountM
 
 export function getAccountMenuTranslationKey(
   authState: Exclude<HeaderAuthState, "guest">,
-): "buyerMenu" | "designerMenu" | "adminMenu" {
+): "buyerMenu" | "adminMenu" {
   if (authState === "admin") return "adminMenu";
-  if (authState === "designer") return "designerMenu";
   return "buyerMenu";
 }
 

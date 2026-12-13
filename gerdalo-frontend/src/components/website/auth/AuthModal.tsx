@@ -15,21 +15,17 @@ import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
 import { useTranslations } from "next-intl";
 import {
-  BORDER,
   CREAM,
   INK,
   MUTED,
   radii,
-  SOFT,
   softShadow,
   WHITE,
-  YELLOW,
 } from "@/components/website/GerdaloUI";
-import { useAuthModal, type AuthModalRole } from "@/contexts/AuthModalContext";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api-client";
-import { getFieldError, phoneValidation, requiredValidation } from "@/utils/validation";
-import { DESIGNER_SIGN_IN_PATH } from "@/lib/redirects";
+import { emailValidation, getFieldError, phoneValidation, requiredValidation } from "@/utils/validation";
 
 function normalizePhone(value: string) {
   return value.replace(/[^\d+]/g, "");
@@ -40,7 +36,7 @@ export default function AuthModal() {
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const t = useTranslations("common.auth");
   const tValidation = useTranslations("common.validation");
-  const { open, role, view, redirect, closeAuthModal, setRole, setView } = useAuthModal();
+  const { open, view, redirect, closeAuthModal, setView } = useAuthModal();
   const { login, register } = useAuth();
 
   const [phone, setPhone] = useState("");
@@ -64,7 +60,7 @@ export default function AuthModal() {
     setGeneralError("");
     setLoading(false);
     setRegisterSuccess(false);
-  }, [open, role]);
+  }, [open]);
 
   const title =
     view === "login"
@@ -73,22 +69,16 @@ export default function AuthModal() {
         ? t("modal.registerTitle")
         : t("modal.forgotTitle");
 
-  const handleRoleChange = (next: AuthModalRole) => {
-    if (next === "designer") {
-      window.location.assign(DESIGNER_SIGN_IN_PATH + "/");
-      return;
-    }
-    setRole(next);
-  };
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
     setGeneralError("");
 
-    const normalized = normalizePhone(phone);
+    const isEmail = phone.includes("@");
+    const normalized = isEmail ? phone.trim() : normalizePhone(phone);
     const phoneError =
-      requiredValidation(normalized, tValidation) || phoneValidation(normalized, tValidation);
+      requiredValidation(normalized, tValidation) ||
+      (isEmail ? emailValidation(normalized, tValidation) : phoneValidation(normalized, tValidation));
     const passwordError = requiredValidation(password, tValidation);
     if (phoneError || passwordError) {
       setErrors({
@@ -100,14 +90,14 @@ export default function AuthModal() {
 
     setLoading(true);
     try {
-      await login({ phone: normalized, password }, { redirect });
+      await login({ ...(isEmail ? { email: normalized } : { phone: normalized }), password }, { redirect });
       closeAuthModal();
     } catch (error) {
       if (error instanceof ApiError) {
         setGeneralError(error.message);
         if (error.errors) {
           const fieldErrors: Record<string, string> = {};
-          for (const key of ["phone", "password"]) {
+          for (const key of ["phone", "email", "password"]) {
             const val = (error.errors as Record<string, unknown>)[key];
             if (val != null) {
               fieldErrors[key] = Array.isArray(val) ? String(val[0]) : String(val);
@@ -265,53 +255,6 @@ export default function AuthModal() {
           {title}
         </Typography>
 
-        <Box
-          role="tablist"
-          aria-label={t("modal.roleTabs")}
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            p: 0.5,
-            mb: 2.5,
-            borderRadius: radii.pill,
-            bgcolor: SOFT,
-            border: `1px solid ${BORDER}`,
-            position: "relative",
-          }}>
-          {(["customer", "designer"] as AuthModalRole[]).map((item) => {
-            const active = role === item;
-            return (
-              <Box
-                key={item}
-                component="button"
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleRoleChange(item)}
-                sx={{
-                  position: "relative",
-                  zIndex: 1,
-                  border: 0,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  fontWeight: 700,
-                  fontSize: 13.5,
-                  py: 1.1,
-                  borderRadius: radii.pill,
-                  color: active ? INK : MUTED,
-                  bgcolor: active ? YELLOW : "transparent",
-                  borderWidth: active ? 1 : 0,
-                  borderStyle: "solid",
-                  borderColor: active ? "var(--yellow-600)" : "transparent",
-                  transition: "background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease",
-                  boxShadow: active ? "0 1px 0 rgba(0,0,0,0.04)" : "none",
-                }}>
-                {item === "customer" ? t("modal.roles.customer") : t("modal.roles.designer")}
-              </Box>
-            );
-          })}
-        </Box>
-
         {registerSuccess ? (
           <Alert severity="success" sx={{ mb: 2 }}>
             {t("modal.registerSuccess")}
@@ -356,20 +299,20 @@ export default function AuthModal() {
         {view === "login" ? (
           <Box component="form" onSubmit={handleLogin}>
             <Typography component="label" sx={{ fontWeight: 600, fontSize: 13, mb: 1, display: "block" }}>
-              {t("fields.phone")}
+              {t("modal.identifier")}
             </Typography>
             <TextField
               fullWidth
               variant="filled"
               hiddenLabel
-              placeholder={t("modal.phonePlaceholder")}
+              name="identifier"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              error={!!errors.phone}
-              helperText={getFieldError(errors, "phone")}
+              error={!!(errors.phone || errors.email)}
+              helperText={getFieldError(errors, "phone") || getFieldError(errors, "email")}
               disabled={loading}
-              sx={{ mb: 2, "& .MuiInputBase-input": { direction: "rtl" } }}
-              inputProps={{ inputMode: "tel", dir: "rtl", "aria-label": t("fields.phone") }}
+              sx={{ mb: 2 }}
+              slotProps={{ htmlInput: { dir: "ltr", autoComplete: "username", "aria-label": t("modal.identifier") } }}
             />
             <Typography component="label" sx={{ fontWeight: 600, fontSize: 13, mb: 1, display: "block" }}>
               {t("fields.password")}
@@ -379,6 +322,7 @@ export default function AuthModal() {
               variant="filled"
               hiddenLabel
               type="password"
+              name="password"
               placeholder={t("signUp.placeholders.password")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -424,15 +368,24 @@ export default function AuthModal() {
         ) : null}
 
         {view === "register" ? (
-          <Box>
-            <Alert severity="warning" sx={{ mb: 2.5, textAlign: "center" }}>
-              {t("modal.registerDisabled")}
-            </Alert>
+          <Box component="form" onSubmit={handleRegister}>
+            {([
+              ["first_name", "firstName", firstName, setFirstName, "text", "given-name"],
+              ["last_name", "lastName", lastName, setLastName, "text", "family-name"],
+              ["phone", "phone", phone, setPhone, "tel", "tel"],
+              ["password", "password", password, setPassword, "password", "new-password"],
+              ["password_confirmation", "confirmPassword", passwordConfirmation, setPasswordConfirmation, "password", "new-password"],
+            ] as const).map(([field, label, value, setValue, type, autoComplete]) => (
+              <TextField key={field} name={field} label={t(`fields.${label}`)} value={value}
+                onChange={(event) => setValue(event.target.value)} type={type} autoComplete={autoComplete}
+                required fullWidth disabled={loading} error={!!errors[field]}
+                helperText={getFieldError(errors, field)} sx={{ mb: 2 }} />
+            ))}
             <Button
-              type="button"
+              type="submit"
               fullWidth
               variant="contained"
-              disabled
+              loading={loading}
               sx={{ width: "100%", minHeight: 48 }}>
               {t("signUp.button")}
             </Button>

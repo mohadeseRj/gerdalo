@@ -1,5 +1,4 @@
 import apiClient from "@/lib/api-client";
-import type { LoginResponse } from "@/types/auth";
 import type { Translations } from "@/lib/catalog-publication-form";
 import type { ProductPage } from "@/services/productService";
 
@@ -7,9 +6,12 @@ export const designerEndpoint = "/fa/v1/designer";
 export const designerStatuses = ["pending_review", "approved", "rejected", "disabled"] as const;
 export type DesignerStatus = typeof designerStatuses[number];
 
-export type DesignerLogin = LoginResponse | {
-  code: "DESIGNER_ACCOUNT_STATUS";
-  data: { status: DesignerStatus; email_verified: boolean; reason: string | null };
+export type DesignerApplication = {
+  id: string;
+  submitted_at: string;
+  experience: string;
+  plans: string;
+  portfolio?: string | null;
 };
 
 export type Acceptance = { version: number; accepted_at: string };
@@ -31,6 +33,7 @@ export type DesignerSummary = {
 };
 
 export type DesignerDetail = DesignerSummary & {
+  application: DesignerApplication | null;
   profile: DesignerProfile;
   languages: DesignerLanguage[];
   reason: string | null;

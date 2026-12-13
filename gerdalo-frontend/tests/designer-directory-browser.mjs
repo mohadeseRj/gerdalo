@@ -153,7 +153,7 @@ try {
   assert.equal(await evaluate('document.documentElement.dir'), "rtl");
   await until(`${columns} === 1`);
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
-  assert.ok(await evaluate('!!document.querySelector(\'a[href="/designer/register/"]\')'));
+  assert.ok(await evaluate('!!document.querySelector(\'main a[href="/account/"]\')'));
   await open("/en/designers/");
   assert.equal(await evaluate('document.documentElement.dir'), "ltr");
   await send("Emulation.setDeviceMetricsOverride", { width: 820, height: 900, deviceScaleFactor: 1, mobile: false });

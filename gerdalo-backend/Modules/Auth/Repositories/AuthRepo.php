@@ -20,7 +20,6 @@ use Modules\Auth\Notifications\PasswordResetSuccessNotification;
 use Modules\Log\Services\LogService;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Models\User;
-use Modules\Auth\Http\Requests\Api\V1\DesignerLoginRequest;
 
 class AuthRepo
 {
@@ -71,7 +70,6 @@ class AuthRepo
         }
 
         $query = User::query()
-            ->where('type', '!=', User::TYPE_DESIGNER)
             ->select([
                 'id',
                 'email',
@@ -81,6 +79,7 @@ class AuthRepo
                 'last_name',
                 'about',
                 'type',
+                'designer_status',
                 'role_ids',
                 'is_active',
                 'email_verified_at',
@@ -198,29 +197,6 @@ class AuthRepo
         RateLimiter::clear($key);
 
         return $this->completeLogin($user, $request, $identifier);
-    }
-
-    public function designerLogin(DesignerLoginRequest $request): JsonResponse
-    {
-        $validated = $request->validated();
-        $email = Str::lower($validated['email']);
-        $user = User::query()->designers()->where('email', $email)->first();
-        $passwordHash = $user?->password ?? '$2y$12$PWKn5JfnRaF1kDVpI8XtdOQXiS9cIn1uTUU9Q2.VYIlOfIrAm49da';
-
-        if (! Hash::check($validated['password'], $passwordHash) || ! $user) {
-            return $this->errorResponse('INVALID_CREDENTIALS', 'Invalid credentials.', 401);
-        }
-
-        if (! DesignerAccess::allowsPanel($user)) {
-            return $this->successResponse([
-                'status' => $user->designer_status ?? DesignerAccess::PENDING,
-                'email_verified' => $user->hasVerifiedEmail(),
-                'reason' => $user->designer_status === DesignerAccess::REJECTED
-                    ? $user->designer_rejection_reason : null,
-            ], 'DESIGNER_ACCOUNT_STATUS', 'Designer account status.');
-        }
-
-        return $this->completeLogin($user, $request, $email);
     }
 
     private function completeLogin(User $user, Request $request, string $identifier): JsonResponse
@@ -856,6 +832,7 @@ class AuthRepo
             'position' => $user->position,
             'about' => $user->about,
             'type' => $user->type,
+            'can_sell' => DesignerAccess::allowsPanel($user),
             'role_ids' => $roleIds,
             'roles' => $roles,
             'permissions' => $permissions,

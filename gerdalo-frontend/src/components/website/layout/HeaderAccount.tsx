@@ -26,7 +26,6 @@ type HeaderAccountProps = {
   userName: string;
   avatarUrl: string | null;
   buyerLabel: string;
-  designerLabel: string;
   adminLabel: string;
   guestLabel: string;
   menuItems: AccountMenuItemView[];
@@ -38,7 +37,6 @@ export default function HeaderAccount({
   userName,
   avatarUrl,
   buyerLabel,
-  designerLabel,
   adminLabel,
   guestLabel,
   menuItems,
@@ -64,7 +62,7 @@ export default function HeaderAccount({
         type="button"
         variant="contained"
         size="small"
-        onClick={() => openAuthModal({ role: "customer", view: "login" })}
+        onClick={() => openAuthModal()}
         startIcon={<PersonOutlineIcon sx={{ fontSize: 18 }} />}
         sx={{
           whiteSpace: "nowrap",
@@ -77,7 +75,7 @@ export default function HeaderAccount({
   }
 
   const label =
-    authState === "admin" ? adminLabel : authState === "designer" ? designerLabel : buyerLabel;
+    authState === "admin" ? adminLabel : buyerLabel;
 
   return (
     <Box ref={rootRef} sx={{ position: "relative" }}>

@@ -9,7 +9,8 @@ final class DesignerPanelPolicy
 {
     public static function access(User $user): bool
     {
-        return $user->isDesigner() && $user->is_active && $user->hasVerifiedEmail()
+        return $user->isDesigner() && $user->is_active
+            && ($user->hasVerifiedEmail() || ($user->isCustomer() && $user->email === null))
             && $user->designer_status === DesignerAccess::APPROVED && $user->checkPermissionTo(DesignerAccess::PANEL);
     }
 

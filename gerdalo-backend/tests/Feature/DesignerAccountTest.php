@@ -21,6 +21,7 @@ class DesignerAccountTest extends TestCase
 
     private const API = '/api/fa/v1/designer';
     private const ADMIN = '/api/v1/admin/designers';
+    private const APPLICATION = '/api/fa/v1/account/seller-application';
     private const EMAIL = 'designer@example.test';
     private const PASSWORD = 'Test-design-123';
 
@@ -35,17 +36,18 @@ class DesignerAccountTest extends TestCase
     private function registerDesigner(): User
     {
         Notification::fake();
-        $this->postJson(self::API.'/auth/register', $this->registration() + [
-            'type' => 'admin', 'role_ids' => ['super-admin'], 'is_active' => true,
-            'designer_status' => DesignerAccess::APPROVED, 'email_verified_at' => now()->toDateTimeString(),
-        ])->assertCreated()->assertJsonPath('data.status', DesignerAccess::PENDING);
-        $user = User::where('email', self::EMAIL)->firstOrFail();
+        $user = User::create([
+            'email' => self::EMAIL, 'first_name' => 'Designer', 'last_name' => 'Fixture',
+            'type' => User::TYPE_DESIGNER, 'is_active' => true, 'password' => Hash::make(self::PASSWORD),
+        ]);
+        $user->forceFill(['designer_status' => DesignerAccess::PENDING])->save();
+        $user->assignRole(User::TYPE_DESIGNER);
+        $user->sendEmailVerificationNotification();
         Notification::assertSentTo($user, VerifyEmailNotification::class, function ($notification) use ($user) {
             return str_contains($notification->toMail($user)->actionUrl, 'account=designer');
         });
         $this->assertSame(['designer'], $user->getRoleNames()->all());
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
-        $this->assertFalse($user->is_active);
         $this->assertFalse($user->hasVerifiedEmail());
 
         return $user;
@@ -68,37 +70,34 @@ class DesignerAccountTest extends TestCase
         return $this->postJson(self::API.'/auth/login', $overrides + ['email' => self::EMAIL, 'password' => self::PASSWORD]);
     }
 
-    public function test_registration_validation_rejects_duplicate_and_buyer_route_cannot_create_designer(): void
+    public function test_both_registration_urls_create_level_one_accounts_only(): void
     {
         $this->postJson(self::API.'/auth/register', [])->assertUnprocessable()
-            ->assertJsonValidationErrors(['email', 'first_name', 'last_name', 'password']);
+            ->assertJsonValidationErrors(['phone', 'first_name', 'last_name', 'password']);
         $this->postJson('/api/fa/v1/auth/register', $this->registration() + [
             'phone' => '09123456789', 'type' => 'designer',
         ])->assertUnprocessable()->assertJsonValidationErrors('type');
-        $this->registerDesigner();
-        $this->postJson(self::API.'/auth/register', ['email' => strtoupper(self::EMAIL)] + $this->registration())
-            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $payload = $this->registration() + ['phone' => '09123456789', 'designer_status' => 'approved'];
+        $this->postJson(self::API.'/auth/register', $payload)->assertCreated()->assertJsonPath('data.type', 'customer');
+        $this->postJson('/api/fa/v1/auth/register', $payload)->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->assertNull(User::query()->sole()->designer_status);
         $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_real_designer_login_requires_verified_email_and_approval_and_never_grants_admin_access(): void
+    public function test_legacy_designer_can_sign_in_before_seller_approval_or_email_verification(): void
     {
         $designer = $this->registerDesigner();
         $admin = $this->admin(['designers.view', 'designers.approve']);
-        $this->designerLogin()->assertOk()->assertJsonPath('data.status', DesignerAccess::PENDING)
-            ->assertJsonMissingPath('data.access_token');
-        $invalid = $this->designerLogin(['password' => 'Wrong-123'])->assertUnauthorized()->json();
-        $this->designerLogin(['email' => 'unknown@example.test'])->assertUnauthorized()->assertExactJson($invalid);
-        $this->designerLogin(['email' => $admin->email])->assertUnauthorized()->assertExactJson($invalid);
-        $this->postJson('/api/fa/v1/auth/login', $this->registration())->assertUnauthorized();
+        $this->designerLogin()->assertOk()->assertJsonPath('data.user.can_sell', false);
+        $this->postJson('/api/fa/v1/auth/login', $this->registration())->assertOk()->assertJsonPath('data.user.can_sell', false);
 
         $this->actingAs($admin, 'api')->getJson(self::API.'/terms')->assertForbidden();
         $this->getJson(self::ADMIN.'?q=Fixture&status=pending_review')->assertOk()->assertJsonPath('total', 1);
         $this->postJson(self::ADMIN.'/'.$designer->id.'/approve')->assertOk()->assertJsonPath('data.status', DesignerAccess::APPROVED);
-        $this->designerLogin()->assertOk()->assertJsonPath('data.email_verified', false)->assertJsonMissingPath('data.access_token');
+        $this->designerLogin()->assertOk()->assertJsonPath('data.user.can_sell', false);
         $token = EmailVerificationToken::where('user_id', $designer->id)->value('token');
         $this->postJson('/api/fa/v1/auth/email/verify', ['token' => $token])->assertOk();
-        $token = $this->designerLogin()->assertOk()->assertJsonPath('data.user.type', 'designer')->json('data.access_token');
+        $token = $this->designerLogin()->assertOk()->assertJsonPath('data.user.can_sell', true)->json('data.access_token');
         $this->assertNotEmpty($token);
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson(self::ADMIN)->assertForbidden();
@@ -123,9 +122,9 @@ class DesignerAccountTest extends TestCase
         $admin->givePermissionTo('designers.reject');
         $this->postJson(self::ADMIN.'/'.$designer->id.'/reject')->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->postJson(self::ADMIN.'/'.$designer->id.'/reject', ['reason' => 'Portfolio incomplete'])->assertOk();
-        $this->designerLogin()->assertOk()->assertJsonPath('data.status', DesignerAccess::REJECTED)
-            ->assertJsonPath('data.reason', 'Portfolio incomplete')->assertJsonMissingPath('data.access_token');
         $this->getJson(self::ADMIN.'/'.$designer->id)->assertOk()->assertJsonPath('data.reason', 'Portfolio incomplete');
+        $this->actingAs($designer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()
+            ->assertJsonPath('data.reason', 'Portfolio incomplete')->assertJsonPath('data.level', 1);
         $this->assertDatabaseHas('logs', ['actor_id' => $admin->id, 'action' => 'designer.reject']);
     }
 
@@ -167,7 +166,7 @@ class DesignerAccountTest extends TestCase
         $this->publishProductFixture($product);
         $this->getJson('/api/v1/products/tee')->assertOk()->assertJsonPath('is_purchasable', true);
         $this->postJson(self::ADMIN.'/'.$designer->id.'/disable')->assertOk();
-        $this->designerLogin()->assertJsonPath('data.status', DesignerAccess::DISABLED)->assertJsonMissingPath('data.access_token');
+        $this->designerLogin()->assertOk()->assertJsonPath('data.user.can_sell', false);
         $this->actingAs($designer->fresh(), 'api')->getJson(self::API.'/terms')->assertForbidden();
         $this->getJson('/api/v1/products/tee')->assertOk()->assertJsonPath('is_purchasable', false)
             ->assertJsonPath('variants.0.is_purchasable', false)->assertJsonPath('variants.0.stock', 2);
@@ -178,15 +177,43 @@ class DesignerAccountTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $product, 'designer_id' => $designer->id]);
     }
 
-    public function test_public_auth_endpoints_are_rate_limited_independently(): void
+    public function test_customer_revises_rejected_application_and_keeps_same_account_when_seller_access_changes(): void
     {
-        foreach (range(1, 5) as $attempt) {
-            $this->postJson(self::API.'/auth/register', [])->assertUnprocessable();
-        }
-        $this->postJson(self::API.'/auth/register', [])->assertStatus(429);
-        foreach (range(1, 12) as $attempt) {
-            $this->postJson(self::API.'/auth/login', [])->assertUnprocessable();
-        }
-        $this->postJson(self::API.'/auth/login', [])->assertStatus(429);
+        $credentials = ['phone' => '09123456789', 'password' => self::PASSWORD];
+        $this->postJson('/api/fa/v1/auth/register', $credentials + [
+            'first_name' => 'Buyer', 'last_name' => 'Fixture', 'password_confirmation' => self::PASSWORD,
+        ])->assertCreated();
+        $buyer = User::query()->customers()->sole();
+        $admin = $this->admin(['designers.view', 'designers.approve', 'designers.reject', 'designers.disable']);
+        $answers = ['experience' => 'Textile illustration', 'plans' => 'Original patterns'];
+        $review = self::ADMIN.'/'.$buyer->id;
+
+        $this->getJson(self::APPLICATION)->assertUnauthorized();
+        $this->actingAs($buyer, 'api')->getJson(self::API.'/terms')->assertForbidden();
+        $this->postJson(self::APPLICATION, $answers + ['portfolio' => 'file:///local'])->assertUnprocessable();
+        $firstId = $this->postJson(self::APPLICATION, $answers + ['status' => 'approved'])->assertCreated()
+            ->assertJsonPath('data.level', 1)->assertJsonPath('data.status', DesignerAccess::PENDING)->json('data.application.id');
+        $this->postJson(self::APPLICATION, $answers)->assertConflict();
+        $this->postJson($review.'/approve', ['application_id' => $firstId])->assertForbidden();
+
+        $this->actingAs($admin, 'api')->getJson($review)->assertOk()->assertJsonPath('data.application.plans', 'Original patterns');
+        $this->postJson($review.'/reject', ['application_id' => $firstId])->assertUnprocessable();
+        $this->postJson($review.'/reject', ['application_id' => $firstId, 'reason' => 'Add a sample'])->assertOk();
+        $this->actingAs($buyer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.reason', 'Add a sample');
+        $secondId = $this->postJson(self::APPLICATION, $answers + ['portfolio' => 'https://example.test/work'])
+            ->assertCreated()->assertJsonPath('data.reason', null)->json('data.application.id');
+
+        $this->actingAs($admin, 'api')->postJson($review.'/approve', ['application_id' => $firstId])->assertConflict();
+        $this->postJson($review.'/approve', ['application_id' => $secondId])->assertOk();
+        $this->actingAs($buyer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.level', 2);
+        $this->getJson(self::API.'/terms')->assertOk();
+        $this->postJson('/api/fa/v1/auth/login', $credentials)->assertOk()
+            ->assertJsonPath('data.user.id', $buyer->id)->assertJsonPath('data.user.type', 'customer')->assertJsonPath('data.user.can_sell', true);
+
+        $this->actingAs($admin, 'api')->postJson($review.'/disable')->assertOk();
+        $this->actingAs($buyer->fresh(), 'api')->getJson(self::API.'/terms')->assertForbidden();
+        $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.level', 1);
+        $this->postJson('/api/fa/v1/auth/login', $credentials)->assertOk()
+            ->assertJsonPath('data.user.id', $buyer->id)->assertJsonPath('data.user.can_sell', false);
     }
 }

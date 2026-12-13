@@ -4,7 +4,7 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 import { useTranslations } from "next-intl";
 import Section from "@/components/website/ds/Section";
 import { Link } from "@/i18n/routing";
-import { DESIGNER_REGISTER_PATH } from "@/lib/redirects";
+import { ACCOUNT_BASE } from "@/lib/redirects";
 
 export default function DesignerInvitation() {
   const t = useTranslations("common.website.home.invitation");
@@ -16,7 +16,7 @@ export default function DesignerInvitation() {
           <Typography component="h2" variant="h5" fontWeight={800} mb={1}>{t("title")}</Typography>
           <Typography>{t("description")}</Typography>
         </Box>
-        <Button component={Link} href={DESIGNER_REGISTER_PATH} variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("cta")}</Button>
+        <Button component={Link} href={ACCOUNT_BASE} variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("cta")}</Button>
       </Stack>
     </Section>
   );

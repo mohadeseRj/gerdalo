@@ -17,7 +17,7 @@ export type AdminReviewDetail = ProductDetail & AdminReviewSummary & {
 export const designerTransitions = {
   pending_review: ["approve", "reject"],
   approved: ["disable"],
-  rejected: ["approve"],
+  rejected: [],
   disabled: ["enable"],
 } as const;
 

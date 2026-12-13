@@ -13,7 +13,7 @@ final class PublicDesignerProfile
     public static function query(ContentLocale $locale): Builder
     {
         // Disabled accounts keep their existing public profile and out-of-stock products.
-        $query = DB::table('users')->where('users.type', User::TYPE_DESIGNER)->whereNull('users.deleted_at')
+        $query = DB::table('users')->whereIn('users.type', [User::TYPE_CUSTOMER, User::TYPE_DESIGNER])->whereNull('users.deleted_at')
             ->whereIn('users.designer_status', [DesignerAccess::APPROVED, DesignerAccess::DISABLED]);
         $locale->join($query, 'designer', 'users.id', 'dt');
 

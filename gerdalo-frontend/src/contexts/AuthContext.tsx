@@ -7,7 +7,7 @@ import authService from "@/services/auth.service";
 import { useRouter } from "@/lib/router";
 import { ApiError } from "@/lib/api-client";
 import { normalizeAuthUser } from "@/lib/auth-user-normalize";
-import { getPostLoginPath, WEBSITE_DASHBOARD_BASE, STUDIO_BASE } from "@/lib/redirects";
+import { getPostLoginPath, isAllowedLoginRedirect } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
 
 interface LoginOptions {
@@ -101,16 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           const userType = nextUser.type ?? response.data.user?.type ?? "";
           const base = getPostLoginPath(userType);
-          const redirectPath =
-            options?.redirect && options.redirect.startsWith("/") ? options.redirect : null;
-          const useRedirect =
-            redirectPath &&
-            ((userType === "admin" && redirectPath.startsWith(WEBSITE_DASHBOARD_BASE)) ||
-              (userType === "designer" && redirectPath.startsWith(STUDIO_BASE)) ||
-              (userType === "customer" &&
-                !redirectPath.startsWith(WEBSITE_DASHBOARD_BASE) &&
-                !redirectPath.startsWith(STUDIO_BASE)));
-          const target = useRedirect ? redirectPath : base;
+          const redirectPath = options?.redirect;
+          const target = isAllowedLoginRedirect(redirectPath, userType === "admin") ? redirectPath : base;
           router.push(target);
         }
       } catch (error: unknown) {

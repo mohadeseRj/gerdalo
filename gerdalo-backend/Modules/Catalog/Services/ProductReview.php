@@ -7,6 +7,7 @@ use Modules\Catalog\Events\DesignerProductReviewChanged;
 use Modules\Catalog\Models\Product;
 use Modules\Log\Services\LogService;
 use Modules\Users\Models\User;
+use Modules\Users\Support\DesignerAccess;
 
 final class ProductReview
 {
@@ -29,7 +30,10 @@ final class ProductReview
     public function transition(Product $product, User $actor, string $action, ?string $reason = null): void
     {
         [$from, $to, $type] = self::TRANSITIONS[$action];
-        abort_unless($actor->type === $type && ($type !== 'designer' || $actor->id === $product->designer_id), 403);
+        $allowed = $type === 'designer'
+            ? $actor->id === $product->designer_id && DesignerAccess::allowsPanel($actor)
+            : $actor->isAdmin();
+        abort_unless($allowed, 403);
         $before = $product->review_status;
         abort_unless(in_array($before, $from, true), 409);
 
