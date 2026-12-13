@@ -1,0 +1,56 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { Box } from "@mui/material";
+import { getLocale, getTranslations } from "next-intl/server";
+import CatalogListingHero from "@/components/website/ds/CatalogListingHero";
+import Section from "@/components/website/ds/Section";
+import DesignerInvitation from "@/components/website/designers/DesignerInvitation";
+import DirectoryControls from "@/components/website/designers/DirectoryControls";
+import DirectoryResults, { DirectoryLoading } from "@/components/website/designers/DirectoryResults";
+import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
+import { directoryQueryString, parseDirectoryQuery } from "@/lib/designer-directory-query";
+import { fetchActivePublicLocales } from "@/lib/public-languages";
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const [locale, t, params, activeLocales] = await Promise.all([
+    getLocale(), getTranslations("common.designerDirectory"), searchParams, fetchActivePublicLocales(),
+  ]);
+  const query = parseDirectoryQuery(params);
+  const queryString = directoryQueryString(query);
+  const origin = getSiteOrigin();
+  const filtered = query.q !== "" || query.sort !== "newest";
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    ...(filtered && { robots: { index: false, follow: true } }),
+    alternates: {
+      canonical: origin + getCanonicalPathname(locale, ["designers"]) + queryString,
+      languages: Object.fromEntries(activeLocales.map(code => [code,
+        origin + getCanonicalPathname(code, ["designers"]) + queryString,
+      ])),
+    },
+  };
+}
+
+export default async function Page({ searchParams }: Props) {
+  const [locale, t, common, params] = await Promise.all([
+    getLocale(), getTranslations("common.designerDirectory"), getTranslations("common.products"), searchParams,
+  ]);
+  const query = parseDirectoryQuery(params);
+
+  return (
+    <Box sx={{ bgcolor: "var(--paper-0)", pb: 3 }}>
+      <CatalogListingHero breadcrumb={common("breadcrumb")} home={common("home")} current={t("title")}
+        title={t("title")} subtitle={t("subtitle")} />
+      <Section>
+        <DirectoryControls query={query} />
+        <Suspense key={directoryQueryString(query)} fallback={<DirectoryLoading label={t("loading")} />}>
+          <DirectoryResults locale={locale} query={query} />
+        </Suspense>
+      </Section>
+      <DesignerInvitation />
+    </Box>
+  );
+}

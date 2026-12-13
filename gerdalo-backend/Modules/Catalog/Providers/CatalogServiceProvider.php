@@ -1,0 +1,90 @@
+<?php
+
+namespace Modules\Catalog\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Route;
+use Modules\Catalog\Http\Controllers\ProductIndexController;
+use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
+use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
+use Modules\Catalog\Http\Controllers\TranslationPublicationController;
+use Modules\Catalog\Services\AdminTranslationService;
+
+class CatalogServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
+        $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
+        Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::get('taxonomy-designers', [ManageTaxonomyController::class, 'designers'])->middleware('permission:catalog.taxonomies.view');
+            foreach (['collection', 'tag'] as $type) {
+                $resource = $type.'s';
+                foreach (['' => 'index', '/products' => 'choices', '/{id}' => 'show'] as $suffix => $action) {
+                    Route::get($resource.$suffix, [ManageTaxonomyController::class, $action])->defaults('type', $type)
+                        ->whereNumber('id')->middleware('permission:catalog.taxonomies.view');
+                }
+                Route::middleware('throttle:60,1,admin-taxonomy')->group(function () use ($type, $resource) {
+                    Route::post($resource, [ManageTaxonomyController::class, 'save'])->defaults('type', $type)
+                        ->middleware('permission:catalog.taxonomies.create');
+                    $permissions = ['update', 'publish', 'membership', 'moderate', 'image'];
+                    $any = implode('|', array_map(fn ($action) => "catalog.taxonomies.$action", $permissions));
+                    Route::put("$resource/{id}", [ManageTaxonomyController::class, 'save'])->whereNumber('id')
+                        ->defaults('type', $type)->middleware("permission:$any");
+                    Route::delete("$resource/{id}", [ManageTaxonomyController::class, 'destroy'])->whereNumber('id')
+                        ->defaults('type', $type)->middleware('permission:catalog.taxonomies.delete');
+                });
+            }
+        });
+        foreach (['product' => 'products', 'category' => 'categories'] as $type => $resource) {
+            $middleware = [...$admin, 'permission:'.AdminTranslationService::permission($type)];
+            Route::middleware($middleware)->patch("/api/v1/admin/catalog/$resource/{id}/translations/{locale}/publication",
+                [TranslationPublicationController::class, 'change'])->whereNumber('id')->defaults('entityType', $type);
+            Route::middleware($middleware)->post("/api/v1/admin/catalog/$resource/translation-publication",
+                [TranslationPublicationController::class, 'bulk'])->defaults('entityType', $type);
+        }
+        Route::middleware([...$admin, 'permission:catalog.variants.manage'])->post('/api/v1/admin/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.variants.manage'])->put('/api/v1/admin/variants/{id}', [\Modules\Catalog\Http\Controllers\VariantController::class, 'update'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.inventory.adjust'])->post('/api/v1/admin/variants/{id}/inventory', [\Modules\Catalog\Http\Controllers\VariantController::class, 'adjustInventory'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.variants.view'])->get('/api/v1/admin/variants/{id}/inventory-history', [\Modules\Catalog\Http\Controllers\VariantController::class, 'history'])->whereNumber('id');
+        Route::middleware('api')->get('/api/v1/languages', fn () => response()->json(\Illuminate\Support\Facades\DB::table('languages')
+            ->crossJoin('language_settings')->where('languages.is_active',true)
+            ->select('languages.code','languages.name','languages.direction','languages.is_active','languages.position')
+            ->selectRaw('CASE WHEN languages.code = language_settings.default_code THEN 1 ELSE 0 END AS is_default')
+            ->orderBy('languages.position')->orderBy('languages.code')->get()->map(function ($language) {
+                $language->is_active=(bool)$language->is_active; $language->is_default=(bool)$language->is_default; return $language;
+            })));
+        Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
+        Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
+        Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
+        Route::middleware('api')->group(function () {
+            Route::get('/api/v1/catalog-sitemap/collections', [PublicTaxonomyController::class, 'sitemap']);
+            Route::get('/api/v1/collections/{slug}', [PublicTaxonomyController::class, 'adminCollection']);
+            Route::get('/api/v1/designers/{designerSlug}/collections/{slug}', [PublicTaxonomyController::class, 'designerCollection']);
+            Route::get('/api/v1/designers/{designerSlug}/tags/{slug}', [PublicTaxonomyController::class, 'designerTag']);
+        });
+        Route::middleware('api')->get('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'index']);
+        Route::middleware('api')->get('/api/v1/categories/{slug}', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'show']);
+        Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:catalog.categories.create'])
+            ->post('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'index']);
+        Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products/{id}', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'show'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.products.create'])->post('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.products.update'])->put('/api/v1/admin/catalog/products/{id}', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'update'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.variants.view'])->get('/api/v1/admin/catalog/products/{productId}/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'index'])->whereNumber('productId');
+        Route::middleware([...$admin, 'permission:catalog.images.view'])->get('/api/v1/admin/catalog/products/{productId}/images', [\Modules\Catalog\Http\Controllers\AdminProductImageController::class, 'index'])->whereNumber('productId');
+        Route::middleware([...$admin, 'permission:catalog.images.manage'])->post('/api/v1/admin/catalog/products/{productId}/images', [\Modules\Catalog\Http\Controllers\AdminProductImageController::class, 'store'])->whereNumber('productId');
+        Route::middleware([...$admin, 'permission:catalog.images.manage'])->post('/api/v1/admin/catalog/images/{id}/replace', [\Modules\Catalog\Http\Controllers\AdminProductImageController::class, 'replace'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.images.manage'])->put('/api/v1/admin/catalog/products/{productId}/images/order', [\Modules\Catalog\Http\Controllers\AdminProductImageController::class, 'reorder'])->whereNumber('productId');
+        Route::middleware([...$admin, 'permission:catalog.images.manage'])->delete('/api/v1/admin/catalog/images/{id}', [\Modules\Catalog\Http\Controllers\AdminProductImageController::class, 'destroy'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.categories.view'])->get('/api/v1/admin/catalog/categories', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'index']);
+        Route::middleware([...$admin, 'permission:catalog.categories.view'])->get('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'show'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.categories.create'])->post('/api/v1/admin/catalog/categories', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.categories.update'])->put('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'update'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.languages.view'])->get('/api/v1/admin/catalog/languages', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'index']);
+        Route::middleware([...$admin, 'permission:catalog.languages.create'])->post('/api/v1/admin/catalog/languages', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'store']);
+        Route::middleware([...$admin, 'permission:catalog.languages.update'])->put('/api/v1/admin/catalog/languages/{code}', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'update']);
+        Route::middleware([...$admin, 'permission:catalog.languages.update'])->post('/api/v1/admin/catalog/languages/{code}/default', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'setDefault']);
+        Route::middleware([...$admin, 'permission:catalog.languages.delete'])->delete('/api/v1/admin/catalog/languages/{code}', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'destroy']);
+    }
+}

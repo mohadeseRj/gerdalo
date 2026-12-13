@@ -1,0 +1,17 @@
+.rich-editor-prose [dir="ltr"],
+.blog-article [dir="ltr"],
+.blog-body [dir="ltr"],
+.cms-page-body [dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+.rich-editor-prose [dir="rtl"],
+.blog-article [dir="rtl"],
+.blog-body [dir="rtl"],
+.cms-page-body [dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}

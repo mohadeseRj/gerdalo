@@ -1,0 +1,95 @@
+"use client";
+import { useRef, useState } from 'react';
+import { Box, Breadcrumbs, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
+import Section from '@/components/website/ds/Section';
+import ProductCard from './ProductCard';
+import type { ProductDetail } from '@/services/productService';
+import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
+import { formatProductPrice, productImageUrl } from '@/lib/product-format';
+import { validQuantity } from '@/lib/product-quantity';
+export default function ProductDetailView({ product }: { product: ProductDetail }) {
+  const t = useTranslations('common.productDetail');
+  const list = useTranslations('common.products');
+  const locale = useLocale();
+  const [active, setActive] = useState(0);
+  const [broken, setBroken] = useState<string[]>([]);
+  const [quantities, setQuantities] = useState<Record<number, string>>({});
+  const touch = useRef<number | null>(null);
+  const images = product.images;
+  const move = (delta: number) => setActive(i => images.length ? (i + delta + images.length) % images.length : 0);
+  const image = images[active];
+  const src = image && productImageUrl(image.url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
+  const price = (n: number) => `${formatProductPrice(n, locale)} ${list('toman')}`;
+  const selected = product.variants.reduce((sum, v) => {
+    const value = quantities[v.id] ?? '0';
+    return sum + (validQuantity(value, v.stock, v.is_purchasable) ? Number(value) : 0);
+  }, 0);
+  return <Box sx={{ bgcolor: 'var(--paper-0)', py: { xs: 3, md: 5 } }}><Section>
+    <Breadcrumbs aria-label={list('breadcrumb')} sx={{ mb: 3 }}><Link href="/products">{list('breadcrumbProducts')}</Link><Typography>{product.title || product.name}</Typography></Breadcrumbs>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) minmax(0,1fr)' }, gap: 4 }}>
+      <Paper component="section" aria-label={t('gallery')} sx={{ p: 2, minWidth: 0, border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)' }}>
+        <Box tabIndex={0} role="group" aria-label={t('galleryKeys')} onKeyDown={e => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); move((e.key === 'ArrowRight' ? 1 : -1) * (locale === 'fa' ? -1 : 1)); }
+          if (e.key === 'Home') { e.preventDefault(); setActive(0); }
+          if (e.key === 'End') { e.preventDefault(); setActive(Math.max(0, images.length - 1)); }
+        }} onTouchStart={e => { touch.current = e.touches[0].clientX; }} onTouchEnd={e => {
+          if (touch.current !== null) { const delta = touch.current - e.changedTouches[0].clientX; if (Math.abs(delta) > 40) move((delta > 0 ? 1 : -1) * (locale === 'fa' ? -1 : 1)); } touch.current = null;
+        }} sx={{
+          position: 'relative', aspectRatio: '1', overflow: 'hidden', display: 'flex',
+          alignItems: 'center', justifyContent: 'center',
+          bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-lg)', touchAction: 'pan-y',
+          '&:focus-visible': { outline: '3px solid var(--ink-900)', outlineOffset: 3 },
+        }}>
+          {src && !broken.includes(src) ? (
+            <Box component="img" src={src} alt={image.alt || product.title || product.name}
+              onError={() => setBroken(b => [...b, src])}
+              style={{ width: '100%', height: '100%' }}
+              sx={{ position: 'absolute', inset: 0, display: 'block', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+          ) : <Typography>{list('noImage')}</Typography>}
+        </Box>
+        {images.length > 1 && <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 2 }}><Button onClick={() => move(-1)}>{t('previous')}</Button><Typography role="status" aria-live="polite">{t('imagePosition', { current: active + 1, total: images.length })}</Typography><Button onClick={() => move(1)}>{t('next')}</Button></Stack>}
+      </Paper>
+      <Stack spacing={3} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+        <Typography component="h1" variant="h3" sx={{ fontSize: { xs: '2rem', md: '2.8rem' }, fontWeight: 800 }}>{product.title || product.name}</Typography>
+        {product.category_name && <Typography>{t('category')}: {product.category_name}</Typography>}
+        <Stack spacing={1} alignItems="flex-start">
+          {product.has_discount && product.original_price !== null && <><Typography component="del" aria-label={list('original')}>{price(product.original_price)}</Typography><Chip label={list('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })} sx={{ bgcolor: 'var(--yellow-500)' }} /></>}
+          <Typography variant="h5">{product.final_price === null ? list('unpriced') : price(product.final_price)}</Typography>
+          <Chip label={product.is_purchasable ? t('available') : t('unavailable')} />
+        </Stack>
+        {product.description && (
+          <Typography component="div" className="product-description" sx={{
+            whiteSpace: 'pre-wrap',
+            '& p + p': { mt: 1.5 },
+            '& :is(ul, ol)': { ps: 3, my: 1 },
+            '& ul': { listStyleType: 'disc' },
+            '& ol': { listStyleType: 'decimal' },
+            '& a': { textDecoration: 'underline' },
+          }} dangerouslySetInnerHTML={{ __html: product.description }} />
+        )}
+      </Stack>
+    </Box>
+    <Typography component="h2" variant="h5" sx={{ mt: 5, mb: 2 }}>{t('variants')}</Typography>
+    <TableContainer component={Paper} tabIndex={0} aria-label={t('variants')} sx={{ borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)', boxShadow: 'var(--shadow-card)' }}>
+      <Table sx={{ minWidth: 700 }}><caption>{t('tableHelp')}</caption><TableHead><TableRow>{['color','size','model','sku','unitPrice','stock','quantity'].map(key => <TableCell key={key} scope="col">{t(key)}</TableCell>)}</TableRow></TableHead>
+        <TableBody>{product.variants.map(v => {
+          const value = quantities[v.id] ?? '0';
+          const invalid = !validQuantity(value, v.stock, v.is_purchasable);
+          const label = `${t('quantity')} ? ${[v.color,v.size,v.model,v.sku].filter(Boolean).join(' / ')}`;
+          return <TableRow key={v.id}>
+            <TableCell component="th" scope="row">{v.color || t('unspecified')}</TableCell><TableCell>{v.size || t('unspecified')}</TableCell><TableCell>{v.model || t('unspecified')}</TableCell><TableCell><bdi>{v.sku}</bdi></TableCell>
+            <TableCell>{price(v.unit_price)}</TableCell><TableCell>{v.is_purchasable ? t('inStock', { count: v.stock }) : t('unavailable')}</TableCell>
+            <TableCell><TextField id={`quantity-${v.id}`} label={label} type="number" size="small" value={value} disabled={!v.is_purchasable} error={invalid}
+              helperText={invalid ? t('quantityError', { max: v.stock }) : undefined} onChange={e => setQuantities(q => ({ ...q, [v.id]: e.target.value }))}
+              slotProps={{ htmlInput: { min: 0, max: v.stock, step: 1, inputMode: 'numeric' } }} sx={{ minWidth: 170 }} /></TableCell>
+          </TableRow>;
+        })}</TableBody></Table>
+    </TableContainer>
+    {product.variants.length === 0 && <Typography sx={{ mt: 2 }}>{t('unavailable')}</Typography>}
+    <Stack spacing={2} sx={{ mt: 3 }} alignItems="flex-start"><Typography role="status">{t('selected', { count: selected })}</Typography><Button variant="contained" disabled aria-describedby="cart-coming-soon">{t('addToCart')}</Button><Typography id="cart-coming-soon">{t('comingSoon')}</Typography></Stack>
+    <TaxonomyLinks collections={product.collections} tags={product.tags} />
+    {product.related.length > 0 && <Box component="section" sx={{ mt: 6 }}><Typography component="h2" variant="h5" sx={{ mb: 3 }}>{t('related')}</Typography><Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))' }, gap: 2 }}>{product.related.map(item => <ProductCard key={item.id} product={item} />)}</Box></Box>}
+  </Section></Box>;
+}

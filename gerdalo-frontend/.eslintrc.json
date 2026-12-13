@@ -1,0 +1,33 @@
+{
+  "extends": "next/core-web-vitals",
+  "rules": {
+    "react-hooks/exhaustive-deps": "off",
+    "@next/next/no-img-element": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "name": "next/link",
+        "message": "Please import from `@/i18n/routing` instead."
+      },
+      {
+        "name": "@mui/material/Link",
+        "message": "Please import from `@/i18n/routing` instead."
+      },
+      {
+        "name": "next/navigation",
+        "importNames": ["redirect", "permanentRedirect", "usePathname"],
+        "message": "Please import from `@/i18n/routing` instead."
+      },
+      {
+        "name": "next/navigation",
+        "importNames": ["useRouter"],
+        "message": "Please import from `lib/router` instead."
+      },
+      {
+        "name": "@/i18n/routing",
+        "importNames": ["useRouter"],
+        "message": "Please import from `lib/router` instead."
+      }
+    ]
+  }
+}

@@ -461,3 +461,8 @@ DefaultWebsiteAdminSeeder نیز خارج local هیچ کاربری نمی‌س�
 - Verified browser-style OPTIONS requests return 204 with CORS headers and GET requests for categories and products return 200 with JSON.
 
 - Enabled GD for the local PHP 8.4 backend on port 8000 and verified the Persian blog API returns HTTP 200 with valid JSON. The frontend remains on port 3000.
+
+## یکپارچه‌سازی مخزن گردالو — ۲۰۲۶-۱۲-۱۳
+
+- فایل‌های بک‌اند و فرانت‌اند از شاخهٔ `codex/blog-completion` در همان مسیرهای قبلی وارد مخزن اصلی شدند. تاریخچهٔ هر دو مخزن تا کامیت‌های `77dd39e` و `f6fa094` در تاریخچهٔ گردالو حفظ شد.
+- شاخهٔ `main` مخزن گردالو مسیر مشترک انتشار تغییرات هر دو بخش است. برای دریافت ساختار جدید، پوشه‌های پروژه همراه با خود مخزن کلون می‌شوند.

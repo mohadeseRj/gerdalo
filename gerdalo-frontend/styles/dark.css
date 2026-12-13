@@ -1,0 +1,799 @@
+:root {
+  --darkBodyBg: #1a1d24;
+  --darkCardBg: #22262e;
+  --darkBorder: #3b4048;
+  --darkBodyColor: #b0b8c4;
+  --darkSecondaryColor: #2c3139;
+}
+
+.th-toggle-mode {
+  cursor: pointer;
+  position: relative;
+}
+.th-toggle-mode .th-toggle-mode-icon {
+  color: #FE7A36;
+}
+.th-toggle-mode--public .th-toggle-mode-icon {
+  color: var(--gerdalo-ink);
+}
+.th-toggle-mode .th-toggle-mode-icon.active-icon {
+  opacity: 0;
+}
+.th-toggle-mode .th-toggle-mode-icon.inactive-icon {
+  opacity: 1;
+}
+.th-toggle-mode.active .th-toggle-mode-icon.active-icon,
+.dark-theme .th-toggle-mode .th-toggle-mode-icon.active-icon {
+  opacity: 1;
+}
+.th-toggle-mode.active .th-toggle-mode-icon.inactive-icon,
+.dark-theme .th-toggle-mode .th-toggle-mode-icon.inactive-icon {
+  opacity: 0;
+}
+
+.t-settings-btn i {
+  animation: spin 1.5s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.dark-theme {
+  color-scheme: dark;
+  --gerdalo-ink: #f3ede1;
+  --gerdalo-green: #ffd700;
+  --gerdalo-green-hover: #ffe44d;
+  --gerdalo-yellow: #f5c518;
+  --gerdalo-cream: #241f18;
+  --gerdalo-soft: #1c1914;
+  --gerdalo-page: #161411;
+  --gerdalo-on-accent: #29251d;
+  --gerdalo-muted: #a89f90;
+  --gerdalo-pine: #14110c;
+  --gerdalo-cream-muted: rgba(243, 237, 225, 0.66);
+  --gerdalo-border: rgba(243, 237, 225, 0.12);
+  --gerdalo-dashed: 1px dashed rgba(243, 237, 225, 0.18);
+  --gerdalo-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  --gerdalo-tag-1-bg: #3d3420;
+  --gerdalo-tag-1-fg: #f5e5bf;
+  --gerdalo-tag-3-fg: #2c1f05;
+  --gerdalo-tag-4-bg: #3d3420;
+  background-color: var(--gerdalo-page);
+}
+.dark-theme body {
+  background-color: var(--gerdalo-page);
+  color: var(--gerdalo-ink);
+}
+.dark-theme .website-dashboard-shell {
+  background-color: var(--darkBodyBg);
+  color: var(--darkBodyColor);
+  --wd-primary-50: var(--darkSecondaryColor);
+  --wd-primary-100: var(--darkBorder);
+}
+.dark-theme .website-dashboard-shell h1, .dark-theme .website-dashboard-shell h2, .dark-theme .website-dashboard-shell h3, .dark-theme .website-dashboard-shell h4, .dark-theme .website-dashboard-shell h5, .dark-theme .website-dashboard-shell h6 {
+  color: var(--whiteColor) !important;
+}
+.dark-theme .website-dashboard-shell ::-moz-placeholder {
+  color: var(--darkBodyColor);
+}
+.dark-theme .website-dashboard-shell button, .dark-theme .website-dashboard-shell a, .dark-theme .website-dashboard-shell p, .dark-theme .website-dashboard-shell q, .dark-theme .website-dashboard-shell tspan, .dark-theme .website-dashboard-shell li, .dark-theme .website-dashboard-shell tbody, .dark-theme .website-dashboard-shell tfoot, .dark-theme .website-dashboard-shell thead, .dark-theme .website-dashboard-shell th, .dark-theme .website-dashboard-shell td, .dark-theme .website-dashboard-shell canvas, .dark-theme .website-dashboard-shell ::placeholder, .dark-theme .website-dashboard-shell abbr, .dark-theme .website-dashboard-shell address, .dark-theme .website-dashboard-shell blockquote, .dark-theme .website-dashboard-shell caption, .dark-theme .website-dashboard-shell cite, .dark-theme .website-dashboard-shell code, .dark-theme .website-dashboard-shell dd, .dark-theme .website-dashboard-shell dl, .dark-theme .website-dashboard-shell mark, .dark-theme .website-dashboard-shell option, .dark-theme .website-dashboard-shell pre, .dark-theme .website-dashboard-shell time, .dark-theme .website-dashboard-shell del, .dark-theme .website-dashboard-shell .MuiTypography-p, .dark-theme .website-dashboard-shell .MuiDataGrid-cellContent, .dark-theme .website-dashboard-shell .MuiTabPanel-root, .dark-theme .website-dashboard-shell .MuiTypography-body1, .dark-theme .website-dashboard-shell .MuiTypography-body2, .dark-theme .website-dashboard-shell .MuiStepLabel-label, .dark-theme .website-dashboard-shell .MuiTypography-caption {
+  color: var(--darkBodyColor);
+}
+.dark-theme .dark-border {
+  border-color: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .bg-white {
+  background-color: var(--darkCardBg) !important;
+}
+.dark-theme .bg-gray-50 {
+  background-color: var(--darkBodyBg) !important;
+}
+.dark-theme .text-black {
+  color: var(--whiteColor) !important;
+}
+.dark-theme .text-body {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .bg-black {
+  background-color: var(--whiteColor) !important;
+}
+.dark-theme .bg-gray {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .bg-f6f7f9 {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .bg-primary-50 {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .website-dashboard-shell .wd-table-head-row {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .bg-ecf0ff {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .bg-orange-50, .dark-theme .bg-success-50, .dark-theme .bg-purple-50, .dark-theme .bg-purple-100, .dark-theme .bg-secondary-100, .dark-theme .bg-success-100, .dark-theme .bg-orange-100, .dark-theme .bg-primary-100, .dark-theme .bg-danger-100 {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .bg-eceef2 {
+  background-color: var(--darkBodyBg) !important;
+}
+.dark-theme .bg-grey-100 {
+  background-color: #333 !important;
+}
+.dark-theme .border {
+  border: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .border-bottom {
+  border-bottom: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .border-top {
+  border-top: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .border-right {
+  border-right: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .border-left {
+  border-left: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .MuiFormControl-root .MuiInputBase-root {
+  border: 1px solid var(--darkBorder);
+  background-color: transparent;
+}
+.dark-theme .MuiFormControl-root .MuiInputBase-root .MuiInputBase-input {
+  color: #fff;
+}
+.dark-theme .MuiFormControl-root .MuiOutlinedInput-notchedOutline {
+  border: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .MuiFormControl-root .MuiOutlinedInput-notchedOutline:hover {
+  border: 1px solid #fff !important;
+}
+.dark-theme .MuiFormLabel-root {
+  color: var(--darkBodyColor);
+}
+.dark-theme .mantine-RichTextEditor-root {
+  background-color: var(--darkCardBg);
+  border: 1px solid var(--darkBorder);
+}
+.dark-theme .mantine-RichTextEditor-root .mantine-RichTextEditor-toolbar {
+  background-color: var(--darkCardBg);
+  border-bottom: 1px solid var(--darkBorder);
+}
+.dark-theme .mantine-RichTextEditor-root .mantine-UnstyledButton-root {
+  background-color: var(--darkCardBg);
+}
+.dark-theme .mui-araeqv {
+  background-color: var(--darkCardBg);
+  border: 1px solid var(--darkBorder);
+  color: #fff;
+}
+.dark-theme textarea {
+  background-color: var(--darkCardBg);
+  border: 1px solid var(--darkBorder) !important;
+  color: #fff;
+}
+.dark-theme .MuiSelect-icon {
+  color: var(--darkBodyColor);
+}
+.dark-theme .dark-check {
+  color: var(--darkBodyColor);
+}
+.dark-theme .dark-radio svg {
+  color: var(--darkBodyColor);
+}
+.dark-theme .MuiRating-root svg {
+  color: var(--darkBodyColor);
+}
+.dark-theme .MuiDivider-wrapper {
+  color: #fff;
+}
+.dark-theme table svg {
+  color: var(--darkBodyColor);
+}
+.dark-theme tfoot td svg {
+  color: var(--darkBodyColor);
+}
+.dark-theme .MuiDataGrid-root {
+  border: 1px solid var(--darkBorder);
+}
+.dark-theme .rmui-card,
+.dark-theme .website-dashboard-shell .MuiCard-root {
+  background-color: var(--darkCardBg) !important;
+}
+.dark-theme .rmui-table, .dark-theme .MuiTableContainer-root {
+  background-color: var(--darkCardBg) !important;
+}
+.dark-theme .MuiPopover-paper, .dark-theme .MuiPopover-paper:before {
+  background-color: var(--darkBodyBg);
+}
+.dark-theme .MuiDivider-root {
+  border-color: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-gridline {
+  stroke: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-tooltip.apexcharts-theme-light {
+  background: var(--darkBorder);
+  box-shadow: unset;
+}
+.dark-theme .apexcharts-canvas .apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title {
+  background: var(--darkCardBg);
+  color: var(--whiteColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-series-group {
+  background-color: var(--blackColor) !important;
+}
+.dark-theme .apexcharts-canvas .apexcharts-tooltip-text-y-label, .dark-theme .apexcharts-canvas .apexcharts-tooltip-text-goals-value, .dark-theme .apexcharts-canvas .apexcharts-tooltip-text-y-value, .dark-theme .apexcharts-canvas .apexcharts-tooltip-text-z-value {
+  color: var(--whiteColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-xaxistooltip {
+  color: var(--whiteColor);
+  background: var(--darkSecondaryColor);
+  box-shadow: unset;
+}
+.dark-theme .apexcharts-canvas .apexcharts-menu {
+  background: var(--darkBorder);
+  box-shadow: unset;
+}
+.dark-theme .apexcharts-canvas .apexcharts-menu .apexcharts-menu-item:hover {
+  background: var(--darkBodyBg);
+}
+.dark-theme .apexcharts-canvas .apexcharts-xcrosshairs, .dark-theme .apexcharts-canvas .apexcharts-ycrosshairs {
+  fill: var(--borderColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-toolbar .apexcharts-menu-icon svg {
+  fill: var(--whiteColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-toolbar .apexcharts-menu-icon:hover svg {
+  fill: var(--primaryColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-legend-text, .dark-theme .apexcharts-canvas .apexcharts-title-text {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .apexcharts-canvas .apexcharts-text {
+  fill: var(--darkBodyColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-text.apexcharts-datalabel-value {
+  fill: var(--whiteColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-text.apexcharts-point-annotation-label {
+  fill: var(--whiteColor);
+}
+.dark-theme .apexcharts-canvas .apexcharts-pie-area {
+  stroke: var(--darkCardBg);
+}
+.dark-theme .apexcharts-canvas .apexcharts-yaxis line, .dark-theme .apexcharts-canvas .apexcharts-grid-borders line {
+  stroke: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-xaxis-tick {
+  stroke: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-track .apexcharts-radialbar-area {
+  stroke: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-radar-series.apexcharts-plot-series line, .dark-theme .apexcharts-canvas .apexcharts-radar-series.apexcharts-plot-series polygon {
+  fill: var(--darkCardBg);
+  stroke: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-radar-series.apexcharts-plot-series polygon:nth-child(odd) {
+  fill: var(--darkBorder);
+}
+.dark-theme .apexcharts-canvas .apexcharts-pie line, .dark-theme .apexcharts-canvas .apexcharts-pie circle {
+  stroke: var(--darkBorder);
+}
+.dark-theme .rmu-modal .MuiDialog-container .MuiPaper-root, .dark-theme .MuiModal-root .MuiDialog-container .MuiPaper-root {
+  background-color: var(--darkBodyBg);
+}
+.dark-theme .rmu-modal .MuiDialog-container .MuiPaper-root .rmu-modal-header, .dark-theme .MuiModal-root .MuiDialog-container .MuiPaper-root .rmu-modal-header {
+  background-color: var(--darkSecondaryColor);
+}
+.dark-theme .rmu-modal .MuiDialog-container .MuiPaper-root .rmu-modal-content, .dark-theme .MuiModal-root .MuiDialog-container .MuiPaper-root .rmu-modal-content {
+  background-color: var(--darkBodyBg);
+}
+.dark-theme .full-calendar-box .fc table {
+  border-color: var(--darkBorder);
+}
+.dark-theme .full-calendar-box .fc table thead tr th .fc-scrollgrid-sync-inner {
+  background-color: var(--darkSecondaryColor);
+}
+.dark-theme .full-calendar-box .fc-theme-standard td, .dark-theme .full-calendar-box .fc-theme-standard th {
+  border: 1px solid var(--darkBorder);
+}
+.dark-theme .rmui-chat-sidebar-tab button {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .pd-description ul {
+  border: 1px solid var(--darkBorder);
+}
+.dark-theme .pd-description ul li {
+  border-bottom: 1px solid var(--darkBorder);
+}
+.dark-theme .pd-description ul li:last-child {
+  border-bottom: none;
+}
+.dark-theme .auth-main-wrapper .logo img {
+  display: none;
+}
+.dark-theme .auth-main-wrapper .logo img.d-none {
+  display: block;
+}
+.dark-theme .MuiAccordion-root svg {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .footer-area {
+  background-color: var(--darkCardBg);
+}
+.dark-theme .ds-item {
+  border-bottom: 1px solid var(--darkBorder);
+}
+.dark-theme .ds-item:first-child {
+  border-top: 1px solid var(--darkBorder);
+}
+.dark-theme .ticketsStatusContent::before {
+  background: var(--darkBorder);
+}
+.dark-theme .he-card {
+  background-color: #000 !important;
+}
+.dark-theme .exchange-card {
+  background-color: #000 !important;
+}
+.dark-theme .exchange-card .border-bottom {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .exchange-card .text-black {
+  color: #fff !important;
+}
+.dark-theme .exchange-card .MuiInputBase-root {
+  background-color: var(--darkCardBg) !important;
+}
+.dark-theme .website-dashboard-shell .MuiPaper-root {
+  background-color: var(--darkBodyBg);
+}
+.dark-theme .mui-976ow0-MuiButtonBase-root-MuiMenuItem-root-MuiMultiSectionDigitalClockSection-item.Mui-selected {
+  color: #fff !important;
+}
+.dark-theme .rsw-editor {
+  border: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .rsw-editor .rsw-toolbar {
+  background-color: var(--darkBodyBg);
+  border-bottom: 1px solid var(--darkBodyBg);
+}
+.dark-theme .rsw-editor .rsw-separator {
+  border-color: 1px solid var(--darkBorder) !important;
+}
+.dark-theme .campaign-goal label .MuiTypography-root {
+  color: var(--darkBodyColor);
+}
+.dark-theme .tc-slide .swiper-pagination .swiper-pagination-bullet {
+  background-color: #fff;
+}
+.dark-theme .rp-slide .swiper-pagination .swiper-pagination-bullet {
+  background-color: #fff;
+}
+.dark-theme .apexcharts-radialbar-hollow {
+  fill: var(--darkBodyBg);
+}
+.dark-theme .crc-for-dark {
+  background-color: var(--darkBodyBg);
+}
+.dark-theme .for-dark-bg {
+  background-color: var(--darkBodyBg);
+  background-image: none !important;
+}
+.dark-theme .tsm-charts .apexcharts-datalabels .apexcharts-text, .dark-theme .otd-charts .apexcharts-datalabels .apexcharts-text, .dark-theme .c-of-m .apexcharts-datalabels .apexcharts-text, .dark-theme .eb-chart .apexcharts-datalabels .apexcharts-text {
+  fill: #fff !important;
+}
+.dark-theme code {
+  background-color: #000 !important;
+}
+.dark-theme .input-date-picker fieldset {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .hotel-popular-rooms .swiper-pagination .swiper-pagination-bullet {
+  background-color: #444;
+  opacity: 1;
+}
+.dark-theme .hotel-popular-rooms .swiper-pagination .swiper-pagination-bullet.swiper-pagination-bullet-active {
+  background-color: var(--primaryColor);
+}
+.dark-theme .rea-my-featured-listings .swiper-pagination .swiper-pagination-bullet {
+  background-color: #444;
+  opacity: 1;
+}
+.dark-theme .rea-my-featured-listings .swiper-pagination .swiper-pagination-bullet.swiper-pagination-bullet-active {
+  background-color: var(--dangerColor);
+}
+.dark-theme .text-black-for-dark {
+  color: var(--blackColor) !important;
+}
+.dark-theme .rea-client-ratings .swiper-pagination .swiper-pagination-bullet {
+  background-color: #444;
+  opacity: 1;
+}
+.dark-theme .rea-client-ratings .swiper-pagination .swiper-pagination-bullet.swiper-pagination-bullet-active {
+  background-color: var(--dangerColor);
+}
+.dark-theme .for-dark-bg-162243 {
+  background-color: #162243 !important;
+}
+.dark-theme .upload-file-paper {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .rmui-table::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  border-radius: 10px;
+}
+.dark-theme .rmui-table::-webkit-scrollbar-track {
+  background: #000;
+}
+.dark-theme .rmui-table::-webkit-scrollbar-thumb {
+  background: var(--darkSecondaryColor);
+  border-radius: 10px;
+}
+.dark-theme .rmui-table::-webkit-scrollbar-thumb:hover {
+  background: var(--darkSecondaryColor);
+  cursor: pointer;
+}
+.dark-theme .MuiFormControlLabel-root .MuiCheckbox-root .MuiSvgIcon-root, .dark-theme .MuiFormControlLabel-root .MuiRadio-root .MuiSvgIcon-root {
+  fill: rgba(165, 159, 159, 0.6);
+}
+.dark-theme .data-grid-table .MuiDataGrid-row--borderBottom {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .data-grid-table .MuiDataGrid-row--borderBottom .MuiDataGrid-columnHeader {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .data-grid-table .MuiDataGrid-cell, .dark-theme .data-grid-table .MuiDataGrid-filler, .dark-theme .data-grid-table .css-1tdeh38, .dark-theme .data-grid-table .MuiDataGrid-withBorderColor, .dark-theme .data-grid-table .mui-1tdeh38 {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .data-grid-table .MuiSvgIcon-root {
+  fill: rgba(140, 140, 140, 0.6);
+}
+.dark-theme .data-grid-table .MuiDataGrid-row:hover {
+  background-color: #000 !important;
+}
+.dark-theme .data-grid-table .MuiDataGrid-row.Mui-selected {
+  background-color: #000 !important;
+}
+.dark-theme .sorting-selecting-table .MuiTableSortLabel-root:hover {
+  color: #fff !important;
+}
+.dark-theme .sorting-selecting-table .MuiTableCell-head {
+  background-color: #000;
+}
+.dark-theme .sorting-selecting-table .MuiTableCell-root {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .customized-tables .MuiTableCell-root {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .custom-pagination .MuiTableCell-root {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .text-primary {
+  color: var(--primaryColor) !important;
+}
+
+/* Top header/navbar: match sidebar in dark mode (override AppBar inline bg) */
+.dark-theme .top-navbar-dark .top-navbar,
+.dark-theme .top-navbar {
+  background-color: var(--darkCardBg) !important;
+  border-bottom: 1px solid var(--darkBorder);
+}
+.dark-theme .top-navbar .search-form:not(.dashboard-top-search) .MuiInputBase-input {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome),
+.dark-theme .top-navbar .MuiIconButton-root:not(.dashboard-header-chrome) svg,
+.dark-theme .top-navbar .top-burger,
+.dark-theme .top-navbar .top-burger svg {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .top-navbar .top-navbar-content,
+.dark-theme .top-navbar .MuiToolbar-root {
+  color: var(--darkBodyColor);
+}
+
+/* Website Dashboard (ifwb-admin): sidebar + blog/pages content in dark mode */
+.dark-theme .website-dashboard-shell .main-content,
+.dark-theme .website-dashboard-shell .main-content-body {
+  background-color: var(--darkBodyBg);
+}
+.dark-theme .website-dashboard-shell .breadcrumb-card {
+  background-color: transparent;
+}
+.dark-theme .website-dashboard-shell .breadcrumb-card h5 {
+  color: #c4b5fd !important;
+}
+.dark-theme .website-dashboard-shell .breadcrumb-card .breadcrumb li,
+.dark-theme .website-dashboard-shell .breadcrumb-card .breadcrumb li a {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .breadcrumb-card .breadcrumb li a:hover {
+  color: #c4b5fd !important;
+}
+/* AddEditForm header (e.g. "Add Website Admin") container — dark mode */
+.dark-theme .website-dashboard-shell .addedit-form-header {
+  background: var(--darkCardBg) !important;
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .addedit-form-header .MuiTypography-root {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .addedit-form-header .MuiTypography-h4 {
+  color: var(--whiteColor) !important;
+}
+/* Add Admin (and other outlined primary) buttons in header/toolbar — visible in dark mode */
+.dark-theme .website-dashboard-shell .MuiButton-outlinedPrimary {
+  color: #c4b5fd !important;
+  border-color: rgba(196, 181, 253, 0.5) !important;
+}
+.dark-theme .website-dashboard-shell .MuiButton-outlinedPrimary:hover {
+  background-color: rgba(124, 58, 237, 0.15) !important;
+  border-color: #c4b5fd !important;
+}
+/* Sidebar: selected and hover use dark purple tint (override light lavender in dark mode) */
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link.active,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link:hover {
+  color: #c4b5fd !important;
+  background-color: rgba(124, 58, 237, 0.25) !important;
+}
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link.active i,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link.active .title,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link:hover i,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link:hover .title {
+  color: #c4b5fd !important;
+}
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary:hover,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary.Mui-expanded {
+  color: #c4b5fd !important;
+  background-color: rgba(124, 58, 237, 0.25) !important;
+}
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary:hover .title,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary.Mui-expanded .title,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary:hover i,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary.Mui-expanded i {
+  color: #c4b5fd !important;
+}
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .sidebar-sub-menu .sidemenu-link.active,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .sidebar-sub-menu .sidemenu-link:hover {
+  color: #c4b5fd !important;
+  background-color: rgba(124, 58, 237, 0.25) !important;
+}
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .sidebar-sub-menu .sidemenu-link.active::after,
+.dark-theme .website-dashboard-shell .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .sidebar-sub-menu .sidemenu-link:hover::after {
+  border-color: #c4b5fd !important;
+}
+/* Website dashboard: cards/tables inside blog and pages list */
+.dark-theme .website-dashboard-shell .rmui-card,
+.dark-theme .website-dashboard-shell .MuiCard-root,
+.dark-theme .website-dashboard-shell .MuiTableContainer-root,
+.dark-theme .website-dashboard-shell .wd-card {
+  background-color: var(--darkCardBg) !important;
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .wd-card .MuiOutlinedInput-root,
+.dark-theme .website-dashboard-shell .wd-card .MuiOutlinedInput-root fieldset {
+  border-color: var(--darkBorder);
+}
+.dark-theme .website-dashboard-shell .wd-editor-toolbar {
+  background-color: var(--darkSecondaryColor) !important;
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .wd-editor-toolbar button {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .wd-editor-toolbar button:hover:not(:disabled) {
+  background-color: rgba(124, 58, 237, 0.2) !important;
+  color: #c4b5fd !important;
+}
+.dark-theme .website-dashboard-shell .wd-editor-toolbar button[aria-pressed="true"] {
+  background-color: var(--primaryColor) !important;
+  color: #fff !important;
+}
+.dark-theme .website-dashboard-shell .wd-editor-toolbar .MuiDivider-root {
+  border-color: var(--darkBorder);
+}
+.dark-theme .website-dashboard-shell .blog-editor-prose,
+.dark-theme .website-dashboard-shell .blog-editor-prose p,
+.dark-theme .website-dashboard-shell .blog-editor-prose h1,
+.dark-theme .website-dashboard-shell .blog-editor-prose h2,
+.dark-theme .website-dashboard-shell .blog-editor-prose h3,
+.dark-theme .website-dashboard-shell .blog-editor-prose li,
+.dark-theme .website-dashboard-shell .blog-editor-prose blockquote {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .blog-editor-prose p.is-editor-empty:first-child::before {
+  color: var(--darkBodyColor) !important;
+  opacity: 0.6;
+}
+.dark-theme .website-dashboard-shell .blog-editor-prose blockquote {
+  border-left-color: #c4b5fd;
+}
+.dark-theme .website-dashboard-shell .blog-editor-prose pre,
+.dark-theme .website-dashboard-shell .blog-editor-prose code {
+  background-color: var(--darkSecondaryColor) !important;
+  border-color: var(--darkBorder) !important;
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .blog-editor-prose a {
+  color: #c4b5fd !important;
+}
+.dark-theme .website-dashboard-shell .blog-editor-prose hr {
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .wd-featured-image-zone:hover {
+  background-color: rgba(124, 58, 237, 0.15) !important;
+  border-color: #c4b5fd !important;
+}
+.dark-theme .website-dashboard-shell .wd-featured-image-zone .MuiTypography-root,
+.dark-theme .website-dashboard-shell .wd-featured-image-zone .MuiSvgIcon-root {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .wd-slug {
+  background-color: var(--darkBodyBg) !important;
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .wd-slug,
+.dark-theme .website-dashboard-shell .wd-slug .MuiTypography-root,
+.dark-theme .website-dashboard-shell .wd-slug-input,
+.dark-theme .website-dashboard-shell input.wd-slug-input {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .wd-slug-input::placeholder {
+  color: var(--darkBodyColor);
+  opacity: 0.6;
+}
+.dark-theme .website-dashboard-shell .wd-editor-header {
+  background-color: var(--darkBodyBg) !important;
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .wd-editor-header .MuiTypography-root {
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .wd-warning-banner {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+.dark-theme .website-dashboard-shell .MuiTableHead .MuiTableRow-root {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .website-dashboard-shell .MuiTableHead .MuiTableCell-root {
+  color: var(--whiteColor) !important;
+  background-color: var(--darkSecondaryColor) !important;
+  border-color: var(--darkBorder) !important;
+}
+.dark-theme .website-dashboard-shell .MuiTableFooter .MuiTableRow-root,
+.dark-theme .website-dashboard-shell .MuiTableFooter .MuiTableCell-root {
+  background-color: var(--darkCardBg) !important;
+  border-color: var(--darkBorder) !important;
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .MuiTableBody .MuiTableRow-root:hover {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .website-dashboard-shell .MuiTableCell-root {
+  border-color: var(--darkBorder) !important;
+  color: var(--darkBodyColor) !important;
+}
+.dark-theme .website-dashboard-shell .footer-area {
+  background-color: var(--darkCardBg) !important;
+  border-color: var(--darkBorder);
+}
+
+.dark-theme .blog-article .html-content,
+.dark-theme .blog-article.blog-body,
+.dark-theme .cms-page-body {
+  color: var(--gerdalo-ink);
+}
+.dark-theme .blog-article .html-content h2,
+.dark-theme .blog-article.blog-body h2,
+.dark-theme .blog-article .html-content h3,
+.dark-theme .blog-article.blog-body h3 {
+  color: var(--gerdalo-ink);
+}
+.dark-theme .blog-article .html-content blockquote,
+.dark-theme .blog-article.blog-body blockquote {
+  background: rgba(243, 237, 225, 0.06);
+  border-color: var(--gerdalo-yellow);
+}
+.dark-theme .blog-article .html-content .tableWrapper,
+.dark-theme .blog-article.blog-body .tableWrapper,
+.dark-theme .blog-article .html-content table,
+.dark-theme .blog-article.blog-body table,
+.dark-theme .blog-body table {
+  background: var(--gerdalo-page) !important;
+  color: var(--gerdalo-ink) !important;
+  border-color: var(--gerdalo-border) !important;
+}
+.dark-theme .blog-article .html-content th,
+.dark-theme .blog-article .html-content td,
+.dark-theme .blog-article.blog-body th,
+.dark-theme .blog-article.blog-body td,
+.dark-theme .blog-body th,
+.dark-theme .blog-body td {
+  color: var(--gerdalo-ink) !important;
+  background: var(--gerdalo-page) !important;
+  border-color: var(--gerdalo-border) !important;
+}
+.dark-theme .blog-article .html-content th,
+.dark-theme .blog-article.blog-body th,
+.dark-theme .blog-body th {
+  background: color-mix(in srgb, var(--gerdalo-green) 18%, var(--gerdalo-page)) !important;
+  color: var(--gerdalo-ink) !important;
+}
+.dark-theme .blog-article .html-content tbody tr:nth-child(even) td,
+.dark-theme .blog-article.blog-body tbody tr:nth-child(even) td,
+.dark-theme .blog-body tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--gerdalo-green) 10%, var(--gerdalo-page)) !important;
+}
+.dark-theme .blog-article .html-content tbody tr:hover td,
+.dark-theme .blog-article.blog-body tbody tr:hover td,
+.dark-theme .blog-body tbody tr:hover td {
+  background: color-mix(in srgb, var(--gerdalo-green) 14%, var(--gerdalo-page)) !important;
+}
+.dark-theme .blog-article .html-content pre,
+.dark-theme .blog-article.blog-body pre,
+.dark-theme .blog-article .html-content code,
+.dark-theme .blog-article.blog-body code {
+  background-color: var(--gerdalo-cream) !important;
+  color: var(--gerdalo-ink);
+}
+.dark-theme .auth-mobile-fade {
+  background: linear-gradient(180deg, rgba(22, 20, 17, 0.15) 0%, rgba(22, 20, 17, 0.55) 55%, rgba(22, 20, 17, 1) 100%) !important;
+}
+.dark-theme .MuiDrawer-paper {
+  background-color: var(--gerdalo-page);
+  color: var(--gerdalo-ink);
+}
+.dark-theme .website-dashboard-shell .MuiDrawer-paper {
+  background-color: var(--darkCardBg);
+  color: var(--darkBodyColor);
+}
+
+.dark-theme .website-dashboard-shell .wd-sidebar-section-header:hover {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .website-dashboard-shell .wd-sidebar-section-header .MuiTypography-root,
+.dark-theme .website-dashboard-shell .wd-sidebar-section-header .MuiSvgIcon-root {
+  color: var(--darkBodyColor) !important;
+}
+
+.dark-theme .website-dashboard-shell .MuiAccordionSummary-root:hover,
+.dark-theme .website-dashboard-shell .MuiAccordionSummary-root.Mui-expanded {
+  background-color: rgba(124, 58, 237, 0.25) !important;
+}
+.dark-theme .website-dashboard-shell .MuiAccordionSummary-content:hover {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary:hover,
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary.Mui-expanded,
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link:hover,
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link.active,
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-details .sidebar-sub-menu .sidemenu-item .sidemenu-link:hover,
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-details .sidebar-sub-menu .sidemenu-item .sidemenu-link.active {
+  background-color: var(--darkSecondaryColor) !important;
+}
+.dark-theme .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary .MuiAccordionSummary-content:hover {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.dark-theme .MuiMenu-list .MuiMenuItem-root:hover,
+.dark-theme .MuiMenu-list .MuiMenuItem-root.Mui-focusVisible,
+.dark-theme .MuiAutocomplete-option:hover,
+.dark-theme .MuiAutocomplete-option.Mui-focused {
+  background-color: var(--darkSecondaryColor) !important;
+}
+/*# sourceMappingURL=dark.css.map */

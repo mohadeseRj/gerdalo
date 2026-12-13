@@ -1,0 +1,81 @@
+/**
+ * Website Dashboard design system
+ * Scoped to .website-dashboard-shell so it does not affect the main dashboard.
+ * Primary: purple (#7c3aed) — matches themeWebsiteDashboard.ts
+ */
+
+// Design tokens for Website Dashboard only
+.website-dashboard-shell {
+  --wd-primary: #7c3aed;
+  --wd-primary-50: #f5f3ff;
+  --wd-primary-100: #ede9fe;
+
+  // Table headers (override global .bg-primary-50 green)
+  .bg-primary-50 {
+    background-color: var(--wd-primary-50) !important;
+  }
+
+  // Table header row background (light) — dark mode override in dark.scss
+  .wd-table-head-row {
+    background-color: var(--wd-primary-50);
+  }
+  .bg-primary-100 {
+    background-color: var(--wd-primary-100) !important;
+  }
+
+  // Breadcrumb: page title (h5) and links use purple
+  .breadcrumb-card h5 {
+    color: var(--wd-primary) !important;
+  }
+  .breadcrumb-card .breadcrumb li a i,
+  .breadcrumb-card .breadcrumb li a:hover {
+    color: var(--wd-primary) !important;
+  }
+
+  // Sidebar: selected and hover links — override global green with purple
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link.active,
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .sidebar-menu-link:hover {
+    color: var(--wd-primary) !important;
+    background-color: var(--wd-primary-50) !important;
+    i {
+      color: var(--wd-primary) !important;
+    }
+    .title {
+      color: var(--wd-primary) !important;
+    }
+  }
+
+  // Blog accordion: summary hover/expanded use purple
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary:hover,
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary.Mui-expanded {
+    color: var(--wd-primary) !important;
+    background-color: var(--wd-primary-50) !important;
+    i {
+      color: var(--wd-primary) !important;
+    }
+    .title {
+      color: var(--wd-primary) !important;
+    }
+  }
+
+  // Blog sub-menu links
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .sidebar-sub-menu .sidemenu-link.active,
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .sidebar-sub-menu .sidemenu-link:hover {
+    color: var(--wd-primary) !important;
+    background-color: var(--wd-primary-50) !important;
+  }
+}
+
+.dark-theme .website-dashboard-shell {
+  --wd-primary-50: #2c3139;
+  --wd-primary-100: #3b4048;
+
+  .wd-sidebar-section-header:hover {
+    background-color: var(--darkSecondaryColor, #2c3139) !important;
+  }
+
+  .leftSidebarDark .left-sidebar-menu .sidebar-inner .sidebar-menu .mat-accordion .mat-summary .MuiAccordionSummary-content:hover {
+    background-color: transparent !important;
+    color: inherit !important;
+  }
+}

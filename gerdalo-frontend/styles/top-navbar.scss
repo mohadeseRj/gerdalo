@@ -1,0 +1,193 @@
+.top-navbar {
+    left: 285px;
+    right: 25px;
+    transition: var(--transition);
+
+    &.sticky {
+        box-shadow: #959da51f 0 8px 24px;
+    }
+    .logos {
+        display: none;
+    }
+}
+
+/* User dashboard: top bar matches green customer sidebar (see left-sidebar-menu [data-menu-key="customer"]) */
+.main-wrapper-content:has(.left-sidebar-menu[data-menu-key="customer"]) {
+    .top-navbar-dark .top-navbar,
+    .top-navbar {
+        background-color: #173525 !important;
+        border-bottom: 1px solid #1c6a3a;
+        box-shadow: none !important;
+
+        .MuiIconButton-root,
+        .MuiIconButton-root svg,
+        .top-burger,
+        .top-burger svg {
+            color: #f4fff7 !important;
+        }
+
+        .top-navbar-content,
+        .MuiToolbar-root {
+            color: #e6f8ec;
+        }
+
+        .MuiTypography-root {
+            color: #f4fff7 !important;
+        }
+
+        .text-black {
+            color: #f4fff7 !important;
+        }
+    }
+}
+
+
+// dark-theme style — match sidebar (--darkCardBg, --darkBorder, --darkBodyColor)
+.dark-theme {
+    .main-wrapper-content:has(.left-sidebar-menu[data-menu-key="customer"]) {
+        .top-navbar-dark .top-navbar,
+        .top-navbar {
+            background-color: #173525 !important;
+            border-bottom: 1px solid #1c6a3a;
+
+            .search-form {
+                .MuiInputBase-input {
+                    background-color: rgba(255, 255, 255, 0.12);
+                    color: #e6f8ec;
+
+                    &::placeholder {
+                        color: #b5dfc2;
+                        opacity: 1;
+                    }
+                }
+            }
+
+            .for-dark-notification {
+                color: #e6f8ec;
+
+                svg {
+                    color: #e6f8ec;
+                }
+            }
+
+            .MuiIconButton-root,
+            .MuiIconButton-root svg,
+            .top-burger,
+            .top-burger svg {
+                color: #f4fff7 !important;
+            }
+
+            .top-navbar-content,
+            .MuiToolbar-root {
+                color: #e6f8ec;
+            }
+
+            .MuiTypography-root {
+                color: #f4fff7 !important;
+            }
+
+            .text-black {
+                color: #f4fff7 !important;
+            }
+        }
+    }
+
+    .top-navbar-dark .top-navbar,
+    .top-navbar {
+        background-color: var(--darkCardBg) !important;
+        border-bottom: 1px solid var(--darkBorder);
+
+        .search-form {
+            .MuiInputBase-input {
+                background-color: var(--darkSecondaryColor);
+
+                &::placeholder {
+                    color: var(--darkBodyColor);
+                    opacity: 1; /* Firefox */
+                }
+                &::-ms-input-placeholder { /* Edge 12-18 */
+                    color: var(--darkBodyColor);
+                }
+            }
+        }
+
+        .for-dark-notification {
+            color: var(--darkBodyColor);
+            
+            svg {
+                color: var(--darkBodyColor);
+            }
+        }
+
+        // Match sidebar: icons and text use dark body color
+        .MuiIconButton-root,
+        .MuiIconButton-root svg,
+        .top-burger,
+        .top-burger svg {
+            color: var(--darkBodyColor) !important;
+        }
+        .top-navbar-content,
+        .MuiToolbar-root {
+            color: var(--darkBodyColor);
+        }
+    }
+}
+// RTL Style
+[dir="ar"],
+[dir="rtl"], [lang="ar"] {
+    .top-navbar {
+        left: 25px;
+        right: 285px; 
+    }
+}
+
+/* Max width 767px */
+@media only screen and (max-width : 767px) {
+
+}
+
+/* Min width 576px to Max width 767px */
+@media only screen and (min-width : 576px) and (max-width : 767px) {}
+
+/* Max width 1199px */
+@media (max-width: 1199px) {
+    .top-navbar {
+        left: 15px;
+        right: 15px; 
+    }
+
+    // RTL Style
+    [dir="ar"],
+[dir="rtl"], [lang="ar"] {
+        .top-navbar {
+            left: 15px;
+            right: 15px; 
+        }
+    }
+}
+
+/* Min width 1200px */
+@media (min-width: 1200px) {
+
+    .main-wrapper-content {
+        &.active {
+            .top-navbar {
+                left: 90px; 
+            }
+        }
+    }
+
+    // RTL Style
+    [dir="ar"],
+[dir="rtl"], [lang="ar"] {
+        .main-wrapper-content {
+            &.active {
+                .top-navbar {
+                    left: 25px; 
+                    right: 90px; 
+                }
+            }
+        }
+    }
+
+}

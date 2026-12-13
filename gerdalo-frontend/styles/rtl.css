@@ -1,0 +1,113 @@
+[dir=ar], [dir=rtl], [lang=ar] {
+  direction: rtl;
+}
+[dir=ar], [dir=rtl] table th, [dir=ar], [dir=rtl] table td, [lang=ar] table th, [lang=ar] table td {
+  text-align: right;
+}
+[dir=ar], [dir=rtl] .MuiTimeline-root .MuiTypography-root, [lang=ar] .MuiTimeline-root .MuiTypography-root {
+  text-align: right;
+}
+[dir=ar], [dir=rtl] .-mr-4, [lang=ar] .-mr-4 {
+  margin-right: 0;
+  margin-left: -4px;
+}
+[dir=ar], [dir=rtl] .rtl-tf-scaleX-1, [lang=ar] .rtl-tf-scaleX-1 {
+  transform: scaleX(-1);
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas, [lang=ar] .apexcharts-canvas {
+  direction: ltr;
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas .apexcharts-tooltip, [lang=ar] .apexcharts-canvas .apexcharts-tooltip {
+  direction: rtl;
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas .apexcharts-tooltip .apexcharts-tooltip-marker, [lang=ar] .apexcharts-canvas .apexcharts-tooltip .apexcharts-tooltip-marker {
+  margin-right: 0;
+  margin-left: 8px;
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas .apexcharts-tooltip .apexcharts-tooltip-series-group, [lang=ar] .apexcharts-canvas .apexcharts-tooltip .apexcharts-tooltip-series-group {
+  justify-content: start;
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas .apexcharts-legend-series, [lang=ar] .apexcharts-canvas .apexcharts-legend-series {
+  direction: rtl;
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas .apexcharts-legend-series .apexcharts-legend-marker, [lang=ar] .apexcharts-canvas .apexcharts-legend-series .apexcharts-legend-marker {
+  left: auto !important;
+  right: -2px;
+  margin-right: 0;
+  margin-left: 3px;
+}
+[dir=ar], [dir=rtl] .apexcharts-canvas .apexcharts-legend-series .apexcharts-legend-text, [lang=ar] .apexcharts-canvas .apexcharts-legend-series .apexcharts-legend-text {
+  padding-left: 0;
+  padding-right: 15px;
+  margin-left: 0;
+  margin-right: -15px;
+}
+[dir=ar], [dir=rtl] .crm-ap, [dir=ar], [dir=rtl] .crm-to, [dir=ar], [dir=rtl] .crm-lc, [dir=ar], [dir=rtl] .crm-rg, [lang=ar] .crm-ap, [lang=ar] .crm-to, [lang=ar] .crm-lc, [lang=ar] .crm-rg {
+  right: auto;
+  left: -9px;
+}
+[dir=ar], [dir=rtl] .MuiAvatarGroup-root .MuiAvatar-root, [lang=ar] .MuiAvatarGroup-root .MuiAvatar-root {
+  margin-left: 0;
+  margin-right: -8px;
+}
+[dir=ar], [dir=rtl] .MuiAvatarGroup-root .MuiAvatar-root:last-child, [lang=ar] .MuiAvatarGroup-root .MuiAvatar-root:last-child {
+  margin-right: 0;
+}
+[dir=ar], [dir=rtl] .MuiAccordion-root .MuiAccordionSummary-expandIconWrapper, [lang=ar] .MuiAccordion-root .MuiAccordionSummary-expandIconWrapper {
+  margin-left: 10px;
+}
+[dir=ar], [dir=rtl] .MuiChip-root, [lang=ar] .MuiChip-root {
+  padding: 5px 10px;
+}
+[dir=ar], [dir=rtl] .MuiChip-root .MuiChip-label, [lang=ar] .MuiChip-root .MuiChip-label {
+  padding: 0;
+}
+[dir=ar], [dir=rtl] .MuiButton-startIcon,
+[dir=ar], [dir=rtl] .MuiButton-endIcon,
+[lang=ar] .MuiButton-startIcon,
+[lang=ar] .MuiButton-endIcon {
+  margin: 0 !important;
+  margin-inline: 0 !important;
+}
+[dir=ar], [dir=rtl] .MuiAlert-root .MuiAlert-icon, [lang=ar] .MuiAlert-root .MuiAlert-icon {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-inline-end: 12px !important;
+}
+[dir=ar], [dir=rtl] .MuiCard-root .MuiCardHeader-root, [lang=ar] .MuiCard-root .MuiCardHeader-root {
+  margin-right: 0;
+  margin-left: 16px;
+}
+[dir=ar], [dir=rtl] .MuiStep-horizontal .MuiStepLabel-iconContainer, [lang=ar] .MuiStep-horizontal .MuiStepLabel-iconContainer {
+  padding-right: 0;
+  padding-left: 8px;
+}
+[dir=ar], [dir=rtl] .MuiStep-vertical .MuiStepLabel-root, [lang=ar] .MuiStep-vertical .MuiStepLabel-root {
+  text-align: right;
+}
+[dir=ar], [dir=rtl] .MuiStep-vertical .MuiStepLabel-iconContainer, [lang=ar] .MuiStep-vertical .MuiStepLabel-iconContainer {
+  padding-right: 0;
+  padding-left: 8px;
+}
+[dir=ar], [dir=rtl] .nft-slide .swiper-button-prev, [lang=ar] .nft-slide .swiper-button-prev {
+  left: auto;
+  right: 0;
+}
+[dir=ar], [dir=rtl] .nft-slide .swiper-button-next, [lang=ar] .nft-slide .swiper-button-next {
+  right: auto;
+  left: 0;
+}
+[dir=ar], [dir=rtl] .tc-slide .swiper-pagination, [lang=ar] .tc-slide .swiper-pagination {
+  text-align: right;
+}
+[dir=ar], [dir=rtl] .rp-slide .swiper-pagination, [lang=ar] .rp-slide .swiper-pagination {
+  text-align: right;
+}
+[dir=ar], [dir=rtl] .ml-auto, [lang=ar] .ml-auto {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir=ar], [dir=rtl] .mr-auto, [lang=ar] .mr-auto {
+  margin-right: 0;
+  margin-left: auto;
+}/*# sourceMappingURL=rtl.css.map */

@@ -1,0 +1,109 @@
+import { createTheme, PaletteOptions, type PaletteMode } from "@mui/material/styles";
+import { websiteButtonOverrides } from "@/components/website/ds/muiButtonTheme";
+import { websiteFeedbackOverrides } from "@/components/website/ds/muiFeedbackTheme";
+import { websiteFormOverrides } from "@/components/website/ds/muiFormTheme";
+import { DEFAULT_THEME_COLORS, mergeThemeColors } from "@/lib/design-system/default-colors";
+
+const fontFamily = "var(--fontFamily)";
+
+interface CustomPaletteOptions extends PaletteOptions {
+  orange: Record<string | number, string>;
+  purple: Record<string | number, string>;
+}
+
+function setNestedColor(target: Record<string, unknown>, path: string, value: string) {
+  const [group, shade] = path.split(".");
+  if (!group || !shade) return;
+  if (!target[group]) target[group] = {};
+  (target[group] as Record<string, string>)[shade] = value;
+}
+
+function buildPalette(colorMap: Record<string, string>): CustomPaletteOptions {
+  const palette: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(colorMap)) {
+    setNestedColor(palette, key, value);
+  }
+  return palette as unknown as CustomPaletteOptions;
+}
+
+/** Icon-only reset for dashboard theme (website buttons live in `ds/muiButtonTheme`). */
+export const muiButtonIconOverrides = {
+  styleOverrides: {
+    root: {
+      gap: 8,
+    },
+    startIcon: websiteButtonOverrides.styleOverrides.startIcon,
+    endIcon: websiteButtonOverrides.styleOverrides.endIcon,
+  },
+};
+
+const componentOverrides = {
+  ...websiteFormOverrides,
+  ...websiteFeedbackOverrides,
+  MuiButton: websiteButtonOverrides,
+};
+
+const PUBLIC_DARK_SURFACES = {
+  background: {
+    default: "#161411",
+    paper: "#1E1A15",
+  },
+  text: {
+    primary: "#F3EDE1",
+    secondary: "#A89F90",
+  },
+  divider: "rgba(243,237,225,0.12)",
+  grey: {
+    50: "#1C1914",
+    100: "#241F18",
+    200: "#2E2820",
+    300: "#4A4338",
+    400: "#8A8274",
+  },
+} as const;
+
+export function createAppTheme(
+  themeColors?: Record<string, string> | null,
+  direction: "ltr" | "rtl" = "rtl",
+  mode: PaletteMode = "light",
+) {
+  const merged = mergeThemeColors(themeColors);
+  const palette = buildPalette(merged);
+  return createTheme({
+    direction,
+    breakpoints: {
+      values: {
+        xs: 0,
+        sm: 400,
+        md: 600,
+        xmd: 900,
+        lg: 1200,
+        xl: 1920,
+      },
+    },
+    palette: {
+      mode,
+      ...palette,
+      ...(mode === "dark"
+        ? {
+            ...PUBLIC_DARK_SURFACES,
+            primary: {
+              ...palette.primary,
+              50: "#2a2410",
+              100: "#3d3420",
+            },
+          }
+        : {}),
+    },
+    typography: {
+      fontFamily,
+      fontSize: 12.3,
+      allVariants: {
+        letterSpacing: 0,
+      },
+    },
+    components: componentOverrides,
+  });
+}
+
+export const defaultAppTheme = createAppTheme(DEFAULT_THEME_COLORS);

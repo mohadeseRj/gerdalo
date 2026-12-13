@@ -1,0 +1,54 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Catalog\Http\Controllers\Api\V1\DesignController;
+use Modules\Catalog\Http\Controllers\Api\V1\DesignerProductController;
+use Modules\Catalog\Http\Controllers\Api\V1\DesignerProductTypeController;
+use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
+use Modules\Users\Http\Controllers\Api\V1\DesignerAccountController;
+use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
+use Modules\Users\Http\Middleware\EnsureDesignerAccess;
+use Modules\Users\Support\DesignerAccess;
+
+Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->group(function () {
+    Route::post('auth/register', [DesignerAccountController::class, 'register'])->middleware('throttle:5,1,designer-register');
+    Route::post('auth/login', [DesignerAccountController::class, 'login'])->middleware('throttle:12,1,designer-login');
+    Route::middleware(['auth:api', EnsureDesignerAccess::class])->group(function () {
+        Route::get('terms', [DesignerAccountController::class, 'terms']);
+        Route::post('terms', [DesignerAccountController::class, 'acceptTerms'])
+            ->middleware('permission:'.DesignerAccess::TERMS)->name('designer.terms.accept');
+        Route::get('profile', [DesignerProfileController::class, 'own']);
+        Route::put('profile', [DesignerProfileController::class, 'updateOwn']);
+        Route::get('dashboard', [DesignerProfileController::class, 'dashboard']);
+        Route::get('product-types', [DesignerProductTypeController::class, 'available']);
+        Route::get('product-models', [DesignerProductController::class, 'choices']);
+        Route::prefix('products')->controller(DesignerProductController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'save');
+            Route::get('{product}', 'show')->whereNumber('product');
+            Route::put('{product}', 'save')->whereNumber('product');
+            Route::delete('{product}', 'destroy')->whereNumber('product');
+            Route::post('{product}/submit', 'submit')->whereNumber('product');
+            Route::put('{product}/taxonomies', 'updateTaxonomies')
+                ->whereNumber('product')->middleware('throttle:30,1,studio-taxonomy');
+        });
+        foreach (['collections' => 'collection', 'tags' => 'tag'] as $resource => $type) {
+            Route::get($resource, [ManageTaxonomyController::class, 'index'])->defaults('type', $type);
+            Route::get("$resource/products", [ManageTaxonomyController::class, 'choices'])->defaults('type', $type);
+            Route::get("$resource/{id}", [ManageTaxonomyController::class, 'show'])->whereNumber('id')->defaults('type', $type);
+            Route::middleware('throttle:30,1,studio-taxonomy')->group(function () use ($resource, $type) {
+                Route::post($resource, [ManageTaxonomyController::class, 'save'])->defaults('type', $type);
+                Route::put("$resource/{id}", [ManageTaxonomyController::class, 'save'])->whereNumber('id')->defaults('type', $type);
+                Route::delete("$resource/{id}", [ManageTaxonomyController::class, 'destroy'])->whereNumber('id')->defaults('type', $type);
+            });
+        }
+        Route::prefix('designs')->controller(DesignController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('{design}', 'show')->whereNumber('design');
+            Route::post('/', 'upload')->middleware('throttle:10,1,designer-upload');
+            Route::post('{design}/versions', 'upload')->whereNumber('design')->middleware('throttle:10,1,designer-upload');
+            Route::get('{design}/versions/{version}/preview', 'preview')->whereNumber(['design', 'version']);
+            Route::get('{design}/versions/{version}/download', 'download')->whereNumber(['design', 'version']);
+        });
+    });
+});

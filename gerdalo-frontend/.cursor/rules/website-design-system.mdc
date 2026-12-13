@@ -1,0 +1,42 @@
+---
+description: Wired website design system — /ui demos shared sources; edits there must update the whole public site
+globs: src/components/website/**/*,src/app/[locale]/(Website)/**/*,src/lib/create-app-theme.ts,src/styles/design-tokens.css
+alwaysApply: false
+---
+
+# Website design system (wired)
+
+`/ui` is a **live mirror**, not a separate style sheet. The same modules power `/ui` and every public page.
+
+## Where to edit (never only DesignSystemPage)
+
+| Change | Edit this |
+|--------|-----------|
+| Colors, radii, shadows, fonts | `src/styles/design-tokens.css` (+ aliases in `GerdaloUI.ts` if needed) |
+| Buttons (all variants/sizes) | `src/components/website/ds/muiButtonTheme.ts` (wired into `createAppTheme`) |
+| Text fields / inputs | `src/components/website/ds/muiFormTheme.ts` |
+| Alert, Skeleton, IconButton, Dialog paper, Accordion | `src/components/website/ds/muiFeedbackTheme.ts` |
+| Shared primitives | `src/components/website/ds/*` or existing website components (`PageHero`, `SiteLogo`, …) |
+| Showcase copy / layout of the brand book only | `DesignSystemPage.tsx` + `common.website.designSystem` i18n |
+
+**Critical:** If the user asks to change something “on `/ui`” (button look, color, radius, hero, etc.), apply the change in the shared source above. Do **not** restyle the demo only inside `DesignSystemPage`. After the shared edit, `/ui` and the whole website update together.
+
+## Buttons
+
+Use MUI `Button` with theme variants — same component everywhere.
+
+| Look | `variant` |
+|------|-----------|
+| Primary yellow CTA | `contained` |
+| Outline | `outlined` |
+| Link / minimal | `text` |
+| Ink fill | `dark` |
+| Soft white pill | `soft` |
+
+Sizes: `small` | `medium` | `large`. Layout-only overrides (`width`, `flex`, animation) may stay in local `sx`. Do not override brand colors/radius in page `sx`.
+
+## Rules
+
+- Prefer CSS vars / `GerdaloUI` tokens over raw hex
+- New reusable website UI → add shared component/token first, then demo it on `/ui`, localize under `common.website.designSystem`
+- Do not apply this system to admin (`grdl-pnl`) unless explicitly asked

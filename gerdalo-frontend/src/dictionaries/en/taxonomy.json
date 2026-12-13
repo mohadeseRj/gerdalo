@@ -1,0 +1,16 @@
+{
+  "links": "Tags and collections",
+  "collections": "Collections",
+  "tags": "Tags",
+  "designerCollections": "Designer collections",
+  "products": "Products",
+  "empty": "There are no products to display here yet.",
+  "loading": "Loading products…",
+  "error": "This page could not be loaded.",
+  "retry": "Try again",
+  "pagination": "Product pagination",
+  "previous": "Previous page",
+  "next": "Next page",
+  "page": "Page {page} of {total}",
+  "coverAlt": "Cover image for {name}"
+}

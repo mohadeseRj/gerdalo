@@ -1,0 +1,25 @@
+<?php
+
+namespace Modules\Catalog\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Variant extends Model
+{
+    protected $table = 'catalog_variants';
+    protected $fillable = ['product_model_id', 'sku', 'price_toman', 'stock', 'is_active', 'color', 'size', 'model'];
+    protected $casts = ['is_active' => 'boolean', 'price_toman'=>'integer', 'stock'=>'integer', 'version'=>'integer'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Variant $variant) {
+            foreach (['price_toman', 'stock'] as $field) {
+                $value = $variant->getAttributes()[$field] ?? null;
+                if (!is_int($value) || $value < 0 || $value > ($field === 'stock' ? 2147483647 : 9007199254740991)) {
+                    throw new \InvalidArgumentException($field.' must be a non-negative integer within range.');
+                }
+            }
+        });
+    }
+    public function translations() { return $this->hasMany(\App\Models\ContentTranslation::class,'variant_id'); }
+}
