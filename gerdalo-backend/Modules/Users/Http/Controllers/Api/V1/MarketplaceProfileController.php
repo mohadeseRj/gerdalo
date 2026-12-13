@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Modules\Users\Support\MarketplaceIdentity;
 
 final class MarketplaceProfileController extends Controller
 {
@@ -25,19 +26,13 @@ final class MarketplaceProfileController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        if (is_string($request->input('national_id'))) {
-            $request->merge(['national_id' => strtr($request->input('national_id'), [
-                '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-                '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-                '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-                '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
-            ])]);
+        if ($request->has('national_id')) {
+            $request->merge(['national_id' => MarketplaceIdentity::normalizeDigits($request->input('national_id'))]);
         }
 
         $fields = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'national_id' => ['nullable', 'string', 'regex:/\A[0-9]{10}\z/'],
+            ...MarketplaceIdentity::RULES,
+            'national_id' => array_replace(MarketplaceIdentity::RULES['national_id'], ['nullable']),
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'gender' => ['nullable', 'string', Rule::in(['female', 'male', 'other'])],
             'contact_email' => ['nullable', 'string', 'email', 'max:190'],

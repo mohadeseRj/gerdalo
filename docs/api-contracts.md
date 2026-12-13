@@ -53,6 +53,12 @@
 - `GET /api/{lang}/v1/account/seller-application` برای کاربر بازار فعال، `{data: {level, status, reason, application}}` را برمی‌گرداند. `application` آخرین پاسخ‌ها، زمان و شناسهٔ درخواست را دارد. قبل از درخواست اول، `status` و `application` تهی هستند.
 - `POST` در همان مسیر `experience` و `plans` را می‌گیرد. `portfolio` یک URL اختیاری HTTP/HTTPS است. ثبت موفق پاسخ ۲۰۱ و درخواست در حال بررسی پاسخ ۴۰۹ دارد. بعد از رد می‌توان درخواست اصلاح‌شده فرستاد.
 - جزئیات ادمین شامل آخرین درخواست است. `approve` و `reject` برای فرم‌های جدید به `application_id` نیاز دارند. تصمیم دربارهٔ درخواست قدیمی پاسخ ۴۰۹ دارد و برای رد `reason` الزامی است. `disable` و `enable` دسترسی فروش را تغییر می‌دهند.
+
+### آدرس‌های حساب بازار
+
+- `GET /api/{lang}/v1/account/address-locations` فهرست استان‌ها و شهرها، نام فارسی و انگلیسی، و مختصات مرکز شهر را از دادهٔ محلی پروژه می‌دهد.
+- `GET /api/{lang}/v1/account/addresses` آدرس‌های صاحب حساب و کلیدهای اطلاعات هویتی ناقص را برمی‌گرداند. `POST` در همان مسیر آدرس ثبت‌شده و وضعیت جدید اطلاعات هویتی را با پاسخ ۲۰۱ می‌دهد.
+- ورودی شامل استان، شهر متعلق به آن استان، مختصات انتخابی، آدرس پستی، پلاک، واحد اختیاری و کد پستی است. اطلاعات گیرندهٔ دیگر با `recipient_is_other` الزامی می‌شوند. اعتبارسنجی اطلاعات هویتی فقط روی فیلدهای خالی حساب انجام می‌شود و تکمیل آن‌ها در همان تراکنش ثبت آدرس انجام می‌گیرد.
 - `Terms` شکل `{data: {current, accepted, latest_acceptance}}` دارد. `current` شامل `version, body, effective_at` یا null است و `latest_acceptance` شامل `designer_id, version, accepted_at` یا null.
 - `Profile` شکل `{data: {version, phone, avatar, translations}}` دارد. ترجمه با کلید زبان و فیلدهای `name, slug, description, status, published_at` در صورت وجود و آواتار nullable است.
 - `TypeSettings` شامل `product_type, min_width, min_height, max_pixels, max_bytes, share_min_toman, share_max_toman, version` است.

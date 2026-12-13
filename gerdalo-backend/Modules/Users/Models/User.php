@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -148,6 +149,11 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     public function translations()
     {
         return $this->hasMany(ContentTranslation::class, 'designer_id');
+    }
+
+    public function marketplaceAddresses(): HasMany
+    {
+        return $this->hasMany(MarketplaceAddress::class);
     }
 
     public function isAdmin(): bool

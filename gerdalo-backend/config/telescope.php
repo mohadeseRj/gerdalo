@@ -119,6 +119,7 @@ return [
         '_boost*',
         '.well-known*',
         'api/*/v1/account/profile',
+        'api/*/v1/account/addresses',
     ],
 
     'ignore_commands' => [
