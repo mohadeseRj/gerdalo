@@ -7,6 +7,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@/services/productService';
 import { formatProductPrice, productImageUrl } from '@/lib/product-format';
+import ProductFavoriteButton from './ProductFavoriteButton';
 
 const persianColorKeywords = new Map([
   ['سفید', 'white'], ['مشکی', 'black'], ['سیاه', 'black'], ['خاکستری', 'gray'], ['طوسی', 'gray'],
@@ -50,10 +51,11 @@ export default function ProductCard({ product, heading = "h2" }: { product: Prod
         {product.has_discount && (
           <Chip label={t('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })}
             size="small" sx={{
-              position: 'absolute', insetInlineStart: 4, insetBlockStart: 4, maxWidth: 'calc(100% - 8px)',
+              position: 'absolute', insetInlineStart: 4, insetBlockStart: 4, maxWidth: 'calc(100% - 48px)',
               borderRadius: 'var(--radius-pill)', bgcolor: 'var(--yellow-500)', color: 'common.black', fontWeight: 700,
             }} />
         )}
+        <ProductFavoriteButton product={product} sx={{ position: 'absolute', insetInlineEnd: 4, insetBlockStart: 4 }} />
       </Box>
 
       {!!product.colors?.length && (

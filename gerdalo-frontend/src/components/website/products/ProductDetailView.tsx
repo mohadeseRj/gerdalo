@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import Section from '@/components/website/ds/Section';
 import ProductCard from './ProductCard';
+import ProductFavoriteButton from './ProductFavoriteButton';
 import type { ProductDetail } from '@/services/productService';
 import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
 import { formatProductPrice, productImageUrl } from '@/lib/product-format';
@@ -52,7 +53,10 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
         {images.length > 1 && <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 2 }}><Button onClick={() => move(-1)}>{t('previous')}</Button><Typography role="status" aria-live="polite">{t('imagePosition', { current: active + 1, total: images.length })}</Typography><Button onClick={() => move(1)}>{t('next')}</Button></Stack>}
       </Paper>
       <Stack spacing={3} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography component="h1" variant="h3" sx={{ fontSize: { xs: '2rem', md: '2.8rem' }, fontWeight: 800 }}>{product.title || product.name}</Typography>
+        <Stack direction="row" gap={1} alignItems="flex-start" justifyContent="space-between">
+          <Typography component="h1" variant="h3" sx={{ fontSize: { xs: '2rem', md: '2.8rem' }, fontWeight: 800 }}>{product.title || product.name}</Typography>
+          <ProductFavoriteButton product={product} sx={{ flexShrink: 0, border: '1px solid var(--line)' }} />
+        </Stack>
         {product.category_name && <Typography>{t('category')}: {product.category_name}</Typography>}
         <Stack spacing={1} alignItems="flex-start">
           {product.has_discount && product.original_price !== null && <><Typography component="del" aria-label={list('original')}>{price(product.original_price)}</Typography><Chip label={list('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })} sx={{ bgcolor: 'var(--yellow-500)' }} /></>}

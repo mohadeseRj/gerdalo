@@ -7,6 +7,7 @@ import { SiteSettingsProvider } from "@/contexts/SiteSettingsContext";
 import { DirectionProvider } from "@/contexts/DirectionContext";
 import { createAppTheme } from "@/lib/create-app-theme";
 import { useThemeMode } from "@/contexts/ThemeContext";
+import { WishlistProvider } from "@/contexts/WishlistContext";
 import { resolveTextDirection } from "@/lib/direction";
 import WebsiteLayoutProvider from "@/providers/WebsiteLayoutProvider";
 import type { SEOSettings } from "@/types/seo";
@@ -30,7 +31,9 @@ export default function WebsiteSectionLayout({ children, settings, activeLocales
     <DirectionProvider direction={direction}>
       <SiteSettingsProvider settings={settings}>
         <ThemeProvider theme={theme}>
-          <WebsiteLayoutProvider activeLocales={activeLocales}>{children}</WebsiteLayoutProvider>
+          <WishlistProvider>
+            <WebsiteLayoutProvider activeLocales={activeLocales}>{children}</WebsiteLayoutProvider>
+          </WishlistProvider>
         </ThemeProvider>
       </SiteSettingsProvider>
     </DirectionProvider>

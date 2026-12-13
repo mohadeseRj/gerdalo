@@ -357,6 +357,17 @@
     "retry": "Retry",
     "signIn": "Sign in"
   },
+  "accountWishlist": {
+    "title": "Wishlist",
+    "addProduct": "Add {name} to your wishlist",
+    "removeProduct": "Remove {name} from your wishlist",
+    "empty": "You haven't added any products to your wishlist yet.",
+    "browse": "Browse products",
+    "loading": "Loading your wishlist…",
+    "loadError": "Your wishlist could not be loaded.",
+    "saveError": "Your wishlist change could not be saved. Please try again.",
+    "retry": "Retry"
+  },
   "accountOrders": {
     "title": "My orders",
     "tabs": { "all": "All", "current": "Current", "shipped": "Shipped", "cancelled": "Cancelled" },

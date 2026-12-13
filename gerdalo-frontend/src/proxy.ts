@@ -152,6 +152,11 @@ export async function proxy(request: NextRequest) {
   const pathnameWithoutLocale = hasLocale ? "/" + pathnameSegments.slice(1).join("/") || "/" : pathname;
 
   const normalizedPath = normalizePath(pathnameWithoutLocale);
+  if (normalizedPath === "/wishlist") {
+    const url = request.nextUrl.clone();
+    url.pathname = localizePath(PageUrls.Website.Wishlist, locale);
+    return NextResponse.redirect(url, 308);
+  }
   const adminPath = canonicalAdminPath(normalizedPath, WEBSITE_DASHBOARD_BASE, hasLocale ? firstSegment : undefined);
   if (adminPath) {
     const url = request.nextUrl.clone();
