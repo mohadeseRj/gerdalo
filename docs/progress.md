@@ -452,3 +452,12 @@ DefaultWebsiteAdminSeeder نیز خارج local هیچ کاربری نمی‌س�
 - جای بج «ناموجود» اصلاح شد. مرکز لبهٔ بالایی بج در تمام سطح کارت روی مختصات نشانگر است. TypeScript و تطبیق مختصات در چهار نقطه، از جمله نزدیک لبه‌ها، موفق بودند.
 
 - دنبال‌کردن نشانگر به `Tooltip` و `followCursor` خود MUI سپرده شد. رویدادها، محاسبهٔ مختصات و لایهٔ دستی حذف شدند. TypeScript و بررسی HTML محلی کارت ناموجود موفق بودند.
+
+
+## 2026-12-13 — Local catalog API
+
+- Replaced the local PHP 8.6 server on port 8000 with PHP 8.4.28. PHP 8.6 printed deprecation warnings before Laravel could send the preflight headers. The Laravel CORS configuration already covered the API routes.
+- Created the missing gerdalo schema on local MySQL, aligned the local backend environment with Laragon, and ran migrations. No demo catalog data was added.
+- Verified browser-style OPTIONS requests return 204 with CORS headers and GET requests for categories and products return 200 with JSON.
+
+- Enabled GD for the local PHP 8.4 backend on port 8000 and verified the Persian blog API returns HTTP 200 with valid JSON. The frontend remains on port 3000.
