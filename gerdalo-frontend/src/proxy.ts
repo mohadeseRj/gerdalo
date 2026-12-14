@@ -187,7 +187,6 @@ export async function proxy(request: NextRequest) {
     url.pathname = localizePath(MARKETPLACE_SIGN_IN_PATH, locale);
     url.search = "";
     url.searchParams.set("redirect", ACCOUNT_BASE);
-    if (normalizedPath === DESIGNER_REGISTER_PATH) url.searchParams.set("view", "register");
     return NextResponse.redirect(url);
   }
   if (isStudioRoute(normalizedPath)) {

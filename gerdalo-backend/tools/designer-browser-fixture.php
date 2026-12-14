@@ -29,6 +29,11 @@ DB::transaction(function () {
     $admin->markEmailAsVerified();
     $admin->assignRole('super-admin');
 
+    User::create([
+        'email' => 'designer-test-buyer@example.test', 'password' => $password, 'type' => User::TYPE_CUSTOMER,
+        'first_name' => 'Fixture', 'last_name' => 'Buyer', 'is_active' => true,
+    ]);
+
     $workflow = User::create([
         'email' => 'designer-test-workflow@example.test', 'password' => $password, 'type' => User::TYPE_DESIGNER,
         'first_name' => 'Fixture', 'last_name' => 'Workflow', 'is_active' => true,

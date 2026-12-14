@@ -3,27 +3,20 @@
 import { useEffect } from "react";
 import { useRouter } from "@/lib/router";
 import { useSearchParams } from "next/navigation";
-import { useAuthModal, type AuthModalView } from "@/contexts/AuthModalContext";
+import { useAuthModal } from "@/contexts/AuthModalContext";
 import { PageUrls } from "@/lib/pages";
 
-type OpenMarketplaceAuthProps = {
-  view?: AuthModalView;
-};
-
-/** Opens the marketplace auth modal, then navigates home. */
-export default function OpenMarketplaceAuth({
-  view = "login",
-}: OpenMarketplaceAuthProps) {
+/** Opens the marketplace sign-in modal, then navigates home. */
+export default function OpenMarketplaceAuth() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { openAuthModal } = useAuthModal();
 
   useEffect(() => {
     const redirect = searchParams.get("redirect") ?? undefined;
-    const requestedView = searchParams.get("view") === "register" ? "register" : view;
-    openAuthModal({ view: requestedView, redirect });
+    openAuthModal({ redirect });
     router.replace(PageUrls.Website.Home);
-  }, [openAuthModal, router, searchParams, view]);
+  }, [openAuthModal, router, searchParams]);
 
   return null;
 }

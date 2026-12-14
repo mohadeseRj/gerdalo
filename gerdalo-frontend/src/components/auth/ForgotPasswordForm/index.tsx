@@ -93,7 +93,7 @@ const ForgotPasswordForm: React.FC = () => {
             </Typography>
 
             <TextField
-              placeholder={t("signUp.placeholders.email")}
+              placeholder={t("signIn.placeholders.email")}
               variant="filled"
               id="email"
               name="email"

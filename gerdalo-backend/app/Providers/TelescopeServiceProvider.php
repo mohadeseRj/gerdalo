@@ -23,6 +23,10 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         $isLocal = $this->app->environment('local');
 
         Telescope::filter(function (IncomingEntry $entry) use ($isLocal) {
+            if ($entry->type === 'client_request' && in_array('api.kavenegar.com', $entry->tags, true)) {
+                return false;
+            }
+
             return $isLocal ||
                 $entry->isReportableException() ||
                 $entry->isFailedRequest() ||

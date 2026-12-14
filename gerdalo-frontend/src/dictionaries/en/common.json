@@ -182,58 +182,17 @@
       "title": "Welcome back!",
       "button": "Sign In",
       "forgotPasswordLink": "Forgot Password?",
-      "signUpPrompt": "Don't have an account? <link>Sign Up</link>",
+      "placeholders": {
+        "email": "example@example.com",
+        "password": "Type Password"
+      },
+
       "imageAlt": "Sign in",
       "verification": {
         "notVerified": "Your email address has not been verified yet. Please check your inbox for the verification email.",
         "resend": "Resend Verification Email",
         "resendSuccess": "Verification email sent successfully! Please check your inbox.",
         "resendError": "Failed to resend verification email. Please try again."
-      }
-    },
-    "signUp": {
-      "title": "Create your account",
-      "hero": {
-        "title": "We're here before you even sign in",
-        "subtitle": "Questions about access or your company profile? Our team replies to email during business hours.",
-        "email": "Email",
-        "phone": "Phone",
-        "office": "Office"
-      },
-      "placeholders": {
-        "fullName": "Enter your full name",
-        "email": "example@example.com",
-        "password": "Type Password",
-        "phone": "09123456789",
-        "counterparty": "Select company",
-        "counterpartyNameOther": "Enter company name"
-      },
-      "button": "Sign Up",
-      "termsText": "By confirming your email, you agree to our <termsLink>Terms of Service</termsLink> and that you have read and understood our <privacyLink>Privacy Policy</privacyLink>.",
-      "signInPrompt": "Already have an account. <link>Sign In</link>",
-      "success": {
-        "title": "Account Created Successfully!",
-        "message": "Your account was created. You can sign in with your phone number.",
-        "button": "Got it"
-      },
-      "validation": {
-        "phone": {
-          "required": "Phone number is required",
-          "invalid": "Please enter a valid phone number (e.g. 01 23 45 67 89)",
-          "tooShort": "Phone number must be at least 7 digits",
-          "tooLong": "Phone number must not exceed 15 digits",
-          "invalidFormat": "Please enter a valid phone number"
-        },
-        "counterpartyName": {
-          "required": "Counterparty name is required when selecting Other.",
-          "maxLength": "Counterparty name must be at most 255 characters."
-        }
-      },
-      "imageAlt": "Sign up",
-      "counterparty": {
-        "other": "Other (not listed)",
-        "minimumSearch": "Type at least {count} characters to search companies",
-        "noMatches": "No matching companies"
       }
     },
     "forgotPassword": {
@@ -287,25 +246,20 @@
     },
     "modal": {
       "loginTitle": "Sign in to Gerdalo",
-      "registerTitle": "Create your Gerdalo account",
-      "forgotTitle": "Reset password",
-      "roleTabs": "Account type",
-      "roles": {
-        "customer": "Buyer",
-        "designer": "Designer"
-      },
-      "phonePlaceholder": "09123456789",
-      "identifier": "Phone number or email",
+      "close": "Close",
+      "phoneLabel": "Mobile number",
       "sendOtp": "Send verification code",
-      "smsNotConnected": "SMS gateway is not connected",
-      "forgotDescription": "Enter your phone number to receive a verification code.",
-      "backToLogin": "Back to sign in",
-      "noAccount": "Don't have an account?",
-      "hasAccount": "Already have an account?",
-      "registerSuccess": "Account created. You can sign in now.",
-      "registerDisabled": "Sign up is not available",
-      "passwordMismatch": "Password confirmation does not match.",
-      "close": "Close"
+      "codeSent": "A verification code was sent to {phone}.",
+      "emailSignIn": "Sign in with email",
+      "codeLabel": "Six-digit verification code",
+      "verifyCode": "Verify and sign in",
+      "editPhone": "Edit number",
+      "resendCode": "Resend code",
+      "invalidPhone": "Enter an Iranian mobile number.",
+      "invalidCode": "Enter the correct six-digit code. Request a new code if it has expired.",
+      "tooManyAttempts": "Too many attempts. Please wait and try again.",
+      "sendFailed": "SMS delivery is currently unavailable. Try again later.",
+      "verifyFailed": "Could not sign in with the SMS code."
     }
   },
   "marketplaceProfile": {
@@ -1329,7 +1283,7 @@
       "searchTypeDesigner": "Designer",
       "wishlist": "Wishlist",
       "cart": "Cart",
-      "signInRegister": "Sign in / Register",
+      "signInRegister": "Sign in",
       "myAccount": "My account",
       "myStore": "My store",
       "adminPanel": "Admin panel",
@@ -1452,7 +1406,7 @@
       "columns": {
         "access": "Access",
         "gerdalo": "Gerdalo",
-        "auth": "Sign in / Register",
+        "auth": "Sign in",
         "explore": "Explore",
         "contact": "Contact",
         "certifications": "Certifications",
@@ -1484,7 +1438,7 @@
         "titleLine1": "Create and sell",
         "titleAccent": "custom products",
         "designerSignIn": "Apply to sell designs",
-        "buyerSignIn": "Sign in or sign up",
+        "buyerSignIn": "Sign in with mobile number",
         "benefits": {
           "choices": "Discover a wide range of products and original designs.",
           "madeToOrder": "Each product is printed to order for you.",

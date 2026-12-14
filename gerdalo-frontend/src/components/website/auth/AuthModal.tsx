@@ -8,12 +8,11 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Alert from "@mui/material/Alert";
-import CircularProgress from "@mui/material/CircularProgress";
 import Fade from "@mui/material/Fade";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import CloseIcon from "@mui/icons-material/Close";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   CREAM,
   INK,
@@ -25,171 +24,81 @@ import {
 import { useAuthModal } from "@/contexts/AuthModalContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/lib/api-client";
-import { emailValidation, getFieldError, phoneValidation, requiredValidation } from "@/utils/validation";
+import { Link } from "@/i18n/routing";
+import { buildSignInUrl } from "@/lib/redirects";
+import authService from "@/services/auth.service";
 
-function normalizePhone(value: string) {
-  return value.replace(/[^\d+]/g, "");
+function normalizeDigits(value: string) {
+  return value.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 15));
 }
 
 export default function AuthModal() {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
-  const t = useTranslations("common.auth");
-  const tValidation = useTranslations("common.validation");
-  const { open, view, redirect, closeAuthModal, setView } = useAuthModal();
-  const { login, register } = useAuth();
+  const locale = useLocale();
+  const t = useTranslations("common.auth.modal");
+  const { open, redirect, closeAuthModal } = useAuthModal();
+  const { login } = useAuth();
 
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [generalError, setGeneralError] = useState("");
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [fieldError, setFieldError] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [registerSuccess, setRegisterSuccess] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setPhone("");
-    setPassword("");
-    setPasswordConfirmation("");
-    setFirstName("");
-    setLastName("");
-    setErrors({});
-    setGeneralError("");
-    setLoading(false);
-    setRegisterSuccess(false);
+    setCode("");
+    setCodeSent(false);
+    setFieldError("");
+    setErrorMessage("");
   }, [open]);
 
-  const title =
-    view === "login"
-      ? t("modal.loginTitle")
-      : view === "register"
-        ? t("modal.registerTitle")
-        : t("modal.forgotTitle");
+  async function submit(action: "send" | "verify") {
+    const mobile = normalizeDigits(phone).replace(/[\s()-]+/g, "");
+    const otp = normalizeDigits(code).trim();
+    setFieldError("");
+    setErrorMessage("");
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
-    setGeneralError("");
-
-    const isEmail = phone.includes("@");
-    const normalized = isEmail ? phone.trim() : normalizePhone(phone);
-    const phoneError =
-      requiredValidation(normalized, tValidation) ||
-      (isEmail ? emailValidation(normalized, tValidation) : phoneValidation(normalized, tValidation));
-    const passwordError = requiredValidation(password, tValidation);
-    if (phoneError || passwordError) {
-      setErrors({
-        ...(phoneError ? { phone: phoneError } : {}),
-        ...(passwordError ? { password: passwordError } : {}),
-      });
+    if (!/^(?:\+98|0098|98|0)?9[0-9]{9}$/.test(mobile)) {
+      setFieldError(t("invalidPhone"));
+      return;
+    }
+    if (action === "verify" && !/^[0-9]{6}$/.test(otp)) {
+      setFieldError(t("invalidCode"));
       return;
     }
 
     setLoading(true);
     try {
-      await login({ ...(isEmail ? { email: normalized } : { phone: normalized }), password }, { redirect });
-      closeAuthModal();
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setGeneralError(error.message);
-        if (error.errors) {
-          const fieldErrors: Record<string, string> = {};
-          for (const key of ["phone", "email", "password"]) {
-            const val = (error.errors as Record<string, unknown>)[key];
-            if (val != null) {
-              fieldErrors[key] = Array.isArray(val) ? String(val[0]) : String(val);
-            }
-          }
-          if (Object.keys(fieldErrors).length) setErrors(fieldErrors);
-        }
+      if (action === "send") {
+        await authService.requestLoginCode(mobile, locale);
+        setCode("");
+        setCodeSent(true);
       } else {
-        setGeneralError(t("errors.unexpected"));
+        await login({ phone: mobile, otp }, { redirect });
+        closeAuthModal();
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
+        setErrorMessage(t("tooManyAttempts"));
+      } else if (error instanceof ApiError && error.status === 422) {
+        setFieldError(t(action === "verify" ? "invalidCode" : "invalidPhone"));
+      } else {
+        setErrorMessage(t(action === "send" ? "sendFailed" : "verifyFailed"));
       }
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
-    setGeneralError("");
-    setRegisterSuccess(false);
-
-    const normalized = normalizePhone(phone);
-    const nextErrors: Record<string, string> = {};
-    const firstErr = requiredValidation(firstName, tValidation);
-    const lastErr = requiredValidation(lastName, tValidation);
-    const phoneErr =
-      requiredValidation(normalized, tValidation) || phoneValidation(normalized, tValidation);
-    const passErr = requiredValidation(password, tValidation);
-    if (firstErr) nextErrors.first_name = firstErr;
-    if (lastErr) nextErrors.last_name = lastErr;
-    if (phoneErr) nextErrors.phone = phoneErr;
-    if (passErr) nextErrors.password = passErr;
-    if (password.length > 0 && password.length < 8) {
-      nextErrors.password = tValidation("minLength", { minLength: 8 });
-    }
-    if (password !== passwordConfirmation) {
-      nextErrors.password_confirmation = t("modal.passwordMismatch");
-    }
-    if (Object.keys(nextErrors).length) {
-      setErrors(nextErrors);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await register({
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
-        phone: normalized,
-        password,
-        password_confirmation: passwordConfirmation,
-        type: "customer",
-      });
-      setRegisterSuccess(true);
-      setView("login");
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setGeneralError(error.message);
-        if (error.errors) {
-          const fieldErrors: Record<string, string> = {};
-          for (const key of [
-            "first_name",
-            "last_name",
-            "phone",
-            "password",
-            "password_confirmation",
-            "type",
-          ]) {
-            const val = (error.errors as Record<string, unknown>)[key];
-            if (val != null) {
-              fieldErrors[key] = Array.isArray(val) ? String(val[0]) : String(val);
-            }
-          }
-          if (Object.keys(fieldErrors).length) setErrors(fieldErrors);
-        }
-      } else {
-        setGeneralError(t("errors.unexpected"));
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const linkButtonSx = {
-    fontSize: 13.5,
-    p: 0,
-  };
 
   return (
     <Dialog
       open={open}
-      onClose={closeAuthModal}
+      onClose={loading ? undefined : closeAuthModal}
       fullScreen={fullScreen}
       maxWidth="xs"
       fullWidth
@@ -230,7 +139,8 @@ export default function AuthModal() {
         }}>
         <IconButton
           onClick={closeAuthModal}
-          aria-label={t("modal.close")}
+          disabled={loading}
+          aria-label={t("close")}
           sx={{
             position: "absolute",
             top: 12,
@@ -252,161 +162,66 @@ export default function AuthModal() {
             mt: 0.5,
             pe: 4,
           }}>
-          {title}
+          {t("loginTitle")}
         </Typography>
 
-        {registerSuccess ? (
-          <Alert severity="success" sx={{ mb: 2 }}>
-            {t("modal.registerSuccess")}
-          </Alert>
-        ) : null}
+        {errorMessage && <Alert severity="error" sx={{ mb: 2 }}>{errorMessage}</Alert>}
 
-        {generalError ? (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {generalError}
-          </Alert>
-        ) : null}
-
-        {view === "forgot" ? (
-          <Box component="form" onSubmit={(e) => e.preventDefault()}>
-            <Typography sx={{ color: MUTED, fontSize: 14, mb: 2, textAlign: "center", lineHeight: 1.7 }}>
-              {t("modal.forgotDescription")}
+        <Box component="form" onSubmit={(event) => {
+          event.preventDefault();
+          void submit(codeSent ? "verify" : "send");
+        }}>
+          {codeSent && (
+            <Typography role="status" sx={{ mb: 2, color: MUTED }}>
+              {t("codeSent", { phone })}
             </Typography>
-            <TextField
-              fullWidth
-              variant="filled"
-              hiddenLabel
-              placeholder={t("modal.phonePlaceholder")}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              sx={{ mb: 2, "& .MuiInputBase-input": { direction: "rtl" } }}
-              inputProps={{ inputMode: "tel", dir: "rtl", "aria-label": t("fields.phone") }}
-            />
-            <Button fullWidth disabled variant="contained" sx={{ width: "100%" }}>
-              {t("modal.sendOtp")}
+          )}
+          <TextField
+            key={codeSent ? "otp" : "phone"}
+            name={codeSent ? "otp" : "phone"}
+            label={t(codeSent ? "codeLabel" : "phoneLabel")}
+            type={codeSent ? "text" : "tel"}
+            value={codeSent ? code : phone}
+            onChange={(event) => {
+              if (codeSent) setCode(event.target.value);
+              else setPhone(event.target.value);
+              setFieldError("");
+            }}
+            autoFocus
+            autoComplete={codeSent ? "one-time-code" : "tel"}
+            slotProps={{ htmlInput: { dir: "ltr", inputMode: codeSent ? "numeric" : "tel" } }}
+            required
+            fullWidth
+            disabled={loading}
+            error={!!fieldError}
+            helperText={fieldError}
+            sx={{ mb: 2 }}
+          />
+          <Button type="submit" fullWidth variant="contained" loading={loading} sx={{ minHeight: 48 }}>
+            {t(codeSent ? "verifyCode" : "sendOtp")}
+          </Button>
+          {!codeSent && (
+            <Button component={Link} href={buildSignInUrl(redirect)} disabled={loading} onClick={closeAuthModal} sx={{ mt: 1 }}>
+              {t("emailSignIn")}
             </Button>
-            <Alert severity="warning" sx={{ mt: 2 }}>
-              {t("modal.smsNotConnected")}
-            </Alert>
-            <Box sx={{ mt: 2.5, textAlign: "center" }}>
-              <Button type="button" variant="text" onClick={() => setView("login")} sx={linkButtonSx}>
-                {t("modal.backToLogin")}
-              </Button>
-            </Box>
-          </Box>
-        ) : null}
-
-        {view === "login" ? (
-          <Box component="form" onSubmit={handleLogin}>
-            <Typography component="label" sx={{ fontWeight: 600, fontSize: 13, mb: 1, display: "block" }}>
-              {t("modal.identifier")}
-            </Typography>
-            <TextField
-              fullWidth
-              variant="filled"
-              hiddenLabel
-              name="identifier"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              error={!!(errors.phone || errors.email)}
-              helperText={getFieldError(errors, "phone") || getFieldError(errors, "email")}
-              disabled={loading}
-              sx={{ mb: 2 }}
-              slotProps={{ htmlInput: { dir: "ltr", autoComplete: "username", "aria-label": t("modal.identifier") } }}
-            />
-            <Typography component="label" sx={{ fontWeight: 600, fontSize: 13, mb: 1, display: "block" }}>
-              {t("fields.password")}
-            </Typography>
-            <TextField
-              fullWidth
-              variant="filled"
-              hiddenLabel
-              type="password"
-              name="password"
-              placeholder={t("signUp.placeholders.password")}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={!!errors.password}
-              helperText={getFieldError(errors, "password")}
-              disabled={loading}
-              sx={{ mb: 1 }}
-              inputProps={{ "aria-label": t("fields.password") }}
-            />
-            <Box sx={{ textAlign: "start", mb: 2.5 }}>
-              <Button type="button" variant="text" onClick={() => setView("forgot")} sx={linkButtonSx}>
-                {t("signIn.forgotPasswordLink")}
-              </Button>
-            </Box>
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              disabled={loading}
-              sx={{ width: "100%", minHeight: 48, position: "relative" }}>
-              <Box sx={{ visibility: loading ? "hidden" : "visible" }}>{t("signIn.button")}</Box>
-              {loading ? (
-                <CircularProgress size={22} sx={{ color: INK, position: "absolute" }} />
-              ) : null}
-            </Button>
-            <Box
-              sx={{
-                mt: 2.5,
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 0.75,
+          )}
+          {codeSent && (
+            <Box sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", mt: 1 }}>
+              <Button type="button" disabled={loading} onClick={() => {
+                setCodeSent(false);
+                setCode("");
+                setFieldError("");
+                setErrorMessage("");
               }}>
-              <Typography component="span" sx={{ color: MUTED, fontSize: 13.5 }}>
-                {t("modal.noAccount")}
-              </Typography>
-              <Button type="button" variant="text" onClick={() => setView("register")} sx={linkButtonSx}>
-                {t("signUp.button")}
+                {t("editPhone")}
+              </Button>
+              <Button type="button" disabled={loading} onClick={() => void submit("send")}>
+                {t("resendCode")}
               </Button>
             </Box>
-          </Box>
-        ) : null}
+          )}
+        </Box>
 
-        {view === "register" ? (
-          <Box component="form" onSubmit={handleRegister}>
-            {([
-              ["first_name", "firstName", firstName, setFirstName, "text", "given-name"],
-              ["last_name", "lastName", lastName, setLastName, "text", "family-name"],
-              ["phone", "phone", phone, setPhone, "tel", "tel"],
-              ["password", "password", password, setPassword, "password", "new-password"],
-              ["password_confirmation", "confirmPassword", passwordConfirmation, setPasswordConfirmation, "password", "new-password"],
-            ] as const).map(([field, label, value, setValue, type, autoComplete]) => (
-              <TextField key={field} name={field} label={t(`fields.${label}`)} value={value}
-                onChange={(event) => setValue(event.target.value)} type={type} autoComplete={autoComplete}
-                required fullWidth disabled={loading} error={!!errors[field]}
-                helperText={getFieldError(errors, field)} sx={{ mb: 2 }} />
-            ))}
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              loading={loading}
-              sx={{ width: "100%", minHeight: 48 }}>
-              {t("signUp.button")}
-            </Button>
-            <Box
-              sx={{
-                mt: 2.5,
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 0.75,
-              }}>
-              <Typography component="span" sx={{ color: MUTED, fontSize: 13.5 }}>
-                {t("modal.hasAccount")}
-              </Typography>
-              <Button type="button" variant="text" onClick={() => setView("login")} sx={linkButtonSx}>
-                {t("signIn.button")}
-              </Button>
-            </Box>
-          </Box>
-        ) : null}
       </Box>
     </Dialog>
   );

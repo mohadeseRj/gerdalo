@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Modules\Auth\Http\Requests\Api\V1\ChangePasswordRequest;
 use Modules\Auth\Http\Requests\Api\V1\ForgotPasswordRequest;
 use Modules\Auth\Http\Requests\Api\V1\LoginRequest;
-use Modules\Auth\Http\Requests\Api\V1\RegisterRequest;
 use Modules\Auth\Http\Requests\Api\V1\ResendVerificationRequest;
 use Modules\Auth\Http\Requests\Api\V1\ResetPasswordRequest;
 use Modules\Auth\Http\Requests\Api\V1\VerifyEmailRequest;
@@ -30,14 +29,6 @@ class AuthController extends BaseApiController
     public function logout(Request $request, AuthRepo $repo): JsonResponse
     {
         return $repo->logout($request);
-    }
-
-    /**
-     * Handle user registration
-     */
-    public function register(RegisterRequest $request, AuthRepo $repo): JsonResponse
-    {
-        return $repo->register($request);
     }
 
     /**

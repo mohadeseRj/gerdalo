@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
@@ -321,71 +322,38 @@ class AuthRepo
         return $this->successResponse(null, 'LOGOUT_SUCCESS', 'Logged out successfully.');
     }
 
-    /**
-     * Handle user registration
-     */
-    public function register(Request $request): JsonResponse
+    public function loginWithVerifiedMobile(Request $request, string $phone): JsonResponse
     {
-        $key = 'register:' . $request->ip();
+        $mobile = substr($phone, 1);
+        $user = DB::transaction(function () use ($phone, $mobile) {
+            $matches = User::withTrashed()
+                ->whereIn('phone', [$phone, $mobile, "+98$mobile", "0098$mobile", "98$mobile"])
+                ->lockForUpdate()->limit(2)->get();
 
-        if (RateLimiter::tooManyAttempts($key, self::RATE_LIMIT_ATTEMPTS)) {
-            return $this->errorResponse('TOO_MANY_ATTEMPTS', 'Too many attempts. Please try again later.', 429);
+            if ($matches->count() > 1) {
+                return null;
+            }
+
+            return $matches->first() ?? User::query()->create([
+                'first_name' => '',
+                'last_name' => '',
+                'phone' => $phone,
+                'password' => Hash::make(Str::random(64)),
+                'type' => User::TYPE_CUSTOMER,
+                'user_type' => User::USER_TYPE_INFO,
+                'is_active' => true,
+                'phone_visible' => false,
+            ]);
+        }, 3);
+
+        if (! $user || $user->trashed() || ! $user->is_active
+            || ! in_array($user->type, [User::TYPE_CUSTOMER, User::TYPE_DESIGNER], true)) {
+            return $this->errorResponse('OTP_ACCOUNT_UNAVAILABLE', 'This account cannot sign in by SMS.', 403);
         }
 
-        RateLimiter::hit($key, self::RATE_LIMIT_DECAY);
-
-        $type = User::TYPE_CUSTOMER;
-
-        $user = User::query()->create([
-            'first_name' => $request->input('first_name'),
-            'last_name' => $request->input('last_name'),
-            'phone' => $request->input('phone'),
-            'email' => null,
-            'password' => Hash::make((string) $request->input('password')),
-            'type' => $type,
-            'user_type' => User::USER_TYPE_INFO,
-            'is_active' => true,
-            'email_verified_at' => now(),
-        ]);
-
-        Log::info('New user registered', [
-            'user_id' => $user->id,
-            'phone' => $user->phone,
-            'type' => $user->type,
-            'ip' => $request->ip(),
-        ]);
-        $this->logService->log([
-            'type' => 'auth',
-            'category' => 'auth',
-            'action' => 'register',
-            'description' => 'New user registered',
-            'actor_id' => null,
-            'subject_type' => 'user',
-            'subject_id' => $user->id,
-            'request_method' => 'POST',
-            'request_path' => $request->path() ? '/' . ltrim($request->path(), '/') : null,
-            'ip' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'status' => 'success',
-            'http_status' => 201,
-            'meta' => ['phone' => $user->phone, 'type' => $user->type],
-        ]);
-
-        return $this->successResponse(
-            [
-                'id' => $user->id,
-                'phone' => $user->phone,
-                'email' => $user->email,
-                'full_name' => $user->first_name . ' ' . $user->last_name,
-                'type' => $user->type,
-                'email_verified' => true,
-                'is_active' => true,
-            ],
-            'ACCOUNT_CREATED',
-            'Account created successfully. You can sign in with your phone number.',
-            201
-        );
+        return $this->completeLogin($user, $request, $user->identifier);
     }
+
 
     /**
      * Verify user email

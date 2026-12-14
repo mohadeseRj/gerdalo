@@ -70,13 +70,9 @@ export interface LoginRequest {
 
 export type MarketplaceUserType = "customer" | "designer";
 
-export interface RegisterRequest {
-  first_name: string;
-  last_name: string;
+export interface OtpLoginRequest {
   phone: string;
-  password: string;
-  password_confirmation: string;
-  type: MarketplaceUserType;
+  otp: string;
 }
 
 export interface LoginResponse {
@@ -86,17 +82,6 @@ export interface LoginResponse {
     token_type: string;
     expires_in_minutes: number;
     user: User;
-  };
-}
-
-export interface RegisterResponse {
-  success: boolean;
-  message: string;
-  data: {
-    id: number;
-    email: string;
-    full_name: string;
-    email_verified: boolean;
   };
 }
 

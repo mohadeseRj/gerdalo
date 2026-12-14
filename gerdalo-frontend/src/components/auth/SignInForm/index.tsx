@@ -194,7 +194,7 @@ const SignInForm: React.FC = () => {
             </Typography>
 
             <TextField
-              placeholder={t("signUp.placeholders.email")}
+              placeholder={t("signIn.placeholders.email")}
               variant="filled"
               hiddenLabel
               id="email"
@@ -227,7 +227,7 @@ const SignInForm: React.FC = () => {
             </Typography>
 
             <TextField
-              placeholder={t("signUp.placeholders.password")}
+              placeholder={t("signIn.placeholders.password")}
               variant="filled"
               hiddenLabel
               type="password"

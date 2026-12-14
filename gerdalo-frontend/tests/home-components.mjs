@@ -89,7 +89,7 @@ try {
     const buyerLabel = JSON.stringify(messages.website.home.hero.buyerSignIn);
     await until(`(() => {
       const dialog = document.querySelector('[role="dialog"]');
-      if (dialog) return dialog.querySelector('input[name="identifier"]') && dialog.querySelector('input[type="password"]') && !dialog.querySelector('[role="tablist"]');
+      if (dialog) return dialog.querySelector('input[name="phone"]') && !dialog.querySelector('input[type="password"]') && !dialog.querySelector('[role="tablist"]');
       [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${buyerLabel})?.click();
       return false;
     })()`);
@@ -142,7 +142,7 @@ try {
     const registration = await fetch(`${origin}${pathFor(locale, "designer/register/")}`);
     assert.equal(registration.status, 200);
     assert.equal(new URL(registration.url).pathname, pathFor(locale, "account-access/"));
-    assert.equal(new URL(registration.url).searchParams.get("view"), "register");
+    assert.equal(new URL(registration.url).searchParams.get("view"), null);
     for (const route of ["about/", "contact/", "terms/", "privacy-policy/"]) {
       const href = pathFor(locale, route);
       assert.ok(await evaluate(`Boolean(document.querySelector('footer a[href="${href}"]'))`), href);

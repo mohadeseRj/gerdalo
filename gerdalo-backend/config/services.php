@@ -2,6 +2,11 @@
 
 return [
 
+    'kavenegar' => [
+        'key' => env('KAVENEGAR_API_KEY'),
+        'login_template' => env('KAVENEGAR_LOGIN_TEMPLATE'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

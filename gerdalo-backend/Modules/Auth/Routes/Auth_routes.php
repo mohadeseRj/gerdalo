@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Auth\Http\Controllers\Api\V1\AuthController;
+use Modules\Auth\Http\Controllers\Api\V1\MarketplaceOtpController;
 
 Route::group([
     'prefix' => 'api/{lang}/v1/auth',
@@ -12,8 +13,8 @@ Route::group([
     // Public Routes (No Authentication)
     // ========================================
 
-    // Registration
-    Route::post('register', [AuthController::class, 'register']);
+    Route::post('otp/send', [MarketplaceOtpController::class, 'send'])->middleware('throttle:10,1,otp-send');
+    Route::post('otp/verify', [MarketplaceOtpController::class, 'verify'])->middleware('throttle:20,1,otp-verify');
 
     // Email Verification
     Route::post('email/verify', [AuthController::class, 'verifyEmail'])

@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useLocale } from "next-intl";
-import { User, LoginRequest, RegisterRequest } from "@/types/auth";
+import { User, LoginRequest, OtpLoginRequest } from "@/types/auth";
 import authService from "@/services/auth.service";
 import { useRouter } from "@/lib/router";
 import { ApiError } from "@/lib/api-client";
@@ -17,8 +17,7 @@ interface LoginOptions {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (credentials: LoginRequest, options?: LoginOptions) => Promise<void>;
-  register: (data: RegisterRequest) => Promise<{ success: boolean; message?: string }>;
+  login: (credentials: LoginRequest | OtpLoginRequest, options?: LoginOptions) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
@@ -87,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [locale]);
 
   const login = useCallback(
-    async (credentials: LoginRequest, options?: LoginOptions) => {
+    async (credentials: LoginRequest | OtpLoginRequest, options?: LoginOptions) => {
       try {
         authEpochRef.current += 1;
         const response = await authService.login(credentials, locale);
@@ -100,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
 
           const userType = nextUser.type ?? response.data.user?.type ?? "";
-          const base = getPostLoginPath(userType);
+          const base = "otp" in credentials ? PageUrls.Website.Account : getPostLoginPath(userType);
           const redirectPath = options?.redirect;
           const target = isAllowedLoginRedirect(redirectPath, userType === "admin") ? redirectPath : base;
           router.push(target);
@@ -111,22 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [router, locale],
-  );
-
-  const register = useCallback(
-    async (data: RegisterRequest) => {
-      try {
-        const response = await authService.register(data, locale);
-        return {
-          success: response.success,
-          message: response.message,
-        };
-      } catch (error: unknown) {
-        console.error("Register error:", error);
-        throw error;
-      }
-    },
-    [locale],
   );
 
   const logout = useCallback(async () => {
@@ -157,7 +140,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     loading,
     login,
-    register,
     logout,
     refreshUser,
     isAuthenticated: !!user && authService.isAuthenticated(),

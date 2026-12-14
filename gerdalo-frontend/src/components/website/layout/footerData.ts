@@ -47,7 +47,7 @@ export const FOOTER_GERDALO_LINKS: FooterNavLink[] = [
   { id: "terms", labelKey: "terms", href: PageUrls.Website.Terms },
 ];
 
-/** Sign-in / register column links. */
+/** Account column links. */
 export const FOOTER_AUTH_LINKS: FooterNavLink[] = [
   { id: "account", labelKey: "account", href: PageUrls.Website.Account },
 ];

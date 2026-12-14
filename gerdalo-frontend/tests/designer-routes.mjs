@@ -22,13 +22,13 @@ async function login(account) {
 }
 
 test("legacy designer links open the shared marketplace entry", async () => {
-  for (const [path, view] of [["sign-in", null], ["register", "register"]]) {
+  for (const path of ["sign-in", "register"]) {
     const response = await request(`/designer/${path}/`);
     assert.equal(response.status, 307);
     const destination = new URL(response.headers.get("location"), origin);
     assert.equal(destination.pathname, "/account-access/");
     assert.equal(destination.searchParams.get("redirect"), "/account/");
-    assert.equal(destination.searchParams.get("view"), view);
+    assert.equal(destination.searchParams.get("view"), null);
     assert.equal((await request(destination.pathname + destination.search)).status, 200);
   }
 });

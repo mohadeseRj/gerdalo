@@ -113,6 +113,7 @@ return [
     ],
 
     'ignore_paths' => [
+        'api/*/v1/auth/otp/*',
         'livewire*',
         'nova-api*',
         'pulse*',
@@ -148,7 +149,7 @@ return [
 
         Watchers\ClientRequestWatcher::class => [
             'enabled' => env('TELESCOPE_CLIENT_REQUEST_WATCHER', true),
-            'ignore_hosts' => [],
+            'ignore_hosts' => ['api.kavenegar.com'],
         ],
 
         Watchers\CommandWatcher::class => [

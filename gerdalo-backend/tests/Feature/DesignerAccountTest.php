@@ -70,19 +70,13 @@ class DesignerAccountTest extends TestCase
         return $this->postJson(self::API.'/auth/login', $overrides + ['email' => self::EMAIL, 'password' => self::PASSWORD]);
     }
 
-    public function test_both_registration_urls_create_level_one_accounts_only(): void
+    public function test_public_password_registration_urls_are_removed(): void
     {
-        $this->postJson(self::API.'/auth/register', [])->assertUnprocessable()
-            ->assertJsonValidationErrors(['phone', 'first_name', 'last_name', 'password']);
-        $this->postJson('/api/fa/v1/auth/register', $this->registration() + [
-            'phone' => '09123456789', 'type' => 'designer',
-        ])->assertUnprocessable()->assertJsonValidationErrors('type');
-        $payload = $this->registration() + ['phone' => '09123456789', 'designer_status' => 'approved'];
-        $this->postJson(self::API.'/auth/register', $payload)->assertCreated()->assertJsonPath('data.type', 'customer');
-        $this->postJson('/api/fa/v1/auth/register', $payload)->assertUnprocessable()->assertJsonValidationErrors('phone');
-        $this->assertNull(User::query()->sole()->designer_status);
-        $this->assertDatabaseCount('users', 1);
+        $this->postJson(self::API.'/auth/register')->assertNotFound();
+        $this->postJson('/api/fa/v1/auth/register')->assertNotFound();
+        $this->assertDatabaseCount('users', 0);
     }
+
 
     public function test_legacy_designer_can_sign_in_before_seller_approval_or_email_verification(): void
     {
@@ -180,10 +174,13 @@ class DesignerAccountTest extends TestCase
     public function test_customer_revises_rejected_application_and_keeps_same_account_when_seller_access_changes(): void
     {
         $credentials = ['phone' => '09123456789', 'password' => self::PASSWORD];
-        $this->postJson('/api/fa/v1/auth/register', $credentials + [
-            'first_name' => 'Buyer', 'last_name' => 'Fixture', 'password_confirmation' => self::PASSWORD,
-        ])->assertCreated();
-        $buyer = User::query()->customers()->sole();
+        $buyer = User::query()->create([
+            'phone' => $credentials['phone'],
+            'password' => Hash::make(self::PASSWORD),
+            'first_name' => 'Buyer',
+            'last_name' => 'Fixture',
+            'type' => User::TYPE_CUSTOMER,
+        ]);
         $admin = $this->admin(['designers.view', 'designers.approve', 'designers.reject', 'designers.disable']);
         $answers = ['experience' => 'Textile illustration', 'plans' => 'Original patterns'];
         $review = self::ADMIN.'/'.$buyer->id;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 // Component smoke checks against disposable Laravel fixtures and a local Next.js build.
@@ -67,20 +67,16 @@ function setValue(css, value) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
 }
-async function openMarketplaceAuth(destination, register = false) {
+async function signInWith(email, secret, destination) {
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   const params = new URLSearchParams({ redirect: destination });
-  if (register) params.set("view", "register");
-  await send("Page.navigate", { url: new URL(`/account-access/?${params}`, origin).href });
-  await until(hydrated(register ? 'input[name="first_name"]' : 'input[name="identifier"]'));
+  await send("Page.navigate", { url: new URL(`/authentication/sign-in/?${params}`, origin).href });
+  await until(hydrated('input[name="email"]'));
+  await setInput("email", email);
+  await setInput("password", secret);
+  await click(selector('form button[type="submit"]'));
 }
 
-async function signInWith(identifier, secret, destination) {
-  await openMarketplaceAuth(destination);
-  await setInput("identifier", identifier);
-  await setInput("password", secret);
-  await click(selector('[role="dialog"] form button[type="submit"]'));
-}
 
 function signIn(account, secret = password, destination = "/studio/") {
   return signInWith(`designer-test-${account}@example.test`, secret, destination);
@@ -371,18 +367,7 @@ async function designerComponents() {
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 
-  await openMarketplaceAuth("/account/", true);
-  await setInput("first_name", "طراح");
-  await setInput("last_name", "آزمایشی");
-  const phoneNumber = `091${randomInt(10_000_000, 99_999_999)}`;
-  await setInput("phone", phoneNumber);
-  await setInput("password", password);
-  await setInput("password_confirmation", password);
-  await click(selector('[role="dialog"] form button[type="submit"]'));
-  await until(contains(common.auth.modal.registerSuccess));
-  await setInput("identifier", phoneNumber);
-  await setInput("password", password);
-  await click(selector('[role="dialog"] form button[type="submit"]'));
+  await signIn("buyer", password, "/account/");
   await until(`location.pathname === '/account/' && ${contains(profileWords.levelOne)}`);
   await click(button(profileWords.apply));
   await until(hydrated('textarea[name="experience"]'));
@@ -390,13 +375,13 @@ async function designerComponents() {
   await setValue('textarea[name="plans"]', "Original patterns");
   await click(button(profileWords.send));
   await until(contains(profileWords.pending_review));
-  console.log("PASS common registration, phone sign-in, application modal and profile notification");
+  console.log("PASS level-one sign-in, application modal and profile notification");
 
   const applicationDialog = selector('[role="dialog"]');
   const openApplicationInAdmin = async (answer) => {
     await adminSession();
     await open("/grdl-pnl/designers/", selector("tbody tr"));
-    await setInput("q", phoneNumber);
+    await setInput("q", "designer-test-buyer@example.test");
     await click(button(words.searchButton));
     await until("document.querySelectorAll('tbody tr').length === 1");
     await click(selector("tbody button"));
@@ -409,7 +394,7 @@ async function designerComponents() {
   await setValue("#designer-reason", reviewNote);
   await click(`${applicationDialog}.querySelector('button[type="submit"]')`);
   await until(contains(words.saved));
-  await signInWith(phoneNumber, password, "/account/");
+  await signIn("buyer", password, "/account/");
   await until(contains(reviewNote));
   await click(button(profileWords.resubmit));
   await until(hydrated('input[name="portfolio"]'));
@@ -420,13 +405,13 @@ async function designerComponents() {
   await openApplicationInAdmin("https://example.test/portfolio");
   await click(button(words.actions.approve, applicationDialog));
   await until(contains(words.saved));
-  await signInWith(phoneNumber, password, "/account/");
+  await signIn("buyer", password, "/account/");
   await until(contains(profileWords.levelTwo));
   assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="/studio/"]'))`));
   console.log("PASS admin rejection, private reason, corrected application and level-two approval");
 
   await signIn("pending", "Invalid-123", "/account/");
-  await until(selector('[role="dialog"] [role="alert"]'));
+  await until(selector('[role="alert"]'));
   assert.equal(await evaluate("Boolean(localStorage.getItem('auth_token'))"), false);
   await signIn("pending", password, "/account/");
   await until(contains(profileWords.pending_review));

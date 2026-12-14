@@ -3,8 +3,7 @@ import { setCookie, deleteCookie, getCookie } from "@/lib/cookies";
 import {
   LoginRequest,
   LoginResponse,
-  RegisterRequest,
-  RegisterResponse,
+  OtpLoginRequest,
   User,
   ApiResponse,
   ForgotPasswordRequest,
@@ -25,11 +24,12 @@ class AuthService {
   /**
    * Login user
    */
-  async login(credentials: LoginRequest, locale: string = "fa"): Promise<LoginResponse> {
+  async login(credentials: LoginRequest | OtpLoginRequest, locale: string = "fa"): Promise<LoginResponse> {
     // Drop any previous session so login is not sent with an expired Bearer token.
     this.clearAuth();
 
-    const response = await apiClient<LoginResponse>(`/${locale}/v1/auth/login`, {
+    const endpoint = "otp" in credentials ? "otp/verify" : "login";
+    const response = await apiClient<LoginResponse>(`/${locale}/v1/auth/${endpoint}`, {
       method: "POST",
       body: JSON.stringify(credentials),
       disable401Redirect: true, // 401 = invalid credentials; let the form show the error instead of redirecting
@@ -43,17 +43,14 @@ class AuthService {
     return response;
   }
 
-  /**
-   * Register new user
-   */
-  async register(data: RegisterRequest, locale: string = "fa"): Promise<RegisterResponse> {
-    const response = await apiClient<RegisterResponse>(`/${locale}/v1/auth/register`, {
+  async requestLoginCode(phone: string, locale: string): Promise<ApiResponse> {
+    return apiClient<ApiResponse>(`/${locale}/v1/auth/otp/send`, {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify({ phone }),
+      disable401Redirect: true,
     });
-
-    return response;
   }
+
 
   /**
    * Logout user

@@ -36,7 +36,6 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
     });
 
 Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->group(function () {
-    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1,designer-register');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:12,1,designer-login');
     Route::middleware(['auth:api', EnsureDesignerAccess::class])->group(function () {
         Route::get('terms', [DesignerAccountController::class, 'terms']);

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Page() {
   return (
     <Suspense fallback={null}>
-      <OpenMarketplaceAuth view="forgot" />
+      <OpenMarketplaceAuth />
     </Suspense>
   );
 }
