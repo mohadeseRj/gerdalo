@@ -266,6 +266,7 @@
     "title": "My profile",
     "navigation": "Profile navigation",
     "personalInformation": "Personal information",
+    "logout": "Log out",
     "fields": {
       "first_name": "First name",
       "last_name": "Last name",
@@ -310,6 +311,41 @@
     "error": "Something went wrong. Please try again.",
     "retry": "Retry",
     "signIn": "Sign in"
+  },
+  "marketplaceNotifications": {
+    "title": "Notifications",
+    "unread": "Unread",
+    "unreadCount": "{count, plural, one {# unread notification} other {# unread notifications}}",
+    "loading": "Loading notifications…",
+    "error": "Notifications could not be loaded.",
+    "readError": "Could not mark this notification as read.",
+    "retry": "Try again",
+    "empty": "You have no notifications yet.",
+    "kinds": {
+      "announcement": "Gerdalo announcement",
+      "seller_approved": "Your seller access request was approved",
+      "seller_rejected": "Your seller access request was declined"
+    },
+    "approvedMessage": "You can now offer your designs for sale on Gerdalo.",
+    "viewProfile": "Go to account details"
+  },
+  "adminMarketplaceNotifications": {
+    "title": "Send a notification",
+    "audience": "Recipients",
+    "selected": "Selected users",
+    "all": "All active marketplace users",
+    "recipients": "Select users",
+    "search": "Search by name, phone or email",
+    "noRecipients": "No matching users.",
+    "searchError": "User search failed.",
+    "message": "Notification message",
+    "loading": "Loading…",
+    "forbidden": "You do not have permission to send notifications.",
+    "invalidRecipients": "One or more recipients are no longer available. Update your selection.",
+    "sendError": "Could not send the notification. Try again.",
+    "sent": "{count, plural, one {Notification sent to # user.} other {Notification sent to # users.}}",
+    "sending": "Sending…",
+    "send": "Send notification"
   },
   "accountComments": {
     "title": "Comments and questions",
@@ -659,6 +695,7 @@
       "content": "Content",
       "pages": "Pages",
       "contactForms": "Contact forms",
+      "notifications": "Notifications",
       "seo": "SEO",
       "seoData": "SEO data",
       "redirects": "Redirects",
@@ -730,12 +767,17 @@
         "Pages": "Pages",
         "Contact": "Contact",
         "SEO": "SEO",
-        "Logs": "Logs"
+        "Logs": "Logs",
+        "Notifications": "Notifications"
       },
       "items": {
         "dashboard_view": {
           "displayName": "View dashboard",
           "description": "Open the website CMS dashboard home."
+        },
+        "marketplace_notifications_send": {
+          "displayName": "Send notifications",
+          "description": "Send in-app notifications to all or selected users."
         },
         "access_admins_view": {
           "displayName": "View admins",

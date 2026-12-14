@@ -1,11 +1,19 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Auth\Support\PermissionCatalog;
+use Modules\Users\Http\Controllers\Api\V1\AdminMarketplaceNotificationController;
 use Modules\Users\Http\Controllers\Api\V1\UserAvatarController;
 use Modules\Users\Http\Controllers\Api\V1\UserProfileController;
 
 require __DIR__.'/Designer_routes.php';
 require __DIR__.'/AdminDesigner_routes.php';
+
+Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:'.PermissionCatalog::SEND_NOTIFICATIONS])
+    ->prefix('api/v1/admin/notifications')->controller(AdminMarketplaceNotificationController::class)->group(function () {
+        Route::get('recipients', 'recipients');
+        Route::post('/', 'store');
+    });
 
 Route::group([
     'prefix' => 'api/{lang}/v1/users',

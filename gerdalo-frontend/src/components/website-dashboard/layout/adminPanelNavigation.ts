@@ -83,6 +83,7 @@ const CATALOG_LINKS: AdminLink[] = [
 ];
 
 const CONTENT_LINKS: AdminLink[] = [
+  { href: PageUrls.WebsiteDashboard.Notifications, titleKey: "sidebar.notifications", icon: "chat_bubble", permission: SIDEBAR_PERMISSIONS.notifications },
   { href: PageUrls.WebsiteDashboard.HomepageSettings, titleKey: "homepageSettings.title", icon: "article", permission: SIDEBAR_PERMISSIONS.homepageSettings },
   {
     href: PageUrls.WebsiteDashboard.ContactForms,

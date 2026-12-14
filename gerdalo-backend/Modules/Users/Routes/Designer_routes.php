@@ -11,6 +11,7 @@ use Modules\Users\Http\Controllers\Api\V1\DesignerApplicationController;
 use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceAddressController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceCommentController;
+use Modules\Users\Http\Controllers\Api\V1\MarketplaceNotificationController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceOrderController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceProfileController;
 use Modules\Users\Http\Controllers\Api\V1\MarketplaceWishlistController;
@@ -26,6 +27,9 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
         Route::post('addresses', [MarketplaceAddressController::class, 'store'])->middleware('throttle:20,1,marketplace-addresses');
         Route::get('orders', [MarketplaceOrderController::class, 'index']);
         Route::get('comments', [MarketplaceCommentController::class, 'index']);
+        Route::get('notifications', [MarketplaceNotificationController::class, 'index']);
+        Route::get('notifications/unread', [MarketplaceNotificationController::class, 'unread']);
+        Route::put('notifications/{notification}/read', [MarketplaceNotificationController::class, 'markRead'])->whereUuid('notification');
         Route::get('wishlist', [MarketplaceWishlistController::class, 'index']);
         Route::get('wishlist/ids', [MarketplaceWishlistController::class, 'ids']);
         Route::put('wishlist/{product}', [MarketplaceWishlistController::class, 'store'])->whereNumber('product');

@@ -10,6 +10,7 @@ class PermissionCatalog
     public const GUARD = 'api';
 
     public const SUPER_ADMIN_ROLE = 'super-admin';
+    public const SEND_NOTIFICATIONS = 'marketplace.notifications.send';
 
     public static function viewerIsSuperAdmin(): bool
     {
@@ -26,6 +27,12 @@ class PermissionCatalog
         $designers = DesignerAccess::permissions() + DesignerAccess::profilePermissions()
             + DesignerAccess::designPermissions() + DesignerAccess::productReviewPermissions() + DesignerAccess::designReviewPermissions();
         return [
+            [
+                'name' => self::SEND_NOTIFICATIONS,
+                'display_name' => 'Send marketplace notifications',
+                'group' => 'Notifications',
+                'description' => 'Send in-app messages to all or selected marketplace users.',
+            ],
             ...array_map(
                 fn ($name, $label) => ['name' => $name, 'display_name' => $label, 'group' => 'Catalog', 'description' => $label],
                 array_keys(TaxonomyPolicy::PERMISSIONS),

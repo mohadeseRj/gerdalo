@@ -4,6 +4,7 @@ export const PageUrls = {
   },
 
   WebsiteDashboard: {
+    Notifications: "/grdl-pnl/notifications/",
     Base: "/grdl-pnl/",
     Admins: "/grdl-pnl/admins/",
     AddAdmin: "/grdl-pnl/admins/add/",
@@ -58,6 +59,7 @@ export const PageUrls = {
     Account: "/account/",
     AccountAddresses: "/account/addresses/",
     AccountComments: "/account/comments/",
+    AccountNotifications: "/account/notifications/",
     Orders: "/account/orders/",
     AccountSettings: "/account/settings/",
     Studio: "/studio/",

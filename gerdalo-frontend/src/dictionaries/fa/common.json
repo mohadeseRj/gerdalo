@@ -266,6 +266,7 @@
     "title": "پروفایل من",
     "navigation": "منوی پروفایل",
     "personalInformation": "اطلاعات کاربری",
+    "logout": "خروج از حساب کاربری",
     "fields": {
       "first_name": "نام",
       "last_name": "نام خانوادگی",
@@ -310,6 +311,41 @@
     "error": "خطایی رخ داد. دوباره تلاش کنید.",
     "retry": "تلاش دوباره",
     "signIn": "ورود"
+  },
+  "marketplaceNotifications": {
+    "title": "اعلان‌ها",
+    "unread": "نخوانده",
+    "unreadCount": "{count} اعلان نخوانده",
+    "loading": "در حال دریافت اعلان‌ها…",
+    "error": "دریافت اعلان‌ها ممکن نشد.",
+    "readError": "ثبت وضعیت خوانده‌شدن ممکن نشد.",
+    "retry": "تلاش دوباره",
+    "empty": "هنوز اعلانی برای شما ثبت نشده است.",
+    "kinds": {
+      "announcement": "اعلان گردالو",
+      "seller_approved": "درخواست دسترسی فروش تأیید شد",
+      "seller_rejected": "درخواست دسترسی فروش رد شد"
+    },
+    "approvedMessage": "حالا می‌توانید در گردالو طرح‌های خود را برای فروش ارائه کنید.",
+    "viewProfile": "رفتن به اطلاعات کاربری"
+  },
+  "adminMarketplaceNotifications": {
+    "title": "ارسال اعلان",
+    "audience": "گیرندگان",
+    "selected": "کاربران انتخاب‌شده",
+    "all": "همهٔ کاربران فعال سایت",
+    "recipients": "انتخاب کاربران",
+    "search": "جست‌وجو با نام، موبایل یا ایمیل",
+    "noRecipients": "کاربری پیدا نشد.",
+    "searchError": "جست‌وجوی کاربران ممکن نشد.",
+    "message": "متن اعلان",
+    "loading": "در حال بارگذاری…",
+    "forbidden": "دسترسی ارسال اعلان را ندارید.",
+    "invalidRecipients": "یک یا چند گیرنده دیگر در دسترس نیستند. انتخاب را به‌روز کنید.",
+    "sendError": "ارسال اعلان انجام نشد. دوباره تلاش کنید.",
+    "sent": "اعلان برای {count} کاربر ارسال شد.",
+    "sending": "در حال ارسال…",
+    "send": "ارسال اعلان"
   },
   "accountComments": {
     "title": "دیدگاه‌ها و پرسش‌ها",
@@ -660,6 +696,7 @@
       "content": "محتوا",
       "pages": "صفحه‌ها",
       "contactForms": "فرم‌های تماس",
+      "notifications": "اعلان‌ها",
       "seo": "سئو",
       "seoData": "داده‌های سئو",
       "redirects": "بازگردانی‌ها",
@@ -732,7 +769,8 @@
         "Pages": "صفحه‌ها",
         "Contact": "تماس",
         "SEO": "سئو",
-        "Logs": "گزارش‌ها"
+        "Logs": "گزارش‌ها",
+        "Notifications": "اعلان‌ها"
       },
       "items": {
         "catalog_products_view": {"displayName": "مشاهدهٔ محصولات", "description": "فهرست و جزئیات محصولات را مشاهده کنید."},
@@ -763,6 +801,10 @@
         "dashboard_view": {
           "displayName": "مشاهده داشبورد",
           "description": "باز کردن صفحه اصلی داشبورد CMS وب‌سایت."
+        },
+        "marketplace_notifications_send": {
+          "displayName": "ارسال اعلان",
+          "description": "ارسال اعلان داخل سایت برای همه یا کاربران انتخاب‌شده."
         },
         "access_admins_view": {
           "displayName": "مشاهده مدیران",

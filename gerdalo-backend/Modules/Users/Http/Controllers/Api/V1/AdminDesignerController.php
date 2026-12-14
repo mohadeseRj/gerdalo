@@ -10,6 +10,7 @@ use Modules\Log\Services\LogService;
 use Modules\Users\Http\Requests\Api\V1\AdminDesignerIndexRequest;
 use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
+use Modules\Users\Notifications\MarketplaceNotice;
 use Modules\Users\Support\DesignerAccess;
 use Modules\Users\Support\DesignerTerms;
 
@@ -80,6 +81,11 @@ final class AdminDesignerController extends Controller
                 $designer->assignRole(User::TYPE_DESIGNER);
             } elseif ($target === DesignerAccess::DISABLED) {
                 $designer->removeRole(User::TYPE_DESIGNER);
+            }
+            if ($action === 'approve') {
+                $designer->notify(new MarketplaceNotice(MarketplaceNotice::SELLER_APPROVED));
+            } elseif ($action === 'reject') {
+                $designer->notify(new MarketplaceNotice(MarketplaceNotice::SELLER_REJECTED, $designer->designer_rejection_reason));
             }
             LogService::audit($request->user(), 'user', 'designer.'.$action, [
                 'changes' => $logs->buildChangesMeta($before, $designer->only(array_keys($before))),

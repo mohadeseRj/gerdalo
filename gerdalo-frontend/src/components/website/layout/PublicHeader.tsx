@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
+import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Collapse from "@mui/material/Collapse";
 import Container from "@mui/material/Container";
@@ -9,22 +10,27 @@ import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import MenuIcon from "@mui/icons-material/Menu";
+import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import { useTranslations } from "next-intl";
 import { useTheme } from "@mui/material/styles";
 import { PageUrls } from "@/lib/pages";
+import MobileAccountDialog from "@/components/website/account/MobileAccountDialog";
 import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { BORDER, contentContainerSx, INK, MUTED, ON_ACCENT, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthModal } from "@/contexts/AuthModalContext";
+import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
@@ -35,14 +41,18 @@ const MEGA_CLOSE_DELAY_MS = 180;
 
 export default function PublicHeader({ activeLocales }: { activeLocales: string[] }) {
   const t = useTranslations("common.website.header");
+  const notificationText = useTranslations("common.marketplaceNotifications");
+  const { unreadCount } = useMarketplaceNotifications();
   const pathname = usePathname();
   const theme = useTheme();
+  const desktopHeader = useMediaQuery(theme.breakpoints.up("lg"));
   const isRtl = theme.direction === "rtl";
   const { openAuthModal } = useAuthModal();
   const { user, isAuthenticated, logout } = useAuth();
   const { isDarkMode } = useThemeMode();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [productsMegaOpen, setProductsMegaOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
@@ -122,17 +132,14 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   useEffect(() => {
     setProductsMegaOpen(false);
     setMobileOpen(false);
+    setMobileAccountOpen(false);
     setMobileSearchOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1200px)");
-    const onChange = () => {
-      if (media.matches) setMobileSearchOpen(false);
-    };
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
+    if (desktopHeader) setMobileSearchOpen(false);
+    if (desktopHeader || !isMarketplaceUser) setMobileAccountOpen(false);
+  }, [desktopHeader, isMarketplaceUser]);
 
   const clearCloseTimer = () => {
     if (closeTimer.current) {
@@ -202,6 +209,11 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
   const handleLogout = () => {
     void logout();
+  };
+
+  const openMobileAccount = () => {
+    setMobileOpen(false);
+    setMobileAccountOpen(true);
   };
 
   const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
@@ -370,6 +382,16 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
                   <IconButton component={Link} prefetch={false} href={PageUrls.Website.Cart} aria-label={t("cart")} sx={iconBtnSx}>
                     <ShoppingBagOutlinedIcon />
+                  </IconButton>
+                  {unreadCount > 0 && (
+                    <IconButton component={Link} prefetch={false} href={PageUrls.Website.AccountNotifications}
+                      aria-label={notificationText("unreadCount", { count: unreadCount })} sx={iconBtnSx}>
+                      <Badge variant="dot" color="error"><NotificationsNoneIcon /></Badge>
+                    </IconButton>
+                  )}
+                  <IconButton onClick={openMobileAccount} aria-label={t("myAccount")} aria-haspopup="dialog"
+                    sx={{ ...iconBtnSx, display: { xs: "inline-flex", lg: "none" } }}>
+                    <PersonOutlineIcon />
                   </IconButton>
                 </>
               )}
@@ -634,6 +656,14 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                     }}>
                     {item.label}
                   </Box>
+                ) : item.id === "account" ? (
+                  <Box key={item.id} component="button" type="button" onClick={openMobileAccount} aria-haspopup="dialog"
+                    sx={{
+                      textAlign: "start", border: 0, background: "none", borderRadius: radii.md,
+                      color: MUTED, px: 2, py: 1.35, fontWeight: 700, fontSize: 14, fontFamily: "inherit", cursor: "pointer",
+                    }}>
+                    {item.label}
+                  </Box>
                 ) : (
                   <Box
                     key={item.id}
@@ -657,6 +687,9 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
           )}
         </Stack>
       </Drawer>
+      {isMarketplaceUser && (
+        <MobileAccountDialog open={mobileAccountOpen && !desktopHeader} onClose={() => setMobileAccountOpen(false)} />
+      )}
     </>
   );
 }
