@@ -16,6 +16,10 @@ export function getFieldError(errors: Record<string, unknown> | undefined, field
   return Array.isArray(value) ? (value[0] as string) : (value as string);
 }
 
+export function normalizeDigits(value: string): string {
+  return value.replace(/[۰-۹٠-٩]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10));
+}
+
 // Validation functions for form fields
 export const emailValidation = (value: string, t?: TranslateFn): string | null => {
   if (value && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(value)) {

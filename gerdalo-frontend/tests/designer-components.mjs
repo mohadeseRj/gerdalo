@@ -71,8 +71,8 @@ async function signInWith(email, secret, destination) {
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   const params = new URLSearchParams({ redirect: destination });
   await send("Page.navigate", { url: new URL(`/authentication/sign-in/?${params}`, origin).href });
-  await until(hydrated('input[name="email"]'));
-  await setInput("email", email);
+  await until(hydrated('input[name="identifier"]'));
+  await setInput("identifier", email);
   await setInput("password", secret);
   await click(selector('form button[type="submit"]'));
 }

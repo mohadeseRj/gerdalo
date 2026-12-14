@@ -181,8 +181,10 @@
     "signIn": {
       "title": "Welcome back!",
       "button": "Sign In",
+      "identifier": "Mobile number or email",
       "forgotPasswordLink": "Forgot Password?",
       "placeholders": {
+        "identifier": "09123456789 or example@example.com",
         "email": "example@example.com",
         "password": "Type Password"
       },
@@ -250,7 +252,7 @@
       "phoneLabel": "Mobile number",
       "sendOtp": "Send verification code",
       "codeSent": "A verification code was sent to {phone}.",
-      "emailSignIn": "Sign in with email",
+      "passwordSignIn": "Sign in with password",
       "codeLabel": "Six-digit verification code",
       "verifyCode": "Verify and sign in",
       "editPhone": "Edit number",

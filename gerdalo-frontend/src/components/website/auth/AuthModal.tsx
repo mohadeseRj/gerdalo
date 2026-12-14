@@ -27,10 +27,7 @@ import { ApiError } from "@/lib/api-client";
 import { Link } from "@/i18n/routing";
 import { buildSignInUrl } from "@/lib/redirects";
 import authService from "@/services/auth.service";
-
-function normalizeDigits(value: string) {
-  return value.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 15));
-}
+import { normalizeDigits } from "@/utils/validation";
 
 export default function AuthModal() {
   const theme = useTheme();
@@ -202,7 +199,7 @@ export default function AuthModal() {
           </Button>
           {!codeSent && (
             <Button component={Link} href={buildSignInUrl(redirect)} disabled={loading} onClick={closeAuthModal} sx={{ mt: 1 }}>
-              {t("emailSignIn")}
+              {t("passwordSignIn")}
             </Button>
           )}
           {codeSent && (

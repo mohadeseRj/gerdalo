@@ -181,8 +181,10 @@
     "signIn": {
       "title": "خوش آمدید!",
       "button": "ورود",
+      "identifier": "شماره موبایل یا ایمیل",
       "forgotPasswordLink": "رمز عبور را فراموش کرده‌اید؟",
       "placeholders": {
+        "identifier": "۰۹۱۲۳۴۵۶۷۸۹ یا example@example.com",
         "email": "example@example.com",
         "password": "رمز عبور را وارد کنید"
       },
@@ -250,7 +252,7 @@
       "phoneLabel": "شماره موبایل",
       "sendOtp": "ارسال کد تأیید",
       "codeSent": "کد تأیید به شماره {phone} ارسال شد.",
-      "emailSignIn": "ورود با ایمیل",
+      "passwordSignIn": "ورود با رمز عبور",
       "codeLabel": "کد تأیید شش‌رقمی",
       "verifyCode": "تأیید و ورود",
       "editPhone": "ویرایش شماره",

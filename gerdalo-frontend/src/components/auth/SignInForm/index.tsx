@@ -17,7 +17,7 @@ import { ApiError } from "@/lib/api-client";
 import authService from "@/services/auth.service";
 import LoginIcon from "@mui/icons-material/Login";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
-import { emailValidation, getFieldError } from "@/utils/validation";
+import { emailValidation, getFieldError, normalizeDigits, phoneValidation, requiredValidation } from "@/utils/validation";
 import { GREEN, BORDER, CREAM, radii, SOFT, WHITE } from "@/components/website/GerdaloUI";
 
 const fieldSx = {
@@ -78,7 +78,7 @@ const SignInForm: React.FC = () => {
   const { login } = useAuth();
 
   const [formData, setFormData] = React.useState({
-    email: "",
+    identifier: "",
     password: "",
   });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -111,16 +111,21 @@ const SignInForm: React.FC = () => {
     setEmailNotVerified(false);
     setResendSuccess(false);
 
-    const emailError = emailValidation(formData.email, tValidation);
-    if (emailError) {
-      setErrors((prev) => ({ ...prev, email: emailError }));
+    const identifier = formData.identifier.trim();
+    const isEmail = identifier.includes("@");
+    const phone = normalizeDigits(identifier);
+    const identifierError = requiredValidation(identifier, tValidation) ||
+      (isEmail ? emailValidation(identifier, tValidation) : phoneValidation(phone, tValidation));
+    if (identifierError) {
+      setErrors({ identifier: identifierError });
       return;
     }
 
     setLoading(true);
     try {
       const redirect = searchParams.get("redirect") ?? undefined;
-      await login(formData, { redirect });
+      const credentials = isEmail ? { email: identifier } : { phone };
+      await login({ ...credentials, password: formData.password }, { redirect });
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.code === "EMAIL_NOT_VERIFIED") {
@@ -129,12 +134,12 @@ const SignInForm: React.FC = () => {
         } else {
           setGeneralError(error.message);
           if (error.errors) {
-            const formFields = ["email", "password"];
+            const formFields = [isEmail ? "email" : "phone", "password"];
             const fieldErrors: Record<string, string> = {};
             for (const key of formFields) {
               const val = (error.errors as Record<string, unknown>)[key];
               if (val != null) {
-                fieldErrors[key] = Array.isArray(val) ? String(val[0]) : String(val);
+                fieldErrors[key === "password" ? "password" : "identifier"] = Array.isArray(val) ? String(val[0]) : String(val);
               }
             }
             if (Object.keys(fieldErrors).length > 0) {
@@ -156,7 +161,7 @@ const SignInForm: React.FC = () => {
     setGeneralError("");
 
     try {
-      await authService.resendVerificationEmail(formData.email);
+      await authService.resendVerificationEmail(formData.identifier.trim());
       setResendSuccess(true);
       setEmailNotVerified(false);
       setGeneralError("");
@@ -190,23 +195,23 @@ const SignInForm: React.FC = () => {
                 display: "block",
                 color: "text.primary",
               }}>
-              {t("fields.email")}
+              {t("signIn.identifier")}
             </Typography>
 
             <TextField
-              placeholder={t("signIn.placeholders.email")}
+              placeholder={t("signIn.placeholders.identifier")}
               variant="filled"
               hiddenLabel
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
+              id="identifier"
+              name="identifier"
+              autoComplete="username"
+              value={formData.identifier}
               onChange={handleChange}
-              error={!!errors.email}
-              helperText={getFieldError(errors, "email")}
+              error={!!errors.identifier}
+              helperText={getFieldError(errors, "identifier")}
               disabled={loading}
               required
-              inputProps={{ dir: "rtl", "aria-label": t("fields.email") }}
+              slotProps={{ htmlInput: { dir: "ltr", "aria-label": t("signIn.identifier") } }}
               sx={fieldSx}
             />
           </FormControl>
