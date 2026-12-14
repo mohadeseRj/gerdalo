@@ -10,6 +10,8 @@ use Modules\Users\Support\MarketplaceIdentity;
 
 final class MarketplaceProfileController extends Controller
 {
+    private const GENDERS = ['female', 'male'];
+
     public function show(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -19,7 +21,7 @@ final class MarketplaceProfileController extends Controller
             'last_name' => $user->last_name,
             'national_id' => $user->national_id,
             'birth_date' => $user->birth_date?->format('Y-m-d'),
-            'gender' => $user->gender,
+            'gender' => in_array($user->gender, self::GENDERS, true) ? $user->gender : null,
             'contact_email' => $user->contact_email ?? $user->email,
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -34,7 +36,7 @@ final class MarketplaceProfileController extends Controller
             ...MarketplaceIdentity::RULES,
             'national_id' => array_replace(MarketplaceIdentity::RULES['national_id'], ['nullable']),
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'gender' => ['nullable', 'string', Rule::in(['female', 'male', 'other'])],
+            'gender' => ['nullable', 'string', Rule::in(self::GENDERS)],
             'contact_email' => ['nullable', 'string', 'email', 'max:190'],
         ]);
         $request->user()->forceFill($fields)->save();

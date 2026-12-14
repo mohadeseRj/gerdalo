@@ -282,7 +282,7 @@
       "gender": "Choose a gender option.",
       "contact_email": "Enter a valid email address."
     },
-    "genders": { "female": "Female", "male": "Male", "other": "Other" },
+    "genders": { "female": "Female", "male": "Male" },
     "unspecifiedGender": "Prefer not to say",
     "contactEmailHint": "Contact email",
     "save": "Save information",

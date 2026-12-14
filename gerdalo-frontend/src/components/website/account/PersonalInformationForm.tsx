@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import apiClient, { ApiError } from "@/lib/api-client";
 
 const identityFields = ["first_name", "last_name", "national_id"] as const;
-const genders = ["female", "male", "other"] as const;
+const genders = ["female", "male"] as const;
 type Profile = Record<(typeof identityFields)[number] | "birth_date" | "gender" | "contact_email", string | null>;
 
 export default function PersonalInformationForm() {

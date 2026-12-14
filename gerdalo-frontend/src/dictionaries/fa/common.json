@@ -282,7 +282,7 @@
       "gender": "یکی از گزینه‌های جنسیت را انتخاب کنید.",
       "contact_email": "یک آدرس ایمیل معتبر وارد کنید."
     },
-    "genders": { "female": "زن", "male": "مرد", "other": "سایر" },
+    "genders": { "female": "زن", "male": "مرد" },
     "unspecifiedGender": "ترجیح می‌دهم نگویم",
     "contactEmailHint": "ایمیل تماس",
     "save": "ذخیرهٔ اطلاعات",
