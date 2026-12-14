@@ -82,6 +82,10 @@ After deploy, restart the app container so the patch runs:
 
 ## Local development
 
+Use PHP 8.4 for local development to match the project Docker image. Run `php -v` before starting Laravel. On Windows with Laragon, select PHP 8.4 and open a new terminal before running the commands below.
+
+If the blog reports a network error while the API returns HTTP 200, inspect the response from `/api/fa/v1/blog`. PHP 8.6 can prepend deprecation warnings from Laravel to the JSON body when `display_errors` is enabled. Restart the local backend with PHP 8.4 and verify that the endpoint returns valid JSON.
+
 ```bash
 cd gerdalo-backend
 cp .env.example .env
