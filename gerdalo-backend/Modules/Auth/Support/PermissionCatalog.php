@@ -43,6 +43,7 @@ class PermissionCatalog
                 array_keys($designers),
                 array_values($designers),
             ),
+            ['name' => 'catalog.filters.manage', 'display_name' => 'Manage catalog filter configuration', 'group' => 'Catalog', 'description' => 'Manage public catalog filters and their assigned sections.'],
             ['name' => 'catalog.products.view', 'display_name' => 'View catalog products', 'group' => 'Catalog', 'description' => 'List products and variants.'],
             ['name' => 'catalog.products.create', 'display_name' => 'Create catalog products', 'group' => 'Catalog', 'description' => 'Create products and translations.'],
             ['name' => 'catalog.products.update', 'display_name' => 'Edit catalog products', 'group' => 'Catalog', 'description' => 'Edit products with optimistic locking.'],

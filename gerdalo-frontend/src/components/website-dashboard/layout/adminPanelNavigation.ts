@@ -74,6 +74,7 @@ const BLOG_LINKS: AdminLink[] = [
 
 const CATALOG_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },
+  { href: PageUrls.WebsiteDashboard.CatalogFilters, titleKey: "filterConfiguration.title", icon: "tune", permission: SIDEBAR_PERMISSIONS.catalogFilters },
   { href: PageUrls.WebsiteDashboard.CatalogTaxonomies, titleKey: "sidebar.catalogTaxonomies", icon: "local_offer", permission: SIDEBAR_PERMISSIONS.catalogTaxonomies },
   { href: PageUrls.WebsiteDashboard.Designers, titleKey: "sidebar.designers", icon: "group", permission: SIDEBAR_PERMISSIONS.designers },
   { href: PageUrls.WebsiteDashboard.DesignerProductTypes, titleKey: "sidebar.designerProductTypes", icon: "tune", permission: SIDEBAR_PERMISSIONS.designerProductTypes },

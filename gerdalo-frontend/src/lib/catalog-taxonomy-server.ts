@@ -3,14 +3,18 @@ import type { Metadata } from 'next';
 import { getCanonicalPathname, getSiteOrigin } from '@/lib/canonical-path';
 import { robotsFromIndexability } from '@/lib/seo-metadata';
 import type { ProductPage } from '@/services/productService';
+import type { FilterSection, PublicFilter } from '@/services/catalogFilterService';
 
 export function taxonomyPathname(locale: string, path: string): string {
   return getCanonicalPathname(locale, path.split('/').filter(Boolean));
 }
 
-export function taxonomyApiUrl(locale: string, path: string, page = 1): string {
+export function taxonomyApiUrl(locale: string, path: string, page = 1, filters = ''): string {
   const base = process.env.PRODUCT_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
-  return `${base.replace(/\/$/, '')}/v1${path}?${new URLSearchParams({ locale, page: String(page) })}`;
+  const query = new URLSearchParams(filters);
+  query.set('locale', locale);
+  query.set('page', String(page));
+  return `${base.replace(/\/$/, '')}/v1${path}?${query}`;
 }
 
 type SitemapCollection = { path: string; updated_at: string | null; is_indexable: boolean };
@@ -51,15 +55,25 @@ export type CatalogTaxonomy = {
   image_url?: string | null;
 };
 
-export const getPublicTaxonomy = cache(async (locale: string, path: string, page = 1): Promise<CatalogTaxonomy | null> => {
-  const response = await fetch(taxonomyApiUrl(locale, path, page), { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+export const getPublicTaxonomy = cache(async (locale: string, path: string, page = 1, filters = ''): Promise<CatalogTaxonomy | null> => {
+  const response = await fetch(taxonomyApiUrl(locale, path, page, filters), { cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('Unable to load public collection or tag.');
   return response.json();
 });
 
-export function taxonomyPageHref(locale: string, path: string, page: number): string {
-  return taxonomyPathname(locale, path) + (page > 1 ? '?page=' + page : '');
+export async function getTaxonomyFilters(locale: string, section: FilterSection): Promise<PublicFilter[]> {
+  const response = await fetch(taxonomyApiUrl(locale, '/catalog-filters', 1, new URLSearchParams({ section }).toString()), {
+    cache: 'no-store', signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error('Unable to load catalog filters.');
+  return response.json();
+}
+
+export function taxonomyPageHref(locale: string, path: string, page: number, filters = ''): string {
+  const query = new URLSearchParams(filters);
+  if (page > 1) query.set('page', String(page));
+  return taxonomyPathname(locale, path) + (query.size ? '?' + query.toString() : '');
 }
 
 export function taxonomyMetadata(entry: CatalogTaxonomy, page: number): Metadata {

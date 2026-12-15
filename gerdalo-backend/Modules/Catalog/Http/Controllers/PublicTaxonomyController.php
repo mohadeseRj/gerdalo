@@ -7,11 +7,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\Services\CatalogHtmlSanitizer;
+use Modules\Catalog\Services\CatalogFilters;
 use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\PublicTaxonomy;
 
 final class PublicTaxonomyController
 {
+    public function __construct(private readonly CatalogFilters $filters) {}
+
     public function adminCollection(Request $request, string $slug): JsonResponse
     {
         return $this->show($request, 'collection', $slug);
@@ -41,7 +44,7 @@ final class PublicTaxonomyController
         }
         $entry = $query->first();
         abort_unless($entry, 404);
-        $page = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:1000000']]);
+        $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:1000000']] + CatalogFilters::INPUT);
         $paths = PublicTaxonomy::localizations($type, $entry);
         $products = ProductOffer::query($locale)
             ->join("catalog_{$type}_product as membership", 'membership.product_id', 'products.id')
@@ -49,10 +52,12 @@ final class PublicTaxonomyController
         if ($entry->designer_id !== null) {
             $products->where('products.designer_id', $entry->designer_id);
         }
+        $section = $entry->designer_id === null ? 'collections' : "designer_{$type}s";
+        $this->filters->apply($products, $section, $locale, $data['filters'] ?? []);
         if ($type === 'collection') {
             $products->orderBy('membership.position');
         }
-        $products = $products->orderBy('products.id')->paginate(24, page: $page['page'] ?? 1)
+        $products = $products->orderBy('products.id')->paginate(24, page: $data['page'] ?? 1)
             ->withQueryString();
         $products->setCollection(ProductOffer::presentCards($products->getCollection(), $locale));
         $data = [

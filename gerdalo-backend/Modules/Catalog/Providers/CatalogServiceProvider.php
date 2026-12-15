@@ -4,6 +4,7 @@ namespace Modules\Catalog\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Modules\Catalog\Http\Controllers\CatalogFilterController;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
 use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
 use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
@@ -17,6 +18,11 @@ class CatalogServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::middleware('permission:catalog.filters.manage')->group(function () {
+                Route::get('filters', [CatalogFilterController::class, 'settings']);
+                Route::put('filters', [CatalogFilterController::class, 'update']);
+                Route::get('filters/products', [ManageTaxonomyController::class, 'choices'])->defaults('type', 'collection');
+            });
             Route::get('taxonomy-designers', [ManageTaxonomyController::class, 'designers'])->middleware('permission:catalog.taxonomies.view');
             foreach (['collection', 'tag'] as $type) {
                 $resource = $type.'s';
@@ -57,6 +63,7 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
+        Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);
         Route::middleware('api')->group(function () {
             Route::get('/api/v1/catalog-sitemap/collections', [PublicTaxonomyController::class, 'sitemap']);
             Route::get('/api/v1/collections/{slug}', [PublicTaxonomyController::class, 'adminCollection']);

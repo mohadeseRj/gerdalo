@@ -6,19 +6,8 @@ import { Box, Card, Chip, IconButton, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@/services/productService';
-import { formatProductPrice, productImageUrl } from '@/lib/product-format';
+import { formatProductPrice, productImageUrl, swatchColor } from '@/lib/product-format';
 import ProductFavoriteButton from './ProductFavoriteButton';
-
-const persianColorKeywords = new Map([
-  ['سفید', 'white'], ['مشکی', 'black'], ['سیاه', 'black'], ['خاکستری', 'gray'], ['طوسی', 'gray'],
-  ['قرمز', 'red'], ['زرد', 'yellow'], ['آبی', 'blue'], ['سبز', 'green'], ['نارنجی', 'orange'],
-  ['بنفش', 'purple'], ['صورتی', 'pink'], ['قهوه‌ای', 'brown'],
-]);
-
-function swatchColor(label: string, swatch: string) {
-  const value = persianColorKeywords.get(label) ?? swatch;
-  return /^[a-z]+$|^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value) ? value : undefined;
-}
 
 export default function ProductCard({ product, heading = "h2" }: { product: Product; heading?: "h2" | "h3" }) {
   const t = useTranslations('common.products');

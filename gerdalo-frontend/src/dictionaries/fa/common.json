@@ -1,4 +1,55 @@
 {
+  "filterConfiguration": {
+    "title": "پیکربندی فیلترهای پویا",
+    "description": "فیلترهای کاتالوگ را تعریف کنید و بخش‌هایی را که باید هر فیلتر در آن‌ها نمایش داده شود انتخاب کنید.",
+    "fa": "عنوان فارسی",
+    "en": "عنوان انگلیسی",
+    "source": "منبع فیلتر",
+    "sections": "بخش‌های نمایش",
+    "options": "گزینه‌ها",
+    "newFilter": "فیلتر جدید",
+    "addFilter": "افزودن فیلتر",
+    "removeFilter": "حذف از تنظیمات",
+    "up": "بالاتر",
+    "down": "پایین‌تر",
+    "addOption": "افزودن گزینه",
+    "removeOption": "حذف گزینه",
+    "optionRequired": "دست‌کم یک گزینه به فیلتر سفارشی اضافه کنید.",
+    "paletteTitle": "رنگ‌های فیلتر",
+    "clearPalette": "پاک کردن انتخاب رنگ‌ها",
+    "resetPalette": "بازگشت به پالت خودکار",
+    "automaticPalette": "در حالت خودکار، رنگ‌های پایه و رنگ‌های محصولات نمایش داده می‌شوند.",
+    "paletteRequired": "دست‌کم یک رنگ برای فیلتر انتخاب کنید.",
+    "labelRequired": "دست‌کم یکی از عنوان‌های فارسی یا انگلیسی را وارد کنید.",
+    "validationError": "موارد مشخص‌شده در فرم را اصلاح کنید و دوباره ذخیره کنید.",
+    "searchProducts": "جست‌وجوی محصولات",
+    "selectProducts": "انتخاب محصولات ({count})",
+    "productLimit": "حداکثر ۲۵۰ محصول برای هر گزینه",
+    "save": "ذخیرهٔ تنظیمات",
+    "saving": "در حال ذخیره",
+    "saved": "تنظیمات ذخیره شد.",
+    "loading": "در حال بارگیری تنظیمات",
+    "loadError": "بارگیری تنظیمات ناموفق بود.",
+    "saveError": "ذخیره انجام نشد. دوباره تلاش کنید.",
+    "conflict": "تنظیمات در نشست دیگری تغییر کرده است. صفحه را تازه‌سازی کنید و تغییرات را دوباره اعمال کنید.",
+    "forbidden": "دسترسی مدیریت فیلترها را ندارید.",
+    "retry": "تلاش دوباره",
+    "sources": {
+      "category_id": "دسته‌بندی",
+      "type": "نوع محصول",
+      "color": "رنگ",
+      "size": "اندازه",
+      "model": "مدل",
+      "availability": "موجودی",
+      "custom": "گزینه‌های سفارشی با انتخاب محصول"
+    },
+    "destinations": {
+      "products": "فهرست محصولات",
+      "collections": "کالکشن‌های سایت",
+      "designer_collections": "کالکشن‌های طراحان",
+      "designer_tags": "تگ‌های طراحان"
+    }
+  },
   "pages": {
     "dashboard": "مدیریت"
   },
@@ -2661,6 +2712,8 @@
     "original": "قیمت اصلی",
     "discountLabel": "{percent}٪ تخفیف",
     "availableColors": "رنگ‌های موجود",
+    "allColors": "همهٔ رنگ‌ها",
+    "emptyColorFilter": "رنگی برای فیلتر کردن موجود نیست.",
     "openProduct": "مشاهدهٔ محصول {name}",
     "unpriced": "قیمت موجود نیست",
     "pagination": "صفحه‌بندی محصولات",
@@ -2672,9 +2725,10 @@
     "breadcrumb": "مسیر صفحه",
     "breadcrumbProducts": "محصولات",
     "filters": "فیلترها",
-    "close": "????",
-    "clearAll": "???????? ???",
-    "showProducts": "????? {count, number} ?????"
+    "filterError": "بارگیری فیلترها ناموفق بود.",
+    "close": "بستن",
+    "clearAll": "پاک کردن همه",
+    "showProducts": "نمایش {count, number} محصول"
   },
   "designerDirectory": {
     "title": "طراحان گردالو",

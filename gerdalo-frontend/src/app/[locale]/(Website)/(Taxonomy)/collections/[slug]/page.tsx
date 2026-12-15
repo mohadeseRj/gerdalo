@@ -2,12 +2,13 @@ import PublicTaxonomyView, { makeTaxonomyMetadata } from '@/components/website/p
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 async function route({ params, searchParams }: Props) {
   const { locale, slug } = await params;
-  return { locale, path: '/collections/' + encodeURIComponent(slug), page: (await searchParams).page };
+  const query = await searchParams;
+  return { locale, path: '/collections/' + encodeURIComponent(slug), page: query.page, query, section: 'collections' as const };
 }
 
 export async function generateMetadata(props: Props) {

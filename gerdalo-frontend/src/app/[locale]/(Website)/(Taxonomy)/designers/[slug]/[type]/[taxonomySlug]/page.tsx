@@ -3,16 +3,19 @@ import PublicTaxonomyView, { makeTaxonomyMetadata } from '@/components/website/p
 
 type Props = {
   params: Promise<{ locale: string; slug: string; type: string; taxonomySlug: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 async function route({ params, searchParams }: Props) {
   const { locale, slug, type, taxonomySlug } = await params;
   if (type !== 'collections' && type !== 'tags') notFound();
+  const query = await searchParams;
   return {
     locale,
     path: `/designers/${encodeURIComponent(slug)}/${type}/${encodeURIComponent(taxonomySlug)}`,
-    page: (await searchParams).page,
+    page: query.page,
+    query,
+    section: type === 'collections' ? 'designer_collections' as const : 'designer_tags' as const,
   };
 }
 
