@@ -32,9 +32,10 @@ const swatchControlStyle = {
   '&.Mui-focusVisible': { outline: '2px dashed var(--ink-900)', outlineOffset: -1 },
 };
 
-function ColorFilter({ field, id, value, onChange }: {
+function ColorFilter({ field, id, labelledBy, value, onChange }: {
   field: PublicFilter;
   id: string;
+  labelledBy?: string;
   value: string[];
   onChange?: (value: string[]) => void;
 }) {
@@ -42,10 +43,10 @@ function ColorFilter({ field, id, value, onChange }: {
   const [submitted, setSubmitted] = useState(value);
   const selected = onChange ? value : submitted;
   const select = onChange ?? setSubmitted;
-  const labelId = `${id}-label`;
+  const labelId = labelledBy ?? `${id}-label`;
 
-  return <FormControl component="fieldset" sx={{ minWidth: 0, gap: 1 }}>
-    <FormLabel component="legend" id={labelId}>{field.label}</FormLabel>
+  return <FormControl component="fieldset" aria-labelledby={labelledBy} sx={{ minWidth: 0, gap: 1 }}>
+    {!labelledBy && <FormLabel component="legend" id={labelId}>{field.label}</FormLabel>}
     {field.options.length ? <Box role="group" id={id} aria-labelledby={labelId}
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.25 }}>
       <Tooltip title={t('allColors')} describeChild>
@@ -74,11 +75,12 @@ function ColorFilter({ field, id, value, onChange }: {
   </FormControl>;
 }
 
-export function FilterFields({ value, definitions, onChange, prefix = 'desktop' }: {
+export function FilterFields({ value, definitions, onChange, prefix = 'desktop', labelledBy }: {
   value: FilterValues;
   definitions: PublicFilter[];
   onChange?: (value: FilterValues) => void;
   prefix?: string;
+  labelledBy?: string;
 }) {
   const t = useTranslations('common.products');
   return <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: prefix === 'taxonomy' ? { sm: 'repeat(2, minmax(0, 1fr))' } : undefined }}>
@@ -86,17 +88,18 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop' 
       const selected = value[field.key] ?? '';
       const id = `${prefix}-${field.key === 'category_id' ? 'category' : field.key}`;
       if (field.control === 'swatches') {
-        return <ColorFilter key={field.key} field={field} id={id} value={Array.isArray(selected) ? selected : selected ? [selected] : []}
+        return <ColorFilter key={field.key} field={field} id={id} labelledBy={labelledBy} value={Array.isArray(selected) ? selected : selected ? [selected] : []}
           onChange={onChange ? colors => onChange({ ...value, [field.key]: colors }) : undefined} />;
       }
       const current = typeof selected === 'string' ? selected : '';
+      const label = labelledBy ? undefined : field.label;
       const state = onChange
         ? { value: current, onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
           onChange({ ...value, [field.key]: event.target.value }) }
         : { defaultValue: current, name: `filters[${field.key}]` };
       return field.control === 'select'
-        ? <TextField key={field.key} fullWidth select id={id} label={field.label} {...state}
-          slotProps={{ select: { native: true } }}
+        ? <TextField key={field.key} fullWidth select id={id} label={label} {...state}
+          slotProps={{ select: { native: true }, htmlInput: { 'aria-labelledby': labelledBy } }}
           sx={field.source === 'category_id' ? {
             '& select:has(option[value=""]:checked)': { color: 'transparent' },
             '& select option': { color: 'text.primary' },
@@ -105,9 +108,9 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop' 
           {current && !field.options.some(option => option.value === current) && <option value={current}>{current}</option>}
           {field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </TextField>
-        : <TextField key={field.key} fullWidth id={id} label={field.label} {...state}
+        : <TextField key={field.key} fullWidth id={id} label={label} {...state}
           helperText={field.source === 'type' ? t('typeHint') : undefined}
-          slotProps={{ htmlInput: { maxLength: field.source === 'type' ? 100 : 255 } }} />;
+          slotProps={{ htmlInput: { maxLength: field.source === 'type' ? 100 : 255, 'aria-labelledby': labelledBy } }} />;
     })}
   </Box>;
 }

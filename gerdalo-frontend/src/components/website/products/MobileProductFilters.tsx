@@ -2,18 +2,17 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  Accordion, AccordionDetails, AccordionSummary, Box, Button, Dialog, DialogActions,
-  DialogContent, DialogTitle, FormControlLabel, IconButton, Radio, RadioGroup,
-  Typography, useMediaQuery, useTheme,
+  Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
+  IconButton, Radio, RadioGroup, Stack, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import SortIcon from '@mui/icons-material/Sort';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { productService } from '@/services/productService';
 import type { PublicFilter } from '@/services/catalogFilterService';
 import { FilterFields, listingParams, sortOptions, type Filters } from './FilterFields';
+import ProductFilterAccordion, { ClearProductFiltersButton, hasFilterValue } from './ProductFilterAccordion';
 
 export default function MobileProductFilters({ value, definitions, total, onApply }: {
   value: Filters;
@@ -76,10 +75,7 @@ export default function MobileProductFilters({ value, definitions, total, onAppl
     onApply(draft);
     setPanel(null);
   };
-  const fields = (field: PublicFilter) => (
-    <FilterFields prefix="mobile" value={draft.values} definitions={[field]}
-      onChange={values => setDraft(current => ({ ...current, values }))} />
-  );
+  const changeValues = (values: Filters['values']) => setDraft(current => ({ ...current, values }));
 
   return <>
     <Box data-testid="product-mobile-controls" sx={{ display: { xs: 'flex', lg: 'none' },
@@ -116,37 +112,37 @@ export default function MobileProductFilters({ value, definitions, total, onAppl
         container: { sx: { alignItems: 'flex-end' } },
         paper: { id, sx: { m: 0, width: '100%', height: all ? '85dvh' : '50dvh', maxHeight: '100dvh',
           borderStartStartRadius: 'var(--radius-lg)', borderStartEndRadius: 'var(--radius-lg)',
-          borderEndStartRadius: 0, borderEndEndRadius: 0, bgcolor: 'var(--paper-0)' } },
+          borderEndStartRadius: 0, borderEndEndRadius: 0, bgcolor: all ? 'background.paper' : 'var(--paper-0)' } },
       }}>
-      <DialogTitle component="div" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+      <DialogTitle component="div" sx={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1,
+        ...(all ? { px: 3, pb: 1 } : {}),
+      }}>
         <Typography component="h2" id={`${id}-title`} variant="h6" fontWeight={800}>
           {chips.find(chip => chip.key === panel)?.label}
         </Typography>
-        <IconButton autoFocus onClick={() => setPanel(null)} aria-label={t('close')} sx={{ width: 44, height: 44 }}>
-          <CloseIcon />
-        </IconButton>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5 }}>
+          {all && <ClearProductFiltersButton testId="clear-product-filters"
+            disabled={!Object.values(draft.values).some(hasFilterValue)} onClick={() => changeValues({})} />}
+          <IconButton autoFocus onClick={() => setPanel(null)} aria-label={t('close')} sx={{ width: 44, height: 44 }}>
+            <CloseIcon />
+          </IconButton>
+        </Stack>
       </DialogTitle>
-      <DialogContent dividers>
-        {all && definitions.map((field, index) => <Accordion key={field.key} disableGutters defaultExpanded={index === 0}
-          elevation={0} sx={{ border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', mb: 1.5,
-            bgcolor: 'var(--paper-0)', '&::before': { display: 'none' } }}
-          slotProps={reducedMotion ? { transition: { timeout: 0 } } : undefined}>
-          <AccordionSummary id={`${id}-${field.key}-heading`} aria-controls={`${id}-${field.key}-body`}
-            expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 48 }}>
-            <Typography fontWeight={700}>{field.label}</Typography>
-          </AccordionSummary>
-          <AccordionDetails>{fields(field)}</AccordionDetails>
-        </Accordion>)}
-        {selectedField && fields(selectedField)}
+      <DialogContent dividers={!all} sx={all ? { px: 3, pt: 0 } : undefined}>
+        {all && definitions.map((field, index) => <ProductFilterAccordion key={field.key} field={field}
+          prefix="mobile" values={draft.values} onChange={changeValues} defaultExpanded={index === 0} reducedMotion={reducedMotion} />)}
+        {selectedField && <FilterFields prefix="mobile" value={draft.values} definitions={[selectedField]} onChange={changeValues} />}
         {panel === 'sort' && <RadioGroup aria-labelledby={`${id}-title`} value={draft.sort}
           onChange={event => setDraft({ ...draft, sort: event.target.value })}>
           {sortOptions.map(option => <FormControlLabel key={option} value={option} control={<Radio />}
             label={t(option)} sx={{ minHeight: 44 }} />)}
         </RadioGroup>}
       </DialogContent>
-      <DialogActions sx={{ gap: 1, p: 2, pb: 'max(16px, env(safe-area-inset-bottom))' }} disableSpacing>
-        {all && <Button type="button" onClick={() => setDraft({ ...draft, values: {} })}
-          data-testid="clear-product-filters" sx={{ minHeight: 44 }}>{t('clearAll')}</Button>}
+      <DialogActions sx={{
+        p: 2, pb: 'max(16px, env(safe-area-inset-bottom))',
+        ...(all ? { px: 3, borderTop: '1px solid', borderColor: 'divider' } : {}),
+      }} disableSpacing>
         <Button type="button" variant="contained" onClick={submit} data-testid="apply-mobile-filters"
           sx={{ minHeight: 44, flex: 1 }}>
           <span aria-live="polite">{all && count != null ? t('showProducts', { count }) : t('apply')}</span>

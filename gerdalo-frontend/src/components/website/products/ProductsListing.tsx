@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Alert, Box, Button, Chip, Paper, Pagination, Skeleton, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Paper, Pagination, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
 import Section from '@/components/website/ds/Section';
 import CatalogListingHero from '@/components/website/ds/CatalogListingHero';
 import { productService, type ProductPage } from '@/services/productService';
 import { catalogFilterService, type PublicFilter } from '@/services/catalogFilterService';
 import ProductCard from '@/components/website/products/ProductCard';
 import { productGrid as grid } from '@/components/website/products/product-grid';
-import { FilterFields, listingParams, SortField, type Filters } from '@/components/website/products/FilterFields';
+import { listingParams, SortField, type Filters } from '@/components/website/products/FilterFields';
 import MobileProductFilters from '@/components/website/products/MobileProductFilters';
+import ProductFilterAccordion, { ClearProductFiltersButton, hasFilterValue } from './ProductFilterAccordion';
 
 export default function ProductsListing({ categoryId }: { categoryId: string }) {
   const locale = useLocale();
   const t = useTranslations('common.products');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [form, setForm] = useState<Filters>(() => ({ values: { category_id: categoryId }, sort: 'newest' }));
   const [filters, setFilters] = useState(form);
   const [page, setPage] = useState(1);
@@ -71,6 +73,7 @@ export default function ProductsListing({ categoryId }: { categoryId: string }) 
 
   const fields = definitions ?? [];
   const legacyCategory = Boolean(filters.values.category_id) && !fields.some(field => field.key === 'category_id');
+  const canClearFilters = Object.values(form.values).some(hasFilterValue) || Object.values(filters.values).some(hasFilterValue);
 
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
     <CatalogListingHero breadcrumb={t('breadcrumb')} home={t('home')} current={t('breadcrumbProducts')}
@@ -80,15 +83,22 @@ export default function ProductsListing({ categoryId }: { categoryId: string }) 
         {filterError && <Alert severity="warning" sx={{ mb: 2 }}
           action={<Button onClick={() => setFilterRetry(value => value + 1)}>{t('retry')}</Button>}>{t('filterError')}</Alert>}
         <Box sx={{ display: 'grid', gridTemplateColumns: {
-          xs: 'minmax(0, 1fr)', lg: fields.length ? '240px minmax(0, 1fr)' : 'minmax(0, 1fr)',
+          xs: 'minmax(0, 1fr)', lg: fields.length ? 'clamp(240px, 24vw, 320px) minmax(0, 1fr)' : 'minmax(0, 1fr)',
         }, gap: 3, alignItems: 'start' }}>
-          {fields.length > 0 && <Paper component="aside" aria-label={t('filters')} sx={{
-            display: { xs: 'none', lg: 'block' }, p: 3, borderRadius: 'var(--radius-lg)', border: '1px solid var(--line)',
-            boxShadow: 'var(--shadow-card)', bgcolor: 'var(--paper-0)', position: { lg: 'sticky' }, top: 100, minWidth: 0,
+          {fields.length > 0 && <Paper component="aside" variant="outlined" aria-label={t('filters')} sx={{
+            display: { xs: 'none', lg: 'block' }, p: 3, borderRadius: 'var(--radius-sm)',
+            bgcolor: 'background.paper', position: { lg: 'sticky' }, top: 100, minWidth: 0,
           }}>
-            <Typography component="h2" variant="h6" sx={{ mb: 3, fontWeight: 800 }}>{t('filters')}</Typography>
-            <FilterFields value={form.values} definitions={fields} onChange={values => setForm({ ...form, values })} />
-            <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, minHeight: 44 }}>{t('apply')}</Button>
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2, minHeight: 40 }}>
+              <Typography component="h2" variant="h6" fontWeight={800}>{t('filters')}</Typography>
+              <ClearProductFiltersButton disabled={!canClearFilters} onClick={() => apply({ ...filters, values: {} })} />
+            </Stack>
+            <Box>
+              {fields.map(field => <ProductFilterAccordion key={field.key} field={field} values={form.values}
+                defaultExpanded={hasFilterValue(filters.values[field.key])} reducedMotion={reducedMotion}
+                onChange={values => setForm(current => ({ ...current, values }))} />)}
+            </Box>
+            <Button type="submit" fullWidth variant="contained" sx={{ mt: 2.5, minHeight: 44 }}>{t('apply')}</Button>
           </Paper>}
           <Box sx={{ minWidth: 0 }}>
             <MobileProductFilters value={filters} definitions={fields} total={loading || error ? undefined : data?.total} onApply={apply} />
