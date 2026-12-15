@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel,
-  FormGroup, FormLabel, LinearProgress, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  FormGroup, FormLabel, LinearProgress, Paper, Stack, TextField, ToggleButton, Typography,
 } from '@mui/material';
-import CheckIcon from '@mui/icons-material/Check';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import TaxonomyLookup from '@/components/catalog/TaxonomyLookup';
 import { ApiError } from '@/lib/api-client';
@@ -78,7 +77,13 @@ function PaletteEditor({ palette, value, onChange, disabled, error }: {
 }) {
   const t = useTranslations('common.filterConfiguration');
   const locale = useLocale() === 'fa' ? 'fa' : 'en';
-  const selected = value ?? palette.map(color => color.key);
+  const selected = value ?? [];
+  const toggle = (key: string) => {
+    const next = new Set(selected);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    onChange(palette.filter(color => next.has(color.key)).map(color => color.key));
+  };
   return <Stack spacing={1}>
     <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap" justifyContent="space-between">
       <Typography component="h3" variant="subtitle1">{t('paletteTitle')}</Typography>
@@ -91,25 +96,27 @@ function PaletteEditor({ palette, value, onChange, disabled, error }: {
         </Button>}
       </Stack>
     </Stack>
-    <ToggleButtonGroup aria-label={t('paletteTitle')} value={selected} disabled={disabled}
-      onChange={(_, keys: string[]) => onChange(palette.filter(color => keys.includes(color.key)).map(color => color.key))}
+    <Box role="group" aria-label={t('paletteTitle')}
       sx={{
-        flexWrap: 'wrap', gap: 1,
-        '& .MuiToggleButtonGroup-grouped.MuiToggleButton-root': {
-          m: 0, minHeight: 44, gap: 0.75, border: '1px solid', borderColor: 'divider', borderRadius: 2,
+        display: 'flex', flexWrap: 'wrap', gap: 1,
+        '& .MuiToggleButton-root': {
+          m: 0, minHeight: 44, p: '11px', gap: 0.75, border: '1px solid', borderColor: 'divider', borderRadius: 2,
           textTransform: 'none',
-          '&.Mui-selected': { borderColor: 'primary.main', fontWeight: 700 },
+          '&.Mui-selected': {
+            p: '10px', borderWidth: 2, borderColor: 'primary.main', color: 'action.active', bgcolor: 'transparent',
+            '&:hover': { bgcolor: 'action.hover' },
+          },
         },
       }}>
-      {palette.map(color => <ToggleButton key={color.key} value={color.key} type="button">
+      {palette.map(color => <ToggleButton key={color.key} value={color.key} type="button" disabled={disabled}
+        selected={selected.includes(color.key)} onChange={() => toggle(color.key)}>
         <Box component="span" aria-hidden="true" sx={{
           width: 18, height: 18, borderRadius: '50%', border: '1px solid', borderColor: 'divider',
           bgcolor: color.swatch,
         }} />
         {color.labels[locale]}
-        {selected.includes(color.key) && <CheckIcon aria-hidden="true" sx={{ fontSize: 16 }} />}
       </ToggleButton>)}
-    </ToggleButtonGroup>
+    </Box>
     {value === undefined && <Typography variant="body2" color="text.secondary">{t('automaticPalette')}</Typography>}
     {error && <Alert severity="error" data-filter-error tabIndex={-1}>{error}</Alert>}
   </Stack>;
@@ -221,7 +228,10 @@ export default function CatalogFiltersAdmin() {
             errors={{ fa: errors[base + '.labels.fa'], en: errors[base + '.labels.en'] }} />
           <TextField select label={t('source')} value={filter.source} disabled={saving || filter.key === 'category_id' || filter.key === 'type'}
             error={Boolean(errors[base + '.source'])} helperText={errors[base + '.source']?.[0]} slotProps={{ select: { native: true } }}
-            onChange={event => change(index, { ...filter, source: event.target.value as FilterSource })}>
+            onChange={event => {
+              const source = event.target.value as FilterSource;
+              change(index, { ...filter, source, ...(source === 'color' && { color_keys: filter.color_keys ?? [] }) });
+            }}>
             {filterSources.map(source => <option key={source} value={source}>{t(`sources.${source}`)}</option>)}
           </TextField>
           {filter.source === 'color' && <PaletteEditor palette={settings.color_palette} value={filter.color_keys}

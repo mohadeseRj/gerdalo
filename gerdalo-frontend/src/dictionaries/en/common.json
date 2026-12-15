@@ -17,7 +17,7 @@
     "optionRequired": "Add at least one option to the custom filter.",
     "paletteTitle": "Filter colors",
     "clearPalette": "Clear color selection",
-    "resetPalette": "Restore automatic palette",
+    "resetPalette": "Use automatic palette",
     "automaticPalette": "The automatic palette includes basic colors and product colors.",
     "paletteRequired": "Choose at least one color for the filter.",
     "labelRequired": "Enter a label in Persian or English.",

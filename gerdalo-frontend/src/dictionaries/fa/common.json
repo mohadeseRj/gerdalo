@@ -17,7 +17,7 @@
     "optionRequired": "دست‌کم یک گزینه به فیلتر سفارشی اضافه کنید.",
     "paletteTitle": "رنگ‌های فیلتر",
     "clearPalette": "پاک کردن انتخاب رنگ‌ها",
-    "resetPalette": "بازگشت به پالت خودکار",
+    "resetPalette": "استفاده از پالت خودکار",
     "automaticPalette": "در حالت خودکار، رنگ‌های پایه و رنگ‌های محصولات نمایش داده می‌شوند.",
     "paletteRequired": "دست‌کم یک رنگ برای فیلتر انتخاب کنید.",
     "labelRequired": "دست‌کم یکی از عنوان‌های فارسی یا انگلیسی را وارد کنید.",
@@ -729,6 +729,7 @@
     "sidebar": {
       "catalog": "کاتالوگ",
       "catalogProducts": "محصولات",
+      "catalogFilters": "مدیریت فیلترها",
       "catalogTaxonomies": "کالکشن‌ها و تگ‌های محصولات",
       "designers": "طراحان",
       "designerProductTypes": "تنظیمات نوع کالای طراح",
