@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel,
-  FormGroup, FormLabel, LinearProgress, Paper, Stack, TextField, ToggleButton, Typography,
+  FormGroup, FormLabel, LinearProgress, Paper, Stack, Tab, Tabs, TextField, ToggleButton, Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import TaxonomyLookup from '@/components/catalog/TaxonomyLookup';
@@ -13,6 +13,8 @@ import {
   catalogFilterService, filterSections, filterSources, type FilterDefinition, type FilterLabels,
   type FilterOption, type FilterSettings, type FilterSource, type PaletteColor,
 } from '@/services/catalogFilterService';
+import CategoryFilterLibrary from './CategoryFilterLibrary';
+import CatalogAttributeLanguage from '@/components/catalog/CatalogAttributeLanguage';
 
 function createKey() {
   return 'f_' + Array.from(crypto.getRandomValues(new Uint32Array(2)), part => part.toString(16).padStart(8, '0')).join('');
@@ -123,6 +125,23 @@ function PaletteEditor({ palette, value, onChange, disabled, error }: {
 }
 
 export default function CatalogFiltersAdmin() {
+  const t = useTranslations('common.catalogAttributes');
+  const [tab, setTab] = useState<'library' | 'sections'>('library');
+  return <Stack spacing={2}>
+    <Tabs value={tab} onChange={(_, value) => setTab(value)} aria-label={t('libraryTabs')}>
+      <Tab id="catalog-library-tab" aria-controls="catalog-library-panel" value="library" label={t('library')} />
+      <Tab id="catalog-sections-tab" aria-controls="catalog-sections-panel" value="sections" label={t('sectionFilters')} />
+    </Tabs>
+    <Box role="tabpanel" id="catalog-library-panel" aria-labelledby="catalog-library-tab" hidden={tab !== 'library'}>
+      <CatalogAttributeLanguage><CategoryFilterLibrary /></CatalogAttributeLanguage>
+    </Box>
+    <Box role="tabpanel" id="catalog-sections-panel" aria-labelledby="catalog-sections-tab" hidden={tab !== 'sections'}>
+      <SectionFilterConfiguration />
+    </Box>
+  </Stack>;
+}
+
+function SectionFilterConfiguration() {
   const t = useTranslations('common.filterConfiguration');
   const formRef = useRef<HTMLFormElement>(null);
   const [settings, setSettings] = useState<FilterSettings>();

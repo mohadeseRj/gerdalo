@@ -81,7 +81,7 @@ final class CatalogFilterController
             LogService::audit($request->user(), 'catalog', 'filters.update', [
                 'before' => $before, 'after' => ['version' => $data['version'] + 1, 'filters' => $data['filters']],
             ], 'filter_configuration', 1);
-        });
+        }, 3);
 
         return $this->settings();
     }

@@ -36,6 +36,7 @@ final class DesignerApiContractTest extends TestCase
             'GET|HEAD designs/{design}/versions/{version}/download' => null,
             'GET|HEAD designs/{design}/versions/{version}/preview' => null,
             'GET|HEAD product-models' => null,
+            'GET|HEAD product-attributes' => null,
             'GET|HEAD product-types' => null,
             'GET|HEAD products' => null,
             'POST products' => null,

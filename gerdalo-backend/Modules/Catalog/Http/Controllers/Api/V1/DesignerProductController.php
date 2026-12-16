@@ -5,6 +5,7 @@ namespace Modules\Catalog\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Modules\Catalog\Http\Requests\Api\V1\DesignerModelOptionsRequest;
 use Modules\Catalog\Http\Requests\Api\V1\DesignerProductIndexRequest;
 use Modules\Catalog\Http\Requests\Api\V1\DesignerProductVersionRequest;
@@ -14,6 +15,7 @@ use Modules\Catalog\Http\Resources\Api\V1\DesignerProductResource;
 use Modules\Catalog\Http\Resources\Api\V1\DesignerProductSummaryResource;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\Variant;
+use Modules\Catalog\Services\CatalogProductAttributes;
 use Modules\Catalog\Services\DesignerModelOptions;
 use Modules\Catalog\Services\DesignerProductWorkflow;
 
@@ -48,6 +50,26 @@ final class DesignerProductController extends Controller
     public function show(Request $request): JsonResponse
     {
         return $this->panelData((new DesignerProductResource($this->workflow->ownedProducts($request->user())->findOrFail($request->route('product'))))->resolve($request));
+    }
+
+    public function attributeFields(Request $request, CatalogProductAttributes $attributes): JsonResponse
+    {
+        $input = $request->validate([
+            'product_id' => ['required_without:product_type', 'prohibits:product_type', 'integer', 'min:1'],
+            'product_type' => ['required_without:product_id', 'string', Rule::exists('designer_product_types', 'product_type')],
+            'model_ids' => ['sometimes', 'array', 'list', 'max:250'],
+            'model_ids.*' => ['integer', 'min:1', 'distinct'],
+        ]);
+        if (isset($input['product_id'])) {
+            $product = $this->workflow->ownedProducts($request->user())->findOrFail($input['product_id']);
+            $categoryId = $product->productModel?->category_id;
+        } else {
+            $type = $input['product_type'];
+            $selection = $this->options->eligible($type)->whereIn('id', $input['model_ids'] ?? [])->first();
+            $categoryId = $this->options->category($type, $selection?->category_id);
+        }
+
+        return $this->panelData(['category_id' => $categoryId, 'fields' => $attributes->fields($categoryId)])->header('Cache-Control', 'no-store');
     }
 
     public function save(SaveDesignerProductRequest $request): JsonResponse

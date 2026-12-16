@@ -7,10 +7,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Models\{Product, ProductModel};
 use Modules\Catalog\Services\AdminTranslationService as Translations;
+use Modules\Catalog\Services\CatalogProductAttributes;
 use Modules\Catalog\Services\ProductReview;
 
 class AdminProductController
 {
+    public function __construct(private readonly CatalogProductAttributes $attributes) {}
+
     public function index(Request $request)
     {
         $data = $request->validate([
@@ -74,7 +77,7 @@ class AdminProductController
             'status' => ['required', Rule::in(['draft', 'published', 'inactive'])],
             'published_at' => ['nullable', 'date'],
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
-        ]);
+        ] + CatalogProductAttributes::RULES);
 
         return Translations::write('product', $id, $data['translations'], function () use ($request, $id, $data, $codes) {
             $product = $id ? Product::query()->lockForUpdate()->findOrFail($id) : new Product();
@@ -111,6 +114,7 @@ class AdminProductController
                 'published_at' => $data['status'] === 'published' ? ($data['published_at'] ?? $product->published_at ?? now()) : null,
                 'version' => $id ? $product->version + 1 : 1,
             ])->save();
+            $this->attributes->replace($product->id, (int) $model->category_id, $data['attributes'] ?? []);
             $variants = Translations::variantsByModel([$model->id])[$model->id] ?? [];
             Translations::save($request, $product, 'product', $changes, $existing, $variants);
 
@@ -128,7 +132,9 @@ class AdminProductController
         $translations = Translations::map('product', [$product->id])[$product->id] ?? [];
         $variants = $product->product_model_id ? (Translations::variantsByModel([$product->product_model_id])[$product->product_model_id] ?? []) : [];
 
-        return $this->present($product, $translations, $variants, $codes);
+        return $this->present($product, $translations, $variants, $codes) + [
+            'attributes' => $this->attributes->present($product->id, $product->category_id),
+        ];
     }
 
     private function present(Product $product, array $translations, array $variants, array $codes): array

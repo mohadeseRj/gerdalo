@@ -1,12 +1,13 @@
 import apiClient from '@/lib/api-client';
+import type { AttributeValue, CategoryFilterEntry } from '@/services/catalogAttributesService';
 import type { CatalogTranslation, Completeness, PublicationStatus, Translations } from '@/lib/catalog-publication-form';
 
 export type AdminLanguage = { code: string; name: string; direction: 'rtl'|'ltr'; is_active: boolean; is_default: boolean; position: number };
 export type AdminCategory = { id: number; is_active: boolean; position: number; version: number; published_at: string | null; translations: Translations; translation_completeness: Completeness };
-export type CategoryPayload = { is_active: boolean; position: number; version?: number; published_at?: string | null; translations: Translations };
+export type CategoryPayload = { is_active: boolean; position: number; version?: number; published_at?: string | null; translations: Translations; filter_entries?: CategoryFilterEntry[] };
 export type CategoryList = { languages: AdminLanguage[]; categories: { data: AdminCategory[]; current_page: number; last_page: number; total: number; per_page: number } };
-export type AdminProduct={id:number;product_model_id:number;category_id:number;product_type:string|null;review_status:string|null;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Translations;translation_completeness:Completeness};
-export type ProductPayload={category_id:number;product_type?:string|null;base_price_toman:number;discount_percent:number;status:AdminProduct['status'];published_at:string|null;version?:number;translations:Translations};
+export type AdminProduct={id:number;product_model_id:number;category_id:number;product_type:string|null;review_status:string|null;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Translations;translation_completeness:Completeness;attributes?:AttributeValue[]};
+export type ProductPayload={category_id:number;product_type?:string|null;base_price_toman:number;discount_percent:number;status:AdminProduct['status'];published_at:string|null;version?:number;translations:Translations;attributes?:AttributeValue[]};
 export type CategoryOption = Pick<AdminCategory,'id'|'translations'|'is_active'|'published_at'>;
 export type ProductList={languages:AdminLanguage[];categories:CategoryOption[];products:{data:AdminProduct[];current_page:number;last_page:number;total:number;per_page:number}};
 export type CatalogResource = 'products' | 'categories';

@@ -1,6 +1,7 @@
 import apiClient, { ApiError } from "@/lib/api-client";
 import authService from "@/services/auth.service";
 import { designerEndpoint } from "@/services/designerService";
+import type { AttributeValue } from "@/services/catalogAttributesService";
 
 export const typePolicyFields = ["min_width", "min_height", "max_pixels", "max_bytes", "share_min_toman", "share_max_toman"] as const;
 export type TypePolicy = Record<typeof typePolicyFields[number], number> & { product_type: string; version: number };
@@ -32,6 +33,7 @@ export type ProductDetail = ProductSummary & {
   design: DesignVersion | null; model_ids: number[]; models: { id: number; name: string }[]; share_toman: number | null;
   translations: Partial<Record<"fa" | "en", { name?: string; description?: string; slug?: string; status?: string }>>;
   collection_ids?: number[]; tag_ids?: number[];
+  category_id?: number | null; attributes?: AttributeValue[];
 };
 export type ModelOption = {
   id: number; name: string; variants: { id: number; name: string; base_price_toman: number }[];
@@ -40,7 +42,15 @@ export type ProductForm = {
   product_type: string; design_version_id: number | null; share_toman: number | null; model_ids: number[];
   translations: Record<"fa" | "en", { name: string; description: string }>;
   collection_ids: number[]; tag_ids: number[];
+  attributes?: AttributeValue[];
 };
+
+export function designerAttributePath(product: ProductDetail | undefined, type: string, modelIds: number[]) {
+  if (!product && !type) return null;
+  const query = new URLSearchParams(product ? { product_id: String(product.id) } : { product_type: type });
+  if (!product) for (const id of modelIds) query.append("model_ids[]", String(id));
+  return `${designerEndpoint}/product-attributes?${query}`;
+}
 export type Paged<T> = { data: T[]; current_page: number; last_page: number; total: number };
 
 export function getDesignerProducts(page: number, status: ReviewState | "", signal: AbortSignal) {

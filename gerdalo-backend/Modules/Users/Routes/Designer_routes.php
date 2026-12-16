@@ -50,6 +50,7 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
         Route::get('dashboard', [DesignerProfileController::class, 'dashboard']);
         Route::get('product-types', [DesignerProductTypeController::class, 'available']);
         Route::get('product-models', [DesignerProductController::class, 'choices']);
+        Route::get('product-attributes', [DesignerProductController::class, 'attributeFields']);
         Route::prefix('products')->controller(DesignerProductController::class)->group(function () {
             Route::get('/', 'index');
             Route::post('/', 'save');

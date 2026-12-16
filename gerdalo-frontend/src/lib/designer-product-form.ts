@@ -7,7 +7,7 @@ export function stepForProductField(field: string): number {
   if (field === "design_version_id" || field === "file") return 1;
   if (field.startsWith("model_ids")) return 2;
   if (field === "share_toman") return 3;
-  if (field.startsWith("translations")) return 4;
+  if (field.startsWith("translations") || field.startsWith("attributes")) return 4;
   return 5;
 }
 

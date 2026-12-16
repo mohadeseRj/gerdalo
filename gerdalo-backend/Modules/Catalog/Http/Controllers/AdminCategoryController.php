@@ -5,9 +5,13 @@ namespace Modules\Catalog\Http\Controllers;
 use Illuminate\Http\Request;
 use Modules\Catalog\Models\Category;
 use Modules\Catalog\Services\AdminTranslationService as Translations;
+use Modules\Catalog\Services\CatalogCategoryFilters;
+use Modules\Log\Services\LogService;
 
 class AdminCategoryController
 {
+    public function __construct(private readonly CatalogCategoryFilters $filters) {}
+
     public function index(Request $request)
     {
         $data = $request->validate([
@@ -57,6 +61,10 @@ class AdminCategoryController
             'position' => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
             'published_at' => ['nullable', 'date'],
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
+            'filter_entries' => [$id ? 'sometimes' : 'prohibited', 'array', 'list', 'max:100'],
+            'filter_entries.*' => ['required', 'array:id,definition'],
+            'filter_entries.*.id' => ['sometimes', 'integer', 'min:1'],
+            'filter_entries.*.definition' => ['sometimes', 'required', 'array:kind,labels,unit_code,options'],
         ]);
 
         return Translations::write('category', $id, $data['translations'], function () use ($request, $id, $data, $codes) {
@@ -73,6 +81,14 @@ class AdminCategoryController
             ]);
             if (array_key_exists('published_at', $data)) $category->published_at = $data['published_at'];
             $category->save();
+            if (isset($data['filter_entries'])) {
+                $this->filters->assign($category->id, $data['filter_entries'], $request->user()->can('catalog.filters.manage'));
+                LogService::audit($request->user(), 'catalog', 'category.filters.update', [
+                    'after' => $this->filters->library($category->id)['filter_ids'],
+                ], 'category', $category->id);
+            } elseif (! $id) {
+                $this->filters->attachDefaults($category->id);
+            }
             Translations::save($request, $category, 'category', $changes, $existing);
 
             return response()->json($this->present($category->fresh(), Translations::map('category', [$category->id])[$category->id] ?? [], $codes), $id ? 200 : 201);

@@ -193,7 +193,7 @@ final class CatalogFilterSettings
         }
     }
 
-    private function replaceLabels(string $table, string $owner, int $id, array $labels): void
+    public function replaceLabels(string $table, string $owner, int $id, array $labels): void
     {
         DB::table($table)->where($owner, $id)->whereNotIn('locale', array_keys($labels))->delete();
         $rows = [];

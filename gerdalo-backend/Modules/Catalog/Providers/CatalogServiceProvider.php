@@ -5,6 +5,7 @@ namespace Modules\Catalog\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\CatalogFilterController;
+use Modules\Catalog\Http\Controllers\CategoryFilterController;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
 use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
 use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
@@ -22,7 +23,14 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('filters', [CatalogFilterController::class, 'settings']);
                 Route::put('filters', [CatalogFilterController::class, 'update']);
                 Route::get('filters/products', [ManageTaxonomyController::class, 'choices'])->defaults('type', 'collection');
+                Route::get('filter-library', [CategoryFilterController::class, 'library']);
+                Route::post('filter-library', [CategoryFilterController::class, 'store']);
+                Route::put('filter-library/{id}', [CategoryFilterController::class, 'update'])->whereNumber('id');
             });
+            Route::get('categories/{id}/filters', [CategoryFilterController::class, 'category'])
+                ->whereNumber('id')->middleware('permission:catalog.categories.update');
+            Route::get('categories/{id}/attribute-fields', [CategoryFilterController::class, 'fields'])
+                ->whereNumber('id')->middleware('permission:catalog.products.create|catalog.products.update');
             Route::get('taxonomy-designers', [ManageTaxonomyController::class, 'designers'])->middleware('permission:catalog.taxonomies.view');
             foreach (['collection', 'tag'] as $type) {
                 $resource = $type.'s';

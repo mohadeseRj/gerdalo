@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Services\AdminTranslationService as Translations;
+use Modules\Catalog\Services\CatalogProductAttributes;
 
 final class SaveDesignerProductRequest extends FormRequest
 {
@@ -29,7 +30,7 @@ final class SaveDesignerProductRequest extends FormRequest
             'share_toman' => ['present', 'nullable', 'integer', 'min:0', 'max:'.DesignerProductType::MAX_PRICE],
             'model_ids' => ['present', 'array'],
             'model_ids.*' => ['integer', 'min:1', 'distinct'],
-        ] + self::taxonomyRules();
+        ] + self::taxonomyRules() + CatalogProductAttributes::RULES;
     }
 
     public static function taxonomyRules(): array

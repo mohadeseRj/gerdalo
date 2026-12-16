@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Paper, Snackbar, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Paper, Snackbar, Stack, Switch, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField } from '@mui/material';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { useTranslations } from 'next-intl';
@@ -12,6 +12,8 @@ import {
 } from '@/lib/catalog-publication-form';
 import { catalogAdminService, type AdminCategory, type AdminLanguage, type CategoryPayload } from '@/services/catalogAdminService';
 import CatalogTranslationsForm from './CatalogTranslationsForm';
+import CategoryFilterEditor from './CategoryFilterEditor';
+import CatalogAttributeLanguage from '@/components/catalog/CatalogAttributeLanguage';
 import CatalogPublicationList, {
   addLanguageFilter, catalogApiMessage, emptyLanguageFilter, LanguageStates, PublicationCheckbox,
   translationApiErrors, type LanguageFilter, type Selection,
@@ -20,10 +22,12 @@ import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 
 export default function CatalogCategoriesAdmin() {
   const t = useTranslations('common.catalogAdmin');
+  const attributes = useTranslations('common.catalogAttributes');
   const { user } = useAuth();
   const canCreate = hasPermission(user?.permissions, 'catalog.categories.create');
   const canUpdate = hasPermission(user?.permissions, 'catalog.categories.update');
   const canPublish = hasPermission(user?.permissions, 'catalog.categories.publish');
+  const canCreateFilter = hasPermission(user?.permissions, 'catalog.filters.manage');
   const [items, setItems] = useState<AdminCategory[]>([]);
   const [languages, setLanguages] = useState<AdminLanguage[]>([]);
   const [page, setPage] = useState(0);
@@ -40,6 +44,7 @@ export default function CatalogCategoriesAdmin() {
   const [form, setForm] = useState<CategoryPayload>({ is_active: true, position: 0, translations: {} });
   const [initial, setInitial] = useState('');
   const [tab, setTab] = useState('fa');
+  const [section, setSection] = useState<'details' | 'filters'>('details');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -84,6 +89,7 @@ export default function CatalogCategoriesAdmin() {
     setForm(payload);
     setInitial(JSON.stringify(payload));
     setTab(codes.includes('fa') ? 'fa' : codes[0] ?? '');
+    setSection('details');
     setErrors({});
     setSaveError('');
     setOpen(true);
@@ -93,7 +99,8 @@ export default function CatalogCategoriesAdmin() {
     setErrors(fields);
     setSaveError(message);
     const failed = firstErrorLocale(fields, languages.map(language => language.code));
-    if (failed) setTab(failed);
+    if (failed) { setSection('details'); setTab(failed); }
+    if (Object.keys(fields).some(key => key.startsWith('filter_entries'))) setSection('filters');
   };
 
   const submit = async () => {
@@ -180,6 +187,11 @@ export default function CatalogCategoriesAdmin() {
     <Dialog open={open} onClose={() => !saving && close()} fullWidth maxWidth="lg" aria-labelledby="category-title">
       <DialogTitle id="category-title">{editing ? t('editCategory') : t('newCategory')}</DialogTitle>
       <DialogContent>
+        {editing && <Tabs value={section} onChange={(_, value) => setSection(value)} aria-label={attributes('categoryTabs')}>
+          <Tab value="details" id="category-details-tab" aria-controls="category-details-panel" label={attributes('details')} />
+          <Tab value="filters" id="category-filters-tab" aria-controls="category-filters-panel" label={attributes('filters')} />
+        </Tabs>}
+        <Box hidden={section !== 'details'} role={editing ? 'tabpanel' : undefined} id="category-details-panel" aria-labelledby={editing ? 'category-details-tab' : undefined}>
         <CatalogTranslationsForm type="category" languages={languages} translations={form.translations}
           completeness={editing?.translation_completeness ?? {}} active={tab} onTab={setTab}
           onChange={(translations, locale, patch) => setForm(current => ({
@@ -198,7 +210,16 @@ export default function CatalogCategoriesAdmin() {
             onChange={event => setForm(current => ({ ...current, is_active: event.target.checked }))} />} label="فعال در کاتالوگ" />
         </Stack>
         {!form.is_active && <Alert severity="info" sx={{ mt: 2 }}>دستهٔ غیرفعال در همهٔ زبان‌ها پنهان می‌شود.</Alert>}
-        {saveError && <Alert severity="error" role="alert" sx={{ mt: 2 }}>{errors.translations || saveError}</Alert>}
+        </Box>
+        {editing && section === 'filters' && <Box role="tabpanel" id="category-filters-panel" aria-labelledby="category-filters-tab">
+          <CatalogAttributeLanguage>
+            <CategoryFilterEditor key={editing.id} categoryId={editing.id} entries={form.filter_entries}
+              canCreate={canCreateFilter} disabled={saving} onChange={filter_entries => setForm(current => ({ ...current, filter_entries }))} />
+          </CatalogAttributeLanguage>
+        </Box>}
+        {saveError && <Alert severity="error" role="alert" sx={{ mt: 2 }}>
+          {errors.translations || Object.entries(errors).find(([key]) => key.startsWith('filter_entries'))?.[1] || saveError}
+        </Alert>}
       </DialogContent>
       <DialogActions>
         <Button onClick={close} disabled={saving}>{t('cancel')}</Button>

@@ -7,19 +7,22 @@ import { PanelFeedback } from "@/components/panel/PanelList";
 import { useFormatter, useTranslations } from "next-intl";
 import RichTextEditor from "@/components/common/RichTextEditor";
 import ProductTaxonomyFields from "@/components/catalog/ProductTaxonomyFields";
+import ProductAttributeFields, { useProductAttributeFields } from "@/components/catalog/ProductAttributeFields";
+import { scopedAttributes } from "@/services/catalogAttributesService";
 import DesignPreview from "@/components/panel/DesignPreview";
 import DesignUpload from "@/components/designer/products/DesignUpload";
 import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { estimatedProductPrices, productSteps, stepForProductField } from "@/lib/designer-product-form";
 import {
-  designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, saveDesignerProductTaxonomies, submitDesignerProduct,
+  designerAttributePath, designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, saveDesignerProductTaxonomies, submitDesignerProduct,
   type Design, type DesignVersion, type ModelOption, type Paged, type ProductDetail, type ProductForm, type TypePolicy,
 } from "@/services/designerWorkflowService";
 
 export default function DesignerProductForm({ initial }: { initial?: ProductDetail }) {
   const t = useTranslations("designer");
   const taxonomy = useTranslations("taxonomyPanel");
+  const attributes = useTranslations("common.catalogAttributes");
   const format = useFormatter();
   const [product, setProduct] = useState(initial);
   const [form, setForm] = useState<ProductForm>({
@@ -57,6 +60,8 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const [uploading, setUploading] = useState(false);
   const [unuploaded, setUnuploaded] = useState(false);
   const policy = policies?.find(row => row.product_type === form.product_type);
+  const attributeState = useProductAttributeFields(designerAttributePath(product, form.product_type, form.model_ids));
+  const pendingAttributes = !!form.attributes?.length && (attributeState.loading || attributeState.error);
   const locked = product?.review_status === "pending_review";
   const chosenVersion = versions.find(item => item.id === form.design_version_id);
   const priceEstimate = estimatedProductPrices(models, form.model_ids, form.share_toman);
@@ -111,6 +116,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   };
 
   const fieldLabel = (key: string) => {
+    if (key.startsWith("attributes")) return attributes("attributes");
     const field = `productFields.${key.startsWith("model_ids.") ? "model_ids" : key.replaceAll(".", "_")}`;
     return t.has(field) ? t(field) : t("invalidField");
   };
@@ -147,7 +153,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   }
 
   async function save(send: boolean) {
-    if (busy || (locked && !onlyMembership) || uploading) return;
+    if (busy || (locked && !onlyMembership) || uploading || pendingAttributes) return;
     setBusy(send ? "submit" : "save");
     setError("");
     setNotice("");
@@ -155,10 +161,14 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
     try {
       let updated = product;
       if (!updated || dirty || !send) {
-        updated = (await (product && onlyMembership ? saveDesignerProductTaxonomies(form, product) : saveDesignerProduct(form, product))).data;
+        const submitted = { ...form, attributes: scopedAttributes(form.attributes, attributeState.fields) };
+        updated = (await (product && onlyMembership ? saveDesignerProductTaxonomies(form, product) : saveDesignerProduct(submitted, product))).data;
         if (!product) window.history.replaceState(null, "", `/studio/products/${updated.id}/`);
         setProduct(updated);
-        setBaseline(JSON.stringify(form));
+        const clean = { ...form };
+        delete clean.attributes;
+        setForm(clean);
+        setBaseline(JSON.stringify(clean));
       }
       if (send && updated.review_status !== "pending_review") {
         updated = (await submitDesignerProduct(updated)).data;
@@ -272,6 +282,8 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
           {failed(`translations.${locale}.description`) && <Typography color="error" id={`designer-description-error-${locale}`}>{t("invalidField")}</Typography>}
         </Stack>
         ))}
+        <ProductAttributeFields state={attributeState} saved={product?.attributes} changes={form.attributes} errors={errors}
+          disabled={disabled} onChange={values => patch({ attributes: values })} />
       </Stack>}
       {!locked && step === last && <Stack spacing={1}>
         <Typography>{t("productType")} — {form.product_type || t("none")}</Typography>
@@ -286,11 +298,11 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         <Button onClick={goBack} disabled={Boolean(busy || uploading)}>{t("backToProducts")}</Button>
         {!locked && <>
           {step > 0 && <Button onClick={() => setStep(value => value - 1)} disabled={disabled}>{t("previousStep")}</Button>}
-          <Button onClick={() => void save(false)} loading={busy === "save"} disabled={!policy || disabled}>{t(product?.review_status === "approved" ? "save" : "saveProductDraft")}</Button>
+          <Button onClick={() => void save(false)} loading={busy === "save"} disabled={!policy || disabled || pendingAttributes}>{t(product?.review_status === "approved" ? "save" : "saveProductDraft")}</Button>
           {step < last && <Button variant="contained" onClick={() => setStep(value => value + 1)}
             disabled={!policy || disabled || loading}>{t("nextStep")}</Button>}
           {step === last && product?.review_status !== "approved" && <Button variant="contained" onClick={() => void save(true)}
-            loading={busy === "submit"} disabled={!policy || disabled}>{t("sendToReview")}</Button>}
+            loading={busy === "submit"} disabled={!policy || disabled || pendingAttributes}>{t("sendToReview")}</Button>}
         </>}
         {locked && <Button onClick={() => void save(false)} loading={busy === "save"} disabled={!onlyMembership || Boolean(busy)}>
           {taxonomy("pendingMembershipSave")}

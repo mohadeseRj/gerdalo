@@ -23,6 +23,7 @@ final class DesignerProductWorkflow
         private DesignerModelOptions $options,
         private ProductReview $review,
         private DesignerTerms $terms,
+        private CatalogProductAttributes $attributes,
     ) {}
 
     public function save(Request $request, array $data): Product
@@ -62,8 +63,7 @@ final class DesignerProductWorkflow
             $name = $combined['fa']['name'] ?? $combined['en']['name'] ?? 'پیش‌نویس طراح';
 
             if (! $id) {
-                $category = $models->first()?->category_id ?? ProductModel::query()->where('product_type', $type)
-                    ->where('studio_generated', false)->value('category_id');
+                $category = $this->options->category($type, $models->first()?->category_id);
                 abort_unless($category, 422, 'No catalog model exists for this type.');
                 $anchor = new ProductModel(['category_id' => $category, 'name' => $name, 'slug' => AdminTranslationService::legacySlug('product_models', null), 'product_type' => $type]);
                 $anchor->studio_generated = true;
@@ -79,6 +79,10 @@ final class DesignerProductWorkflow
                 'version' => $id ? $product->version + 1 : 1,
             ]);
             $product->save();
+            $attributesChanged = $this->attributes->replace(
+                $product->id, $category ?? (int) $product->productModel->category_id, $data['attributes'] ?? [],
+            );
+            $changed = $changed || $attributesChanged;
             foreach ($changes as $code => &$row) {
                 if (blank($row['slug'] ?? null) && filled($row['name'] ?? null)) {
                     $base = AdminTranslationService::normalizeSlug($row['name']) ?: 'product';
