@@ -105,6 +105,7 @@ export default function ProductsHub({ categories, latest, deals }: {
       <CatalogListingHero breadcrumb={catalog("breadcrumb")} home={catalog("home")}
         current={catalog("breadcrumbProducts")} title={catalog("title")} subtitle={catalog("subtitle")} />
       <Section component="div" sx={{ display: "grid", gap: { xs: 2, md: 3 } }}>
+        <LatestProductsRow initial={latest} categories={categories ?? []} />
         <ProductsHubRow id="hub-categories" title={t("categories")} href={categoriesPath} size="compact"
           slides={(categories ?? []).map(category => (
             <SwiperSlide key={category.id}><HubCategoryCard category={category} /></SwiperSlide>
@@ -113,7 +114,6 @@ export default function ProductsHub({ categories, latest, deals }: {
             : <ProductRowStatus message={t("emptyCategories")} />} />
         <ProductsHubRow id="hub-designs" title={t("designs")} href={designsPath} size="design"
           slides={designIds.map(id => <SwiperSlide key={id}><HubDesignCard id={id} /></SwiperSlide>)} />
-        <LatestProductsRow initial={latest} categories={categories ?? []} />
         <ProductsHubRow id="hub-bestsellers" title={t("bestsellers")} href={bestsellersPath}
           slides={[]} status={<ProductRowStatus message={t("emptyBestsellers")} />} />
         <ProductsHubRow id="hub-deals" title={t("deals")} href={dealsPath} slides={productSlides(deals)}
