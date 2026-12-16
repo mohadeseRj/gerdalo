@@ -38,8 +38,9 @@ final class CatalogFilterBackfillTest extends TestCase
             ['type' => 'unmapped_locale', 'filter' => 'material', 'option' => 'ceramic', 'locale' => 'zz'],
         ], $report['issues']);
         $this->assertSame($report, $backfill->run(true));
+        $this->assertSame($report, $backfill->run(true, true));
         $this->assertDatabaseCount('catalog_filters', 0);
-        $this->assertDatabaseCount('catalog_filter_revisions', 0);
+        $this->assertDatabaseHas('catalog_filter_revisions', ['version' => 0, 'legacy_checksum' => null, 'activated_at' => null]);
         $this->assertSame($legacy, json_decode(DB::table('catalog_filter_configuration')->value('filters'), true));
     }
 
@@ -110,6 +111,55 @@ final class CatalogFilterBackfillTest extends TestCase
         ]);
     }
 
+    public function test_activation_refreshes_stale_staging_and_keeps_api_writes_out_of_the_legacy_row(): void
+    {
+        $fixture = $this->fixture();
+        $this->configure($fixture['legacy']);
+        $backfill = new CatalogFilterBackfill;
+        $this->assertSame('transferred', $backfill->run(true)['status']);
+        $this->artisan('catalog:backfill-filters', ['--activate' => true])->assertFailed();
+        $admin = User::query()->create([
+            'first_name' => 'Filter', 'last_name' => 'Admin', 'email' => 'cutover-admin@example.test',
+            'type' => User::TYPE_ADMIN, 'password' => 'unused', 'is_active' => true,
+        ]);
+        $admin->givePermissionTo('catalog.filters.manage');
+        $this->actingAs($admin, 'api');
+        $path = '/api/v1/admin/catalog/filters';
+        $payload = ['version' => 7, 'filters' => $fixture['legacy']];
+        $payload['filters'][0]['labels']['en'] = 'Material edited after staging';
+        $this->putJson($path, $payload)->assertOk()->assertJsonPath('version', 8);
+        $snapshot = DB::table('catalog_filter_configuration')->find(1);
+        $settings = $this->getJson($path)->assertOk()->json();
+        $this->assertSame('activated', $backfill->run(true, true)['status']);
+        $this->getJson($path)->assertOk()->assertExactJson($settings);
+        $this->getJson('/api/v1/designers/backfill-owner/tags/backfill-tag?filters[material]=ceramic')
+            ->assertOk()->assertJsonPath('products.total', 1)->assertJsonPath('products.data.0.id', $fixture['selected']);
+        $this->getJson('/api/v1/collections/backfill-collection?filters[material]=ceramic')
+            ->assertOk()->assertJsonPath('products.total', 1);
+        $this->getJson('/api/v1/designers/backfill-owner/collections/backfill-owner-collection?filters[material]=ceramic')
+            ->assertOk()->assertJsonPath('products.total', 1);
+
+        $this->putJson($path, $payload)->assertConflict();
+        $payload['version'] = 8;
+        $payload['filters'][0]['options'][0]['product_ids'] = [99999];
+        $this->putJson($path, $payload)->assertUnprocessable()
+            ->assertJsonValidationErrors('filters.0.options.0.product_ids.0');
+        $payload['filters'][0]['options'][0]['product_ids'] = [$fixture['private']];
+        array_pop($payload['filters'][0]['options']);
+        $this->putJson($path, $payload)->assertOk()->assertJsonPath('version', 9)->assertJsonCount(2, 'filters.0.options');
+        $steel = DB::table('catalog_filter_options')->where('key', 'steel')->first();
+        $this->assertNotNull($steel->archived_at);
+        $this->assertDatabaseHas('catalog_product_filter_options', ['option_id' => $steel->id, 'product_id' => $fixture['private']]);
+        $this->assertEquals($snapshot, DB::table('catalog_filter_configuration')->find(1));
+        $this->getJson('/api/v1/designers/backfill-owner/tags/backfill-tag?filters[material]=ceramic')
+            ->assertOk()->assertJsonPath('products.total', 0);
+        $this->assertSame('already_active', $backfill->run(true, true)['status']);
+
+        $designer = User::query()->where('email', 'catalog-backfill@example.test')->firstOrFail();
+        $designer->givePermissionTo('catalog.filters.manage');
+        $this->actingAs($designer, 'api')->putJson($path, $payload)->assertForbidden();
+    }
+
     public function test_numeric_and_boolean_storage_are_mutually_exclusive(): void
     {
         $fixture = $this->fixture();
@@ -142,9 +192,13 @@ final class CatalogFilterBackfillTest extends TestCase
         $draft = $this->product('draft-mug', $mugModel, $designer->id, status: 'draft');
         $withoutModel = $this->product('older-product', null, $designer->id);
         $shirt = $this->product('cotton-shirt', $shirtModel, $designer->id);
-        foreach (['collection' => null, 'tag' => $designer->id] as $type => $owner) {
+        foreach ([
+            ['collection', null, 'backfill-collection'],
+            ['collection', $designer->id, 'backfill-owner-collection'],
+            ['tag', $designer->id, 'backfill-tag'],
+        ] as [$type, $owner, $slug]) {
             $entry = CatalogTaxonomy::forType($type)->newQuery()->create(['designer_id' => $owner]);
-            $entry->translations()->create(['locale' => 'fa', 'name' => 'Backfill', 'slug' => 'backfill-'.$type, 'status' => 'published']);
+            $entry->translations()->create(['locale' => 'fa', 'name' => 'Backfill', 'slug' => $slug, 'status' => 'published']);
             TaxonomyMembership::sync($entry, [$ordinary, $selected, $private, $draft]);
         }
 

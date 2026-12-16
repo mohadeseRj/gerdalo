@@ -10,13 +10,15 @@ final class BackfillCatalogFilters extends Command
 {
     protected $signature = 'catalog:backfill-filters
         {--apply : Write the relational snapshot}
+        {--activate : Refresh the snapshot and switch the filter API atomically}
         {--backup= : Path to a database backup taken before the transfer}';
 
     protected $description = 'Check or transfer the legacy catalog filter configuration';
 
     public function handle(CatalogFilterBackfill $backfill): int
     {
-        $apply = (bool) $this->option('apply');
+        $activate = (bool) $this->option('activate');
+        $apply = $activate || (bool) $this->option('apply');
         if ($apply) {
             $backup = $this->option('backup');
             if (! is_string($backup) || ! is_file($backup) || ! is_readable($backup) || ! filesize($backup)) {
@@ -27,7 +29,7 @@ final class BackfillCatalogFilters extends Command
         }
 
         try {
-            $report = $backfill->run($apply);
+            $report = $backfill->run($apply, $activate);
         } catch (RuntimeException $exception) {
             $this->error($exception->getMessage());
 
@@ -35,7 +37,7 @@ final class BackfillCatalogFilters extends Command
         }
         $this->line(json_encode($report, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 
-        return in_array($report['status'], ['ready', 'transferred', 'already_transferred'], true)
+        return in_array($report['status'], ['ready', 'transferred', 'already_transferred', 'activated', 'already_active'], true)
             ? self::SUCCESS
             : self::FAILURE;
     }

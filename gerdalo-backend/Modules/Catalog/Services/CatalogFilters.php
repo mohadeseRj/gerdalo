@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Services;
 
+use App\Models\Language;
 use App\Services\ContentLocale;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -19,21 +20,12 @@ final class CatalogFilters
         'filters' => ['sometimes', 'array', 'max:20'],
     ];
 
-    public static function settings(): array
-    {
-        $row = DB::table('catalog_filter_configuration')->find(1);
-
-        return ['version' => (int) $row->version, 'filters' => json_decode($row->filters, true, flags: JSON_THROW_ON_ERROR)];
-    }
-
-    private function forSection(string $section): array
-    {
-        return array_filter(self::settings()['filters'], fn (array $filter) => in_array($section, $filter['sections'], true));
-    }
+    public function __construct(private readonly CatalogFilterSettings $settings) {}
 
     public function present(string $section, ContentLocale $locale): array
     {
-        $definitions = $this->forSection($section);
+        $definitions = $this->settings->forSection($section);
+        $defaultLocale = isset(reset($definitions)['id']) ? Language::defaultCode() : 'en';
         $sources = array_column($definitions, 'source');
         $categories = in_array('category_id', $sources, true)
             ? Category::publicQuery($locale)->orderBy('c.id')->get(['c.id', 'ct.name'])
@@ -45,7 +37,7 @@ final class CatalogFilters
         return array_values(array_map(fn (array $filter) => [
             'key' => $filter['key'],
             'source' => $filter['source'],
-            'label' => $this->label($filter['labels'], $locale),
+            'label' => $this->label($filter['labels'], $locale, $defaultLocale),
             'control' => match ($filter['source']) {
                 'color' => 'swatches',
                 'category_id', 'availability', 'custom' => 'select',
@@ -60,7 +52,7 @@ final class CatalogFilters
                 ],
                 'custom' => array_map(fn (array $option) => [
                     'value' => $option['key'],
-                    'label' => $this->label($option['labels'], $locale),
+                    'label' => $this->label($option['labels'], $locale, $defaultLocale),
                 ], $filter['options']),
                 default => [],
             },
@@ -86,9 +78,9 @@ final class CatalogFilters
             ]])->all();
     }
 
-    private function label(array $labels, ContentLocale $locale): string
+    private function label(array $labels, ContentLocale $locale, ?string $default = 'en'): string
     {
-        return $labels[$locale->locale] ?? $labels['en'] ?? $labels['fa'];
+        return $labels[$locale->locale] ?? $labels[$default] ?? array_values(array_filter($labels, fn ($label) => $label !== null))[0] ?? '';
     }
 
     public function apply(Builder $products, string $section, ContentLocale $locale, array $values): void
@@ -97,7 +89,7 @@ final class CatalogFilters
             return;
         }
 
-        $definitions = array_column($this->forSection($section), null, 'key');
+        $definitions = array_column($this->settings->forSection($section), null, 'key');
         Validator::make(['filters' => $values], [
             'filters.*' => Rule::forEach(function ($value, string $attribute) use ($definitions) {
                 $key = substr($attribute, strlen('filters.'));
@@ -121,7 +113,7 @@ final class CatalogFilters
                 'category_id' => $products->where('ct.category_id', filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0),
                 'type' => $products->where('models.product_type', $value),
                 'availability' => $this->applyAvailability($products, $value),
-                'custom' => $this->applyCustom($products, $filter['options'], $value),
+                'custom' => $this->applyCustom($products, $filter, $value),
                 default => $variantValues[$source][] = $value,
             };
         }
@@ -179,15 +171,20 @@ final class CatalogFilters
         return ['exact' => array_unique($exact), 'palette' => array_unique($palette)];
     }
 
-    private function applyCustom(Builder $products, array $options, string $value): void
+    private function applyCustom(Builder $products, array $filter, string $value): void
     {
-        foreach ($options as $option) {
-            if ($option['key'] === $value) {
-                $products->whereIntegerInRaw('products.id', $option['product_ids']);
-
-                return;
-            }
+        $option = array_find($filter['options'], fn (array $item) => $item['key'] === $value);
+        if ($option === null) {
+            return;
         }
+        if (! isset($filter['id'])) {
+            $products->whereIntegerInRaw('products.id', $option['product_ids']);
+
+            return;
+        }
+        $products->whereExists(DB::table('catalog_product_filter_options as selected_option')->selectRaw('1')
+            ->whereColumn('selected_option.product_id', 'products.id')
+            ->where('selected_option.filter_id', $filter['id'])->where('selected_option.option_id', $option['id']));
     }
 
     private function applyAvailability(Builder $products, string $value): void

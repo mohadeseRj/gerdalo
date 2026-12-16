@@ -6,9 +6,12 @@ use App\Models\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Modules\Catalog\Services\CatalogFilterSettings;
 
 class AdminLanguageController
 {
+    public function __construct(private readonly CatalogFilterSettings $filterSettings) {}
+
     public function index() { return response()->json($this->all()); }
 
     public function store(Request $request)
@@ -26,12 +29,20 @@ class AdminLanguageController
         if (array_key_exists('is_default',$request->all()) && !$request->boolean('is_default') && $language->is_default) abort(422, 'Choose another default language first.');
         if ($language->is_default && !$data['is_active']) abort(422, 'Default language cannot be disabled.');
         return DB::transaction(function () use ($language,$data,$request,$code) {
+            $filterRevision = $this->filterSettings->activeRevision(true);
             $newCode=$data['code'];
             if ($newCode === $code) {
                 $language->fill($data)->save();
             } else {
                 DB::table('languages')->insert(['code'=>$newCode,'name'=>$data['name'],'direction'=>$data['direction'],'is_active'=>$data['is_active'],'position'=>$data['position']]);
                 DB::table('content_translations')->where('locale',$code)->update(['locale'=>$newCode]);
+                if ($filterRevision !== null) {
+                    $changed = DB::table('catalog_filter_translations')->where('locale', $code)->update(['locale' => $newCode]);
+                    $changed += DB::table('catalog_filter_option_translations')->where('locale', $code)->update(['locale' => $newCode]);
+                    if ($changed > 0) {
+                        DB::table('catalog_filter_revisions')->where('id', 1)->increment('version');
+                    }
+                }
                 if ($language->is_default) DB::table('language_settings')->where('id',1)->update(['default_code'=>$newCode]);
                 DB::table('languages')->where('code',$code)->delete();
             }
@@ -44,11 +55,23 @@ class AdminLanguageController
 
     public function destroy(string $code)
     {
-        $language=Language::findOrFail($code);
-        abort_if($language->is_default, 422, 'Default language cannot be deleted.');
-        abort_if(DB::table('content_translations')->where('locale',$code)->exists(), 409, 'Language has content translations.');
-        $language->delete();
-        return response()->noContent();
+        return DB::transaction(function () use ($code) {
+            $filterRevision = $this->filterSettings->activeRevision(true);
+            $language = Language::findOrFail($code);
+            abort_if($language->is_default, 422, 'Default language cannot be deleted.');
+            abort_if(DB::table('content_translations')->where('locale', $code)->exists(), 409, 'Language has content translations.');
+            if ($filterRevision !== null) {
+                abort_if(
+                    DB::table('catalog_filter_translations')->where('locale', $code)->exists()
+                    || DB::table('catalog_filter_option_translations')->where('locale', $code)->exists(),
+                    409,
+                    'Language has filter translations.',
+                );
+            }
+            $language->delete();
+
+            return response()->noContent();
+        });
     }
 
     private function validate(Request $request, ?string $current=null): array

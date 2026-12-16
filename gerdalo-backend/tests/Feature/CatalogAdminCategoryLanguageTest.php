@@ -15,7 +15,7 @@ class CatalogAdminCategoryLanguageTest extends TestCase
     private function admin(array $permissions): User
     {
         $this->seed(RolesAndPermissionsSeeder::class);
-        $user=User::create(['identifier'=>uniqid('catalog-',true),'email'=>uniqid().'@example.test','first_name'=>'Catalog','last_name'=>'Admin','password'=>bcrypt('test'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);
+        $user=User::create(['email'=>uniqid().'@example.test','first_name'=>'Catalog','last_name'=>'Admin','password'=>bcrypt('test'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);
         $user->givePermissionTo($permissions);
         $this->actingAs($user,'api');
         return $user;

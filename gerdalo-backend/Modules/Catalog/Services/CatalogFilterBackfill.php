@@ -8,19 +8,21 @@ use RuntimeException;
 
 final class CatalogFilterBackfill
 {
-    private const SOURCE_TYPES = [
-        'custom' => ['multi_select', 'manual'],
-        'color' => ['color', 'variant_color'],
-        'size' => ['multi_select', 'variant_size'],
-        'model' => ['multi_select', 'variant_model'],
-        'availability' => ['boolean', 'availability'],
-        'category_id' => ['multi_select', 'category_navigation'],
-        'type' => ['multi_select', 'type_navigation'],
-    ];
-
-    public function run(bool $apply): array
+    public function run(bool $apply, bool $activate = false): array
     {
-        return DB::transaction(function () use ($apply) {
+        if ($activate && (! $apply || ! Schema::hasColumn('catalog_filter_revisions', 'activated_at'))) {
+            throw new RuntimeException('Run the catalog filter cutover schema migration before activating the transfer.');
+        }
+
+        return DB::transaction(function () use ($apply, $activate) {
+            $stagingExists = Schema::hasTable('catalog_filter_revisions');
+            $revisions = $stagingExists ? DB::table('catalog_filter_revisions')->where('id', 1) : null;
+            $target = $apply ? $revisions?->lockForUpdate()->first() : $revisions?->first();
+            if (($target->activated_at ?? null) !== null) {
+                return ['status' => 'already_active', 'version' => (int) $target->version];
+            }
+            $hasSnapshot = ($target->legacy_checksum ?? null) !== null;
+
             $source = DB::table('catalog_filter_configuration')->where('id', 1);
             $legacy = ($apply ? $source->lockForUpdate() : $source)->first();
             if ($legacy === null) {
@@ -54,24 +56,32 @@ final class CatalogFilterBackfill
                 return ['status' => 'blocked'] + $report;
             }
 
-            if (! Schema::hasTable('catalog_filter_revisions')) {
+            if (! $stagingExists) {
                 if ($apply) {
                     throw new RuntimeException('Run the relational catalog filter schema migration before applying the transfer.');
                 }
 
                 return ['status' => 'ready'] + $report;
             }
-            $target = DB::table('catalog_filter_revisions')->find(1);
-            if (! $apply && $target === null) {
+            if (! $apply && ! $hasSnapshot) {
                 return ['status' => 'ready'] + $report;
             }
             $this->addCategoryLinks($rows, $products);
-            if ($target !== null) {
+            if ($hasSnapshot && ! $activate) {
                 if ($target->legacy_checksum !== $checksum || (int) $target->version !== $version) {
                     return ['status' => 'legacy_changed'] + $report;
                 }
 
                 return ['status' => 'already_transferred'] + $this->verify($rows, count($filters), $report);
+            }
+            if ($hasSnapshot) {
+                if (DB::table('catalog_product_filter_values')->exists() || DB::table('catalog_filters')->where('scope', 'blog')->exists()) {
+                    throw new RuntimeException('Native filter data exists in the staging tables.');
+                }
+                // Before activation the API writes only to JSON. Refresh the shadow copy while configuration writes are locked.
+                foreach (array_reverse(array_keys($rows)) as $table) {
+                    DB::table($table)->delete();
+                }
             }
             foreach ([...array_keys($rows), 'catalog_product_filter_values'] as $table) {
                 if (DB::table($table)->exists()) {
@@ -86,9 +96,14 @@ final class CatalogFilterBackfill
             }
 
             $report = $this->verify($rows, count($filters), $report);
-            DB::table('catalog_filter_revisions')->insert(['id' => 1, 'version' => $version, 'legacy_checksum' => $checksum]);
+            $revision = ['id' => 1, 'version' => $version, 'legacy_checksum' => $checksum];
+            if ($activate) {
+                DB::table('catalog_filters')->where('position', '<', count($filters))->update(['legacy_managed' => true]);
+                $revision['activated_at'] = now();
+            }
+            DB::table('catalog_filter_revisions')->updateOrInsert(['id' => 1], $revision);
 
-            return ['status' => 'transferred'] + $report;
+            return ['status' => $activate ? 'activated' : 'transferred'] + $report;
         });
     }
 
@@ -102,7 +117,7 @@ final class CatalogFilterBackfill
 
         foreach ($filters as $position => $filter) {
             $key = $filter['key'];
-            $source = self::SOURCE_TYPES[$filter['source']] ?? null;
+            $source = CatalogFilterSettings::SOURCE_TYPES[$filter['source']] ?? null;
             if ($source === null) {
                 $issues[] = ['type' => 'unknown_source', 'filter' => $key, 'source' => $filter['source']];
 
@@ -255,7 +270,8 @@ final class CatalogFilterBackfill
     {
         $actual = [];
         foreach ($expected as $table => $rows) {
-            $actual[$table] = DB::table($table)->get()->map(fn (object $row) => (array) $row)->all();
+            $actual[$table] = DB::table($table)->get($rows ? array_keys($rows[0]) : ['*'])
+                ->map(fn (object $row) => (array) $row)->all();
             if ($this->sorted($actual[$table]) !== $this->sorted($rows)) {
                 throw new RuntimeException("Catalog filter transfer parity failed ($table).");
             }

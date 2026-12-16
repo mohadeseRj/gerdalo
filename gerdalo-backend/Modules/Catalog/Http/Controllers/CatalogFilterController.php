@@ -11,10 +11,13 @@ use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Services\CatalogColorPalette;
 use Modules\Catalog\Services\CatalogFilters;
+use Modules\Catalog\Services\CatalogFilterSettings;
 use Modules\Log\Services\LogService;
 
 final class CatalogFilterController
 {
+    public function __construct(private readonly CatalogFilterSettings $store) {}
+
     public function index(Request $request, CatalogFilters $filters): JsonResponse
     {
         $data = $request->validate(['section' => ['required', Rule::in(CatalogFilters::SECTIONS)]]);
@@ -25,7 +28,7 @@ final class CatalogFilterController
 
     public function settings(): JsonResponse
     {
-        $settings = CatalogFilters::settings();
+        $settings = $this->store->read();
         $ids = collect($settings['filters'])->pluck('options')->flatten(1)->pluck('product_ids')->flatten()->unique()->all();
         $settings['products'] = Product::query()->whereKey($ids)->pluck('name', 'id')->all();
         $settings['color_palette'] = CatalogColorPalette::choices();
@@ -41,9 +44,8 @@ final class CatalogFilterController
             'filters.*' => ['required', 'array:key,source,labels,sections,options,color_keys'],
             'filters.*.key' => ['required', 'regex:/\A[a-z][a-z0-9_-]{0,47}\z/', 'not_in:all,sort,constructor', 'distinct'],
             'filters.*.source' => ['required', Rule::in(CatalogFilters::SOURCES)],
-            'filters.*.labels' => ['required', 'array:fa,en'],
-            'filters.*.labels.fa' => ['required_without:filters.*.labels.en', 'nullable', 'string', 'max:80'],
-            'filters.*.labels.en' => ['required_without:filters.*.labels.fa', 'nullable', 'string', 'max:80'],
+            'filters.*.labels' => ['required', 'array'],
+            'filters.*.labels.*' => ['nullable', 'string', 'max:80'],
             'filters.*.sections' => ['present', 'array', 'list', 'max:4'],
             'filters.*.sections.*' => ['required', Rule::in(CatalogFilters::SECTIONS)],
             'filters.*.color_keys' => ['exclude_unless:filters.*.source,color', 'array', 'list', 'min:1', 'max:'.count(CatalogColorPalette::keys())],
@@ -51,9 +53,8 @@ final class CatalogFilterController
             'filters.*.options' => ['exclude_unless:filters.*.source,custom', 'required', 'array', 'list', 'max:25'],
             'filters.*.options.*' => ['required', 'array:key,labels,product_ids'],
             'filters.*.options.*.key' => ['required', 'regex:/\A[a-z][a-z0-9_-]{0,47}\z/', 'distinct'],
-            'filters.*.options.*.labels' => ['required', 'array:fa,en'],
-            'filters.*.options.*.labels.fa' => ['required_without:filters.*.options.*.labels.en', 'nullable', 'string', 'max:80'],
-            'filters.*.options.*.labels.en' => ['required_without:filters.*.options.*.labels.fa', 'nullable', 'string', 'max:80'],
+            'filters.*.options.*.labels' => ['required', 'array'],
+            'filters.*.options.*.labels.*' => ['nullable', 'string', 'max:80'],
             'filters.*.options.*.product_ids' => ['present', 'array', 'list', 'max:250'],
             'filters.*.options.*.product_ids.*' => ['required', 'integer', 'min:1'],
         ]);
@@ -75,10 +76,7 @@ final class CatalogFilterController
         unset($filter);
 
         DB::transaction(function () use ($data, $request) {
-            $before = CatalogFilters::settings();
-            $updated = DB::table('catalog_filter_configuration')->where('id', 1)->where('version', $data['version'])
-                ->update(['filters' => json_encode($data['filters'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'version' => DB::raw('version + 1')]);
-            abort_unless($updated, 409, 'Filter configuration has changed.');
+            $before = $this->store->replace((int) $data['version'], $data['filters']);
 
             LogService::audit($request->user(), 'catalog', 'filters.update', [
                 'before' => $before, 'after' => ['version' => $data['version'] + 1, 'filters' => $data['filters']],
