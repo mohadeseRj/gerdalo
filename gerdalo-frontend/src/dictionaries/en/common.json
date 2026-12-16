@@ -2703,6 +2703,27 @@
     "clearAll": "Clear all",
     "showProducts": "{count, plural, one {Show # product} other {Show # products}}"
   },
+  "productsHub": {
+    "categories": "Blank product categories",
+    "designs": "Designs",
+    "latest": "All products",
+    "bestsellers": "Bestsellers",
+    "deals": "Top deals",
+    "viewAll": "View all",
+    "viewSection": "View all in {section}",
+    "previous": "Previous card",
+    "next": "Next card",
+    "allCategories": "All categories",
+    "categoryFilters": "Filter products by category",
+    "loadingProducts": "Loading products…",
+    "emptyCategories": "There are no categories to show yet.",
+    "emptyLatest": "No products are available to order.",
+    "emptyBestsellers": "There are no bestsellers to show yet.",
+    "emptyDeals": "There are no discounted products available to order.",
+    "categoryError": "Could not load categories.",
+    "productError": "Could not load products.",
+    "backToHub": "Back to products"
+  },
   "designerDirectory": {
     "title": "Gerdalo designers",
     "subtitle": "Meet the designers behind Gerdalo and explore their published products.",

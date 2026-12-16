@@ -7,7 +7,7 @@ export default function CatalogListingHero({ breadcrumb, home, current, title, s
   home: string;
   current: string;
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }) {
   return (
     <Box sx={{ background: "radial-gradient(ellipse at top, var(--yellow-100), var(--paper-0))", py: { xs: 3, md: 6 } }}>
@@ -17,9 +17,9 @@ export default function CatalogListingHero({ breadcrumb, home, current, title, s
           <Typography color="text.primary" aria-current="page">{current}</Typography>
         </Breadcrumbs>
         <Typography component="h1" sx={{ fontSize: { xs: "2rem", md: "3rem" }, fontWeight: 800, mb: 1.5 }}>{title}</Typography>
-        <Typography color="text.secondary" sx={{ maxWidth: "60ch", fontSize: { xs: "1rem", md: "1.125rem" } }}>
+        {subtitle && <Typography color="text.secondary" sx={{ maxWidth: "60ch", fontSize: { xs: "1rem", md: "1.125rem" } }}>
           {subtitle}
-        </Typography>
+        </Typography>}
       </Section>
     </Box>
   );

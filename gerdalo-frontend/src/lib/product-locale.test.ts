@@ -11,6 +11,7 @@ test('all catalog requests carry the route locale without mutating filters', () 
 test('language switch uses the destination slug or its product listing', () => {
   assert.equal(localizedProductPath('/products/english-slug/','default-slug'),'/products/default-slug');
   assert.equal(localizedProductPath('/products/','default-slug'),'/products/');
+  assert.equal(localizedProductPath('/products/all/', null), '/products/all/');
   assert.equal(localizedProductPath('/blog/post','default-slug'),'/blog/post');
   assert.equal(localizedProductPath('/products/old',null),'/products/');
 });

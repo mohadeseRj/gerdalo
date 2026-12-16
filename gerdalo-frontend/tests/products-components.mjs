@@ -16,7 +16,7 @@ await send('Page.enable');
 await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride',{width:1920,height:1000,deviceScaleFactor:1,mobile:false});
 for(const locale of ['fa','en']){
- await send('Page.navigate',{url:`${origin}/${locale}/products/`});
+ await send('Page.navigate',{url:`${origin}/${locale}/products/all/`});
  await until('document.querySelectorAll("article").length > 0');
  assert.equal(await evaluate('getComputedStyle(document.querySelector("[data-testid=product-grid]")).gridTemplateColumns.split(" ").length'),4);
  assert.ok(await evaluate(`(()=>{const a=document.querySelector('aside').getBoundingClientRect();const g=document.querySelector('[data-testid=product-grid]').getBoundingClientRect();return ${locale==='fa'?'a.x>g.x':'a.x<g.x'};})()`),'Sidebar follows inline start');
@@ -48,7 +48,7 @@ const select = (selector, value) => evaluate(`(() => {
 await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
 for (const [locale, width] of [['fa', 375], ['en', 900]]) {
  await send('Emulation.setDeviceMetricsOverride', {width, height: 800, deviceScaleFactor: 1, mobile: false});
- await send('Page.navigate', {url: `${origin}/${locale}/products/`});
+ await send('Page.navigate', {url: `${origin}/${locale}/products/all/`});
  await until(`${cardCount} > 0 && document.documentElement.lang === '${locale}'`);
  const total = await evaluate(cardCount);
  assert.equal(await evaluate('getComputedStyle(document.querySelector("aside")).display'), 'none');

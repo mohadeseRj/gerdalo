@@ -8,7 +8,7 @@ export interface Product {
   colors?: { label: string; swatch: string }[];
 }
 export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number }
-export interface Category { id: number; name: string }
+export interface Category { id: number; name: string; slug: string }
 export const productService = {
   list(params: URLSearchParams, signal: AbortSignal, locale: string) {
     return apiClient<ProductPage>(productApiPath('products', locale, params), { signal, disable401Redirect: true });

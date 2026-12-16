@@ -125,7 +125,7 @@ try {
 
     const category = data.categories[0];
     await evaluate(`document.querySelector('${categoryRail} a').click()`);
-    await until(`location.pathname === "${pathFor(locale, "products/")}" && new URLSearchParams(location.search).get("category_id") === "${category.id}" && document.querySelector('[data-testid="product-grid"] article')`);
+    await until(`location.pathname === "${pathFor(locale, "products/all/")}" && new URLSearchParams(location.search).get("category_id") === "${category.id}" && document.querySelector('[data-testid="product-grid"] article')`);
     const filtered = await (await fetch(`${api}/v1/products?locale=${locale}&category_id=${category.id}`)).json();
     assert.deepEqual(await evaluate('[...document.querySelectorAll("[data-testid=product-grid] h2")].map(heading => heading.textContent)'),
       filtered.data.map(product => product.name));

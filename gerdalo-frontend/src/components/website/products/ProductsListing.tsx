@@ -13,11 +13,16 @@ import { listingParams, SortField, type Filters } from '@/components/website/pro
 import MobileProductFilters from '@/components/website/products/MobileProductFilters';
 import ProductFilterAccordion, { ClearProductFiltersButton, hasFilterValue } from './ProductFilterAccordion';
 
-export default function ProductsListing({ categoryId }: { categoryId: string }) {
+export default function ProductsListing({ categoryId, initialSort = 'newest', deals = false }: {
+  categoryId: string;
+  initialSort?: 'newest' | 'discount';
+  deals?: boolean;
+}) {
   const locale = useLocale();
   const t = useTranslations('common.products');
+  const hub = useTranslations('common.productsHub');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [form, setForm] = useState<Filters>(() => ({ values: { category_id: categoryId }, sort: 'newest' }));
+  const [form, setForm] = useState<Filters>(() => ({ values: { category_id: categoryId }, sort: initialSort }));
   const [filters, setFilters] = useState(form);
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
@@ -53,12 +58,16 @@ export default function ProductsListing({ categoryId }: { categoryId: string }) 
     setError(false);
     const params = listingParams(filters, definitions);
     params.set('page', String(page));
+    if (deals) {
+      params.set('purchasable', '1');
+      params.set('discounted', '1');
+    }
     productService.list(params, controller.signal, locale)
       .then(products => { if (!controller.signal.aborted) setData(products); })
       .catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [definitions, filters, page, retry, locale]);
+  }, [definitions, filters, page, retry, locale, deals]);
 
   const apply = (next: Filters) => {
     setPage(1);
@@ -77,7 +86,7 @@ export default function ProductsListing({ categoryId }: { categoryId: string }) 
 
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
     <CatalogListingHero breadcrumb={t('breadcrumb')} home={t('home')} current={t('breadcrumbProducts')}
-      title={t('title')} subtitle={t('subtitle')} />
+      title={hub(deals ? 'deals' : 'latest')} subtitle={t('subtitle')} />
     <Section>
       <Box component="form" onSubmit={event => { event.preventDefault(); apply(form); }}>
         {filterError && <Alert severity="warning" sx={{ mb: 2 }}

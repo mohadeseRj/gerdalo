@@ -62,4 +62,25 @@ class ProductListingTest extends TestCase
         DB::table('catalog_variants')->update(['is_active' => false]);
         $this->getJson('/api/v1/products')->assertJsonPath('data.0.price', null);
     }
+
+    public function test_hub_previews_filter_before_pagination_and_keep_the_public_price_rules(): void
+    {
+        $category = $this->product('deal', 100, 25, 'mug', '2020-01-01');
+        $this->product('lower-deal', 100, 10, 'mug', '2021-01-01');
+        $this->product('sold-out', 100, 80, 'mug', '2022-01-01');
+        $this->product('rounded-away', 1, 30, 'mug', '2023-01-01');
+        $this->product('newest', 100, 0, 'shirt', '2024-01-01');
+        DB::table('catalog_variants')->whereIn('sku', ['deal', 'lower-deal', 'rounded-away', 'newest'])
+            ->update(['stock' => 1]);
+
+        $this->getJson('/api/v1/products?purchasable=1&per_page=1')
+            ->assertOk()->assertJsonPath('total', 4)->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.slug', 'newest');
+        $this->getJson('/api/v1/products?purchasable=1&category_id='.$category)
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.slug', 'deal');
+        $this->getJson('/api/v1/products?purchasable=1&discounted=1&sort=discount')
+            ->assertOk()->assertJsonPath('total', 2)->assertJsonPath('data.0.slug', 'deal')
+            ->assertJsonPath('data.1.slug', 'lower-deal');
+        $this->getJson('/api/v1/products?per_page=25')->assertUnprocessable();
+    }
 }

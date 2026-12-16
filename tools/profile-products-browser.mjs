@@ -47,10 +47,10 @@ for (const port of (process.env.PRODUCTS_PORTS || '3000,3100').split(',').map(Nu
     const cold = run < 3;
     if (cold) await send('Network.clearBrowserCache');
     await evaluate('window.__ready = 0');
-    await send('Page.navigate', { url: `http://localhost:${port}/fa/products/` });
+    await send('Page.navigate', { url: `http://localhost:${port}/fa/products/all/` });
     const start = Date.now();
     while (Date.now() - start < 60000) {
-      if (await evaluate(`location.port === '${port}' && location.pathname.endsWith('/products/') && !!window.__ready`)) break;
+      if (await evaluate(`location.port === '${port}' && location.pathname.endsWith('/products/all/') && !!window.__ready`)) break;
       await new Promise(resolve => setTimeout(resolve, 200));
     }
     await new Promise(resolve => setTimeout(resolve, 1500));

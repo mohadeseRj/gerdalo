@@ -2731,6 +2731,27 @@
     "clearAll": "پاک کردن همه",
     "showProducts": "نمایش {count, number} محصول"
   },
+  "productsHub": {
+    "categories": "دسته‌بندی‌ها (کالاهای خام)",
+    "designs": "طرح‌ها",
+    "latest": "همه محصولات",
+    "bestsellers": "محصولات پرفروش",
+    "deals": "تخفیف‌های برتر",
+    "viewAll": "مشاهده همه",
+    "viewSection": "مشاهده همهٔ {section}",
+    "previous": "کارت قبلی",
+    "next": "کارت بعدی",
+    "allCategories": "همه دسته‌ها",
+    "categoryFilters": "فیلتر محصولات بر اساس دسته",
+    "loadingProducts": "در حال دریافت محصولات…",
+    "emptyCategories": "هنوز دسته‌بندی‌ای برای نمایش وجود ندارد.",
+    "emptyLatest": "محصول آمادهٔ سفارش پیدا نشد.",
+    "emptyBestsellers": "هنوز محصول پرفروشی برای نمایش وجود ندارد.",
+    "emptyDeals": "در حال حاضر محصول تخفیف‌داری آمادهٔ سفارش نیست.",
+    "categoryError": "دریافت دسته‌بندی‌ها انجام نشد.",
+    "productError": "دریافت محصولات انجام نشد.",
+    "backToHub": "بازگشت به محصولات"
+  },
   "designerDirectory": {
     "title": "طراحان گردالو",
     "subtitle": "با طراحان گردالو آشنا شوید و محصولات منتشرشدهٔ هر طراح را ببینید.",

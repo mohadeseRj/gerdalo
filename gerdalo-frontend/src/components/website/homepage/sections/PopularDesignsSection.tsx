@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import { featuredDesigns, type FeaturedDesignId } from "@/lib/featured-designs";
 import Button from "@mui/material/Button";
 import { Section } from "@/components/website/ds";
 import { fadeIn, fadeUp } from "@/components/website/homepage/animations";
@@ -52,16 +53,9 @@ function PopularDesignsTopCurve() {
   );
 }
 
-type DesignId = "slantedSun" | "restlessGarden" | "midnightCat" | "goldenWings";
 type DesignItem = {
-  id: DesignId;
+  id: FeaturedDesignId;
   mockups: string[];
-};
-const DESIGN_IMAGES: Record<DesignId, string> = {
-  slantedSun: "/images/homepage/Geometric Sunset Over Layered Blue Hills.webp",
-  restlessGarden: "/images/homepage/art-3.webp",
-  midnightCat: "/images/homepage/Celestial Folk-Art Black Cat.webp",
-  goldenWings: "/images/homepage/Retro Coral and Blue Floral Ornament.webp",
 };
 const DESIGNS: DesignItem[] = [
   {
@@ -97,11 +91,11 @@ const DESIGNS: DesignItem[] = [
     ],
   },
 ];
-function DesignArt({ id }: { id: DesignId }) {
+function DesignArt({ id }: { id: FeaturedDesignId }) {
   return (
     <Box sx={{ position: "relative", width: "100%", height: "100%" }} aria-hidden>
       <Image
-        src={DESIGN_IMAGES[id]}
+        src={featuredDesigns[id]}
         alt=""
         fill
         sizes="(max-width: 1200px) 240px, 25vw"
