@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use Modules\Catalog\Services\CatalogFilterBackfill;
+use Modules\Catalog\Services\CatalogCategoryFilters;
 use Tests\TestCase;
 
 final class CatalogCategoryFacetsTest extends TestCase
@@ -83,7 +83,6 @@ final class CatalogCategoryFacetsTest extends TestCase
     {
         $mugs = $this->category('mugs', 'ماگ');
         $shirts = $this->category('shirts', 'تی‌شرت');
-        $this->assertSame('activated', (new CatalogFilterBackfill)->run(true, true)['status']);
         $material = $this->filter($mugs, 'material', 'multi_select', 'جنس', 4);
         $washable = $this->filter($mugs, 'washable', 'boolean', 'قابل شست‌وشو', 5);
         $capacity = $this->filter($mugs, 'capacity', 'numeric_range', 'ظرفیت', 6);
@@ -114,6 +113,7 @@ final class CatalogCategoryFacetsTest extends TestCase
     {
         $id = DB::table('catalog_categories')->insertGetId(['name' => $key, 'slug' => $key, 'is_active' => true]);
         $this->translate('category', $id, $key, $fa);
+        app(CatalogCategoryFilters::class)->attachDefaults($id);
 
         return $id;
     }

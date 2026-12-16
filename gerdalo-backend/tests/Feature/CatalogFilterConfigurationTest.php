@@ -4,14 +4,13 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder;
 use Modules\Catalog\Models\CatalogTaxonomy;
 use Modules\Catalog\Services\CatalogColorPalette;
-use Modules\Catalog\Services\CatalogFilterBackfill;
 use Modules\Catalog\Services\TaxonomyMembership;
 use Modules\Log\Models\LogEntry;
 use Modules\Users\Models\User;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\PublishesCatalogFixtures;
 use Tests\TestCase;
 
@@ -21,15 +20,10 @@ final class CatalogFilterConfigurationTest extends TestCase
 
     private const ADMIN = '/api/v1/admin/catalog/filters';
 
-    public static function storageModes(): array
+    public function test_admin_configures_a_custom_filter_for_selected_sections(): void
     {
-        return ['legacy' => [false], 'relational' => [true]];
-    }
-
-    #[DataProvider('storageModes')]
-    public function test_admin_configures_a_custom_filter_for_selected_sections(bool $relational): void
-    {
-        $this->useStorage($relational);
+        $this->assertFalse(Schema::hasTable('catalog_filter_configuration'));
+        $this->artisan('catalog:backfill-filters')->assertSuccessful()->expectsOutputToContain('already_active');
         $this->getJson(self::ADMIN)->assertUnauthorized();
         $this->getJson('/api/v1/catalog-filters?section=products&locale=en')
             ->assertOk()->assertJsonPath('0.key', 'type')->assertJsonPath('1.key', 'category_id');
@@ -83,10 +77,8 @@ final class CatalogFilterConfigurationTest extends TestCase
         $this->putJson(self::ADMIN, $payload)->assertUnprocessable()->assertJsonValidationErrors('filters.0.source');
     }
 
-    #[DataProvider('storageModes')]
-    public function test_builtin_source_ignores_empty_options_left_from_custom_editor(bool $relational): void
+    public function test_builtin_source_ignores_empty_options_left_from_custom_editor(): void
     {
-        $this->useStorage($relational);
         $admin = $this->admin();
         $admin->givePermissionTo('catalog.filters.manage');
         $this->actingAs($admin, 'api');
@@ -102,10 +94,8 @@ final class CatalogFilterConfigurationTest extends TestCase
         ])->assertOk()->assertJsonPath('filters.2.options', []);
     }
 
-    #[DataProvider('storageModes')]
-    public function test_filter_and_option_each_need_only_one_translated_label(bool $relational): void
+    public function test_filter_and_option_each_need_only_one_translated_label(): void
     {
-        $this->useStorage($relational);
         $admin = $this->admin();
         $admin->givePermissionTo('catalog.filters.manage');
         $this->actingAs($admin, 'api');
@@ -130,10 +120,8 @@ final class CatalogFilterConfigurationTest extends TestCase
             ->assertJsonValidationErrors(['filters.0.labels.fa', 'filters.0.options.0.labels.en']);
     }
 
-    #[DataProvider('storageModes')]
-    public function test_color_filter_lists_public_variant_swatches_and_matches_the_selected_color(bool $relational): void
+    public function test_color_filter_lists_public_variant_swatches_and_matches_the_selected_color(): void
     {
-        $this->useStorage($relational);
         $admin = $this->admin();
         $admin->givePermissionTo('catalog.filters.manage');
         $this->actingAs($admin, 'api');
@@ -191,10 +179,8 @@ final class CatalogFilterConfigurationTest extends TestCase
             ->assertOk()->assertJsonPath('products.total', 1)->assertJsonPath('products.data.0.id', $red);
     }
 
-    #[DataProvider('storageModes')]
-    public function test_admin_selects_basic_colors_with_an_empty_catalog(bool $relational): void
+    public function test_admin_selects_basic_colors_with_an_empty_catalog(): void
     {
-        $this->useStorage($relational);
         $admin = $this->admin();
         $admin->givePermissionTo('catalog.filters.manage');
         $this->actingAs($admin, 'api');
@@ -228,7 +214,6 @@ final class CatalogFilterConfigurationTest extends TestCase
 
     public function test_filter_labels_follow_a_language_rename_and_protect_language_deletion(): void
     {
-        $this->useStorage(true);
         $this->seed(RolesAndPermissionsSeeder::class);
         $admin = $this->admin();
         $admin->givePermissionTo(['catalog.filters.manage', 'catalog.languages.update', 'catalog.languages.delete']);
@@ -249,13 +234,6 @@ final class CatalogFilterConfigurationTest extends TestCase
         $this->deleteJson('/api/v1/admin/catalog/languages/en-US')->assertConflict();
         $settings = $this->getJson(self::ADMIN)->assertOk()->assertJsonPath('version', $version + 2)->json();
         $this->putJson(self::ADMIN, ['version' => $settings['version'], 'filters' => $settings['filters']])->assertOk();
-    }
-
-    private function useStorage(bool $relational): void
-    {
-        if ($relational) {
-            $this->assertSame('activated', (new CatalogFilterBackfill)->run(true, true)['status']);
-        }
     }
 
     private function addColorVariant(int $category, int $product, array $variants): void

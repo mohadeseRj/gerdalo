@@ -21,6 +21,9 @@ final class CatalogFilterBackfill
             if (($target->activated_at ?? null) !== null) {
                 return ['status' => 'already_active', 'version' => (int) $target->version];
             }
+            if (! Schema::hasTable('catalog_filter_configuration')) {
+                throw new RuntimeException('The legacy catalog filter table is absent and relational filters are not active.');
+            }
             $hasSnapshot = ($target->legacy_checksum ?? null) !== null;
 
             $source = DB::table('catalog_filter_configuration')->where('id', 1);
@@ -78,7 +81,7 @@ final class CatalogFilterBackfill
                 if (DB::table('catalog_product_filter_values')->exists() || DB::table('catalog_filters')->where('scope', 'blog')->exists()) {
                     throw new RuntimeException('Native filter data exists in the staging tables.');
                 }
-                // Before activation the API writes only to JSON. Refresh the shadow copy while configuration writes are locked.
+                // Refresh a shadow copy of the legacy data without touching an active revision.
                 foreach (array_reverse(array_keys($rows)) as $table) {
                     DB::table($table)->delete();
                 }

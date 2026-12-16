@@ -30,7 +30,7 @@ final class CatalogFilters
         if ($sources !== null) {
             $definitions = array_filter($definitions, fn (array $filter) => in_array($filter['source'], $sources, true));
         }
-        $defaultLocale = isset(reset($definitions)['id']) ? Language::defaultCode() : 'en';
+        $defaultLocale = Language::defaultCode();
         $sources = array_column($definitions, 'source');
         $categories = in_array('category_id', $sources, true)
             ? Category::publicQuery($locale)->orderBy('c.id')->get(['c.id', 'ct.name'])
@@ -184,11 +184,6 @@ final class CatalogFilters
     {
         $option = array_find($filter['options'], fn (array $item) => $item['key'] === $value);
         if ($option === null) {
-            return;
-        }
-        if (! isset($filter['id'])) {
-            $products->whereIntegerInRaw('products.id', $option['product_ids']);
-
             return;
         }
         $products->whereExists(DB::table('catalog_product_filter_options as selected_option')->selectRaw('1')

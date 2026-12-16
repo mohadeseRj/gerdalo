@@ -5,19 +5,44 @@ namespace Tests\Feature;
 use App\Services\ContentLocale;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Catalog\Models\CatalogTaxonomy;
 use Modules\Catalog\Services\CatalogFilterBackfill;
 use Modules\Catalog\Services\CatalogFilterOptionCounts;
 use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\TaxonomyMembership;
 use Modules\Users\Models\User;
+use RuntimeException;
 use Tests\PublishesCatalogFixtures;
 use Tests\TestCase;
 
 final class CatalogFilterBackfillTest extends TestCase
 {
     use PublishesCatalogFixtures, RefreshDatabase;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        RefreshDatabaseState::$migrated = false;
+        RefreshDatabaseState::$inMemoryConnections = [];
+    }
+
+    protected function migrateDatabases(): void
+    {
+        $migrator = app('migrator');
+        $migrations = $migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]);
+        unset($migrations['2026_12_16_000003_drop_legacy_catalog_filter_configuration']);
+        $this->artisan('migrate:fresh', ['--path' => array_values($migrations), '--realpath' => true])->assertSuccessful();
+    }
+
+    protected function afterRefreshingDatabase(): void
+    {
+        $this->beforeApplicationDestroyed(static function () {
+            RefreshDatabaseState::$migrated = false;
+            RefreshDatabaseState::$inMemoryConnections = [];
+        });
+    }
 
     public function test_preflight_reports_dangling_product_and_unmapped_labels_without_writing(): void
     {
@@ -88,14 +113,14 @@ final class CatalogFilterBackfillTest extends TestCase
         $this->assertSame(['ceramic' => 1], $counts->forCategory($base, $fixture['mugs'], $material));
         $this->assertSame(['cotton' => 1], $counts->forCategory(ProductOffer::query($locale), $fixture['shirts'], $material));
 
+        DB::table('catalog_filter_configuration')->where('id', 1)->update(['version' => 8]);
+        $this->assertSame('legacy_changed', $backfill->run(true)['status']);
+        $this->assertDatabaseHas('catalog_filter_revisions', ['version' => 7]);
+        $this->assertSame('activated', $backfill->run(true, true)['status']);
         $this->getJson('/api/v1/collections/backfill-collection?filters[material]=ceramic')
             ->assertOk()->assertJsonPath('products.total', 1)->assertJsonPath('products.data.0.id', $fixture['selected']);
         $this->getJson('/api/v1/designers/backfill-owner/tags/backfill-tag?filters[material]=ceramic')
             ->assertOk()->assertJsonPath('products.total', 1)->assertJsonPath('products.data.0.id', $fixture['selected']);
-
-        DB::table('catalog_filter_configuration')->where('id', 1)->update(['version' => 8]);
-        $this->assertSame('legacy_changed', $backfill->run(true)['status']);
-        $this->assertDatabaseHas('catalog_filter_revisions', ['version' => 7]);
     }
 
     public function test_option_association_must_reference_an_option_from_the_same_filter(): void
@@ -127,11 +152,13 @@ final class CatalogFilterBackfillTest extends TestCase
         $path = '/api/v1/admin/catalog/filters';
         $payload = ['version' => 7, 'filters' => $fixture['legacy']];
         $payload['filters'][0]['labels']['en'] = 'Material edited after staging';
-        $this->putJson($path, $payload)->assertOk()->assertJsonPath('version', 8);
+        $this->getJson($path)->assertStatus(503);
+        $this->putJson($path, $payload)->assertStatus(503);
+        $this->configure($payload['filters'], 8);
         $snapshot = DB::table('catalog_filter_configuration')->find(1);
-        $settings = $this->getJson($path)->assertOk()->json();
         $this->assertSame('activated', $backfill->run(true, true)['status']);
-        $this->getJson($path)->assertOk()->assertExactJson($settings);
+        $this->getJson($path)->assertOk()->assertJsonPath('version', 8)
+            ->assertJsonPath('filters.0.labels.en', 'Material edited after staging');
         $this->getJson('/api/v1/designers/backfill-owner/tags/backfill-tag?filters[material]=ceramic')
             ->assertOk()->assertJsonPath('products.total', 1)->assertJsonPath('products.data.0.id', $fixture['selected']);
         $this->getJson('/api/v1/collections/backfill-collection?filters[material]=ceramic')
@@ -171,6 +198,27 @@ final class CatalogFilterBackfillTest extends TestCase
         ]);
         $this->expectException(QueryException::class);
         DB::table('catalog_product_filter_values')->where('filter_id', $filter)->update(['bool_value' => true]);
+    }
+
+    public function test_cleanup_refuses_to_drop_transferred_data_when_a_backup_is_missing(): void
+    {
+        $fixture = $this->fixture();
+        $this->configure($fixture['legacy']);
+        $this->assertSame('activated', (new CatalogFilterBackfill)->run(true, true)['status']);
+        $migration = require base_path('Modules/Catalog/Databases/Migrations/2026_12_16_000003_drop_legacy_catalog_filter_configuration.php');
+        $backup = getenv('CATALOG_FILTER_BACKUP_PATH');
+        putenv('CATALOG_FILTER_BACKUP_PATH');
+
+        try {
+            $migration->up();
+            $this->fail('The cleanup accepted an absent backup.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('CATALOG_FILTER_BACKUP_PATH', $exception->getMessage());
+            $this->assertTrue(Schema::hasTable('catalog_filter_configuration'));
+            $this->assertDatabaseHas('catalog_filter_configuration', ['version' => 7]);
+        } finally {
+            putenv($backup === false ? 'CATALOG_FILTER_BACKUP_PATH' : 'CATALOG_FILTER_BACKUP_PATH='.$backup);
+        }
     }
 
     private function fixture(): array
@@ -243,10 +291,10 @@ final class CatalogFilterBackfillTest extends TestCase
         return $id;
     }
 
-    private function configure(array $legacy): void
+    private function configure(array $legacy, int $version = 7): void
     {
         DB::table('catalog_filter_configuration')->where('id', 1)->update([
-            'version' => 7, 'filters' => json_encode($legacy, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'version' => $version, 'filters' => json_encode($legacy, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         ]);
     }
 }

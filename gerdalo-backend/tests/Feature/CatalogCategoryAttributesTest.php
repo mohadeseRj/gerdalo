@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder;
-use Modules\Catalog\Services\CatalogFilterBackfill;
 use Modules\Users\Models\User;
 use Tests\Support\CreatesPanelAccounts;
 use Tests\TestCase;
@@ -20,7 +19,7 @@ final class CatalogCategoryAttributesTest extends TestCase
 
     public function test_admin_builds_reusable_category_filters_and_stores_only_applicable_attributes(): void
     {
-        $this->activate();
+        $this->seed(RolesAndPermissionsSeeder::class);
         $this->admin();
         $mugs = $this->category('mugs');
         $shirts = $this->category('shirts');
@@ -93,7 +92,7 @@ final class CatalogCategoryAttributesTest extends TestCase
 
     public function test_designer_fields_follow_draft_models_and_existing_product_category(): void
     {
-        $this->activate();
+        $this->seed(RolesAndPermissionsSeeder::class);
         $this->admin();
         $mugs = $this->category('mugs');
         $shirts = $this->category('shirts');
@@ -133,12 +132,6 @@ final class CatalogCategoryAttributesTest extends TestCase
         $this->putJson(self::STUDIO."/products/$product", $draft)->assertOk()->assertJsonPath('data.category_id', $shirts)
             ->assertJsonPath('data.attributes.0.value', false);
         $this->actingAs($other, 'api')->getJson(self::STUDIO."/product-attributes?product_id=$product")->assertNotFound();
-    }
-
-    private function activate(): void
-    {
-        $this->seed(RolesAndPermissionsSeeder::class);
-        $this->assertSame('activated', (new CatalogFilterBackfill)->run(true, true)['status']);
     }
 
     private function admin(array $permissions = ['catalog.categories.create', 'catalog.categories.update', 'catalog.products.create',

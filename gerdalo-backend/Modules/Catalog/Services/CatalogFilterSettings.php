@@ -37,55 +37,33 @@ final class CatalogFilterSettings
     {
         return DB::transaction(function () {
             $revision = $this->activeRevision();
+            abort_unless($revision, 503, 'Activate catalog filters before using the filter API.');
 
-            return $revision === null
-                ? $this->legacySettings(DB::table('catalog_filter_configuration')->find(1))
-                : ['version' => (int) $revision->version, 'filters' => $this->definitions()];
+            return ['version' => (int) $revision->version, 'filters' => $this->definitions()];
         });
     }
 
     public function forSection(string $section): array
     {
         return DB::transaction(function () use ($section) {
-            if ($this->activeRevision() !== null) {
-                return $this->definitions($section);
-            }
-            $settings = $this->legacySettings(DB::table('catalog_filter_configuration')->find(1));
+            abort_unless($this->activeRevision(), 503, 'Activate catalog filters before using the filter API.');
 
-            return array_filter($settings['filters'], fn (array $filter) => in_array($section, $filter['sections'], true));
+            return $this->definitions($section);
         });
     }
 
     // Called in the same transaction as the catalog audit event.
     public function replace(int $version, array $filters): array
     {
-        // The revision row also exists before activation and serializes writers with the cutover.
         $revision = $this->activeRevision(true);
-        $legacy = $revision === null ? DB::table('catalog_filter_configuration')->where('id', 1)->lockForUpdate()->first() : null;
-        $current = $revision ?? $legacy;
-        abort_unless($current !== null && (int) $current->version === $version, 409, 'Filter configuration has changed.');
+        abort_unless($revision, 503, 'Activate catalog filters before using the filter API.');
+        abort_unless((int) $revision->version === $version, 409, 'Filter configuration has changed.');
+        $this->validateLabels($filters, DB::table('languages')->pluck('code')->all());
+        $before = ['version' => $version, 'filters' => $this->definitions()];
+        $this->replaceDefinitions($filters);
+        DB::table('catalog_filter_revisions')->where('id', 1)->increment('version');
 
-        $locales = $revision === null ? ['fa', 'en'] : DB::table('languages')->pluck('code')->all();
-        $this->validateLabels($filters, $locales);
-        if ($revision !== null) {
-            $before = ['version' => $version, 'filters' => $this->definitions()];
-            $this->replaceDefinitions($filters);
-            DB::table('catalog_filter_revisions')->where('id', 1)->increment('version');
-
-            return $before;
-        }
-
-        DB::table('catalog_filter_configuration')->where('id', 1)->update([
-            'filters' => json_encode($filters, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-            'version' => $version + 1,
-        ]);
-
-        return $this->legacySettings($legacy);
-    }
-
-    private function legacySettings(object $row): array
-    {
-        return ['version' => (int) $row->version, 'filters' => json_decode($row->filters, true, flags: JSON_THROW_ON_ERROR)];
+        return $before;
     }
 
     private function definitions(?string $section = null): array
