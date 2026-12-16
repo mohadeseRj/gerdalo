@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Alert, Box, Button, Chip, Paper, Pagination, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Box, Button, Paper, Pagination, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
 import Section from '@/components/website/ds/Section';
 import CatalogListingHero from '@/components/website/ds/CatalogListingHero';
 import { productService, type ProductPage } from '@/services/productService';
-import { catalogFilterService, type PublicFilter } from '@/services/catalogFilterService';
 import ProductCard from '@/components/website/products/ProductCard';
 import { productGrid as grid } from '@/components/website/products/product-grid';
-import { listingParams, SortField, type Filters } from '@/components/website/products/FilterFields';
+import { changeCategory, listingParams, SortField, type Filters } from '@/components/website/products/FilterFields';
 import MobileProductFilters from '@/components/website/products/MobileProductFilters';
 import ProductFilterAccordion, { ClearProductFiltersButton, hasFilterValue } from './ProductFilterAccordion';
 
@@ -26,48 +25,28 @@ export default function ProductsListing({ categoryId, initialSort = 'newest', de
   const [filters, setFilters] = useState(form);
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const [filterRetry, setFilterRetry] = useState(0);
-  const [definitions, setDefinitions] = useState<PublicFilter[]>();
-  const [filterError, setFilterError] = useState(false);
   const [data, setData] = useState<ProductPage | null>(null);
+  const [loadedCategory, setLoadedCategory] = useState(filters.values.category_id);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    catalogFilterService.public('products', locale, controller.signal)
-      .then(fields => {
-        if (!controller.signal.aborted) {
-          setDefinitions(fields);
-          setFilterError(false);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setDefinitions([]);
-          setFilterError(true);
-        }
-      });
-    return () => controller.abort();
-  }, [locale, filterRetry]);
-
-  useEffect(() => {
-    if (!definitions) return;
-    const controller = new AbortController();
     setLoading(true);
     setError(false);
-    const params = listingParams(filters, definitions);
+    const params = listingParams(filters, deals);
     params.set('page', String(page));
-    if (deals) {
-      params.set('purchasable', '1');
-      params.set('discounted', '1');
-    }
     productService.list(params, controller.signal, locale)
-      .then(products => { if (!controller.signal.aborted) setData(products); })
+      .then(products => {
+        if (!controller.signal.aborted) {
+          setData(products);
+          setLoadedCategory(filters.values.category_id);
+        }
+      })
       .catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [definitions, filters, page, retry, locale, deals]);
+  }, [filters, page, retry, locale, deals]);
 
   const apply = (next: Filters) => {
     setPage(1);
@@ -80,8 +59,8 @@ export default function ProductsListing({ categoryId, initialSort = 'newest', de
     setFilters(current => ({ ...current, sort: value }));
   };
 
-  const fields = definitions ?? [];
-  const legacyCategory = Boolean(filters.values.category_id) && !fields.some(field => field.key === 'category_id');
+  const fields = (data?.facets ?? []).filter(field => field.scope !== 'category'
+    || (loadedCategory || '') === (filters.values.category_id || ''));
   const canClearFilters = Object.values(form.values).some(hasFilterValue) || Object.values(filters.values).some(hasFilterValue);
 
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
@@ -89,8 +68,6 @@ export default function ProductsListing({ categoryId, initialSort = 'newest', de
       title={hub(deals ? 'deals' : 'latest')} subtitle={t('subtitle')} />
     <Section>
       <Box component="form" onSubmit={event => { event.preventDefault(); apply(form); }}>
-        {filterError && <Alert severity="warning" sx={{ mb: 2 }}
-          action={<Button onClick={() => setFilterRetry(value => value + 1)}>{t('retry')}</Button>}>{t('filterError')}</Alert>}
         <Box sx={{ display: 'grid', gridTemplateColumns: {
           xs: 'minmax(0, 1fr)', lg: fields.length ? 'clamp(240px, 24vw, 320px) minmax(0, 1fr)' : 'minmax(0, 1fr)',
         }, gap: 3, alignItems: 'start' }}>
@@ -105,14 +82,18 @@ export default function ProductsListing({ categoryId, initialSort = 'newest', de
             <Box>
               {fields.map(field => <ProductFilterAccordion key={field.key} field={field} values={form.values}
                 defaultExpanded={hasFilterValue(filters.values[field.key])} reducedMotion={reducedMotion}
-                onChange={values => setForm(current => ({ ...current, values }))} />)}
+                onChange={values => {
+                  if (field.key === 'category_id') {
+                    apply({ ...form, values: changeCategory(form.values, values, fields) });
+                  } else {
+                    setForm(current => ({ ...current, values }));
+                  }
+                }} />)}
             </Box>
             <Button type="submit" fullWidth variant="contained" sx={{ mt: 2.5, minHeight: 44 }}>{t('apply')}</Button>
           </Paper>}
           <Box sx={{ minWidth: 0 }}>
-            <MobileProductFilters value={filters} definitions={fields} total={loading || error ? undefined : data?.total} onApply={apply} />
-            {definitions && legacyCategory && <Chip sx={{ mb: 2 }} label={t('category')}
-              onDelete={() => apply({ ...filters, values: { ...filters.values, category_id: '' } })} />}
+            <MobileProductFilters value={filters} definitions={fields} total={loading || error ? undefined : data?.total} deals={deals} onApply={apply} />
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2.5, flexWrap: 'wrap' }}>
               <Typography role="status" aria-live="polite" aria-atomic="true" fontWeight={700}>
                 {loading ? t('loading') : !error && data ? t('count', { count: data.total }) : ''}

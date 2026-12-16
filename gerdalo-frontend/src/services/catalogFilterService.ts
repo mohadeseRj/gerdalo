@@ -26,10 +26,14 @@ export type FilterSettings = {
 };
 export type PublicFilter = {
   key: string;
-  source: FilterSource;
+  source: FilterSource | 'manual' | 'variant_color' | 'variant_size';
   label: string;
-  control: 'select' | 'text' | 'swatches';
-  options: { value: string; label: string; swatch?: string }[];
+  control: 'select' | 'text' | 'swatches' | 'checkboxes' | 'range';
+  options: { value: string; label: string; swatch?: string | null; count?: number }[];
+  scope?: 'general' | 'category';
+  range?: { min: string; max: string } | null;
+  unit?: string | null;
+  selected_label?: string | null;
 };
 export type FilterValues = Record<string, string | string[]>;
 

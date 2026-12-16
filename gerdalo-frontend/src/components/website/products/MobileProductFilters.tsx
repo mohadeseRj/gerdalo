@@ -11,13 +11,14 @@ import TuneIcon from '@mui/icons-material/Tune';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { productService } from '@/services/productService';
 import type { PublicFilter } from '@/services/catalogFilterService';
-import { FilterFields, listingParams, sortOptions, type Filters } from './FilterFields';
+import { changeCategory, FilterFields, listingParams, sortOptions, type Filters } from './FilterFields';
 import ProductFilterAccordion, { ClearProductFiltersButton, hasFilterValue } from './ProductFilterAccordion';
 
-export default function MobileProductFilters({ value, definitions, total, onApply }: {
+export default function MobileProductFilters({ value, definitions, total, deals, onApply }: {
   value: Filters;
   definitions: PublicFilter[];
   total: number | undefined;
+  deals: boolean;
   onApply: (value: Filters) => void;
 }) {
   const locale = useLocale();
@@ -30,11 +31,15 @@ export default function MobileProductFilters({ value, definitions, total, onAppl
   const trigger = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<string | null>(null);
   const [draft, setDraft] = useState(value);
-  const [preview, setPreview] = useState<{ query: string; count: number | null }>();
+  const [preview, setPreview] = useState<{ query: string; count: number | null; category: Filters['values'][string]; facets?: PublicFilter[] }>();
   const all = panel === 'all';
   const selectedField = definitions.find(field => field.key === panel);
-  const previewQuery = listingParams(draft, definitions).toString();
-  const previewNeeded = all && previewQuery !== listingParams(value, definitions).toString();
+  const draftCategory = draft.values.category_id || '';
+  const previewQuery = listingParams(draft, deals).toString();
+  const previewNeeded = all && previewQuery !== listingParams(value, deals).toString();
+  const draftFields = previewNeeded && preview?.category === draftCategory && preview.facets
+    ? preview.facets
+    : definitions.filter(field => field.scope !== 'category' || draftCategory === (value.values.category_id || ''));
   const chips = [
     ...(definitions.length ? [{ key: 'all', label: t('filters') }] : []),
     { key: 'sort', label: t('sort') },
@@ -51,17 +56,19 @@ export default function MobileProductFilters({ value, definitions, total, onAppl
     const timer = window.setTimeout(() => {
       productService.list(new URLSearchParams(previewQuery), controller.signal, locale)
         .then(data => {
-          if (!controller.signal.aborted) setPreview({ query: previewQuery, count: data.total });
+          if (!controller.signal.aborted) setPreview({ query: previewQuery, count: data.total, category: draftCategory, facets: data.facets });
         })
         .catch(() => {
-          if (!controller.signal.aborted) setPreview({ query: previewQuery, count: null });
+          if (!controller.signal.aborted) setPreview(current => ({
+            query: previewQuery, count: null, category: draftCategory, facets: current?.category === draftCategory ? current.facets : undefined,
+          }));
         });
     }, 250);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [desktop, previewNeeded, previewQuery, locale]);
+  }, [desktop, previewNeeded, previewQuery, draftCategory, locale]);
 
   const selectionCount = (key: string) => {
     const selected = value.values[key];
@@ -75,7 +82,9 @@ export default function MobileProductFilters({ value, definitions, total, onAppl
     onApply(draft);
     setPanel(null);
   };
-  const changeValues = (values: Filters['values']) => setDraft(current => ({ ...current, values }));
+  const changeValues = (values: Filters['values']) => setDraft(current => ({
+    ...current, values: changeCategory(current.values, values, [...definitions, ...draftFields]),
+  }));
 
   return <>
     <Box data-testid="product-mobile-controls" sx={{ display: { xs: 'flex', lg: 'none' },
@@ -130,7 +139,7 @@ export default function MobileProductFilters({ value, definitions, total, onAppl
         </Stack>
       </DialogTitle>
       <DialogContent dividers={!all} sx={all ? { px: 3, pt: 0 } : undefined}>
-        {all && definitions.map((field, index) => <ProductFilterAccordion key={field.key} field={field}
+        {all && draftFields.map((field, index) => <ProductFilterAccordion key={field.key} field={field}
           prefix="mobile" values={draft.values} onChange={changeValues} defaultExpanded={index === 0} reducedMotion={reducedMotion} />)}
         {selectedField && <FilterFields prefix="mobile" value={draft.values} definitions={[selectedField]} onChange={changeValues} />}
         {panel === 'sort' && <RadioGroup aria-labelledby={`${id}-title`} value={draft.sort}

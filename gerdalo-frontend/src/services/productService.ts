@@ -1,13 +1,14 @@
 import { productApiPath } from '@/lib/product-locale';
 import apiClient from '@/lib/api-client';
 import type { TaxonomyLink } from '@/types/taxonomy';
+import type { PublicFilter } from './catalogFilterService';
 export interface Product {
   id: number; slug: string; name: string; main_image_url: string | null; category_name: string | null;
   original_price: number | null; final_price: number | null; has_discount: boolean; discount_percent: number;
   is_purchasable?: boolean;
   colors?: { label: string; swatch: string }[];
 }
-export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number }
+export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number; facets?: PublicFilter[] }
 export interface Category { id: number; name: string; slug: string }
 export const productService = {
   list(params: URLSearchParams, signal: AbortSignal, locale: string) {

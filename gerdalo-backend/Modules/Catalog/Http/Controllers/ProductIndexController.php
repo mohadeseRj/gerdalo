@@ -4,12 +4,13 @@ namespace Modules\Catalog\Http\Controllers;
 
 use App\Services\CatalogNameSearch;
 use Illuminate\Http\Request;
+use Modules\Catalog\Services\CatalogCategoryFacets;
 use Modules\Catalog\Services\CatalogFilters;
 use Modules\Catalog\Services\ProductOffer;
 
 class ProductIndexController
 {
-    public function __invoke(Request $request, CatalogFilters $filters)
+    public function __invoke(Request $request, CatalogFilters $filters, CatalogCategoryFacets $categoryFacets)
     {
         $data = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
@@ -20,15 +21,14 @@ class ProductIndexController
             'sort' => ['sometimes', 'in:price_asc,price_desc,newest,discount'],
             'purchasable' => ['sometimes', 'boolean'],
             'discounted' => ['sometimes', 'boolean'],
-        ] + CatalogFilters::INPUT);
+            'category_filters' => ['sometimes', 'boolean'],
+        ] + ($request->boolean('category_filters') ? ['filters' => ['sometimes', 'array', 'max:100']] : CatalogFilters::INPUT));
         $locale = \App\Services\ContentLocale::fromRequest($request);
         $query = ProductOffer::query($locale);
         if (isset($data['q'])) {
             CatalogNameSearch::apply($query, $data['q'], 'pt.name', 'pt.title');
         }
-        if (isset($data['category_id'])) $query->where('ct.category_id', $data['category_id']);
         if (isset($data['type'])) $query->where('models.product_type', $data['type']);
-        $filters->apply($query, 'products', $locale, $data['filters'] ?? []);
         if ($request->boolean('purchasable')) {
             $query->whereExists(function ($variants) {
                 $variants->selectRaw('1')->from('catalog_variants as v')
@@ -40,6 +40,16 @@ class ProductIndexController
             $query->where('products.discount_percent', '>', 0)
                 ->whereRaw($price.' > '.\Modules\Catalog\Services\ListingPrice::finalSql($price));
         }
+        $facets = null;
+        $category = isset($data['category_id']) ? (int) $data['category_id'] : null;
+        if ($request->boolean('category_filters')) {
+            [$query, $facets] = $categoryFacets->listing($query, $locale, $category, $data['filters'] ?? []);
+        } else {
+            if ($category !== null) {
+                $query->where('ct.category_id', $category);
+            }
+            $filters->apply($query, 'products', $locale, $data['filters'] ?? []);
+        }
         $sort = $data['sort'] ?? 'newest';
         if (str_starts_with($sort, 'price_')) {
             $query->orderByRaw('prices.base_price_toman IS NULL')->orderBy('final_price', $sort === 'price_asc' ? 'asc' : 'desc');
@@ -49,6 +59,6 @@ class ProductIndexController
         $page = $query->orderByDesc('products.published_at')->orderByDesc('products.id')
             ->paginate($data['per_page'] ?? 24)->withQueryString();
         $page->setCollection(ProductOffer::presentCards($page->getCollection(), $locale));
-        return response()->json($page);
+        return response()->json($facets === null ? $page : $page->toArray() + ['facets' => $facets]);
     }
 }

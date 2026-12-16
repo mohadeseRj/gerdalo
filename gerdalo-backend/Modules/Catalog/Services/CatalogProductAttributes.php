@@ -122,27 +122,10 @@ final class CatalogProductAttributes
         if ($kind === 'boolean' && is_bool($value)) {
             return $value;
         }
-        if ($kind === 'numeric_range' && (is_string($value) || is_int($value))) {
-            $value = strtr(trim((string) $value), array_combine(
-                preg_split('//u', '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−', -1, PREG_SPLIT_NO_EMPTY),
-                str_split('01234567890123456789.-'),
-            ));
-            if (preg_match('/\A-?[0-9]{1,12}(?:\.[0-9]{1,6})?\z/', $value)) {
-                return $this->decimal($value);
-            }
+        if ($kind === 'numeric_range' && ($number = CatalogFilterNumber::parse($value)) !== null) {
+            return $number;
         }
         throw ValidationException::withMessages([$path => 'Enter a valid value for this attribute.']);
-    }
-
-    private function decimal(string $value): string
-    {
-        [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
-        $negative = str_starts_with($whole, '-');
-        $whole = ltrim($whole, '-0') ?: '0';
-        $fraction = rtrim($fraction, '0');
-        $sign = $negative && ($whole !== '0' || $fraction !== '') ? '-' : '';
-
-        return $sign.$whole.($fraction === '' ? '' : '.'.$fraction);
     }
 
     private function values(int $productId, array $fields): array
@@ -158,7 +141,7 @@ final class CatalogProductAttributes
         $scalars = DB::table('catalog_product_filter_values')->where('product_id', $productId)->whereIntegerInRaw('filter_id', $ids)->get()
             ->mapWithKeys(fn ($row) => [$row->filter_id => $row->bool_value !== null
                 ? (bool) $row->bool_value
-                : $this->decimal(is_float($row->number_value) ? sprintf('%.6F', $row->number_value) : (string) $row->number_value)])->all();
+                : CatalogFilterNumber::format($row->number_value)])->all();
 
         return $options + $scalars;
     }

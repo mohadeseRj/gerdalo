@@ -34,7 +34,7 @@ final class CatalogCategoryFilters
         });
     }
 
-    public function definitions(?int $categoryId = null): array
+    public function definitions(?int $categoryId = null, bool $includeOptionKeys = false): array
     {
         $query = DB::table('catalog_filters as filter')->where('filter.scope', 'product')->whereNull('filter.archived_at')
             ->whereIn('filter.source', ['manual', 'variant_color', 'variant_size']);
@@ -48,7 +48,7 @@ final class CatalogCategoryFilters
         $ids = $filters->pluck('id')->all();
         $labels = DB::table('catalog_filter_translations')->whereIntegerInRaw('filter_id', $ids)->orderBy('locale')->get()->groupBy('filter_id');
         $options = DB::table('catalog_filter_options')->whereIntegerInRaw('filter_id', $ids)->whereNull('archived_at')
-            ->orderBy('position')->orderBy('id')->get(['id', 'filter_id']);
+            ->orderBy('position')->orderBy('id')->get($includeOptionKeys ? ['id', 'filter_id', 'key'] : ['id', 'filter_id']);
         $optionLabels = DB::table('catalog_filter_option_translations')->whereIntegerInRaw('option_id', $options->pluck('id')->all())
             ->orderBy('locale')->get()->groupBy('option_id');
         $byFilter = $options->groupBy('filter_id');
@@ -58,7 +58,7 @@ final class CatalogCategoryFilters
             'options' => $byFilter->get($filter->id, collect())->map(fn (object $option) => [
                 'id' => (int) $option->id,
                 'labels' => $optionLabels->get($option->id, collect())->pluck('label', 'locale')->all(),
-            ])->all(),
+            ] + ($includeOptionKeys ? ['key' => $option->key] : []))->all(),
         ])->all();
     }
 

@@ -16,15 +16,20 @@ final class CatalogFilters
 
     public const SOURCES = ['category_id', 'type', 'color', 'size', 'model', 'availability', 'custom'];
 
+    public const GENERAL_SOURCES = ['type', 'model', 'availability'];
+
     public const INPUT = [
         'filters' => ['sometimes', 'array', 'max:20'],
     ];
 
     public function __construct(private readonly CatalogFilterSettings $settings) {}
 
-    public function present(string $section, ContentLocale $locale): array
+    public function present(string $section, ContentLocale $locale, ?array $sources = null): array
     {
         $definitions = $this->settings->forSection($section);
+        if ($sources !== null) {
+            $definitions = array_filter($definitions, fn (array $filter) => in_array($filter['source'], $sources, true));
+        }
         $defaultLocale = isset(reset($definitions)['id']) ? Language::defaultCode() : 'en';
         $sources = array_column($definitions, 'source');
         $categories = in_array('category_id', $sources, true)
@@ -83,13 +88,17 @@ final class CatalogFilters
         return $labels[$locale->locale] ?? $labels[$default] ?? array_values(array_filter($labels, fn ($label) => $label !== null))[0] ?? '';
     }
 
-    public function apply(Builder $products, string $section, ContentLocale $locale, array $values): void
+    public function apply(Builder $products, string $section, ContentLocale $locale, array $values, ?array $sources = null): void
     {
         if ($values === []) {
             return;
         }
 
         $definitions = array_column($this->settings->forSection($section), null, 'key');
+        if ($sources !== null) {
+            $definitions = array_filter($definitions, fn (array $filter) => in_array($filter['source'], $sources, true));
+            $values = array_intersect_key($values, $definitions);
+        }
         Validator::make(['filters' => $values], [
             'filters.*' => Rule::forEach(function ($value, string $attribute) use ($definitions) {
                 $key = substr($attribute, strlen('filters.'));

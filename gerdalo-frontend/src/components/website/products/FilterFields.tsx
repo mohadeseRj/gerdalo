@@ -1,23 +1,31 @@
 "use client";
 
 import { useState, type ChangeEvent } from 'react';
-import { Box, Checkbox, FormControl, FormLabel, IconButton, TextField, Tooltip, Typography } from '@mui/material';
-import { useTranslations } from 'next-intl';
+import { Box, Button, Checkbox, FormControl, FormControlLabel, FormGroup, FormLabel, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { useFormatter, useTranslations } from 'next-intl';
 import { swatchColor } from '@/lib/product-format';
 import { filterParams, type FilterValues, type PublicFilter } from '@/services/catalogFilterService';
 
 export type Filters = { values: FilterValues; sort: string };
 export const sortOptions = ['newest', 'price_asc', 'price_desc', 'discount'] as const;
 
-export function listingParams(filters: Filters, definitions: PublicFilter[]) {
-  const values = Object.fromEntries(definitions.map(({ key }) => [key, filters.values[key] ?? '']));
+export function listingParams(filters: Filters, deals = false) {
+  const { category_id: category, ...values } = filters.values;
   const params = filterParams(values);
+  params.set('category_filters', '1');
   params.set('sort', filters.sort);
-  const categoryId = filters.values.category_id;
-  if (typeof categoryId === 'string' && categoryId && !definitions.some(filter => filter.key === 'category_id')) {
-    params.set('category_id', categoryId);
+  if (typeof category === 'string' && category) params.set('category_id', category);
+  if (deals) {
+    params.set('purchasable', '1');
+    params.set('discounted', '1');
   }
   return params;
+}
+
+export function changeCategory(current: FilterValues, next: FilterValues, definitions: PublicFilter[]) {
+  if ((current.category_id || '') === (next.category_id || '')) return next;
+  const scoped = new Set(definitions.filter(field => field.scope === 'category').map(field => field.key));
+  return Object.fromEntries(Object.entries(next).filter(([key]) => !scoped.has(key)));
 }
 
 const swatchStyle = {
@@ -40,6 +48,7 @@ function ColorFilter({ field, id, labelledBy, value, onChange }: {
   onChange?: (value: string[]) => void;
 }) {
   const t = useTranslations('common.products');
+  const format = useFormatter();
   const [submitted, setSubmitted] = useState(value);
   const selected = onChange ? value : submitted;
   const select = onChange ?? setSubmitted;
@@ -62,16 +71,25 @@ function ColorFilter({ field, id, labelledBy, value, onChange }: {
         const swatch = <Box component="span" aria-hidden="true" data-color-swatch style={{ backgroundColor: color }} sx={{
           ...swatchStyle, borderStyle: color ? 'solid' : 'dashed',
         }} />;
-        return <Tooltip key={option.value} title={option.label} describeChild>
+        const label = option.count === undefined ? option.label : t('optionCount', { label: option.label, count: format.number(option.count) });
+        const control = <Tooltip title={label} describeChild>
           <Checkbox checked={selected.includes(option.value)} value={option.value}
             name={onChange ? undefined : `filters[${field.key}][]`}
-            slotProps={{ input: { 'aria-label': option.label } }}
+            slotProps={{ input: { 'aria-label': label } }}
             onChange={event => select(event.target.checked
               ? [...selected, option.value] : selected.filter(item => item !== option.value))}
             icon={swatch} checkedIcon={swatch} sx={swatchControlStyle} />
         </Tooltip>;
+        return <Stack key={option.value} alignItems="center">
+          {control}
+          {option.count !== undefined && <Typography component="span" variant="caption" aria-hidden="true">
+            {format.number(option.count)}
+          </Typography>}
+        </Stack>;
       })}
-    </Box> : <Typography variant="body2" color="text.secondary">{t('emptyColorFilter')}</Typography>}
+    </Box> : !field.scope && <Typography variant="body2" color="text.secondary">{t('emptyColorFilter')}</Typography>}
+    {field.scope && selected.some(item => !field.options.some(option => option.value === item)) &&
+      <Button size="small" sx={{ alignSelf: 'start' }} onClick={() => select([])}>{t('clearFilter')}</Button>}
   </FormControl>;
 }
 
@@ -83,15 +101,49 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop',
   labelledBy?: string;
 }) {
   const t = useTranslations('common.products');
+  const format = useFormatter();
   return <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: prefix === 'taxonomy' ? { sm: 'repeat(2, minmax(0, 1fr))' } : undefined }}>
     {definitions.map(field => {
       const selected = value[field.key] ?? '';
       const id = `${prefix}-${field.key === 'category_id' ? 'category' : field.key}`;
+      const selectedOptions = Array.isArray(selected) ? selected : selected ? [selected] : [];
+      const optionLabel = (option: PublicFilter['options'][number]) => option.count === undefined
+        ? option.label
+        : t('optionCount', { label: option.label, count: format.number(option.count) });
       if (field.control === 'swatches') {
-        return <ColorFilter key={field.key} field={field} id={id} labelledBy={labelledBy} value={Array.isArray(selected) ? selected : selected ? [selected] : []}
+        return <ColorFilter key={field.key} field={field} id={id} labelledBy={labelledBy} value={selectedOptions}
           onChange={onChange ? colors => onChange({ ...value, [field.key]: colors }) : undefined} />;
       }
+      if (field.control === 'checkboxes') {
+        return <FormControl component="fieldset" key={field.key} aria-labelledby={labelledBy}>
+          {!labelledBy && <FormLabel component="legend">{field.label}</FormLabel>}
+          <FormGroup>
+            {field.options.map(option => <FormControlLabel key={option.value} label={optionLabel(option)}
+              control={<Checkbox checked={selectedOptions.includes(option.value)} onChange={event => onChange?.({
+                ...value, [field.key]: event.target.checked
+                  ? [...selectedOptions, option.value] : selectedOptions.filter(item => item !== option.value),
+              })} />} />)}
+          </FormGroup>
+          {selectedOptions.some(item => !field.options.some(option => option.value === item)) &&
+            <Button size="small" sx={{ alignSelf: 'start' }} onClick={() => onChange?.({ ...value, [field.key]: [] })}>{t('clearFilter')}</Button>}
+        </FormControl>;
+      }
       const current = typeof selected === 'string' ? selected : '';
+      if (field.control === 'range') {
+        const [min = '', max = ''] = current.split(':');
+        const change = (low: string, high: string) => onChange?.({ ...value, [field.key]: low || high ? `${low}:${high}` : '' });
+        return <Stack key={field.key} spacing={1}>
+          {(field.range || current) && <Stack direction="row" gap={1}>
+            {[['minimum', min, field.range?.min], ['maximum', max, field.range?.max]].map(([key, bound, placeholder], index) =>
+              <TextField key={key} fullWidth size="small" value={bound} label={t(key as 'minimum' | 'maximum')}
+                placeholder={placeholder ? format.number(Number(placeholder), { maximumFractionDigits: 6 }) : undefined}
+                slotProps={{ htmlInput: { inputMode: 'decimal', maxLength: 24 } }}
+                onChange={event => index === 0 ? change(event.target.value, max) : change(min, event.target.value)} />)}
+          </Stack>}
+          {field.unit && <Typography variant="caption">{field.unit}</Typography>}
+          {current && <Button size="small" sx={{ alignSelf: 'start' }} onClick={() => change('', '')}>{t('clearFilter')}</Button>}
+        </Stack>;
+      }
       const label = labelledBy ? undefined : field.label;
       const state = onChange
         ? { value: current, onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -105,8 +157,8 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop',
             '& select option': { color: 'text.primary' },
           } : undefined}>
           <option value="">{t('all')}</option>
-          {current && !field.options.some(option => option.value === current) && <option value={current}>{current}</option>}
-          {field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          {current && !field.options.some(option => option.value === current) && <option hidden={!!field.scope} value={current}>{field.selected_label ?? current}</option>}
+          {field.options.map(option => <option key={option.value} value={option.value}>{optionLabel(option)}</option>)}
         </TextField>
         : <TextField key={field.key} fullWidth id={id} label={label} {...state}
           helperText={field.source === 'type' ? t('typeHint') : undefined}
