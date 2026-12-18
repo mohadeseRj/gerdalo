@@ -9,6 +9,10 @@ return [
     'products' => [
         'description_max_chars' => (int) env('CATALOG_PRODUCT_DESCRIPTION_MAX_CHARS', 20000),
     ],
+    'raw_models' => [
+        'photo_max_kb' => 5120,
+        'print_file_max_kb' => (int) env('CATALOG_PRINT_FILE_MAX_KB', 51200),
+    ],
     'images' => [
         'disk' => env('CATALOG_IMAGE_DISK', 'public'),
         'max_kb' => (int) env('CATALOG_IMAGE_MAX_KB', 5120),

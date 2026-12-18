@@ -29,6 +29,11 @@ return [
     */
 
     'disks' => [
+        'catalog_print_files' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/catalog-print-files'),
+            'throw' => true,
+        ],
 
         'designer_files' => [
             'driver' => 'local',

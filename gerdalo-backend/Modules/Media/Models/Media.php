@@ -151,7 +151,7 @@ class Media extends Model
      */
     public function getUrlAttribute(): ?string
     {
-        if (! $this->path) {
+        if (! $this->path || $this->disk === 'catalog_print_files') {
             return null;
         }
 
@@ -166,7 +166,7 @@ class Media extends Model
 
     public function getFullPathAttribute(): ?string
     {
-        if (! $this->path) {
+        if (! $this->path || $this->disk === 'catalog_print_files') {
             return null;
         }
 

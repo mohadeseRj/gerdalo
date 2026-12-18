@@ -13,7 +13,7 @@ class CatalogAdminImageTest extends TestCase
 {
     use RefreshDatabase;
     use \Tests\PublishesCatalogFixtures;
-    private function admin(array$permissions=['catalog.images.view','catalog.images.manage']):User{$this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);$u=User::create(['identifier'=>uniqid('image-'),'email'=>uniqid().'@example.test','first_name'=>'Image','last_name'=>'Admin','password'=>bcrypt('x'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);$u->givePermissionTo($permissions);$this->actingAs($u,'api');return$u;}
+    private function admin(array$permissions=['catalog.images.view','catalog.images.manage']):User{$this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);$u=User::create(['email'=>uniqid().'@example.test','first_name'=>'Image','last_name'=>'Admin','password'=>bcrypt('x'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);$u->givePermissionTo($permissions);$this->actingAs($u,'api');return$u;}
     private function product():Product{$c=Category::create(['name'=>'C','slug'=>uniqid('c')]);$m=ProductModel::create(['category_id'=>$c->id,'name'=>'M','slug'=>uniqid('m')]);return Product::create(['name'=>'P','title'=>'P','slug'=>uniqid('p'),'product_model_id'=>$m->id,'status'=>'draft']);}
     private function data(string$name='photo.jpg',bool$primary=true):array{return['image'=>UploadedFile::fake()->image($name,1200,800),'is_primary'=>$primary?'1':'0','position'=>'2','alt'=>['fa'=>'نمای محصول','en'=>'Product view']];}
 

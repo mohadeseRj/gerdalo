@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder;
+use Modules\Catalog\Models\Category;
+use Modules\Catalog\Models\ProductModel;
+use Modules\Catalog\Services\RawCatalogMedia;
+use Modules\Users\Models\User;
+use Tests\TestCase;
+
+final class RawCatalogModelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const API = '/api/v1/admin/catalog/raw-products';
+
+    public function test_raw_model_reuses_variants_and_publishes_only_with_a_default_photo(): void
+    {
+        $this->admin();
+        Storage::fake('public');
+        $category = Category::create(['name' => 'T-shirts', 'slug' => 't-shirts']);
+        $legacy = ProductModel::create(['category_id' => $category->id, 'name' => 'Legacy', 'slug' => 'legacy']);
+        $input = $this->payload($category->id);
+        $this->postJson(self::API, $input)->assertUnprocessable()->assertJsonValidationErrors('media');
+        $this->assertDatabaseCount('product_models', 1);
+        $cover = $this->photo('cover.png');
+        $red = $this->photo('red.jpg');
+        $input['media'] = [
+            ['media_id' => $cover['id'], 'color_key' => null, 'kind' => 'photo', 'is_default' => true],
+            ['media_id' => $red['id'], 'color_key' => 'red', 'kind' => 'photo', 'is_default' => true],
+        ];
+        $result = $this->postJson(self::API, $input)->assertCreated()->assertJsonPath('combinations.0.price_toman', 120000)
+            ->assertJsonPath('media.1.color_key', 'red')->assertJsonPath('print_areas.0.pixel_width', 2400);
+        $id = $result->json('id');
+        $url = self::API.'/'.$id;
+        $public = '/api/v1/raw-products/'.rawurlencode($result->json('slug'));
+        $this->getJson("$public?locale=fa")->assertOk()->assertJsonPath('name', 'تی‌شرت خام')->assertJsonPath('photo', $cover['url'])
+            ->assertJsonPath('colors.0.photo', $red['url'])->assertJsonPath('colors.1.photo', null)->assertJsonMissingPath('print_areas');
+        $this->getJson("$public?locale=en")->assertNotFound();
+        $this->getJson(self::API.'?q=تی‌شرت&category_id='.$category->id)->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('counts.published', 1)->assertJsonPath('items.0.stock', 6)->assertJsonPath('items.0.price_toman', 120000);
+        $this->getJson(self::API.'/'.$legacy->id)->assertNotFound();
+        $this->assertDatabaseHas('catalog_variants', ['product_model_id' => $id, 'color' => 'قرمز', 'size' => 'M']);
+        $this->assertDatabaseCount('inventory_changes', 2);
+
+        $duplicateDefault = $input;
+        $duplicateDefault['media'][] = $input['media'][1];
+        $this->putJson($url, $duplicateDefault + ['version' => 1])->assertUnprocessable()
+            ->assertJsonValidationErrors('media.2.is_default');
+        $input['color_keys'] = ['red'];
+        $input['combinations'] = [$input['combinations'][0]];
+        $input['combinations'][0]['stock'] = 1;
+        $input['status'] = 'inactive';
+        $this->putJson($url, $input + ['version' => 1])->assertOk()->assertJsonPath('version', 2)->assertJsonCount(1, 'combinations');
+        $this->putJson($url, $input + ['version' => 1])->assertConflict();
+        $this->getJson("$public?locale=fa")->assertNotFound();
+        $this->assertDatabaseHas('catalog_variants', ['product_model_id' => $id, 'color' => 'آبی', 'selection_enabled' => false, 'stock' => 3]);
+        $this->assertDatabaseHas('inventory_changes', ['before' => 3, 'after' => 1, 'delta' => -2]);
+    }
+
+    public function test_server_checks_file_contents_sizes_and_private_access(): void
+    {
+        $this->admin();
+        Storage::fake('public');
+        Storage::fake(RawCatalogMedia::PRIVATE_DISK);
+
+        $this->post(self::API.'/media', ['kind' => 'photo', 'file' => UploadedFile::fake()->image('big.png')->size(5121)], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->post(self::API.'/media', ['kind' => 'photo', 'file' => UploadedFile::fake()->createWithContent('script.png', '<?php echo "test";')], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->post(self::API.'/media', ['kind' => 'mockup', 'file' => UploadedFile::fake()->createWithContent('wrong.ai', 'plain text')], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+
+        $path = tempnam(sys_get_temp_dir(), 'catalog-print-test-');
+        try {
+            $archive = new \ZipArchive;
+            $this->assertTrue($archive->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
+            $archive->addFromString('instructions.txt', 'Print guide');
+            $archive->close();
+            $zip = UploadedFile::fake()->createWithContent('mockup.zip', file_get_contents($path));
+        } finally {
+            unlink($path);
+        }
+        $file = $this->post(self::API.'/media', ['kind' => 'mockup', 'file' => $zip], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('url', null)->assertJsonMissingPath('path')->json('id');
+        $record = DB::table('media')->find($file);
+        $this->assertNotSame('mockup.zip', $record->filename);
+        Storage::disk(RawCatalogMedia::PRIVATE_DISK)->assertExists($record->path);
+        Storage::disk('public')->assertMissing($record->path);
+        $this->get(self::API.'/media/'.$file.'/file')->assertOk()->assertHeader('Content-Type', 'application/octet-stream')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->getJson('/api/fa/v1/media/'.$file)->assertOk()->assertJsonPath('data.url', null);
+
+        $category = Category::create(['name' => 'Mugs', 'slug' => 'mugs']);
+        $input = $this->payload($category->id);
+        $input['status'] = 'draft';
+        $input['media'] = [['media_id' => $file, 'color_key' => 'red', 'kind' => 'mockup', 'is_default' => false]];
+        $input['print_areas'][0]['guide_media_id'] = $file;
+        $this->postJson(self::API, $input)->assertCreated()->assertJsonPath('print_areas.0.guide.url', null);
+        $this->deleteJson('/api/fa/v1/media/'.$file)->assertConflict();
+
+        config(['catalog.raw_models.print_file_max_kb' => 1]);
+        $this->post(self::API.'/media', ['kind' => 'mockup', 'file' => $zip->size(2)], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('file');
+        $admin = User::create(['email' => 'raw-reader@example.test', 'first_name' => 'Test', 'last_name' => 'Reader',
+            'password' => bcrypt('test'), 'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true]);
+        $this->actingAs($admin, 'api')->getJson(self::API.'/media/'.$file.'/file')->assertForbidden();
+    }
+
+    private function admin(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $actor = User::create(['email' => 'raw-admin@example.test', 'first_name' => 'Test', 'last_name' => 'Admin',
+            'password' => bcrypt('test'), 'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true]);
+        $actor->givePermissionTo(['catalog.products.create', 'catalog.products.view', 'catalog.products.update', 'catalog.products.publish',
+            'catalog.images.manage', 'catalog.images.view', 'catalog.variants.manage', 'catalog.inventory.adjust']);
+        $this->actingAs($actor, 'api');
+    }
+
+    private function photo(string $name): array
+    {
+        return $this->post(self::API.'/media', ['kind' => 'photo', 'file' => UploadedFile::fake()->image($name, 30, 30)], ['Accept' => 'application/json'])
+            ->assertCreated()->json();
+    }
+
+    private function payload(int $category): array
+    {
+        return [
+            'category_id' => $category, 'status' => 'published',
+            'translations' => ['fa' => ['name' => 'تی‌شرت خام', 'description' => 'تی‌شرت برای چاپ']],
+            'color_keys' => ['red', 'blue'], 'size_keys' => ['m'],
+            'options' => [['name' => 'مدل', 'values' => ['یقه گرد']]],
+            'combinations' => array_map(fn (string $color) => [
+                'color_key' => $color, 'size_key' => 'm', 'values' => ['یقه گرد'], 'price_toman' => 120000, 'stock' => 3, 'is_active' => true,
+            ], ['red', 'blue']),
+            'media' => [],
+            'print_areas' => [[
+                'name' => 'جلو', 'width_mm' => 200, 'height_mm' => 280,
+                'safe_margin_mm' => 10, 'pixel_width' => 2400, 'pixel_height' => 3360, 'guide_media_id' => null,
+            ]],
+        ];
+    }
+}

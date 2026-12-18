@@ -36,6 +36,32 @@ final class CatalogProductAttributes
         return $result;
     }
 
+    public function normalizeTemplate(int $categoryId, array $entries, array $previous): array
+    {
+        if ($entries === []) {
+            return $previous;
+        }
+
+        DB::table('catalog_categories')->where('id', $categoryId)->lockForUpdate()->first();
+        abort_unless($this->settings->activeRevision(true), 409, 'تنظیمات فیلترها هنوز فعال نیستند.');
+        $values = array_column($previous, null, 'filter_id');
+        $fields = array_column($this->manualFields($categoryId), null, 'id');
+        foreach ($entries as $index => $entry) {
+            $id = (int) $entry['filter_id'];
+            $field = $fields[$id] ?? null;
+            if ($field === null) {
+                throw ValidationException::withMessages(["attributes.$index.filter_id" => 'این ویژگی برای دستهٔ کالا در دسترس نیست.']);
+            }
+            $path = "attributes.$index.value";
+            $value = $field['kind'] === 'multi_select'
+                ? $this->selectedOptions($entry['value'], array_map('intval', array_column($field['options'], 'id')), $path)
+                : $this->scalar($field['kind'], $entry['value'], $path);
+            $values[$id] = ['filter_id' => $id, 'value' => $value];
+        }
+
+        return array_values($values);
+    }
+
     private function manualFields(int $categoryId): array
     {
         return array_values(array_filter(

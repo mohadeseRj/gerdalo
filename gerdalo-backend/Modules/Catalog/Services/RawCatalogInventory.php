@@ -1,0 +1,153 @@
+<?php
+
+namespace Modules\Catalog\Services;
+
+use App\Models\Language;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Models\ProductModel;
+use Modules\Catalog\Models\Variant;
+use Modules\Users\Models\User;
+
+final class RawCatalogInventory
+{
+    public function coordinates(array $settings): array
+    {
+        $colors = $settings['color_keys'] ?: [null];
+        $sizes = $settings['size_keys'] ?: [null];
+        $groups = array_column($settings['options'], 'values');
+        $total = count($colors) * count($sizes) * array_product(array_map('count', $groups));
+        if ($total > 300) {
+            throw ValidationException::withMessages(['combinations' => 'تعداد ترکیب‌های رنگ، سایز و گزینه‌ها باید حداکثر ۳۰۰ مورد باشد.']);
+        }
+
+        $choices = [[]];
+        foreach ($groups as $values) {
+            $choices = array_merge(...array_map(
+                fn (array $selected) => array_map(fn (string $value) => [...$selected, $value], $values),
+                $choices,
+            ));
+        }
+        $result = [];
+        foreach ($colors as $color) {
+            foreach ($sizes as $size) {
+                foreach ($choices as $values) {
+                    $result[$this->key($color, $size, $values)] = ['color_key' => $color, 'size_key' => $size, 'values' => $values];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    public function validate(array $settings, array $rows): array
+    {
+        foreach ($settings['options'] as $index => $option) {
+            if (count(array_unique(array_map('mb_strtolower', $option['values']))) !== count($option['values'])) {
+                throw ValidationException::withMessages(["options.$index.values" => 'مقدارهای هر گزینه باید متفاوت باشند.']);
+            }
+        }
+        if (count(array_unique(array_map('mb_strtolower', array_column($settings['options'], 'name')))) !== count($settings['options'])) {
+            throw ValidationException::withMessages(['options' => 'نام گزینه‌ها باید متفاوت باشد.']);
+        }
+        $expected = $this->coordinates($settings);
+        $result = [];
+        foreach ($rows as $index => $row) {
+            $key = $this->key($row['color_key'], $row['size_key'], $row['values']);
+            if (! isset($expected[$key]) || isset($result[$key])) {
+                throw ValidationException::withMessages(["combinations.$index" => 'این ترکیب نامعتبر یا تکراری است.']);
+            }
+            $result[$key] = [
+                'price_toman' => (int) $row['price_toman'], 'stock' => (int) $row['stock'], 'is_active' => (bool) $row['is_active'],
+            ];
+        }
+        if (count($expected) !== count($result)) {
+            throw ValidationException::withMessages(['combinations' => 'قیمت و موجودی همهٔ ترکیب‌ها را وارد کنید.']);
+        }
+
+        return $result;
+    }
+
+    public function present(ProductModel $model): array
+    {
+        $variants = $model->variants()->whereNotNull('raw_combination_key')->where('selection_enabled', true)
+            ->get(['raw_combination_key', 'price_toman', 'stock', 'is_active'])->keyBy('raw_combination_key');
+        $rows = [];
+        foreach ($this->coordinates($model->raw_settings) as $key => $coordinates) {
+            if ($variant = $variants->get($key)) {
+                $rows[] = $coordinates + $variant->only(['price_toman', 'stock', 'is_active']);
+            }
+        }
+
+        return $rows;
+    }
+
+    public function sync(ProductModel $model, array $rows, array $choices, User $actor): void
+    {
+        $current = $model->variants()->whereNotNull('raw_combination_key')->lockForUpdate()->get()->keyBy('raw_combination_key');
+        $coordinates = $this->coordinates($model->raw_settings);
+        $languages = AdminTranslationService::languages()->pluck('code')->all();
+        $defaultLocale = Language::defaultCode();
+        $labels = [
+            'color' => array_column($choices['color'], 'labels', 'key'),
+            'size' => array_column($choices['size'], 'labels', 'key'),
+        ];
+        foreach ($rows as $key => $values) {
+            $variant = $current->get($key) ?? new Variant;
+            $before = $variant->stock ?? 0;
+            $variant->fill($values);
+            $variant->selection_enabled = true;
+            if (! $variant->isDirty()) {
+                continue;
+            }
+            abort_unless($actor->can('catalog.variants.manage'), 403);
+            abort_if($before !== $values['stock'] && ! $actor->can('catalog.inventory.adjust'), 403);
+            $combination = $coordinates[$key];
+            $texts = [];
+            foreach ($languages as $locale) {
+                $texts[$locale] = [
+                    'color' => $this->label($labels['color'], $combination['color_key'], $locale),
+                    'size' => $this->label($labels['size'], $combination['size_key'], $locale),
+                    'model' => $combination['values'] === [] ? null : implode(' / ', $combination['values']),
+                ];
+            }
+            $variant->fill($texts[$defaultLocale] ?? []);
+            if (! $variant->exists) {
+                $variant->product_model_id = $model->id;
+                $variant->raw_combination_key = $key;
+                $variant->sku = "RAW-{$model->id}-{$key}";
+            } else {
+                $variant->version++;
+            }
+            $variant->save();
+            $translations = [];
+            foreach ($texts as $locale => $text) {
+                $translations[] = $text + ['locale' => $locale, 'entity_type' => 'variant', 'variant_id' => $variant->id, 'status' => 'published'];
+            }
+            DB::table('content_translations')->upsert($translations, ['variant_id', 'locale'], ['color', 'size', 'model']);
+            if ($before !== $variant->stock) {
+                DB::table('inventory_changes')->insert([
+                    'variant_id' => $variant->id, 'actor_id' => $actor->id, 'before' => $before, 'after' => $variant->stock,
+                    'delta' => $variant->stock - $before, 'reason' => 'ویرایش کالای خام', 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        }
+
+        $retired = $current->toBase()->except(array_keys($rows))->where('selection_enabled', true);
+        if ($retired->isNotEmpty()) {
+            abort_unless($actor->can('catalog.variants.manage'), 403);
+            DB::table('catalog_variants')->whereIntegerInRaw('id', $retired->pluck('id')->all())
+                ->update(['selection_enabled' => false, 'is_active' => false, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
+        }
+    }
+
+    private function key(?string $color, ?string $size, array $values): string
+    {
+        return hash('sha256', json_encode([$color, $size, $values], JSON_THROW_ON_ERROR));
+    }
+
+    private function label(array $labels, ?string $key, string $locale): ?string
+    {
+        return $key === null ? null : ($labels[$key][$locale] ?? $labels[$key]['en']);
+    }
+}

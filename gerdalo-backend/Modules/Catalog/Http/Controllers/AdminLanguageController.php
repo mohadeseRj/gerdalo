@@ -36,6 +36,7 @@ class AdminLanguageController
             } else {
                 DB::table('languages')->insert(['code'=>$newCode,'name'=>$data['name'],'direction'=>$data['direction'],'is_active'=>$data['is_active'],'position'=>$data['position']]);
                 DB::table('content_translations')->where('locale',$code)->update(['locale'=>$newCode]);
+                DB::table('catalog_raw_model_translations')->where('locale', $code)->update(['locale' => $newCode]);
                 if ($filterRevision !== null) {
                     $changed = DB::table('catalog_filter_translations')->where('locale', $code)->update(['locale' => $newCode]);
                     $changed += DB::table('catalog_filter_option_translations')->where('locale', $code)->update(['locale' => $newCode]);
@@ -59,7 +60,8 @@ class AdminLanguageController
             $filterRevision = $this->filterSettings->activeRevision(true);
             $language = Language::findOrFail($code);
             abort_if($language->is_default, 422, 'Default language cannot be deleted.');
-            abort_if(DB::table('content_translations')->where('locale', $code)->exists(), 409, 'Language has content translations.');
+            abort_if(DB::table('content_translations')->where('locale', $code)->exists()
+                || DB::table('catalog_raw_model_translations')->where('locale', $code)->exists(), 409, 'Language has content translations.');
             if ($filterRevision !== null) {
                 abort_if(
                     DB::table('catalog_filter_translations')->where('locale', $code)->exists()

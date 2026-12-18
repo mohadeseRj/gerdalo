@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Catalog\Http\Controllers\CatalogFilterController;
 use Modules\Catalog\Http\Controllers\CategoryFilterController;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
+use Modules\Catalog\Http\Controllers\RawCatalogController;
 use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
 use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 use Modules\Catalog\Http\Controllers\TranslationPublicationController;
@@ -19,6 +20,16 @@ class CatalogServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::prefix('raw-products')->group(function () {
+                Route::get('', [RawCatalogController::class, 'index'])->middleware('permission:catalog.products.view');
+                Route::get('form', [RawCatalogController::class, 'form'])->middleware('permission:catalog.products.create');
+                Route::get('media', [RawCatalogController::class, 'library'])->middleware('permission:catalog.images.manage');
+                Route::post('media', [RawCatalogController::class, 'upload'])->middleware(['permission:catalog.images.manage', 'throttle:30,1']);
+                Route::get('media/{id}/file', [RawCatalogController::class, 'download'])->whereNumber('id')->middleware('permission:catalog.images.view');
+                Route::get('{id}', [RawCatalogController::class, 'form'])->whereNumber('id')->middleware('permission:catalog.products.view');
+                Route::post('', [RawCatalogController::class, 'save'])->middleware('permission:catalog.products.create');
+                Route::put('{id}', [RawCatalogController::class, 'save'])->whereNumber('id')->middleware('permission:catalog.products.update');
+            });
             Route::middleware('permission:catalog.filters.manage')->group(function () {
                 Route::get('filters', [CatalogFilterController::class, 'settings']);
                 Route::put('filters', [CatalogFilterController::class, 'update']);
@@ -69,6 +80,7 @@ class CatalogServiceProvider extends ServiceProvider
                 $language->is_active=(bool)$language->is_active; $language->is_default=(bool)$language->is_default; return $language;
             })));
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
+        Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
         Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);

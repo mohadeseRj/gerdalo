@@ -235,6 +235,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const productsPath = normalizePath(PageUrls.Website.Products);
+  const rawProductsPath = normalizePath(PageUrls.Website.RawProducts);
   const blogPath = normalizePath(PageUrls.Website.BlogList);
   const designersPath = normalizePath(PageUrls.Website.Designers);
   const footerPaths = [PageUrls.Website.About, PageUrls.Website.Contact, PageUrls.Website.PrivacyPolicy, PageUrls.Website.Terms];
@@ -242,6 +243,7 @@ export async function proxy(request: NextRequest) {
     || normalizedPath === "/" || footerPaths.some(path => normalizePath(path) === normalizedPath)
     || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
+    || normalizedPath.startsWith(rawProductsPath + "/")
     || normalizedPath === designersPath || normalizedPath.startsWith(designersPath + "/");
   if (locale === "fa" && usesPersianRewrite && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
     // Let an internal Persian rewrite resolve the route instead of canonicalizing it a second time.

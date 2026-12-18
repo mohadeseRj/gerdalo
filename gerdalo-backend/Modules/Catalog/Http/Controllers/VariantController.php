@@ -50,6 +50,7 @@ class VariantController
         $data = $this->validateInput($request, $id);
         return DB::transaction(function () use ($data, $id) {
             $variant = Variant::findOrFail($id);
+            abort_if($variant->raw_combination_key !== null, 409, 'این ترکیب در صفحهٔ کالای خام ویرایش می‌شود.');
             $product = $this->lockDesignerProduct($variant);
             abort_if($variant->version !== (int) $data['version'], 409, 'Variant changed; reload before editing.');
             $basePrice = (int) $data['price_toman'];
@@ -77,6 +78,7 @@ class VariantController
         $data=$request->validate(['stock'=>['required','integer','min:0','max:2147483647'],'reason'=>['required','string','max:500'],'version'=>['required','integer','min:1']]);
         return DB::transaction(function () use ($data, $request, $id) {
             $variant = Variant::findOrFail($id);
+            abort_if($variant->raw_combination_key !== null, 409, 'موجودی این ترکیب در صفحهٔ کالای خام ویرایش می‌شود.');
             $this->lockDesignerProduct($variant);
             $updated = DB::table('catalog_variants')->where('id', $id)->where('version', $data['version'])
                 ->update(['stock' => $data['stock'], 'version' => $data['version'] + 1, 'updated_at' => now()]);
@@ -104,7 +106,7 @@ class VariantController
     {
         $rules=['product_model_id'=>[$id===null?'required':'prohibited','integer','exists:product_models,id'],'sku'=>['required','string','max:255',Rule::unique('catalog_variants')->ignore($id)],'price_toman'=>['required','integer','min:0','max:9007199254740991'],'stock'=>[$id===null?'required':'prohibited','integer','min:0','max:2147483647'],'is_active'=>['required','boolean'],'reason'=>[$id===null?'required':'prohibited','string','max:500'],'version'=>[$id===null?'prohibited':'required','integer','min:1'],'translations'=>['required','array']];
         if ($id === null) {
-            $rules['product_model_id'] = ['required', 'integer', Rule::exists('product_models', 'id')->where('studio_generated', 0)];
+            $rules['product_model_id'] = ['required', 'integer', Rule::exists('product_models', 'id')->where('studio_generated', 0)->whereNull('raw_status')];
         }
         $rules['color_key'] = $rules['size_key'] = ['sometimes', 'nullable', 'string', 'max:24'];
         foreach(AdminTranslationService::languages() as $language){$c=$language->code;$rules["translations.$c"]=['required','array'];foreach(['color','size','model']as$f)$rules["translations.$c.$f"]=['nullable','string','max:255',function($a,$v,$fail){if($v!==null&&preg_match('/<\s*script\b|javascript\s*:|on\w+\s*=/iu',(string)$v))$fail("The $a field contains unsafe content.");}];}

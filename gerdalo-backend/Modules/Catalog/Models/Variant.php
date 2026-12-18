@@ -8,7 +8,7 @@ class Variant extends Model
 {
     protected $table = 'catalog_variants';
     protected $fillable = ['product_model_id', 'sku', 'price_toman', 'stock', 'is_active', 'color', 'size', 'model'];
-    protected $casts = ['is_active' => 'boolean', 'price_toman'=>'integer', 'stock'=>'integer', 'version'=>'integer'];
+    protected $casts = ['is_active' => 'boolean', 'selection_enabled' => 'boolean', 'price_toman'=>'integer', 'stock'=>'integer', 'version'=>'integer'];
 
     protected static function booted(): void
     {

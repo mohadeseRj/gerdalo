@@ -15,14 +15,14 @@ final class DesignerModelOptions
     {
         $active = fn ($variants) => $variants->where('is_active', true);
 
-        return ProductModel::query()->where('product_type', $type)->where('studio_generated', false)
+        return ProductModel::query()->where('product_type', $type)->availableToStudio()
             ->whereHas('variants', $active)->with(['variants' => $active])->orderBy('id');
     }
 
     public function category(string $type, ?int $selectedCategory): ?int
     {
         return $selectedCategory ?? ProductModel::query()->where('product_type', $type)
-            ->where('studio_generated', false)->orderBy('id')->value('category_id');
+            ->availableToStudio()->orderBy('id')->value('category_id');
     }
 
     public function sync(Product $product, Collection $models): void

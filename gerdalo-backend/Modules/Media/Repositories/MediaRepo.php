@@ -343,7 +343,21 @@ class MediaRepo
             }
 
             // Soft delete
-            $media->delete();
+            $deleted = DB::transaction(function () use ($id) {
+                $locked = Media::query()->lockForUpdate()->find($id);
+                if ($locked === null) {
+                    return true;
+                }
+                if (DB::table('catalog_model_media')->where('media_id', $id)->exists()
+                    || DB::table('catalog_model_print_areas')->where('guide_media_id', $id)->exists()) {
+                    return false;
+                }
+
+                return $locked->delete();
+            });
+            if (! $deleted) {
+                return $this->errorResponse('MEDIA_IN_USE', 'This file is in use by a raw catalog item.', 409);
+            }
 
             Log::info('Media soft deleted', [
                 'media_id' => $media->id,

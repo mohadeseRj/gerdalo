@@ -1,0 +1,107 @@
+import apiClient from '@/lib/api-client';
+import { authService } from '@/services/auth.service';
+import type { AdminLanguage, VariantChoices } from './catalogAdminService';
+import type { AttributeValue } from './catalogAttributesService';
+
+export type RawStatus = 'draft' | 'published' | 'inactive';
+export type RawCategory = { id: number; name: string };
+export type RawFile = { id: number; name: string; url: string | null; size: number };
+export type RawMedia = {
+  color_key: string | null;
+  kind: 'photo' | 'mockup';
+  media_id: number;
+  is_default: boolean;
+  file?: RawFile | null;
+};
+export type RawArea = {
+  name: string;
+  width_mm: number;
+  height_mm: number;
+  safe_margin_mm: number;
+  pixel_width: number;
+  pixel_height: number;
+  guide_media_id: number | null;
+  guide?: RawFile | null;
+};
+export type RawOption = { name: string; values: string[] };
+export type RawCombination = {
+  color_key: string | null;
+  size_key: string | null;
+  values: string[];
+  price_toman: number;
+  stock: number;
+  is_active: boolean;
+};
+export type RawText = Partial<Record<'name' | 'description' | 'print_description' | 'seo_title' | 'seo_description', string | null>>;
+export type RawDraft = {
+  version?: number;
+  status: RawStatus;
+  category_id: number | '';
+  product_type: string | null;
+  translations: Record<string, RawText>;
+  color_keys: string[];
+  size_keys: string[];
+  options: RawOption[];
+  combinations: RawCombination[];
+  media: RawMedia[];
+  print_areas: RawArea[];
+  attributes: AttributeValue[];
+};
+export type RawItem = RawDraft & { id: number; slug: string; version: number };
+export type RawFormData = {
+  item: RawItem | null;
+  languages: AdminLanguage[];
+  categories: RawCategory[];
+  product_types: string[];
+  choices: VariantChoices;
+  print_file_max_kb: number;
+};
+export type RawList = {
+  items: { id: number; name: string; category_id: number; status: RawStatus; price_toman: number | null; stock: number; photo: string | null }[];
+  categories: RawCategory[];
+  counts: Partial<Record<RawStatus, number>>;
+  total: number;
+};
+export type PublicRawItem = {
+  name: string;
+  description: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  photo: string;
+  colors: { key: string; label: string; swatch: string; photo: string | null }[];
+};
+
+const endpoint = '/v1/admin/catalog/raw-products';
+const auth = { requiresAuth: true, cache: 'no-store' } as const;
+
+export const rawCatalogService = {
+  list: (query: URLSearchParams, signal: AbortSignal) => apiClient<RawList>(endpoint + '?' + query, { ...auth, signal }),
+  form: (id: number | null, signal: AbortSignal) => apiClient<RawFormData>(endpoint + (id === null ? '/form' : '/' + id), { ...auth, signal }),
+  save: (id: number | null, draft: RawDraft) => apiClient<RawItem>(id === null ? endpoint : endpoint + '/' + id, {
+    ...auth, method: id === null ? 'POST' : 'PUT',
+    body: JSON.stringify({
+      ...draft, media: draft.media.map(({ file: _, ...entry }) => entry), print_areas: draft.print_areas.map(({ guide: _, ...area }) => area),
+    }),
+  }),
+  library: (kind: RawMedia['kind'], q: string, page: number, signal: AbortSignal) =>
+    apiClient<{ items: RawFile[]; total: number }>(endpoint + '/media?' + new URLSearchParams({ kind, q, page: String(page) }), { ...auth, signal }),
+  upload: (kind: RawMedia['kind'], file: File) => {
+    const body = new FormData();
+    body.append('kind', kind);
+    body.append('file', file);
+    return apiClient<RawFile>(endpoint + '/media', { ...auth, method: 'POST', body });
+  },
+  download: async (file: RawFile) => {
+    const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+    const response = await fetch(base + endpoint + '/media/' + file.id + '/file', {
+      headers: { Authorization: 'Bearer ' + authService.getToken() }, cache: 'no-store',
+    });
+    if (!response.ok) throw new Error('دریافت فایل انجام نشد.');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+};
