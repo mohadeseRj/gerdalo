@@ -15,8 +15,10 @@ export type VersionedItem = { id: number; version: number };
 export type BulkResult = (VersionedItem & { ok: true; translation: CatalogTranslation }) |
   { ok: false; id: number; status: number; errors?: Record<string, string[]> };
 export type VariantTranslation={color?:string|null;size?:string|null;model?:string|null};
-export type AdminVariant={id:number;product_model_id:number;sku:string;price_toman:number;stock:number;is_active:boolean;version:number;translations:Record<string,VariantTranslation>};
-export type VariantPayload={product_model_id?:number;sku:string;price_toman:number;stock?:number;is_active:boolean;reason?:string;version?:number;translations:Record<string,VariantTranslation>};
+export type AdminVariant={id:number;product_model_id:number;sku:string;price_toman:number;stock:number;is_active:boolean;version:number;color:string|null;size:string|null;translations:Record<string,VariantTranslation>};
+export type VariantPayload={product_model_id?:number;sku:string;price_toman:number;stock?:number;is_active:boolean;reason?:string;version?:number;color_key?:string|null;size_key?:string|null;translations:Record<string,VariantTranslation>};
+export type VariantChoice = { key: string; labels: Record<string, string>; swatch: string | null };
+export type VariantChoices = Record<'color' | 'size', VariantChoice[]>;
 export type InventoryChange={id:number;before:number;after:number;delta:number;reason:string;first_name?:string;last_name?:string;email?:string;created_at:string};
 export type AdminProductImage={id:number;url:string;thumbnail_url:string;is_primary:boolean;position:number;width:number;height:number;size_bytes:number;mime_type:string;translations:Record<string,{alt?:string|null}>};
 const BASE='/v1/admin/catalog';
@@ -39,7 +41,7 @@ export const catalogAdminService = {
   },
   createProduct(data:ProductPayload){return apiClient<AdminProduct>(`${BASE}/products`,{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
   updateProduct(id:number,data:ProductPayload){return apiClient<AdminProduct>(`${BASE}/products/${id}`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
-  variants(productId:number){return apiClient<{languages:AdminLanguage[];variants:AdminVariant[]}>(`${BASE}/products/${productId}/variants`,{requiresAuth:true})},
+  variants(productId:number){return apiClient<{languages:AdminLanguage[];variants:AdminVariant[];choices:VariantChoices}>(`${BASE}/products/${productId}/variants`,{requiresAuth:true})},
   createVariant(data:VariantPayload){return apiClient<AdminVariant>('/v1/admin/variants',{method:'POST',body:JSON.stringify(data),requiresAuth:true})},
   updateVariant(id:number,data:VariantPayload){return apiClient<AdminVariant>(`/v1/admin/variants/${id}`,{method:'PUT',body:JSON.stringify(data),requiresAuth:true})},
   adjustInventory(id:number,data:{stock:number;reason:string;version:number}){return apiClient<AdminVariant>(`/v1/admin/variants/${id}/inventory`,{method:'POST',body:JSON.stringify(data),requiresAuth:true})},

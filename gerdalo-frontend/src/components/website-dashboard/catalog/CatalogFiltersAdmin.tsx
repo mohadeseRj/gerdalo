@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel,
-  FormGroup, FormLabel, LinearProgress, Paper, Stack, Tab, Tabs, TextField, ToggleButton, Typography,
+  FormGroup, FormLabel, LinearProgress, Paper, Stack, Tab, Tabs, TextField, Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import TaxonomyLookup from '@/components/catalog/TaxonomyLookup';
 import { ApiError } from '@/lib/api-client';
 import {
   catalogFilterService, filterSections, filterSources, type FilterDefinition, type FilterLabels,
-  type FilterOption, type FilterSettings, type FilterSource, type PaletteColor,
+  type FilterOption, type FilterSettings, type FilterSource,
 } from '@/services/catalogFilterService';
 import CategoryFilterLibrary from './CategoryFilterLibrary';
 import CatalogAttributeLanguage from '@/components/catalog/CatalogAttributeLanguage';
@@ -68,60 +68,6 @@ function OptionEditor({ option, products, onChange, onProduct, onRemove, disable
       <Button sx={{ alignSelf: 'start' }} color="error" disabled={disabled} onClick={onRemove}>{t('removeOption')}</Button>
     </Stack>
   </Paper>;
-}
-
-function PaletteEditor({ palette, value, onChange, disabled, error }: {
-  palette: PaletteColor[];
-  value: string[] | undefined;
-  onChange: (value: string[] | undefined) => void;
-  disabled: boolean;
-  error?: string;
-}) {
-  const t = useTranslations('common.filterConfiguration');
-  const locale = useLocale() === 'fa' ? 'fa' : 'en';
-  const selected = value ?? [];
-  const toggle = (key: string) => {
-    const next = new Set(selected);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    onChange(palette.filter(color => next.has(color.key)).map(color => color.key));
-  };
-  return <Stack spacing={1}>
-    <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap" justifyContent="space-between">
-      <Typography component="h3" variant="subtitle1">{t('paletteTitle')}</Typography>
-      <Stack direction="row" gap={1} flexWrap="wrap">
-        <Button size="small" type="button" disabled={disabled || selected.length === 0} onClick={() => onChange([])}>
-          {t('clearPalette')}
-        </Button>
-        {value !== undefined && <Button size="small" type="button" disabled={disabled} onClick={() => onChange(undefined)}>
-          {t('resetPalette')}
-        </Button>}
-      </Stack>
-    </Stack>
-    <Box role="group" aria-label={t('paletteTitle')}
-      sx={{
-        display: 'flex', flexWrap: 'wrap', gap: 1,
-        '& .MuiToggleButton-root': {
-          m: 0, minHeight: 44, p: '11px', gap: 0.75, border: '1px solid', borderColor: 'divider', borderRadius: 2,
-          textTransform: 'none',
-          '&.Mui-selected': {
-            p: '10px', borderWidth: 2, borderColor: 'primary.main', color: 'action.active', bgcolor: 'transparent',
-            '&:hover': { bgcolor: 'action.hover' },
-          },
-        },
-      }}>
-      {palette.map(color => <ToggleButton key={color.key} value={color.key} type="button" disabled={disabled}
-        selected={selected.includes(color.key)} onChange={() => toggle(color.key)}>
-        <Box component="span" aria-hidden="true" sx={{
-          width: 18, height: 18, borderRadius: '50%', border: '1px solid', borderColor: 'divider',
-          bgcolor: color.swatch,
-        }} />
-        {color.labels[locale]}
-      </ToggleButton>)}
-    </Box>
-    {value === undefined && <Typography variant="body2" color="text.secondary">{t('automaticPalette')}</Typography>}
-    {error && <Alert severity="error" data-filter-error tabIndex={-1}>{error}</Alert>}
-  </Stack>;
 }
 
 export default function CatalogFiltersAdmin() {
@@ -195,7 +141,6 @@ function SectionFilterConfiguration() {
       const path = `filters.${index}`;
       validateLabels(path + '.labels', filter.labels);
       if (filter.source === 'custom' && filter.options.length === 0) validation[path + '.options'] = [t('optionRequired')];
-      if (filter.source === 'color' && filter.color_keys?.length === 0) validation[path + '.color_keys'] = [t('paletteRequired')];
       filter.options.forEach((option, optionIndex) => validateLabels(`${path}.options.${optionIndex}.labels`, option.labels));
     });
     setErrors(validation);
@@ -249,13 +194,10 @@ function SectionFilterConfiguration() {
             error={Boolean(errors[base + '.source'])} helperText={errors[base + '.source']?.[0]} slotProps={{ select: { native: true } }}
             onChange={event => {
               const source = event.target.value as FilterSource;
-              change(index, { ...filter, source, ...(source === 'color' && { color_keys: filter.color_keys ?? [] }) });
+              change(index, { ...filter, source });
             }}>
             {filterSources.map(source => <option key={source} value={source}>{t(`sources.${source}`)}</option>)}
           </TextField>
-          {filter.source === 'color' && <PaletteEditor palette={settings.color_palette} value={filter.color_keys}
-            onChange={color_keys => change(index, { ...filter, color_keys })} disabled={saving}
-            error={Object.entries(errors).find(([key]) => key === base + '.color_keys' || key.startsWith(base + '.color_keys.'))?.[1][0]} />}
           <FormGroup row>
             <FormLabel component="legend" sx={{ width: '100%' }}>{t('sections')}</FormLabel>
             {filterSections.map(section => <FormControlLabel key={section} label={t(`destinations.${section}`)}

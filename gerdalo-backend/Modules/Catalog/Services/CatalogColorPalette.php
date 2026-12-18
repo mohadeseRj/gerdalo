@@ -44,9 +44,13 @@ final class CatalogColorPalette
     public static function options(?array $keys, array $catalog, ContentLocale $locale): array
     {
         $options = [];
-        foreach ($keys ?? self::keys() as $key) {
-            [$fa, $en, $swatch] = self::COLORS[$key];
-            $label = $locale->locale === 'fa' ? $fa : $en;
+        $choices = array_column(CatalogVariantOptions::choices('color'), null, 'key');
+        foreach ($keys ?? array_keys($choices) as $key) {
+            if (! isset($choices[$key])) {
+                continue;
+            }
+            ['labels' => $labels, 'swatch' => $swatch] = $choices[$key];
+            $label = $labels[$locale->locale] ?? $labels['en'];
             $existing = mb_strtolower($label);
             if ($keys === null && isset($catalog[$existing])) {
                 $swatch = $catalog[$existing]['swatch'];

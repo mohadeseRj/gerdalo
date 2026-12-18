@@ -30,8 +30,12 @@ final class CatalogVariantFacets
             ->groupBy("variants.{$field}_key")->orderBy('label')->get();
 
         if (! $color) {
+            $sizes = array_column(CatalogVariantOptions::choices('size'), 'labels', 'key');
+
             return $rows->map(fn (object $row) => [
-                'value' => $row->option_key, 'label' => $row->label, 'count' => (int) $row->product_count,
+                'value' => $row->option_key,
+                'label' => $sizes[$row->option_key][$locale->locale] ?? $sizes[$row->option_key]['en'] ?? $row->label,
+                'count' => (int) $row->product_count,
             ])->all();
         }
 

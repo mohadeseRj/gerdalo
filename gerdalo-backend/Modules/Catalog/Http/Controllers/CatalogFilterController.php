@@ -12,6 +12,7 @@ use Modules\Catalog\Models\Product;
 use Modules\Catalog\Services\CatalogColorPalette;
 use Modules\Catalog\Services\CatalogFilters;
 use Modules\Catalog\Services\CatalogFilterSettings;
+use Modules\Catalog\Services\CatalogVariantOptions;
 use Modules\Log\Services\LogService;
 
 final class CatalogFilterController
@@ -31,7 +32,7 @@ final class CatalogFilterController
         $settings = $this->store->read();
         $ids = collect($settings['filters'])->pluck('options')->flatten(1)->pluck('product_ids')->flatten()->unique()->all();
         $settings['products'] = Product::query()->whereKey($ids)->pluck('name', 'id')->all();
-        $settings['color_palette'] = CatalogColorPalette::choices();
+        $settings['color_palette'] = CatalogVariantOptions::choices('color');
 
         return response()->json($settings)->header('Cache-Control', 'no-store');
     }

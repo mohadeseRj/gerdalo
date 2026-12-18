@@ -15,7 +15,7 @@ class VariantAdminTest extends TestCase
     private function admin(): User
     {
         $this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);
-        $user = User::create(['identifier' => 'variant-admin', 'email' => 'variant@example.test',
+        $user = User::create(['email' => 'variant@example.test',
             'first_name' => 'Test', 'last_name' => 'Admin', 'password' => bcrypt('test'),
             'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true]);
         $user->givePermissionTo(['catalog.variants.view', 'catalog.variants.manage', 'catalog.inventory.adjust']);
@@ -29,8 +29,8 @@ class VariantAdminTest extends TestCase
         $m = ProductModel::create(['category_id' => $c->id, 'name' => 'Mug', 'slug' => 'mug']);
         return ['product_model_id' => $m->id, 'sku' => 'MUG', 'price_toman' => 1000, 'stock' => 5,
             'is_active' => true, 'reason' => 'initial', 'translations' => [
-                'fa' => ['color' => 'قرمز', 'size' => 'بزرگ', 'model' => 'کلاسیک'],
-                'en' => ['color' => 'Red', 'size' => 'Large', 'model' => 'Classic'],
+                'fa' => ['color' => 'قرمز', 'size' => 'L', 'model' => 'کلاسیک'],
+                'en' => ['color' => 'Red', 'size' => 'L', 'model' => 'Classic'],
             ]];
     }
 
@@ -66,6 +66,59 @@ class VariantAdminTest extends TestCase
         $user->revokePermissionTo('catalog.inventory.adjust');
         $this->actingAs($user->fresh(), 'api');
         $this->postJson('/api/v1/admin/variants/1/inventory', [])->assertForbidden();
+    }
+
+    public function test_standard_options_are_read_only_and_supply_variant_translations(): void
+    {
+        $this->admin();
+        $data = $this->data();
+        $product = DB::table('products')->insertGetId([
+            'product_model_id' => $data['product_model_id'], 'name' => 'Mug', 'slug' => 'mug',
+        ]);
+        $this->getJson("/api/v1/admin/catalog/products/$product/variants")->assertOk()
+            ->assertJsonCount(15, 'choices.color')
+            ->assertJsonPath('choices.color.3', ['key' => 'red', 'labels' => ['fa' => 'قرمز', 'en' => 'Red'], 'swatch' => '#dc2626'])
+            ->assertJsonPath('choices.size', fn (array $sizes) => array_column($sizes, 'key') === ['xs', 's', 'm', 'l', 'xl', '2xl', '3xl']);
+        $this->postJson('/api/v1/admin/variants', array_replace_recursive($data, ['translations' => [
+            'en' => ['color' => '#112233'],
+        ]]))->assertUnprocessable()->assertJsonValidationErrors('color_key');
+        $this->postJson('/api/v1/admin/variants', array_replace_recursive($data, ['translations' => [
+            'en' => ['size' => '4XL'],
+        ]]))->assertUnprocessable()->assertJsonValidationErrors('size_key');
+        $this->postJson('/api/v1/admin/variants', $data + ['color_key' => 'new-color'])
+            ->assertUnprocessable()->assertJsonValidationErrors('color_key');
+        $this->assertDatabaseCount('catalog_variants', 0);
+
+        $response = $this->postJson('/api/v1/admin/variants', $data + ['color_key' => 'navy', 'size_key' => '3xl'])
+            ->assertCreated()->assertJsonPath('translations.fa.color', 'سرمه‌ای')
+            ->assertJsonPath('translations.en.color', 'Navy')->assertJsonPath('translations.en.size', '3XL')
+            ->assertJsonPath('translations.en.model', 'Classic');
+        $this->assertDatabaseHas('catalog_variants', ['id' => $response->json('id'), 'color' => 'سرمه‌ای', 'size' => '3XL']);
+    }
+
+    public function test_edit_keeps_legacy_options_until_explicitly_replaced(): void
+    {
+        $this->admin();
+        $data = $this->data();
+        $id = DB::table('catalog_variants')->insertGetId([
+            'product_model_id' => $data['product_model_id'], 'sku' => 'LEGACY', 'stock' => 5, 'price_toman' => 1000,
+            'color' => '#112233', 'size' => 'بزرگ',
+        ]);
+        DB::table('content_translations')->insert([
+            'entity_type' => 'variant', 'variant_id' => $id, 'locale' => 'en', 'status' => 'published',
+            'color' => 'Custom blue', 'size' => 'Large',
+        ]);
+        $url = '/api/v1/admin/variants/'.$id;
+        $edit = ['version' => 1, 'sku' => 'LEGACY', 'price_toman' => 1100, 'is_active' => true, 'translations' => [
+            'fa' => ['model' => 'کلاسیک'], 'en' => ['model' => 'Classic'],
+        ]];
+        $this->putJson($url, $edit)->assertOk()->assertJsonPath('price_toman', 1100)
+            ->assertJsonPath('color', '#112233')->assertJsonPath('size', 'بزرگ')
+            ->assertJsonPath('translations.en.color', 'Custom blue')->assertJsonPath('translations.en.size', 'Large');
+        $this->putJson($url, array_replace($edit, ['version' => 2, 'color_key' => null, 'size_key' => 'xs']))
+            ->assertOk()->assertJsonPath('color', null)->assertJsonPath('size', 'XS')
+            ->assertJsonPath('translations.en.color', null)->assertJsonPath('translations.en.size', 'XS');
+        $this->assertDatabaseHas('catalog_variants', ['id' => $id, 'color' => null, 'size' => 'XS', 'stock' => 5]);
     }
 
     public function test_database_rejects_negative_stock_without_eloquent(): void

@@ -2,10 +2,10 @@
 import {useEffect,useRef,useState} from 'react';
 import {Alert,Box,Button,Chip,CircularProgress,Dialog,DialogActions,DialogContent,DialogTitle,FormControl,FormControlLabel,IconButton,InputLabel,MenuItem,Paper,Select,Snackbar,Stack,Switch,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,TextField,Typography} from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';import EditOutlined from '@mui/icons-material/EditOutlined';import InventoryOutlined from '@mui/icons-material/InventoryOutlined';import HistoryOutlined from '@mui/icons-material/HistoryOutlined';import DeleteOutline from '@mui/icons-material/DeleteOutline';import ArrowUpward from '@mui/icons-material/ArrowUpward';import ArrowDownward from '@mui/icons-material/ArrowDownward';
-import {useTranslations} from 'next-intl';
+import {useLocale,useTranslations} from 'next-intl';
 import {useAuth} from '@/contexts/AuthContext';import {hasPermission} from '@/lib/permissions';
 import {beginSave,imageErrors,inventoryErrors,productErrors,saveFailed,saveSucceeded,type FormState}from '@/lib/catalog-admin-form';
-import {catalogAdminService,type CategoryOption,type AdminLanguage,type AdminProduct,type AdminProductImage,type AdminVariant,type InventoryChange,type ProductPayload,type VariantPayload}from '@/services/catalogAdminService';
+import {catalogAdminService,type CategoryOption,type AdminLanguage,type AdminProduct,type AdminProductImage,type AdminVariant,type InventoryChange,type ProductPayload,type VariantChoice,type VariantChoices,type VariantPayload}from '@/services/catalogAdminService';
 
 import {
   adminName, editableTranslations, firstErrorLocale, fromDateInput, isPublishedAt, localDateInput,
@@ -29,13 +29,52 @@ function productForm(languages: AdminLanguage[], item?: AdminProduct | null): Pr
     translations: editableTranslations('product', languages.map(language => language.code), item?.translations),
   };
 }
-const emptyVariant=(languages:AdminLanguage[]):VariantPayload=>({sku:'',price_toman:0,stock:0,is_active:true,reason:'',translations:Object.fromEntries(languages.map(l=>[l.code,{color:'',size:'',model:''}]))});
+const emptyVariant=(languages:AdminLanguage[]):VariantPayload=>({sku:'',price_toman:0,stock:0,is_active:true,reason:'',translations:Object.fromEntries(languages.map(l=>[l.code,{model:''}]))});
 const apiErrors = translationApiErrors;
+
+function VariantOptionField({ field, choices, variant, selection, onChange, error }: {
+  field: 'color' | 'size';
+  choices: VariantChoice[];
+  variant: AdminVariant | null;
+  selection: string | null | undefined;
+  onChange: (selection: string | null) => void;
+  error?: string;
+}) {
+  const t = useTranslations('common.catalogAdmin');
+  const locale = useLocale();
+  const labels = Object.entries(variant?.translations ?? {}).flatMap(([code, translation]) => {
+    const label = translation[field]?.trim();
+    return label ? [{ code, label }] : [];
+  });
+  const previous = labels.find(({ code }) => code === locale)?.label ?? variant?.[field] ?? labels[0]?.label;
+  const existing = previous && choices.find(choice =>
+    labels.length > 0 && labels.every(({ code, label }) => (
+      label.toLowerCase() === (choice.labels[code] ?? choice.labels.en).toLowerCase()
+    )),
+  );
+  const value = selection === undefined ? (existing ? existing.key : previous ? 'legacy' : '') : selection ?? '';
+
+  return <TextField select fullWidth label={t(field)} value={value}
+    onChange={event => onChange(event.target.value || null)}
+    error={Boolean(error)} helperText={error || t('chooseStandardOption')}>
+    <MenuItem value="">{t(field === 'color' ? 'noColor' : 'noSize')}</MenuItem>
+    {value === 'legacy' && <MenuItem disabled value="legacy">{previous}</MenuItem>}
+    {choices.map(choice => <MenuItem key={choice.key} value={choice.key}>
+      <Stack component="span" direction="row" gap={1} alignItems="center">
+        {choice.swatch && <Box component="span" aria-hidden="true"
+          sx={{ width: 18, height: 18, border: '1px solid', borderColor: 'divider', borderRadius: '50%', bgcolor: choice.swatch }} />}
+        <span dir={field === 'size' ? 'ltr' : 'auto'}>{choice.labels[locale] ?? choice.labels.en}</span>
+      </Stack>
+    </MenuItem>)}
+  </TextField>;
+}
+
 export default function CatalogProductsAdmin({designerId, productId}: {designerId?: string; productId?: string}){
  const t=useTranslations('common.catalogAdmin');const{user}=useAuth();const[items,setItems]=useState<AdminProduct[]>([]),[languages,setLanguages]=useState<AdminLanguage[]>([]),[categories,setCategories]=useState<CategoryOption[]>([]);const[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[page,setPage]=useState(0),[total,setTotal]=useState(0),[search,setSearch]=useState(''),[categoryFilter,setCategoryFilter]=useState(''),[statusFilter,setStatusFilter]=useState('');
  const[open,setOpen]=useState(false),[editing,setEditing]=useState<AdminProduct|null>(null),[form,setForm]=useState<ProductPayload>({category_id:0,base_price_toman:0,discount_percent:0,status:'draft',published_at:null,translations:{}}),[tab,setTab]=useState('fa'),[errors,setErrors]=useState<Record<string,string>>({}),[save,setSave]=useState<FormState>({phase:'idle',message:''});
  const[variants,setVariants]=useState<AdminVariant[]>([]),[variantOpen,setVariantOpen]=useState(false),[variantEditing,setVariantEditing]=useState<AdminVariant|null>(null),[variantForm,setVariantForm]=useState<VariantPayload>({sku:'',price_toman:0,is_active:true,translations:{}}),[variantErrors,setVariantErrors]=useState<Record<string,string>>({});const[inventoryOpen,setInventoryOpen]=useState(false),[inventoryVariant,setInventoryVariant]=useState<AdminVariant|null>(null),[inventory,setInventory]=useState({stock:0,reason:''}),[history,setHistory]=useState<InventoryChange[]|null>(null);const[images,setImages]=useState<AdminProductImage[]>([]),[imageOpen,setImageOpen]=useState(false),[imageEditing,setImageEditing]=useState<AdminProductImage|null>(null),[imageForm,setImageForm]=useState<{file:File|null;alt:Record<string,string>;is_primary:boolean}>({file:null,alt:{},is_primary:false}),[imageFieldErrors,setImageFieldErrors]=useState<Record<string,string>>({});
  const [languageFilter, setLanguageFilter] = useState<LanguageFilter>(emptyLanguageFilter);
+ const [variantChoices, setVariantChoices] = useState<VariantChoices | null>(null);
  const [selection, setSelection] = useState<Selection>({});
  const [initial, setInitial] = useState('');
  const loadSequence = useRef(0);
@@ -88,9 +127,14 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
      setSave({ phase: 'idle', message: '' });
      setTab(activeLanguages.some(language => language.code === 'fa') ? 'fa' : activeLanguages[0]?.code ?? '');
      setVariants([]);
+     setVariantChoices(null);
      setImages([]);
      setOpen(true);
-     if (product && canViewVariants) setVariants((await catalogAdminService.variants(product.id)).variants);
+     if (product && canViewVariants) {
+       const options = await catalogAdminService.variants(product.id);
+       setVariants(options.variants);
+       setVariantChoices(options.choices);
+     }
      if (product && canViewImages) setImages((await catalogAdminService.images(product.id)).images);
    } catch (error) {
      setLoadError(catalogApiMessage(error));
@@ -141,7 +185,18 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
      showErrors(translationApiErrors(error), catalogApiMessage(error));
    }
  };
- const startVariant=(v?:AdminVariant)=>{setVariantEditing(v||null);setVariantForm(v?{sku:v.sku,price_toman:v.price_toman,is_active:v.is_active,version:v.version,translations:Object.fromEntries(languages.map(l=>[l.code,{color:v.translations[l.code]?.color||'',size:v.translations[l.code]?.size||'',model:v.translations[l.code]?.model||''}]))}:{...emptyVariant(languages),price_toman:form.base_price_toman});setVariantErrors({});setVariantOpen(true)};
+ const startVariant = (variant?: AdminVariant) => {
+   if (!variantChoices) return;
+   setVariantEditing(variant ?? null);
+   setVariantForm(variant ? {
+     sku: variant.sku, price_toman: variant.price_toman, is_active: variant.is_active, version: variant.version,
+     translations: Object.fromEntries(languages.map(language => [
+       language.code, { model: variant.translations[language.code]?.model ?? '' },
+     ])),
+   } : { ...emptyVariant(languages), price_toman: form.base_price_toman });
+   setVariantErrors({});
+   setVariantOpen(true);
+ };
  const saveVariant=async()=>{if(!editing)return;const local:Record<string,string>={};if(!variantForm.sku.trim())local.sku='شناسهٔ کالا را وارد کنید.';if(!Number.isSafeInteger(variantForm.price_toman)||variantForm.price_toman<0)local.price_toman='عدد صحیح نامنفی وارد کنید.';if(!variantEditing){if(!Number.isInteger(variantForm.stock)||Number(variantForm.stock)<0)local.stock='عدد صحیح نامنفی وارد کنید.';if(!variantForm.reason?.trim())local.reason='دلیل را وارد کنید.'}if(Object.keys(local).length){setVariantErrors(local);return}setSave(beginSave());try{if(variantEditing)await catalogAdminService.updateVariant(variantEditing.id,variantForm);else await catalogAdminService.createVariant({...variantForm,product_model_id:editing.product_model_id});setVariantOpen(false);const [updated,product]=await Promise.all([catalogAdminService.variants(editing.id),catalogAdminService.product(editing.id)]);setVariants(updated.variants);setEditing(product.product);setSave(saveSucceeded(t('saved')))}catch(e){setVariantErrors(apiErrors(e));setSave(saveFailed(catalogApiMessage(e)))}};
  const adjust=async()=>{if(!inventoryVariant)return;const local=inventoryErrors(inventory);if(Object.keys(local).length){setVariantErrors(local);return}setSave(beginSave());try{await catalogAdminService.adjustInventory(inventoryVariant.id,{...inventory,version:inventoryVariant.version});setInventoryOpen(false);if(editing){const [updated,product]=await Promise.all([catalogAdminService.variants(editing.id),catalogAdminService.product(editing.id)]);setVariants(updated.variants);setEditing(product.product);}setSave(saveSucceeded(t('saved')))}catch(e){setVariantErrors(apiErrors(e));setSave(saveFailed(catalogApiMessage(e)))}};
  const showHistory=async(v:AdminVariant)=>{setHistory(await catalogAdminService.inventoryHistory(v.id))};const categoryName=(id:number)=>adminName(categories.find(c=>c.id===id)?.translations ?? {}) || (id ? `#${id}` : 'بدون دسته');
@@ -177,10 +232,49 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
           disabled={save.phase === 'loading'} onChange={attributes => setForm(current => ({ ...current, attributes }))} />
       </Box>}
       {save.phase === 'error' && <Alert severity="error" role="alert" sx={{ mt: 2 }}>{errors.translations || save.message}</Alert>}
-   {editing&&canViewVariants&&<Box sx={{mt:4}}><Stack direction="row" justifyContent="space-between"><Typography variant="h6">{t('variants')}</Typography><Button startIcon={<AddOutlined/>} onClick={()=>startVariant()} disabled={!canVariant || Boolean(editing.review_status)}>{t('newVariant')}</Button></Stack><TableContainer><Table size="small" aria-label={t('variants')}><TableHead><TableRow><TableCell>{t('sku')}</TableCell><TableCell>{t('combination')}</TableCell><TableCell>{t('price')}</TableCell><TableCell>{t('stock')}</TableCell><TableCell>{t('status')}</TableCell><TableCell>{t('actions')}</TableCell></TableRow></TableHead><TableBody>{variants.map(v=><TableRow key={v.id}><TableCell component="th" scope="row">{v.sku}</TableCell><TableCell>{[v.translations[defaultCode]?.color,v.translations[defaultCode]?.size,v.translations[defaultCode]?.model].filter(Boolean).join(' / ')||t('missingTranslation')}</TableCell><TableCell>{v.price_toman.toLocaleString()}</TableCell><TableCell>{v.stock}</TableCell><TableCell>{v.is_active?t('active'):t('inactive')}</TableCell><TableCell><IconButton aria-label={t('edit')} onClick={()=>startVariant(v)} disabled={!canVariant}><EditOutlined/></IconButton><IconButton aria-label={t('adjustInventory')} onClick={()=>{setInventoryVariant(v);setInventory({stock:v.stock,reason:''});setVariantErrors({});setInventoryOpen(true)}} disabled={!canInventory}><InventoryOutlined/></IconButton><IconButton aria-label={t('history')} onClick={()=>showHistory(v)}><HistoryOutlined/></IconButton></TableCell></TableRow>)}</TableBody></Table></TableContainer></Box>}
+   {editing&&canViewVariants&&<Box sx={{mt:4}}><Stack direction="row" justifyContent="space-between"><Typography variant="h6">{t('variants')}</Typography><Button startIcon={<AddOutlined/>} onClick={()=>startVariant()} disabled={!canVariant || !variantChoices || Boolean(editing.review_status)}>{t('newVariant')}</Button></Stack><TableContainer><Table size="small" aria-label={t('variants')}><TableHead><TableRow><TableCell>{t('sku')}</TableCell><TableCell>{t('combination')}</TableCell><TableCell>{t('price')}</TableCell><TableCell>{t('stock')}</TableCell><TableCell>{t('status')}</TableCell><TableCell>{t('actions')}</TableCell></TableRow></TableHead><TableBody>{variants.map(v=><TableRow key={v.id}><TableCell component="th" scope="row">{v.sku}</TableCell><TableCell>{[v.translations[defaultCode]?.color,v.translations[defaultCode]?.size,v.translations[defaultCode]?.model].filter(Boolean).join(' / ')||t('missingTranslation')}</TableCell><TableCell>{v.price_toman.toLocaleString()}</TableCell><TableCell>{v.stock}</TableCell><TableCell>{v.is_active?t('active'):t('inactive')}</TableCell><TableCell><IconButton aria-label={t('edit')} onClick={()=>startVariant(v)} disabled={!canVariant}><EditOutlined/></IconButton><IconButton aria-label={t('adjustInventory')} onClick={()=>{setInventoryVariant(v);setInventory({stock:v.stock,reason:''});setVariantErrors({});setInventoryOpen(true)}} disabled={!canInventory}><InventoryOutlined/></IconButton><IconButton aria-label={t('history')} onClick={()=>showHistory(v)}><HistoryOutlined/></IconButton></TableCell></TableRow>)}</TableBody></Table></TableContainer></Box>}
    {editing&&canViewImages&&<Box sx={{mt:4}}><Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" gap={1}><Typography variant="h6">{t('images')}</Typography><Button startIcon={<AddOutlined/>} onClick={()=>startImage()} disabled={!canManageImages}>{t('uploadImage')}</Button></Stack>{!images.length?<Alert severity="info" sx={{mt:1}}>{t('imagePlaceholder')}</Alert>:<Stack spacing={1} sx={{mt:1}}>{images.map((image,index)=><Paper variant="outlined" key={image.id} sx={{p:1}}><Stack direction={{xs:'column',sm:'row'}} gap={2} alignItems={{sm:'center'}}><Box component="img" src={image.thumbnail_url} alt={image.translations[defaultCode]?.alt||''} sx={{width:96,height:72,objectFit:'cover',borderRadius:1,bgcolor:'grey.100'}}/><Box flex={1}><Typography>{image.translations[defaultCode]?.alt||t('missingTranslation')}</Typography><Stack direction="row" gap={.5}>{image.is_primary&&<Chip size="small" color="primary" label={t('mainImage')}/>} {languages.map(l=><Chip key={l.code} size="small" label={`${l.code}: ${image.translations[l.code]?.alt?t('translated'):t('missing')}`}/>)}</Stack></Box><Stack direction="row"><IconButton aria-label={t('moveUp')} disabled={!canManageImages||index===0} onClick={()=>reorder(image,-1)}><ArrowUpward/></IconButton><IconButton aria-label={t('moveDown')} disabled={!canManageImages||index===images.length-1} onClick={()=>reorder(image,1)}><ArrowDownward/></IconButton><Button size="small" disabled={!canManageImages||image.is_primary} onClick={()=>makePrimary(image)}>{t('makeMain')}</Button><IconButton aria-label={t('replaceImage')} disabled={!canManageImages} onClick={()=>startImage(image)}><EditOutlined/></IconButton><IconButton aria-label={t('deleteImage')} disabled={!canManageImages} onClick={()=>removeImage(image)}><DeleteOutline/></IconButton></Stack></Stack></Paper>)}</Stack>}</Box>}
   </DialogContent><DialogActions><Button onClick={close} disabled={save.phase==='loading'}>{t('close')}</Button><Button onClick={submit} variant="contained" disabled={save.phase==='loading'||pendingAttributes||(editing?!canUpdate:!canCreate)}>{save.phase==='loading'?<CircularProgress size={20}/>:t('save')}</Button></DialogActions></Dialog>
-  <Dialog open={variantOpen} onClose={()=>setVariantOpen(false)} fullWidth maxWidth="md"><DialogTitle>{variantEditing?t('editVariant'):t('newVariant')}</DialogTitle><DialogContent><Stack spacing={2} sx={{pt:1}}><TextField label={t('sku')} value={variantForm.sku} onChange={e=>setVariantForm(f=>({...f,sku:e.target.value}))} error={!!variantErrors.sku} helperText={variantErrors.sku}/><TextField type="number" label={t('price')} value={variantForm.price_toman} onChange={e=>setVariantForm(f=>({...f,price_toman:Number(e.target.value)}))} error={!!variantErrors.price_toman} helperText={variantErrors.price_toman}/>{!variantEditing&&<><TextField type="number" label={t('stock')} value={variantForm.stock||0} onChange={e=>setVariantForm(f=>({...f,stock:Number(e.target.value)}))} error={!!variantErrors.stock} helperText={variantErrors.stock}/><TextField label={t('reason')} value={variantForm.reason||''} onChange={e=>setVariantForm(f=>({...f,reason:e.target.value}))} error={!!variantErrors.reason} helperText={variantErrors.reason}/></>}<FormControlLabel control={<Switch checked={variantForm.is_active} onChange={e=>setVariantForm(f=>({...f,is_active:e.target.checked}))}/>} label={t('active')}/>{languages.map(l=><Stack key={l.code} direction={{xs:'column',md:'row'}} gap={1} dir={l.direction}><Typography sx={{minWidth:50}}>{l.code}</Typography>{['color','size','model'].map(k=><TextField key={k} fullWidth label={t(k)} value={variantForm.translations[l.code]?.[k as keyof typeof variantForm.translations[string]]||''} onChange={e=>setVariantForm(f=>({...f,translations:{...f.translations,[l.code]:{...f.translations[l.code],[k]:e.target.value}}}))}/>)}</Stack>)}</Stack></DialogContent><DialogActions><Button onClick={()=>setVariantOpen(false)}>{t('cancel')}</Button><Button variant="contained" onClick={saveVariant}>{t('save')}</Button></DialogActions></Dialog>
+  <Dialog open={variantOpen} onClose={() => setVariantOpen(false)} fullWidth maxWidth="md">
+    <DialogTitle>{variantEditing ? t('editVariant') : t('newVariant')}</DialogTitle>
+    <DialogContent>
+      <Stack spacing={2} sx={{ pt: 1 }}>
+        <TextField label={t('sku')} value={variantForm.sku} onChange={event => setVariantForm(form => ({ ...form, sku: event.target.value }))}
+          error={Boolean(variantErrors.sku)} helperText={variantErrors.sku} />
+        <TextField type="number" label={t('price')} value={variantForm.price_toman}
+          onChange={event => setVariantForm(form => ({ ...form, price_toman: Number(event.target.value) }))}
+          error={Boolean(variantErrors.price_toman)} helperText={variantErrors.price_toman} />
+        {!variantEditing && <>
+          <TextField type="number" label={t('stock')} value={variantForm.stock ?? 0}
+            onChange={event => setVariantForm(form => ({ ...form, stock: Number(event.target.value) }))}
+            error={Boolean(variantErrors.stock)} helperText={variantErrors.stock} />
+          <TextField label={t('reason')} value={variantForm.reason ?? ''}
+            onChange={event => setVariantForm(form => ({ ...form, reason: event.target.value }))}
+            error={Boolean(variantErrors.reason)} helperText={variantErrors.reason} />
+        </>}
+        <FormControlLabel control={<Switch checked={variantForm.is_active}
+          onChange={event => setVariantForm(form => ({ ...form, is_active: event.target.checked }))} />} label={t('active')} />
+        {variantChoices && <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
+          {(['color', 'size'] as const).map(field => {
+            const key = `${field}_key` as const;
+            return <VariantOptionField key={field} field={field} choices={variantChoices[field]}
+              variant={variantEditing} selection={variantForm[key]}
+              onChange={value => setVariantForm(form => ({ ...form, [key]: value }))}
+              error={variantErrors[key]} />;
+          })}
+        </Stack>}
+        {languages.map(language => <TextField key={language.code} fullWidth dir={language.direction}
+          label={`${t('model')} (${language.code})`} value={variantForm.translations[language.code]?.model ?? ''}
+          onChange={event => setVariantForm(form => ({
+            ...form, translations: { ...form.translations, [language.code]: { model: event.target.value } },
+          }))} />)}
+      </Stack>
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={() => setVariantOpen(false)}>{t('cancel')}</Button>
+      <Button variant="contained" onClick={saveVariant}>{t('save')}</Button>
+    </DialogActions>
+  </Dialog>
   <Dialog open={inventoryOpen} onClose={()=>setInventoryOpen(false)}><DialogTitle>{t('adjustInventory')}</DialogTitle><DialogContent><Stack spacing={2} sx={{pt:1}}><TextField type="number" label={t('stock')} value={inventory.stock} onChange={e=>setInventory(v=>({...v,stock:Number(e.target.value)}))} error={!!variantErrors.stock} helperText={variantErrors.stock}/><TextField label={t('reason')} value={inventory.reason} onChange={e=>setInventory(v=>({...v,reason:e.target.value}))} error={!!variantErrors.reason} helperText={variantErrors.reason}/></Stack></DialogContent><DialogActions><Button onClick={()=>setInventoryOpen(false)}>{t('cancel')}</Button><Button variant="contained" onClick={adjust}>{t('save')}</Button></DialogActions></Dialog>
   <Dialog open={history!==null} onClose={()=>setHistory(null)} fullWidth><DialogTitle>{t('inventoryHistory')}</DialogTitle><DialogContent><Table size="small"><TableHead><TableRow><TableCell>{t('before')}</TableCell><TableCell>{t('after')}</TableCell><TableCell>{t('change')}</TableCell><TableCell>{t('reason')}</TableCell><TableCell>{t('actor')}</TableCell></TableRow></TableHead><TableBody>{history?.map(h=><TableRow key={h.id}><TableCell>{h.before}</TableCell><TableCell>{h.after}</TableCell><TableCell>{h.delta}</TableCell><TableCell>{h.reason}</TableCell><TableCell>{`${h.first_name||''} ${h.last_name||''}`.trim()||h.email}</TableCell></TableRow>)}</TableBody></Table></DialogContent></Dialog>
   <Dialog open={imageOpen} onClose={()=>setImageOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{imageEditing?t('replaceImage'):t('uploadImage')}</DialogTitle><DialogContent><Stack spacing={2} sx={{pt:1}}><Button component="label" variant="outlined">{imageForm.file?.name||t('chooseImage')}<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setImageForm(v=>({...v,file:e.target.files?.[0]||null}))}/></Button>{imageFieldErrors.image&&<Typography color="error" variant="caption">{imageFieldErrors.image}</Typography>}{languages.map(l=><TextField key={l.code} label={`${t('altText')} (${l.code})`} value={imageForm.alt[l.code]||''} onChange={e=>setImageForm(v=>({...v,alt:{...v.alt,[l.code]:e.target.value}}))} error={!!imageFieldErrors[`alt.${l.code}`]} helperText={imageFieldErrors[`alt.${l.code}`]} dir={l.direction}/>) }<FormControlLabel control={<Switch checked={imageForm.is_primary} onChange={e=>setImageForm(v=>({...v,is_primary:e.target.checked}))}/>} label={t('mainImage')}/><Typography variant="caption">{t('imageLimits')}</Typography></Stack></DialogContent><DialogActions><Button onClick={()=>setImageOpen(false)}>{t('cancel')}</Button><Button variant="contained" onClick={saveImage} disabled={save.phase==='loading'}>{save.phase==='loading'?<CircularProgress size={20}/>:t('save')}</Button></DialogActions></Dialog>
