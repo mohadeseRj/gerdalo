@@ -82,7 +82,6 @@ const CATALOG_SETTINGS_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogFilters, titleKey: "sidebar.catalogFilters", icon: "tune", permission: SIDEBAR_PERMISSIONS.catalogFilters },
   { href: PageUrls.WebsiteDashboard.CatalogTaxonomies, titleKey: "sidebar.catalogTaxonomies", icon: "local_offer", permission: SIDEBAR_PERMISSIONS.catalogTaxonomies },
   { href: PageUrls.WebsiteDashboard.CatalogCategories, titleKey: "sidebar.catalogCategories", icon: "category", permission: SIDEBAR_PERMISSIONS.catalogCategories },
-  { href: PageUrls.WebsiteDashboard.CatalogLanguages, titleKey: "sidebar.catalogLanguages", icon: "language", permission: SIDEBAR_PERMISSIONS.catalogLanguages },
 ];
 
 const DESIGNER_LINKS: AdminLink[] = [
@@ -93,7 +92,6 @@ const DESIGNER_LINKS: AdminLink[] = [
 
 const CONTENT_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.Notifications, titleKey: "sidebar.notifications", icon: "chat_bubble", permission: SIDEBAR_PERMISSIONS.notifications },
-  { href: PageUrls.WebsiteDashboard.HomepageSettings, titleKey: "homepageSettings.title", icon: "article", permission: SIDEBAR_PERMISSIONS.homepageSettings },
   {
     href: PageUrls.WebsiteDashboard.ContactForms,
     titleKey: "sidebar.contactForms",

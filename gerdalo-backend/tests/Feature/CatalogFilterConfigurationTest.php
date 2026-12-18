@@ -212,11 +212,11 @@ final class CatalogFilterConfigurationTest extends TestCase
         $this->putJson(self::ADMIN, $payload)->assertUnprocessable()->assertJsonValidationErrors('filters.0.color_keys.0');
     }
 
-    public function test_filter_labels_follow_a_language_rename_and_protect_language_deletion(): void
+    public function test_filter_labels_use_the_configured_languages(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);
         $admin = $this->admin();
-        $admin->givePermissionTo(['catalog.filters.manage', 'catalog.languages.update', 'catalog.languages.delete']);
+        $admin->givePermissionTo('catalog.filters.manage');
         $this->actingAs($admin, 'api');
         $settings = $this->getJson(self::ADMIN)->assertOk()->json();
         $material = [
@@ -226,13 +226,10 @@ final class CatalogFilterConfigurationTest extends TestCase
         ];
         $version = $settings['version'];
         $this->putJson(self::ADMIN, ['version' => $version, 'filters' => [$material]])->assertOk();
-        $this->putJson('/api/v1/admin/catalog/languages/en', [
-            'code' => 'en-US', 'name' => 'English', 'direction' => 'ltr', 'is_active' => true, 'position' => 1,
-        ])->assertOk();
-        $this->getJson('/api/v1/catalog-filters?section=products&locale=en-US')->assertOk()
+        $this->getJson('/api/v1/catalog-filters?section=products&locale=fa')->assertOk()->assertJsonPath('0.label', 'جنس');
+        $this->getJson('/api/v1/catalog-filters?section=products&locale=en')->assertOk()
             ->assertJsonPath('0.label', 'Material')->assertJsonPath('0.options.0.label', 'Ceramic');
-        $this->deleteJson('/api/v1/admin/catalog/languages/en-US')->assertConflict();
-        $settings = $this->getJson(self::ADMIN)->assertOk()->assertJsonPath('version', $version + 2)->json();
+        $settings = $this->getJson(self::ADMIN)->assertOk()->assertJsonPath('version', $version + 1)->json();
         $this->putJson(self::ADMIN, ['version' => $settings['version'], 'filters' => $settings['filters']])->assertOk();
     }
 

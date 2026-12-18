@@ -29,10 +29,6 @@ export const catalogAdminService = {
   category(id:number) { return apiClient<{languages:AdminLanguage[];category:AdminCategory}>(`${BASE}/categories/${id}`, { requiresAuth:true }); },
   createCategory(data:CategoryPayload) { return apiClient<AdminCategory>(`${BASE}/categories`, { method:'POST', body:JSON.stringify(data), requiresAuth:true }); },
   updateCategory(id:number,data:CategoryPayload) { return apiClient<AdminCategory>(`${BASE}/categories/${id}`, { method:'PUT', body:JSON.stringify(data), requiresAuth:true }); },
-  languages() { return apiClient<AdminLanguage[]>(`${BASE}/languages`, { requiresAuth:true }); },
-  createLanguage(data:Omit<AdminLanguage,'is_default'>&{is_default?:boolean}) { return apiClient<AdminLanguage>(`${BASE}/languages`, { method:'POST', body:JSON.stringify(data), requiresAuth:true }); },
-  updateLanguage(code:string,data:AdminLanguage) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}`, { method:'PUT', body:JSON.stringify(data), requiresAuth:true }); },
-  setDefaultLanguage(code:string) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}/default`, { method:'POST', requiresAuth:true }); },
   products(params=new URLSearchParams()){return apiClient<ProductList>(`${BASE}/products?${params}`,{requiresAuth:true})},
   product(id:number){return apiClient<{languages:AdminLanguage[];categories:CategoryOption[];product:AdminProduct}>(`${BASE}/products/${id}`,{requiresAuth:true})},
   reviewProduct(id: number, version: number, action: 'approve-and-publish' | 'reject', reason?: string) {

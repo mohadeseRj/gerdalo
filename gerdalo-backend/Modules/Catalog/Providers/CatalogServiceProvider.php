@@ -132,10 +132,5 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware([...$admin, 'permission:catalog.categories.view'])->get('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'show'])->whereNumber('id');
         Route::middleware([...$admin, 'permission:catalog.categories.create'])->post('/api/v1/admin/catalog/categories', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'store']);
         Route::middleware([...$admin, 'permission:catalog.categories.update'])->put('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'update'])->whereNumber('id');
-        Route::middleware([...$admin, 'permission:catalog.languages.view'])->get('/api/v1/admin/catalog/languages', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'index']);
-        Route::middleware([...$admin, 'permission:catalog.languages.create'])->post('/api/v1/admin/catalog/languages', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'store']);
-        Route::middleware([...$admin, 'permission:catalog.languages.update'])->put('/api/v1/admin/catalog/languages/{code}', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'update']);
-        Route::middleware([...$admin, 'permission:catalog.languages.update'])->post('/api/v1/admin/catalog/languages/{code}/default', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'setDefault']);
-        Route::middleware([...$admin, 'permission:catalog.languages.delete'])->delete('/api/v1/admin/catalog/languages/{code}', [\Modules\Catalog\Http\Controllers\AdminLanguageController::class, 'destroy']);
     }
 }

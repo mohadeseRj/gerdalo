@@ -13,4 +13,4 @@ export {
 } from "./blog";
 export { WebsitePagesList, WebsitePageEdit } from "./pages";
 export { WebsiteContactsList, WebsiteContactDetail } from "./contact-forms";
-export { CatalogCategoriesAdmin, LanguagesAdmin } from "./catalog";
+export { CatalogCategoriesAdmin } from "./catalog";

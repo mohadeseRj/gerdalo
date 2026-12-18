@@ -55,22 +55,20 @@ class HomepageTest extends TestCase
         $this->getJson('/api/v1/home?locale=fr')->assertNotFound();
     }
 
-    public function test_count_is_permissioned_configurable_and_cached_for_at_most_a_minute(): void
+    public function test_admin_settings_are_gone_and_the_public_home_keeps_its_saved_count_and_cache(): void
     {
         $this->freezeTime();
         $url = '/api/fa/v1/website/pages/homepage-settings';
-        $this->putJson($url, ['latest_product_count' => 3])->assertUnauthorized();
         $this->seed(RolesAndPermissionsSeeder::class);
         $admin = User::create([
             'identifier' => 'HOMEADMIN', 'first_name' => 'Home', 'last_name' => 'Admin',
             'email' => 'home-admin@example.test', 'password' => bcrypt('test-password'),
             'type' => User::TYPE_ADMIN, 'user_type' => User::USER_TYPE_ADMIN, 'is_active' => true,
         ]);
-        $this->actingAs($admin, 'api')->putJson($url, ['latest_product_count' => 3])->assertForbidden();
         $admin->givePermissionTo('pages.update');
         $this->actingAs($admin->fresh(), 'api');
-        $this->getJson($url)->assertOk()->assertJsonPath('latest_product_count', 8);
-        $this->putJson($url, ['latest_product_count' => 49])->assertUnprocessable();
+        $this->getJson($url)->assertNotFound();
+        $this->putJson($url, ['latest_product_count' => 3])->assertNotFound();
 
         $category = $this->category('test-category', ['en']);
         foreach (range(1, 10) as $index) {
@@ -78,8 +76,7 @@ class HomepageTest extends TestCase
         }
         $home = '/api/v1/home?locale=en';
         $this->getJson($home)->assertJsonCount(8, 'products')->assertJsonPath('products.0.slug', 'product-10');
-        $this->putJson($url, ['latest_product_count' => 3])->assertOk()->assertJsonPath('latest_product_count', 3);
-        $this->getJson($url)->assertOk()->assertJsonPath('latest_product_count', 3);
+        DB::table('homepage_settings')->insert(['id' => 1, 'latest_product_count' => 3]);
         $this->product($category, 'newest', 'en');
         $this->getJson($home)->assertJsonCount(8, 'products')->assertJsonPath('products.0.slug', 'product-10');
         $this->travel(61)->seconds();

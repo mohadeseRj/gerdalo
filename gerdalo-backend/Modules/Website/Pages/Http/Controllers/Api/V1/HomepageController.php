@@ -54,20 +54,6 @@ class HomepageController
         return response()->json($data)->header('Cache-Control', 'no-store');
     }
 
-    public function settings(): JsonResponse
-    {
-        return response()->json(['latest_product_count' => $this->productCount()]);
-    }
-
-    public function update(Request $request): JsonResponse
-    {
-        $data = $request->validate(['latest_product_count' => ['required', 'integer', 'min:1', 'max:48']]);
-        $count = (int) $data['latest_product_count'];
-        DB::table('homepage_settings')->upsert([['id' => 1, 'latest_product_count' => $count]], ['id'], ['latest_product_count']);
-
-        return response()->json(['latest_product_count' => $count]);
-    }
-
     private function productCount(): int
     {
         return (int) (DB::table('homepage_settings')->where('id', 1)->value('latest_product_count') ?? self::DEFAULT_PRODUCT_COUNT);

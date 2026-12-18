@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { beginSave,saveSucceeded,saveFailed,languageErrors,productErrors,inventoryErrors,imageErrors } from './catalog-admin-form.ts';
+import { beginSave,saveSucceeded,saveFailed,productErrors,inventoryErrors,imageErrors } from './catalog-admin-form.ts';
 test('form phases cover loading, successful save and API error',()=>{
   assert.deepEqual(beginSave(),{phase:'loading',message:''});
   assert.deepEqual(saveSucceeded('saved'),{phase:'success',message:'saved'});
   assert.deepEqual(saveFailed('network'),{phase:'error',message:'network'});
-});
-test('language field validation reports code, name, direction and order independently',()=>{
-  assert.deepEqual(languageErrors({code:'EN!',name:'',direction:'side',position:-1}),{code:'format',name:'required',direction:'invalid',position:'invalid'});
 });
 test('product accepts a name in any language and rejects invalid numeric fields', () => {
   const values = { category_id: 0, base_price_toman: 1.5, discount_percent: 101, translations: { en: { name: 'Title' } } };

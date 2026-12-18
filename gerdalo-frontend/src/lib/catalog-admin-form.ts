@@ -3,14 +3,6 @@ export type FormState={phase:FormPhase;message:string};
 export const beginSave=():FormState=>({phase:'loading',message:''});
 export const saveSucceeded=(message:string):FormState=>({phase:'success',message});
 export const saveFailed=(message:string):FormState=>({phase:'error',message});
-export function languageErrors(value:{code:string;name:string;direction:string;position:number}):Record<string,string>{
-  const errors:Record<string,string>={};
-  if(!/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(value.code)) errors.code='format';
-  if(!value.name.trim()) errors.name='required';
-  if(!['rtl','ltr'].includes(value.direction)) errors.direction='invalid';
-  if(!Number.isInteger(value.position)||value.position<0) errors.position='invalid';
-  return errors;
-}
 export function productErrors(value: {
   category_id: number; base_price_toman: number; discount_percent: number;
   translations: Record<string, { name?: string | null }>;

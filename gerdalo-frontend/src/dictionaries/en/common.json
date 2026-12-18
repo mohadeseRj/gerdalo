@@ -591,16 +591,6 @@
     }
   },
   "dashboard": {
-    "homepageSettings": {
-      "title": "Homepage settings",
-      "count": "Latest products to show",
-      "countHelp": "Enter a whole number from 1 to 48. Default: 8.",
-      "loading": "Loading settings…",
-      "loadError": "Could not load homepage settings.",
-      "save": "Save settings",
-      "saved": "Homepage settings saved.",
-      "saveError": "Could not save homepage settings."
-    },
     "common": {
       "total": "Total",
       "all": "All",
@@ -652,7 +642,6 @@
       "designerProductTypes": "Designer product types",
       "designerProductReviews": "Designer product reviews",
       "catalogCategories": "Product categories",
-      "catalogLanguages": "Languages",
       "category": "Category",
       "characterShortCount": "{count}/{max} chars",
       "clearing": "Clearing…",

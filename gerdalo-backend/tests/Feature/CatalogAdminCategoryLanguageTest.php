@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder;
 use Modules\Users\Models\User;
 use Tests\TestCase;
@@ -49,20 +48,18 @@ class CatalogAdminCategoryLanguageTest extends TestCase
         $this->postJson('/api/v1/admin/catalog/categories',$missing)->assertStatus(422)->assertJsonValidationErrors('translations.en.name');
     }
 
-    public function test_language_management_default_guards_code_cascade_and_validation(): void
+    public function test_languages_are_read_only_through_the_api_even_with_legacy_admin_permissions(): void
     {
-        $this->admin(['catalog.languages.view','catalog.languages.create','catalog.languages.update','catalog.languages.delete']);
-        $this->getJson('/api/v1/admin/catalog/languages')->assertOk()->assertJsonCount(2)->assertJsonPath('0.code','fa')->assertJsonPath('0.is_default',true);
-        $this->postJson('/api/v1/admin/catalog/languages',['code'=>'de','name'=>'Deutsch','direction'=>'ltr','is_active'=>true,'position'=>3])->assertCreated();
-        DB::table('content_translations')->insert(['entity_type'=>'category','category_id'=>DB::table('catalog_categories')->insertGetId(['name'=>'X','slug'=>'x']),'locale'=>'de','name'=>'Deutsch','slug'=>'deutsch']);
-        $this->putJson('/api/v1/admin/catalog/languages/de',['code'=>'fr','name'=>'Français','direction'=>'ltr','is_active'=>true,'position'=>4])->assertOk()->assertJsonPath('code','fr');
-        $this->assertDatabaseHas('content_translations',['locale'=>'fr','name'=>'Deutsch']);
-        $this->postJson('/api/v1/admin/catalog/languages/fr/default')->assertOk()->assertJsonPath('is_default',true);
-        $this->putJson('/api/v1/admin/catalog/languages/fr',['code'=>'fr','name'=>'Français','direction'=>'ltr','is_active'=>false,'is_default'=>true,'position'=>4])->assertStatus(422);
-        $this->deleteJson('/api/v1/admin/catalog/languages/fr')->assertStatus(422);
-        $this->putJson('/api/v1/admin/catalog/languages/en',['code'=>'en','name'=>'<script>x</script>','direction'=>'sideways','is_active'=>true,'position'=>1])->assertStatus(422);
-        $this->postJson('/api/v1/admin/catalog/languages',['code'=>'EN!','name'=>'Bad','direction'=>'ltr','is_active'=>true,'position'=>3])->assertStatus(422);
-        $this->getJson('/api/v1/languages')->assertOk()->assertJsonFragment(['code'=>'fr','is_default'=>true]);
+        $this->admin(['catalog.languages.view', 'catalog.languages.create', 'catalog.languages.update', 'catalog.languages.delete']);
+        $url = '/api/v1/admin/catalog/languages';
+        $this->getJson($url)->assertNotFound();
+        $this->postJson($url, ['code' => 'de', 'name' => 'Deutsch', 'direction' => 'ltr', 'is_active' => true, 'position' => 3])->assertNotFound();
+        $this->putJson($url.'/en', ['is_active' => false])->assertNotFound();
+        $this->postJson($url.'/en/default')->assertNotFound();
+        $this->deleteJson($url.'/en')->assertNotFound();
+        $this->getJson('/api/v1/languages')->assertOk()->assertJsonCount(2)
+            ->assertJsonPath('0.code', 'fa')->assertJsonPath('0.is_default', true)->assertJsonPath('0.direction', 'rtl')
+            ->assertJsonPath('1.code', 'en')->assertJsonPath('1.direction', 'ltr');
     }
 
     public function test_every_admin_operation_is_denied_without_its_permission(): void
@@ -71,9 +68,7 @@ class CatalogAdminCategoryLanguageTest extends TestCase
         $user=$this->admin([]);
         foreach ([
             ['get','/api/v1/admin/catalog/categories',[]],['post','/api/v1/admin/catalog/categories',$this->categoryPayload()],
-            ['put','/api/v1/admin/catalog/categories/1',$this->categoryPayload()],['get','/api/v1/admin/catalog/languages',[]],
-            ['post','/api/v1/admin/catalog/languages',[]],['put','/api/v1/admin/catalog/languages/en',[]],
-            ['post','/api/v1/admin/catalog/languages/en/default',[]],['delete','/api/v1/admin/catalog/languages/en',[]],
+            ['put','/api/v1/admin/catalog/categories/1',$this->categoryPayload()],
         ] as [$method,$url,$payload]) {
             $this->json(strtoupper($method),$url,$payload)->assertForbidden();
         }
