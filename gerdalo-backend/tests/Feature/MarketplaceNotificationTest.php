@@ -99,9 +99,9 @@ class MarketplaceNotificationTest extends TestCase
 
     private function user(string $type = 'customer', bool $active = true, string $firstName = 'Test'): User
     {
-        return User::create([
+        return tap(User::create([
             'first_name' => $firstName, 'last_name' => 'Fixture', 'type' => $type, 'is_active' => $active,
             'email' => Str::uuid().'@example.test', 'password' => Hash::make('Local-test-password'),
-        ]);
+        ]), fn (User $user) => $user->forceFill(['national_id' => '0012345678'])->save());
     }
 }

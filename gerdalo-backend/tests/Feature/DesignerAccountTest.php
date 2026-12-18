@@ -188,6 +188,11 @@ class DesignerAccountTest extends TestCase
         $this->getJson(self::APPLICATION)->assertUnauthorized();
         $this->actingAs($buyer, 'api')->getJson(self::API.'/terms')->assertForbidden();
         $this->postJson(self::APPLICATION, $answers + ['portfolio' => 'file:///local'])->assertUnprocessable();
+        $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.required_identity', ['national_id']);
+        $this->postJson(self::APPLICATION, $answers)->assertUnprocessable()->assertJsonValidationErrors('national_id');
+        $this->assertNull($buyer->fresh()->designer_status);
+        $buyer->forceFill(['national_id' => '0012345678'])->save();
+        $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.required_identity', []);
         $firstId = $this->postJson(self::APPLICATION, $answers + ['status' => 'approved'])->assertCreated()
             ->assertJsonPath('data.level', 1)->assertJsonPath('data.status', DesignerAccess::PENDING)->json('data.application.id');
         $this->postJson(self::APPLICATION, $answers)->assertConflict();

@@ -223,7 +223,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
       {at(0) && <>
         <TextField id="designer-product-type" select label={t("productType")} value={form.product_type} disabled={disabled || Boolean(product) || loading}
           onChange={event => chooseType(event.target.value)} error={failed("product_type")}>
-          {policies?.map(item => <MenuItem key={item.product_type} value={item.product_type}>{item.product_type}</MenuItem>)}
+          {(policies ?? []).map(item => <MenuItem key={item.product_type} value={item.product_type}>{item.product_type}</MenuItem>)}
         </TextField>
         {policies?.length === 0 && <Alert severity="info">{t("noConfiguredTypes")}</Alert>}
       </>}

@@ -5,6 +5,7 @@ import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } fro
 import { useLocale, useTranslations } from "next-intl";
 import { JalaliDatePicker } from "@/components/common/JalaliDatePicker";
 import { useAuth } from "@/contexts/AuthContext";
+import { identitySavedEvent } from "@/components/website/account/MarketplaceProfile";
 import apiClient, { ApiError } from "@/lib/api-client";
 
 const identityFields = ["first_name", "last_name", "national_id"] as const;
@@ -54,6 +55,7 @@ export default function PersonalInformationForm() {
       setProfile(data);
       setStatus("saved");
       void refreshUser();
+      window.dispatchEvent(new Event(identitySavedEvent));
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) setErrors(error.errors);
       else setStatus("error");

@@ -392,6 +392,7 @@
     "rejected": "Please address the issue below and submit your application again.",
     "disabled": "Your selling access has been suspended.",
     "verifyEmail": "Your application was approved. Verify your email to open the studio.",
+    "identityRequired": "To request selling access, first complete and save your personal information. Missing: {fields}",
     "apply": "Apply for selling access",
     "resubmit": "Edit and resubmit",
     "experience": "What design experience do you have?",

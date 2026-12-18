@@ -16,8 +16,10 @@ type ApplicationState = {
   status: DesignerStatus | null;
   reason: string | null;
   application: DesignerApplication | null;
+  required_identity: string[];
 };
 
+export const identitySavedEvent = "marketplace-identity-saved";
 const questions = ["experience", "plans", "portfolio"] as const;
 
 export default function MarketplaceProfile() {
@@ -45,6 +47,12 @@ export default function MarketplaceProfile() {
     return () => abort.abort();
   }, [endpoint, userId, loading, retry]);
 
+  useEffect(() => {
+    const reload = () => setRetry((count) => count + 1);
+    window.addEventListener(identitySavedEvent, reload);
+    return () => window.removeEventListener(identitySavedEvent, reload);
+  }, []);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -59,7 +67,10 @@ export default function MarketplaceProfile() {
       setState(data);
       setOpen(false);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 422) setFieldErrors(error.errors);
+      if (error instanceof ApiError && error.status === 422 && Object.values(error.errors ?? {}).flat().includes("identity_required")) {
+        setOpen(false);
+        setRetry((count) => count + 1);
+      } else if (error instanceof ApiError && error.status === 422) setFieldErrors(error.errors);
       else if (error instanceof ApiError && error.status === 409) {
         setOpen(false);
         setRetry((count) => count + 1);
@@ -89,8 +100,11 @@ export default function MarketplaceProfile() {
             ) : <Typography>{t("noNotifications")}</Typography>}
           </Stack>
           {state.level === 2 && <Button component={Link} href={PageUrls.Website.Studio} variant="contained" sx={{ alignSelf: "start" }}>{t("studio")}</Button>}
+          {(state.status === null || state.status === "rejected") && state.required_identity.length > 0 && (
+            <Alert severity="warning">{t("identityRequired", { fields: state.required_identity.map((field) => t(`fields.${field}`)).join("، ") })}</Alert>
+          )}
           {(state.status === null || state.status === "rejected") && (
-            <Button variant="contained" sx={{ alignSelf: "start" }}
+            <Button disabled={state.required_identity.length > 0} variant="contained" sx={{ alignSelf: "start" }}
               onClick={() => { setOpen(true); setSubmitError(false); setFieldErrors(undefined); }}>
               {t(state.status === "rejected" ? "resubmit" : "apply")}
             </Button>
