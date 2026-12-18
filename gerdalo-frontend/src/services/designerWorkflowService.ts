@@ -17,7 +17,7 @@ export type DesignVersion = {
   height: number;
   size_bytes: number;
   created_at: string;
-  review_status?: "approved" | "rejected" | null;
+  review_status?: "draft" | "approved" | "rejected" | "inactive" | null;
   review_reason?: string | null;
 };
 export type Design = { id: number; product_type: string; versions: DesignVersion[] };
@@ -103,6 +103,11 @@ export function designFileEndpoint(version: DesignVersion) {
   return `${designsEndpoint}/${version.design_id}/versions/${version.id}`;
 }
 
+export async function submitDesign(version: DesignVersion) {
+  const { data } = await apiClient<{ data: DesignVersion }>(designFileEndpoint(version) + "/submit", { requiresAuth: true, method: "POST" });
+  return data;
+}
+
 export async function designBlob(endpoint: string, signal?: AbortSignal) {
   const token = authService.getToken();
   const response = await fetch(apiOrigin + endpoint, {
@@ -112,11 +117,12 @@ export async function designBlob(endpoint: string, signal?: AbortSignal) {
   return response.blob();
 }
 
-export function uploadDesign(file: File, productType: string, design: number | null, onProgress: (progress: number) => void, signal: AbortSignal) {
+export function uploadDesign(file: File, productType: string, design: number | null, onProgress: (progress: number) => void, signal: AbortSignal, submitForReview = true) {
   return new Promise<DesignVersion>((resolve, reject) => {
     const request = new XMLHttpRequest();
     const payload = new FormData();
     payload.append("file", file);
+    if (!submitForReview) payload.append("submit_for_review", "0");
     if (!design) payload.append("product_type", productType);
     request.open("POST", apiOrigin + (design ? `${designsEndpoint}/${design}/versions` : designsEndpoint));
     request.responseType = "json";

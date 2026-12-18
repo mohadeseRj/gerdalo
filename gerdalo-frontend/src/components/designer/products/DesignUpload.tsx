@@ -21,7 +21,7 @@ export default function DesignUpload({ policy, design, disabled, onUpload, onBus
   const active = useRef<AbortController>(null);
   useEffect(() => () => active.current?.abort(), []);
 
-  async function submit() {
+  async function submit(submitForReview = true) {
     if (!file || active.current) return;
     setError("");
     if (file.size > policy.max_bytes) { setError(t("designErrors.size")); return; }
@@ -31,7 +31,7 @@ export default function DesignUpload({ policy, design, disabled, onUpload, onBus
     setProgress(0);
     onBusy(true);
     try {
-      const result = await uploadDesign(file, policy.product_type, design, setProgress, controller.signal);
+      const result = await uploadDesign(file, policy.product_type, design, setProgress, controller.signal, submitForReview);
       onUpload(result);
       setFile(undefined);
       onFile(false);
@@ -68,6 +68,7 @@ export default function DesignUpload({ policy, design, disabled, onUpload, onBus
       })} />
     <Stack direction="row" gap={1} flexWrap="wrap">
       <Button disabled={!file || disabled || progress !== undefined} onClick={() => void submit()}>{t(design ? "uploadNextDesignVersion" : "uploadDesign")}</Button>
+      <Button disabled={!file || disabled || progress !== undefined} onClick={() => void submit(false)}>{t("saveDesignDraft")}</Button>
     </Stack>
     {progress !== undefined && <Stack sx={{ width: "100%" }}>
       <Typography role="status">{t(progress === 100 ? "processingDesign" : "uploadProgress", { progress })}</Typography>

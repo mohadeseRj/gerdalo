@@ -24,6 +24,7 @@ final class UploadDesignRequest extends FormRequest
         return [
             'product_type' => $this->design ? ['prohibited'] : ['required', 'string', Rule::exists('designer_product_types', 'product_type')],
             'file' => ['required', 'file', 'max:25600'],
+            'submit_for_review' => ['sometimes', 'boolean'],
         ];
     }
 }

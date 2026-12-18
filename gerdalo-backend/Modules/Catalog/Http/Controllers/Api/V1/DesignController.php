@@ -13,7 +13,9 @@ use Modules\Catalog\Models\Design;
 use Modules\Catalog\Models\DesignerProductType;
 use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Services\DesignFiles;
+use Modules\Catalog\Services\DesignPrintSettings;
 use Modules\Log\Services\LogService;
+use Modules\Users\Support\DesignerTerms;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class DesignController extends Controller
@@ -39,7 +41,7 @@ final class DesignController extends Controller
         $design = $request->design;
         $data = $request->validated();
         $policy = DesignerProductType::query()->findOrFail($design?->product_type ?? $data['product_type']);
-        $version = $files->upload($request->user(), $policy, $request->file('file'), $design);
+        $version = $files->upload($request->user(), $policy, $request->file('file'), $design, $request->boolean('submit_for_review', true));
 
         return $this->panelData($version, 201);
     }
@@ -59,17 +61,49 @@ final class DesignController extends Controller
         return Storage::disk(DesignFiles::DISK)->response($version->preview_path, 'preview.webp', $this->headers('image/webp'));
     }
 
-    public function review(Request $request): JsonResponse
+    public function submit(Request $request, DesignerTerms $terms): JsonResponse
     {
-        $data = $request->validate(['reason' => ['nullable', 'string', 'max:2000']]);
-        $status = $request->route('action') === 'approve' ? 'approved' : 'rejected';
+        $terms->ensureCanSubmit($request->user());
         $design = $this->design($request);
-        $version = DB::transaction(function () use ($request, $data, $status, $design) {
+        $version = DB::transaction(function () use ($request, $design) {
             $version = $design->versions()->lockForUpdate()->findOrFail($request->route('version'));
-            abort_if($version->review_status !== null, 409);
-            $version->update(['review_status' => $status, 'review_reason' => $data['reason'] ?? null]);
-            LogService::audit($request->user(), 'catalog', 'design_version.'.$status, [
-                'before' => null, 'after' => $status, 'reason' => $version->review_reason,
+            abort_unless($version->review_status === 'draft', 409);
+            $version->update(['review_status' => null]);
+
+            return $version;
+        });
+
+        return $this->panelData($version);
+    }
+
+    public function review(Request $request, DesignPrintSettings $settings): JsonResponse
+    {
+        $action = $request->route('action');
+        [$before, $status] = match ($action) {
+            'approve' => [null, 'approved'],
+            'reject' => [null, 'rejected'],
+            'deactivate' => ['approved', 'inactive'],
+            'reactivate' => ['inactive', 'approved'],
+            'settings' => ['approved', 'approved'],
+        };
+        $configure = $action === 'settings' || ($action === 'approve' && $request->route('catalog_review'));
+        $rules = $configure ? [
+            'model_ids' => ['required', 'array', 'list', 'min:1'], 'model_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'share_toman' => ['required', 'integer', 'min:0', 'max:'.DesignerProductType::MAX_PRICE],
+        ] : ($action === 'reject' ? ['reason' => ['required', 'string', 'max:2000']] : []);
+        $design = $this->design($request);
+        $version = DB::transaction(function () use ($request, $rules, $configure, $before, $status, $design, $settings, $action) {
+            $policy = $configure ? DesignerProductType::query()->lockForUpdate()->findOrFail($design->product_type) : null;
+            $version = $design->versions()->lockForUpdate()->findOrFail($request->route('version'));
+            abort_unless($version->review_status === $before, 409);
+            $data = $request->validate($rules);
+            if ($policy) {
+                $settings->save($version, $policy, $data);
+            }
+            $version->fill(['review_status' => $status, 'review_reason' => $data['reason'] ?? null])->save();
+            LogService::audit($request->user(), 'catalog', 'design_version.'.($action === 'settings' ? 'settings' : $status), [
+                'before' => $before, 'after' => $status, 'reason' => $version->review_reason,
+                ...array_intersect_key($data, array_flip(['model_ids', 'share_toman'])),
             ], 'design_version', $version->id);
 
             return $version;

@@ -18,6 +18,7 @@ class DesignFilesTest extends TestCase
 
     private const ROUTE = '/api/fa/v1/designer/designs';
     private const SETTINGS = '/api/v1/admin/designer-product-types';
+    private const CATALOG = '/api/v1/admin/catalog/designs';
     private const POLICY = [
         'min_width' => 80, 'min_height' => 80, 'max_pixels' => 50000, 'max_bytes' => 40000,
         'share_min_toman' => 2000, 'share_max_toman' => 10000,
@@ -82,6 +83,93 @@ class DesignFilesTest extends TestCase
         $this->actingAs($staff, 'api')->getJson('/api/v1/admin/designs/'.$design.'/versions/'.$stored->id.'/download')->assertForbidden();
         $staff->givePermissionTo('designers.designs.view');
         $this->get('/api/v1/admin/designs/'.$design.'/versions/'.$stored->id.'/download')->assertOk();
+    }
+
+    public function test_catalog_filters_and_reviews_designs_using_print_settings_and_private_previews(): void
+    {
+        Storage::fake(DesignFiles::DISK);
+        $this->type();
+        DB::table('designer_product_types')->where('product_type', 'mug')->update(['max_pixels' => 1000000]);
+        $owner = $this->user();
+        $other = $this->user();
+        $this->actingAs($owner, 'api');
+        $file = $this->raster('png', 800, 700);
+        $create = fn (string $name, bool $send = true) => $this->postJson(self::ROUTE, [
+            'product_type' => 'mug', 'submit_for_review' => $send,
+            'file' => UploadedFile::fake()->createWithContent($name, file_get_contents($file->getRealPath())),
+        ])->assertCreated()->json('data');
+        $pending = $create('art%line.png');
+        $draft = $create('draft.png', false);
+        $older = $create('older.png');
+        $this->postJson(self::ROUTE.'/'.$older['design_id'].'/versions', [
+            'file' => UploadedFile::fake()->createWithContent('current.png', file_get_contents($file->getRealPath())),
+        ])->assertCreated();
+        $this->actingAs($other, 'api');
+        $rejected = $create('other.png');
+
+        $staff = $this->user('admin');
+        $this->actingAs($staff, 'api')->getJson(self::CATALOG)->assertForbidden();
+        $staff->givePermissionTo('designers.designs.view');
+        $this->getJson(self::CATALOG)->assertOk()->assertJsonPath('counts.pending_review', 3)
+            ->assertJsonPath('counts.draft', 1)->assertJsonCount(4, 'items');
+        $this->getJson(self::CATALOG.'?status=draft&designer_id='.$owner->id)->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('counts.pending_review', 2)->assertJsonPath('items.0.id', $draft['design_id']);
+        $this->getJson(self::CATALOG.'?q=%25')->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('items.0.title', 'art%line.png');
+        $item = self::CATALOG.'/'.$pending['design_id'].'/versions/'.$pending['id'];
+        $this->getJson($item)->assertOk()->assertJsonPath('status', 'pending_review')->assertJsonMissingPath('original_path')
+            ->assertJsonMissingPath('preview_path')->assertJsonMissingPath('sha256');
+        $this->getJson(self::CATALOG.'/'.$draft['design_id'].'/versions/'.$pending['id'].'/preview')->assertNotFound();
+        $preview = $this->get($item.'/preview')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertLessThanOrEqual(640, getimagesizefromstring($preview->getContent())[0]);
+        $thumbnail = $this->get($item.'/preview?thumbnail=1')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertLessThanOrEqual(96, getimagesizefromstring($thumbnail->getContent())[0]);
+        $this->getJson($item.'/download')->assertNotFound();
+
+        $rawId = (int) DB::table('product_models')->where('slug', 'mug')->value('id');
+        $rawSettings = ['color_keys' => [], 'size_keys' => [], 'options' => []];
+        $combination = array_key_first(app(\Modules\Catalog\Services\RawCatalogInventory::class)->coordinates($rawSettings));
+        DB::table('product_models')->where('id', $rawId)->update(['raw_status' => 'published', 'raw_settings' => json_encode($rawSettings)]);
+        $variant = ['stock' => 2, 'price_toman' => 1200, 'raw_combination_key' => $combination];
+        DB::table('catalog_variants')->insert(['product_model_id' => $rawId, 'sku' => 'design-raw'] + $variant);
+        $secondId = DB::table('product_models')->insertGetId([
+            'category_id' => DB::table('catalog_categories')->where('slug', 'mugs')->value('id'),
+            'name' => 'Other raw mug', 'slug' => 'second-raw-mug', 'product_type' => 'mug',
+            'raw_status' => 'published', 'raw_settings' => json_encode($rawSettings),
+        ]);
+        DB::table('catalog_variants')->insert(['product_model_id' => $secondId, 'sku' => 'second-design-raw'] + $variant);
+        $this->postJson($item.'/approve')->assertForbidden();
+        $staff->givePermissionTo(['designers.designs.approve', 'designers.designs.reject']);
+        $this->postJson($item.'/approve', ['model_ids' => [], 'share_toman' => 4000])
+            ->assertUnprocessable()->assertJsonValidationErrors('model_ids');
+        $this->postJson($item.'/approve', ['model_ids' => [$rawId], 'share_toman' => 10001])
+            ->assertUnprocessable()->assertJsonValidationErrors('share_toman');
+        $this->postJson($item.'/approve', ['model_ids' => [99999999], 'share_toman' => 4000])
+            ->assertUnprocessable()->assertJsonValidationErrors('model_ids');
+        $this->postJson($item.'/approve', ['model_ids' => [$rawId], 'share_toman' => 4000])
+            ->assertOk()->assertJsonPath('data.review_status', 'approved');
+        $this->getJson($item)->assertOk()->assertJsonPath('share_toman', 4000)->assertJsonPath('model_ids', [$rawId]);
+        $this->postJson($item.'/approve')->assertConflict();
+        $ready = '/api/v1/admin/catalog/ready-products/source/';
+        $this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);
+        $staff->givePermissionTo('catalog.products.view');
+        $allowed = $this->getJson($ready.$rawId)->assertOk()->json('designs');
+        $this->assertSame(4000, collect($allowed)->firstWhere('id', $pending['id'])['review_share_toman']);
+        $otherDesigns = $this->getJson($ready.$secondId)->assertOk()->json('designs');
+        $this->assertNotContains($pending['id'], array_column($otherDesigns, 'id'));
+        $this->postJson($item.'/deactivate')->assertOk()->assertJsonPath('data.review_status', 'inactive');
+        $available = $this->getJson($ready.$rawId)->assertOk()->json('designs');
+        $this->assertNotContains($pending['id'], array_column($available, 'id'));
+        $this->postJson($item.'/reactivate')->assertOk()->assertJsonPath('data.review_status', 'approved');
+
+        $reject = self::CATALOG.'/'.$rejected['design_id'].'/versions/'.$rejected['id'].'/reject';
+        $this->postJson($reject, ['reason' => '  '])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson($reject, ['reason' => 'Please clean the edge.'])->assertOk()->assertJsonPath('data.review_status', 'rejected');
+        $this->actingAs($owner, 'api')->getJson(self::ROUTE.'/'.$rejected['design_id'])->assertNotFound();
+        $submit = self::ROUTE.'/'.$draft['design_id'].'/versions/'.$draft['id'].'/submit';
+        $this->actingAs($other, 'api')->postJson($submit)->assertNotFound();
+        $this->getJson(self::ROUTE.'/'.$rejected['design_id'])->assertOk()->assertJsonPath('data.versions.0.review_reason', 'Please clean the edge.');
+        $this->actingAs($owner, 'api')->postJson($submit)->assertOk()->assertJsonPath('data.review_status', null);
     }
 
     public function test_invalid_files_and_limits_are_rejected_before_storage(): void

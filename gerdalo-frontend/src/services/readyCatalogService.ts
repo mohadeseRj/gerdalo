@@ -3,9 +3,13 @@ import type { AdminLanguage, VariantChoice } from './catalogAdminService';
 import type { AttributeValue } from './catalogAttributesService';
 import { designBlob } from './designerWorkflowService';
 import type { RawFile, RawStatus, RawText } from './rawCatalogService';
+import type { DesignStatus } from './catalogDesignService';
 
 export type Placement = { x: number; y: number; width: number; height: number };
-export type ReadyDesign = { id: number; design_id: number; designer_id: number; original_name: string; review_status: 'approved' | 'rejected' | null };
+export type ReadyDesign = {
+  id: number; design_id: number; designer_id: number; original_name: string;
+  review_status: Exclude<DesignStatus, 'pending_review'> | null; review_share_toman?: number | null;
+};
 export type ReadyVariant = { id: number; color_key: string | null; size_key: string | null; values: string[]; price_toman: number; stock: number };
 export type ReadySource = {
   category_id: number; variants: ReadyVariant[]; photos: Record<string, RawFile>; designs: ReadyDesign[];
@@ -43,7 +47,6 @@ export const readyCatalogService = {
   form: (id: number | null, signal: AbortSignal) => apiClient<ReadyFormData>(base + (id === null ? '/form' : '/' + id), { ...auth, signal }),
   source: (id: number, signal: AbortSignal) => apiClient<ReadySource>(base + '/source/' + id, { ...auth, signal }),
   preview: (design: ReadyDesign, signal: AbortSignal) => designBlob(designEndpoint(design) + '/preview', signal),
-  approve: (design: ReadyDesign) => apiClient(designEndpoint(design) + '/approve', { ...auth, method: 'POST', body: '{}' }),
   uploadDesign: (id: number, designerId: number, file: File) => {
     const body = new FormData();
     body.append('designer_id', String(designerId));

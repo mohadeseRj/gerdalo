@@ -172,8 +172,14 @@ final class DesignerProductWorkflow
         $product = DB::transaction(function () use ($request, $action, $data) {
             $product = Product::query()->whereNotNull('review_status')->lockForUpdate()->findOrFail($request->route('product'));
             $this->checkVersion($product, $data);
-            if ($action === 'approve' && $product->review_status === ProductReview::PENDING && $product->designVersion()->lockForUpdate()->first()?->review_status === 'rejected') {
-                throw ValidationException::withMessages(['design_version_id' => 'design.rejected']);
+            if ($action === 'approve' && $product->review_status === ProductReview::PENDING) {
+                $design = $product->designVersion()->lockForUpdate()->first();
+                if ($design && in_array($design->review_status, DesignVersion::UNAVAILABLE_STATES, true)) {
+                    throw ValidationException::withMessages(['design_version_id' => 'design.'.$design->review_status]);
+                }
+                if ($design && ! $design->allowsModels($product->selectedModels()->pluck('product_models.id')->all())) {
+                    throw ValidationException::withMessages(['model_ids' => 'product.invalid_models']);
+                }
             }
             $this->review->transition($product, $request->user(), $action, $data['reason'] ?? null);
             $product->version++;
@@ -208,11 +214,13 @@ final class DesignerProductWorkflow
         $errors = [];
         if ($designId !== null) {
             $design = DesignVersion::whereKey($designId)->whereHas('design', fn ($query) => $query
-                ->ownedByDesigner($owner->id)->where('product_type', $policy->getKey()))->first();
+                ->ownedByDesigner($owner->id)->where('product_type', $policy->getKey()))->lockForUpdate()->first();
             if (! $design) {
                 $errors['design_version_id'] = 'design.not_owned';
-            } elseif ($design->review_status === 'rejected') {
-                $errors['design_version_id'] = 'design.rejected';
+            } elseif (in_array($design->review_status, DesignVersion::UNAVAILABLE_STATES, true)) {
+                $errors['design_version_id'] = 'design.'.$design->review_status;
+            } elseif (! $design->allowsModels($modelIds)) {
+                $errors['model_ids'] = 'product.invalid_models';
             } elseif (! Storage::disk(DesignFiles::DISK)->exists($design->original_path)
                 || ! Storage::disk(DesignFiles::DISK)->exists($design->preview_path)) {
                 $errors['design_version_id'] = 'design.missing';

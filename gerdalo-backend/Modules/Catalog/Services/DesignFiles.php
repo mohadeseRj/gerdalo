@@ -21,7 +21,7 @@ final class DesignFiles
 
     public function __construct(private DesignerTerms $terms) {}
 
-    public function upload(User $owner, DesignerProductType $policy, UploadedFile $file, ?Design $existing): DesignVersion
+    public function upload(User $owner, DesignerProductType $policy, UploadedFile $file, ?Design $existing, bool $submitForReview = true): DesignVersion
     {
         $this->terms->ensureCanSubmit($owner);
         [$metadata, $preview] = $this->prepare($file, $policy);
@@ -31,7 +31,7 @@ final class DesignFiles
         $thumbnail = "preview/$stem.webp";
         $disk = Storage::disk(self::DISK);
         try {
-            return DB::transaction(function () use ($owner, $policy, $file, $existing, $metadata, $preview, $disk, $original, $thumbnail) {
+            return DB::transaction(function () use ($owner, $policy, $file, $existing, $metadata, $preview, $disk, $original, $thumbnail, $submitForReview) {
                 $owner = User::query()->lockForUpdate()->findOrFail($owner->id);
                 $this->terms->ensureCanSubmit($owner);
                 $current = DesignerProductType::query()->lockForUpdate()->findOrFail($policy->getKey());
@@ -46,6 +46,7 @@ final class DesignFiles
 
                 return $design->versions()->create($metadata + [
                     'version' => $version, 'original_path' => $original, 'preview_path' => $thumbnail,
+                    'review_status' => $submitForReview ? null : 'draft',
                 ]);
             });
         } catch (Throwable $exception) {

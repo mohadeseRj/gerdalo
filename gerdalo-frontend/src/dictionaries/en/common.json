@@ -645,6 +645,8 @@
       "author": "Author",
       "blog": "Blog",
       "catalog": "Catalog",
+      "catalogDesigns": "Designs",
+      "catalogSettings": "Catalog settings",
       "catalogProducts": "Products",
       "designers": "Designers",
       "designerProductTypes": "Designer product types",

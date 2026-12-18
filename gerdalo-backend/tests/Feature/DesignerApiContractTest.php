@@ -33,6 +33,7 @@ final class DesignerApiContractTest extends TestCase
             'POST designs' => 'throttle:10,1,designer-upload',
             'GET|HEAD designs/{design}' => null,
             'POST designs/{design}/versions' => 'throttle:10,1,designer-upload',
+            'POST designs/{design}/versions/{version}/submit' => null,
             'GET|HEAD designs/{design}/versions/{version}/download' => null,
             'GET|HEAD designs/{design}/versions/{version}/preview' => null,
             'GET|HEAD product-models' => null,

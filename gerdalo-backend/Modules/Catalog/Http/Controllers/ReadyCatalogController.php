@@ -68,6 +68,9 @@ final class ReadyCatalogController
         $policy = DesignerProductType::query()->findOrFail($source->product_type);
         $versions = DesignVersion::query()->whereHas('design', fn ($query) => $query->where('product_type', $source->product_type)
             ->whereIn('designer_id', $this->designers()->select('users.id')))
+            ->where(fn ($query) => $query->whereNull('review_status')->orWhereNotIn('review_status', DesignVersion::UNAVAILABLE_STATES))
+            ->where(fn ($query) => $query->whereNull('review_share_toman')
+                ->orWhereHas('printModels', fn ($models) => $models->whereKey($source->id)))
             ->with('design')->orderByDesc('id')->get()->map($this->design(...));
         $photos = $this->composition->photos($id)->map($this->media->present(...));
 
@@ -140,11 +143,13 @@ final class ReadyCatalogController
             $product = DB::transaction(function () use ($request, $data, $placement, $actor, $id, &$written) {
                 $product = $id ? Product::query()->whereNotNull('ready_configuration')->lockForUpdate()->findOrFail($id) : new Product;
                 abort_if($id && $product->version !== (int) $data['version'], 409, 'محصول تغییر کرده است. صفحه را دوباره بارگذاری کنید.');
-                $source = ProductModel::query()->where('raw_status', 'published')->lockForUpdate()->findOrFail($data['raw_id']);
-                $policy = DesignerProductType::query()->lockForUpdate()->findOrFail($source->product_type);
+                $sourceType = ProductModel::query()->where('raw_status', 'published')->findOrFail($data['raw_id'], ['product_type'])->product_type;
+                $policy = DesignerProductType::query()->lockForUpdate()->findOrFail($sourceType);
                 $design = DesignVersion::query()->with('design')->lockForUpdate()->findOrFail($data['design_version_id']);
+                $source = ProductModel::query()->where('raw_status', 'published')->where('product_type', $sourceType)->lockForUpdate()->findOrFail($data['raw_id']);
                 $owner = $this->designers()->whereKey($design->design->designer_id)->exists();
-                if (! $owner || $design->design->product_type !== $source->product_type || $design->review_status === 'rejected'
+                if (! $owner || $design->design->product_type !== $source->product_type
+                    || in_array($design->review_status, DesignVersion::UNAVAILABLE_STATES, true) || ! $design->allowsModels([$source->id])
                     || ! Storage::disk(DesignFiles::DISK)->exists($design->preview_path)) {
                     throw ValidationException::withMessages(['design_version_id' => 'این طرح برای کالای انتخاب‌شده قابل استفاده نیست.']);
                 }
@@ -238,7 +243,8 @@ final class ReadyCatalogController
 
     private function design(DesignVersion $version): array
     {
-        return $version->only(['id', 'design_id', 'original_name', 'review_status', 'mime_type', 'version']) + ['designer_id' => $version->design->designer_id];
+        return $version->only(['id', 'design_id', 'original_name', 'review_status', 'review_share_toman', 'mime_type', 'version'])
+            + ['designer_id' => $version->design->designer_id];
     }
 
     private function overrides($rows, array $list): array

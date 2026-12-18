@@ -76,6 +76,7 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
             Route::get('{design}', 'show')->whereNumber('design');
             Route::post('/', 'upload')->middleware('throttle:10,1,designer-upload');
             Route::post('{design}/versions', 'upload')->whereNumber('design')->middleware('throttle:10,1,designer-upload');
+            Route::post('{design}/versions/{version}/submit', 'submit')->whereNumber(['design', 'version']);
             Route::get('{design}/versions/{version}/preview', 'preview')->whereNumber(['design', 'version']);
             Route::get('{design}/versions/{version}/download', 'download')->whereNumber(['design', 'version']);
         });

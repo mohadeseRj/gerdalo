@@ -4,6 +4,7 @@ namespace Modules\Catalog\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Modules\Catalog\Http\Controllers\CatalogDesignController;
 use Modules\Catalog\Http\Controllers\CatalogFilterController;
 use Modules\Catalog\Http\Controllers\CategoryFilterController;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
@@ -21,6 +22,17 @@ class CatalogServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::middleware('permission:designers.designs.view')->prefix('designs')->controller(CatalogDesignController::class)->group(function () {
+                Route::get('', 'index');
+                Route::get('{design}/versions/{version}', 'show')->whereNumber(['design', 'version']);
+                Route::get('{design}/versions/{version}/preview', 'preview')->whereNumber(['design', 'version']);
+                foreach (['approve', 'reject', 'deactivate', 'reactivate', 'settings'] as $action) {
+                    $permission = $action === 'reject' ? 'reject' : 'approve';
+                    Route::post("{design}/versions/{version}/$action", [\Modules\Catalog\Http\Controllers\Api\V1\DesignController::class, 'review'])
+                        ->whereNumber(['design', 'version'])->defaults('action', $action)->defaults('catalog_review', true)
+                        ->middleware("permission:designers.designs.$permission")->name("admin.designs.catalog.$action");
+                }
+            });
             Route::prefix('ready-products')->group(function () {
                 Route::get('form', [ReadyCatalogController::class, 'form'])->middleware('permission:catalog.products.create');
                 Route::get('{id}', [ReadyCatalogController::class, 'form'])->whereNumber('id')->middleware('permission:catalog.products.view');

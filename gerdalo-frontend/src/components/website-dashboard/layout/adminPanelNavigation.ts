@@ -74,14 +74,21 @@ const BLOG_LINKS: AdminLink[] = [
 
 const CATALOG_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogRawProducts, titleKey: "sidebar.catalogRawProducts", icon: "checkroom", permission: SIDEBAR_PERMISSIONS.catalogProducts },
+  { href: PageUrls.WebsiteDashboard.CatalogDesigns, titleKey: "sidebar.catalogDesigns", icon: "palette", permission: SIDEBAR_PERMISSIONS.catalogDesigns },
   { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },
+];
+
+const CATALOG_SETTINGS_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogFilters, titleKey: "sidebar.catalogFilters", icon: "tune", permission: SIDEBAR_PERMISSIONS.catalogFilters },
   { href: PageUrls.WebsiteDashboard.CatalogTaxonomies, titleKey: "sidebar.catalogTaxonomies", icon: "local_offer", permission: SIDEBAR_PERMISSIONS.catalogTaxonomies },
+  { href: PageUrls.WebsiteDashboard.CatalogCategories, titleKey: "sidebar.catalogCategories", icon: "category", permission: SIDEBAR_PERMISSIONS.catalogCategories },
+  { href: PageUrls.WebsiteDashboard.CatalogLanguages, titleKey: "sidebar.catalogLanguages", icon: "language", permission: SIDEBAR_PERMISSIONS.catalogLanguages },
+];
+
+const DESIGNER_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.Designers, titleKey: "sidebar.designers", icon: "group", permission: SIDEBAR_PERMISSIONS.designers },
   { href: PageUrls.WebsiteDashboard.DesignerProductTypes, titleKey: "sidebar.designerProductTypes", icon: "tune", permission: SIDEBAR_PERMISSIONS.designerProductTypes },
   { href: PageUrls.WebsiteDashboard.DesignerProductReviews, titleKey: "sidebar.designerProductReviews", icon: "rule", permission: SIDEBAR_PERMISSIONS.designerProductReviews },
-  { href: PageUrls.WebsiteDashboard.CatalogCategories, titleKey: "sidebar.catalogCategories", icon: "category", permission: SIDEBAR_PERMISSIONS.catalogCategories },
-  { href: PageUrls.WebsiteDashboard.CatalogLanguages, titleKey: "sidebar.catalogLanguages", icon: "language", permission: SIDEBAR_PERMISSIONS.catalogLanguages },
 ];
 
 const CONTENT_LINKS: AdminLink[] = [
@@ -132,6 +139,8 @@ export function adminPanelNavigation(
       { label: t("sidebar.overview"), links: links(OVERVIEW_LINKS) },
       { label: t("sidebar.blog"), links: links(BLOG_LINKS) },
       { label: t("sidebar.catalog"), links: links(CATALOG_LINKS) },
+      { label: t("sidebar.catalogSettings"), links: links(CATALOG_SETTINGS_LINKS) },
+      { label: t("sidebar.designers"), links: links(DESIGNER_LINKS) },
       { label: t("sidebar.content"), links: links(CONTENT_LINKS) },
       {
         label: t("sidebar.seo"),

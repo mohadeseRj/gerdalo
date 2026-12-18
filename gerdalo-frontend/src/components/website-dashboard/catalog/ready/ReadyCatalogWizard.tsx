@@ -16,6 +16,8 @@ import { productImageUrl } from '@/lib/product-format';
 import { readyPrice, toggleReadyColor } from '@/lib/ready-catalog-form';
 import { categoryAttributePath, scopedAttributes } from '@/services/catalogAttributesService';
 import { readyCatalogService, type Placement, type ReadyDraft, type ReadyFormData, type ReadySource } from '@/services/readyCatalogService';
+import { catalogDesignPage } from '@/services/catalogDesignService';
+import { designStatusLabels } from '../designs/CatalogDesignStatus';
 import type { RawFile, RawText } from '@/services/rawCatalogService';
 import ProductAttributeFields, { useProductAttributeFields } from '@/components/catalog/ProductAttributeFields';
 import RawMediaPicker from '../raw/RawMediaPicker';
@@ -120,10 +122,18 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
     readyCatalogService.source(draft.raw_id, abort.signal).then(result => {
       if (abort.signal.aborted) return;
       setSource(result);
-      if (selectedRaw.current !== draft.raw_id) {
-        selectedRaw.current = draft.raw_id;
-        setDraft(value => ({ ...value, share_toman: result.share_min_toman, attributes: result.attributes }));
-      }
+      const newSource = selectedRaw.current !== draft.raw_id;
+      selectedRaw.current = draft.raw_id;
+      setDraft(value => {
+        const freshDesign = result.designs.find(item => item.id === value.design?.id);
+        const approvedNow = freshDesign?.review_status === 'approved' && value.design?.review_status !== 'approved';
+        return {
+          ...value, design: freshDesign ?? value.design,
+          share_toman: newSource || (approvedNow && value.share_toman === result.share_min_toman)
+            ? freshDesign?.review_share_toman ?? result.share_min_toman : value.share_toman,
+          attributes: newSource ? result.attributes : value.attributes,
+        };
+      });
     }).catch(() => { if (!abort.signal.aborted) setError('ترکیب‌ها و طرح‌های این کالا دریافت نشد.'); });
     return () => abort.abort();
   }, [draft.raw_id]);
@@ -172,7 +182,8 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
 
   if (!form) return error ? <Alert severity="error">{error}</Alert> : <LinearProgress aria-label="در حال بارگذاری فرم" />;
   const disabled = busy || !canEdit;
-  const nextDisabled = step === 0 ? !source || !draft.design || draft.design.review_status === 'rejected' : step === 1 ? selected.length === 0 : step === 2 ? !prices
+  const designUnavailable = !!draft.design && !source?.designs.some(item => item.id === draft.design?.id);
+  const nextDisabled = step === 0 ? !source || !draft.design || designUnavailable : step === 1 ? selected.length === 0 : step === 2 ? !prices
     || !!source && (draft.share_toman < source.share_min_toman || draft.share_toman > source.share_max_toman) : false;
   const sourcePhoto = Object.values(source?.photos ?? {})[0];
   const currentText = draft.translations[locale] ?? {};
@@ -214,9 +225,10 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
         </Alert>}
         {draft.raw_id && !source && <LinearProgress aria-label="در حال دریافت طرح‌های کالا" />}
         {source && <>
-          <TextField select label="طرح" value={draft.design?.id ?? ''} disabled={disabled} onChange={event => set({
-            design: source.designs.find(item => item.id === Number(event.target.value)) ?? null,
-          })} {...hint('design_version_id')}>
+          <TextField select label="طرح" value={draft.design?.id ?? ''} disabled={disabled} onChange={event => {
+            const design = source.designs.find(item => item.id === Number(event.target.value)) ?? null;
+            set({ design, share_toman: design?.review_share_toman ?? source.share_min_toman });
+          }} {...hint('design_version_id')}>
             <MenuItem value="">انتخاب طرح</MenuItem>
             {draft.design && !source.designs.some(item => item.id === draft.design?.id) && <MenuItem value={draft.design.id}>{draft.design.original_name}</MenuItem>}
             {source.designs.filter(item => item.review_status !== 'rejected').map(item =>
@@ -234,18 +246,19 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
                 event.target.value = '';
                 if (!file || !draft.raw_id) return;
                 const rawId = draft.raw_id;
-                void run(async () => set({ design: await readyCatalogService.uploadDesign(rawId, Number(designer), file) }));
+                void run(async () => {
+                  const design = await readyCatalogService.uploadDesign(rawId, Number(designer), file);
+                  setSource(value => value && ({ ...value, designs: [design, ...value.designs] }));
+                  set({ design, share_toman: source.share_min_toman });
+                });
               }} />
             </Button>
-            {draft.design && !draft.design.review_status && hasPermission(user?.permissions, 'designers.designs.approve') && (
-              <Button disabled={busy} onClick={() => {
-                const design = draft.design;
-                if (design) void run(async () => { await readyCatalogService.approve(design); set({ design: { ...design, review_status: 'approved' } }); });
-              }}>تأیید طرح برای چاپ</Button>
+            {draft.design && hasPermission(user?.permissions, 'designers.designs.view') && (
+              <Button component={Link} href={catalogDesignPage(draft.design.design_id, draft.design.id)} disabled={busy}>بررسی طرح</Button>
             )}
           </Stack>
-          {draft.design && <Chip sx={{ alignSelf: 'start' }} size="small" label={draft.design.review_status === 'approved' ? 'طرح تأییدشده'
-            : draft.design.review_status === 'rejected' ? 'طرح ردشده' : 'طرح در انتظار تأیید'} />}
+          {draft.design && <Chip sx={{ alignSelf: 'start' }} size="small" label={designStatusLabels[draft.design.review_status ?? 'pending_review']} />}
+          {draft.design && designUnavailable && <Alert severity="warning">این طرح برای کالای انتخاب‌شده در دسترس نیست.</Alert>}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 2.5 }}>
             <Preview photo={sourcePhoto} design={designImage} placement={draft.placement} onPlace={disabled ? undefined : place} />
             <Stack gap={1}>

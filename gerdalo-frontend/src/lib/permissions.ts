@@ -17,6 +17,7 @@ export const SIDEBAR_PERMISSIONS = {
   catalogCategories: "catalog.categories.view",
   catalogLanguages: "catalog.languages.view",
   catalogProducts: "catalog.products.view",
+  catalogDesigns: "designers.designs.view",
   catalogTaxonomies: "catalog.taxonomies.view",
   catalogFilters: "catalog.filters.manage",
   designers: "designers.view",

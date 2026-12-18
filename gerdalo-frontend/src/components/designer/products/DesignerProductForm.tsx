@@ -15,7 +15,7 @@ import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { estimatedProductPrices, productSteps, stepForProductField } from "@/lib/designer-product-form";
 import {
-  designerAttributePath, designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, saveDesignerProductTaxonomies, submitDesignerProduct,
+  designerAttributePath, designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, saveDesignerProductTaxonomies, submitDesign, submitDesignerProduct,
   type Design, type DesignVersion, type ModelOption, type Paged, type ProductDetail, type ProductForm, type TypePolicy,
 } from "@/services/designerWorkflowService";
 
@@ -137,6 +137,14 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
     patch({ design_version_id: version.id });
   }
 
+  async function sendDesign(version: DesignVersion) {
+    setUploading(true);
+    setError("");
+    try { uploaded(await submitDesign(version)); }
+    catch (failure) { showError(failure); }
+    finally { setUploading(false); }
+  }
+
   async function moreDesigns() {
     const type = form.product_type;
     const query = new URLSearchParams({ product_type: type, page: String(designPage.current_page + 1) });
@@ -238,7 +246,10 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         {!locked && policy && <DesignUpload key={policy.product_type} policy={policy} design={selectedDesign}
           disabled={Boolean(busy || loading)} onUpload={uploaded} onBusy={setUploading} onFile={setUnuploaded} />}
         {chosenVersion && <>
+          <Typography variant="body2">{t(`designReview.${chosenVersion.review_status ?? "pending"}`)}</Typography>
           {chosenVersion.review_reason && <Alert severity="warning">{t("reason")} — {chosenVersion.review_reason}</Alert>}
+          {chosenVersion.review_status === "draft" && !locked && <Button disabled={disabled}
+            onClick={() => void sendDesign(chosenVersion)}>{t("submitDesignDraft")}</Button>}
           <DesignPreview version={chosenVersion} />
         </>}
       </Stack>}
