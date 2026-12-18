@@ -766,6 +766,8 @@
       }
     },
     "sidebar": {
+      "catalogProducts": "Ready products",
+      "catalogRawProducts": "Raw products",
       "openWebsite": "Open Website",
       "overview": "Overview",
       "dashboard": "Dashboard",
