@@ -16,7 +16,7 @@ class ProductShowController {
 
     public function __invoke(\Illuminate\Http\Request $request, string $slug) {
         $locale = \App\Services\ContentLocale::fromRequest($request);
-        $product = ProductOffer::query($locale)->where('pt.slug', $slug)->first();
+        $product = ProductOffer::query($locale)->addSelect('products.ready_configuration')->where('pt.slug', $slug)->first();
         abort_unless($product, 404);
         $relatedCategoryId = $product->related_category_id;
         $product->description = CatalogHtmlSanitizer::forDisplay($product->description);
@@ -24,10 +24,20 @@ class ProductShowController {
         $product->available_locales = $locale->availableLocales('product', $product->id);
         $images = DB::table('product_images as images')->where('images.product_id', $product->id)->orderByDesc('images.is_primary')->orderBy('images.position')->orderBy('images.id')->select('images.url','images.position','images.is_primary');
         $locale->join($images,'image','images.id','it');
-        $images->addSelect('it.alt');
+        $images->addSelect('it.alt', 'images.color_key');
         $product->images = $images->get()->map(fn ($row) => $locale->present($row));
         if ($product->main_image_url && ! $product->images->contains(fn ($image) => $image->url === $product->main_image_url)) $product->images->prepend((object) ['url' => $product->main_image_url, 'position' => -1, 'is_primary' => true]);
         $product->variants = ProductOffer::variants($product->id, $locale);
+        if ($product->ready_configuration !== null) {
+            $product->color_choices = collect(\Modules\Catalog\Services\CatalogVariantOptions::choices('color'))
+                ->whereIn('key', $product->variants->pluck('color_key')->filter()->unique()->all())->values()
+                ->map(fn (array $color) => [
+                    'key' => $color['key'], 'swatch' => $color['swatch'],
+                    'label' => $color['labels'][$locale->locale] ?? $color['labels']['en'],
+                ]);
+            $product->seo = json_decode($product->ready_configuration, true)['seo'][$locale->locale] ?? null;
+        }
+        unset($product->ready_configuration);
         $manual = DB::table('product_related')->where('product_id', $product->id)->orderBy('position')->orderBy('related_product_id')->pluck('related_product_id');
         $related = ProductOffer::query($locale)->where('products.id', '!=', $product->id);
         if ($manual->isNotEmpty()) $related->whereIn('products.id', $manual);

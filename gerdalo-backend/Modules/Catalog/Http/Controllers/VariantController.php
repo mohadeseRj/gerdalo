@@ -93,6 +93,8 @@ class VariantController
 
     private function lockDesignerProduct(Variant $variant): ?Product
     {
+        abort_if(Product::query()->where('product_model_id', $variant->product_model_id)
+            ->whereNotNull('ready_configuration')->exists(), 409, 'قیمت پایه و موجودی این ترکیب از کالای خام می‌آیند.');
         $product = Product::withTrashed()->where('product_model_id', $variant->product_model_id)
             ->whereNotNull('review_status')->lockForUpdate()->first();
         abort_if($product?->trashed(), 404);

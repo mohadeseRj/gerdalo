@@ -54,7 +54,7 @@ class ProductIndexController
         if (str_starts_with($sort, 'price_')) {
             $query->orderByRaw('prices.base_price_toman IS NULL')->orderBy('final_price', $sort === 'price_asc' ? 'asc' : 'desc');
         } elseif ($sort === 'discount') {
-            $query->orderByDesc('products.discount_percent');
+            $query->orderByDesc('discount_percent');
         }
         $page = $query->orderByDesc('products.published_at')->orderByDesc('products.id')
             ->paginate($data['per_page'] ?? 24)->withQueryString();

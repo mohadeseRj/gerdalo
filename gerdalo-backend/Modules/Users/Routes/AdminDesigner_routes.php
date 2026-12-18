@@ -31,6 +31,8 @@ Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:adm
         Route::post("designer-products/{product}/$action", [DesignerProductController::class, 'decide'])
             ->whereNumber('product')->defaults('action', $action)->middleware("permission:designers.products.$action");
     }
+    Route::post('designer-products/{product}/approve-and-publish', [DesignerProductController::class, 'approveAndPublish'])
+        ->whereNumber('product')->middleware(['permission:designers.products.approve', 'permission:catalog.products.publish']);
     Route::middleware('permission:designers.types.manage')->prefix('designer-product-types')->group(function () {
         Route::get('/', [DesignerProductTypeController::class, 'index']);
         Route::put('{type}', [DesignerProductTypeController::class, 'update']);

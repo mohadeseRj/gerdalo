@@ -8,6 +8,7 @@ use Modules\Catalog\Http\Controllers\CatalogFilterController;
 use Modules\Catalog\Http\Controllers\CategoryFilterController;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
 use Modules\Catalog\Http\Controllers\RawCatalogController;
+use Modules\Catalog\Http\Controllers\ReadyCatalogController;
 use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
 use Modules\Catalog\Http\Controllers\ManageTaxonomyController;
 use Modules\Catalog\Http\Controllers\TranslationPublicationController;
@@ -20,6 +21,17 @@ class CatalogServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::prefix('ready-products')->group(function () {
+                Route::get('form', [ReadyCatalogController::class, 'form'])->middleware('permission:catalog.products.create');
+                Route::get('{id}', [ReadyCatalogController::class, 'form'])->whereNumber('id')->middleware('permission:catalog.products.view');
+                Route::middleware('permission:designers.designs.view')->group(function () {
+                    Route::get('source/{id}', [ReadyCatalogController::class, 'source'])->whereNumber('id')->middleware('permission:catalog.products.view');
+                    Route::post('source/{id}/design', [ReadyCatalogController::class, 'uploadDesign'])->whereNumber('id')
+                        ->middleware(['permission:catalog.products.create|catalog.products.update', 'permission:catalog.images.manage', 'throttle:30,1']);
+                    Route::post('', [ReadyCatalogController::class, 'save'])->middleware(['permission:catalog.products.create', 'permission:catalog.variants.manage', 'permission:catalog.images.manage']);
+                    Route::put('{id}', [ReadyCatalogController::class, 'save'])->whereNumber('id')->middleware(['permission:catalog.products.update', 'permission:catalog.variants.manage', 'permission:catalog.images.manage']);
+                });
+            });
             Route::prefix('raw-products')->group(function () {
                 Route::get('', [RawCatalogController::class, 'index'])->middleware('permission:catalog.products.view');
                 Route::get('form', [RawCatalogController::class, 'form'])->middleware('permission:catalog.products.create');

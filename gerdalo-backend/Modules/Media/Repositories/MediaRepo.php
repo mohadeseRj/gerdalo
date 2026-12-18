@@ -349,7 +349,8 @@ class MediaRepo
                     return true;
                 }
                 if (DB::table('catalog_model_media')->where('media_id', $id)->exists()
-                    || DB::table('catalog_model_print_areas')->where('guide_media_id', $id)->exists()) {
+                    || DB::table('catalog_model_print_areas')->where('guide_media_id', $id)->exists()
+                    || DB::table('product_images')->where('ready_source_media_id', $id)->exists()) {
                     return false;
                 }
 

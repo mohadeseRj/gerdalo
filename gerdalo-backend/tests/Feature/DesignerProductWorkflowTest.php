@@ -162,6 +162,29 @@ class DesignerProductWorkflowTest extends TestCase
         Event::assertDispatched(DesignerProductReviewChanged::class, fn ($event) => $event->after === 'approved' && $event->productId === $id);
     }
 
+    public function test_pending_product_can_be_approved_and_published_with_one_versioned_request(): void
+    {
+        $this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);
+        $owner = $this->person();
+        $payload = $this->complete($owner);
+        $this->actingAs($owner, 'api');
+        $creation = $this->postJson(self::API, $payload)->assertCreated();
+        $id = $creation->json('data.id');
+        $slug = $creation->json('data.translations.fa.slug');
+        $this->postJson(self::API.'/'.$id.'/submit', ['version' => 1])->assertOk();
+        $admin = $this->person('admin');
+        $admin->givePermissionTo(['designers.products.approve', 'catalog.products.publish']);
+        $route = self::ADMIN.'/'.$id.'/approve-and-publish';
+        $this->actingAs($admin, 'api')->postJson($route, ['version' => 2])
+            ->assertUnprocessable()->assertJsonValidationErrors('design_version_id');
+        $this->assertDatabaseHas('products', ['id' => $id, 'status' => 'draft', 'review_status' => 'pending_review', 'version' => 2]);
+        DB::table('design_versions')->where('id', $payload['design_version_id'])->update(['review_status' => 'approved']);
+        $this->postJson($route, ['version' => 2])->assertOk()
+            ->assertJsonPath('data.review_status', 'approved')->assertJsonPath('data.translations.fa.status', 'published');
+        $this->getJson('/api/v1/products/'.rawurlencode($slug).'?locale=fa')->assertOk();
+        $this->postJson($route, ['version' => 2])->assertConflict();
+    }
+
     public function test_soft_delete_checks_dependencies_and_list_query_count_is_constant(): void
     {
         $owner = $this->person();

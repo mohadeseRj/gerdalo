@@ -22,7 +22,18 @@ class ProductOffer {
 
         $approved = ProductReview::APPROVED;
 
-        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND products.deleted_at IS NULL AND (products.review_status IS NULL OR products.review_status = '$approved') AND ($designer) AND $variant.is_active = 1 AND $variant.selection_enabled = 1 AND $variant.stock > 0";
+        $stock = self::stockSql($variant);
+        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND products.deleted_at IS NULL AND (products.review_status IS NULL OR products.review_status = '$approved') AND ($designer) AND $variant.is_active = 1 AND $variant.selection_enabled = 1 AND $stock > 0";
+    }
+
+    public static function stockSql(string $variant): string
+    {
+        return "(CASE WHEN products.ready_configuration IS NULL THEN $variant.stock ELSE COALESCE((
+            SELECT source.stock FROM catalog_variants AS source
+            JOIN product_models AS raw ON raw.id = source.product_model_id
+            WHERE source.id = $variant.source_variant_id AND source.is_active = 1
+                AND source.selection_enabled = 1 AND raw.raw_status = 'published'
+        ), 0) END)";
     }
     public static function visibleIn(\App\Services\ContentLocale $locale) {
         $query = self::visibleProducts();
@@ -44,10 +55,11 @@ class ProductOffer {
                 Category::constrainPublic($join, 'categories');
             })
             ->leftJoinSub($prices, 'prices', 'prices.product_model_id', '=', 'models.id')
-            ->select(['products.id', 'products.discount_percent', 'products.product_model_id',
+            ->select(['products.id', 'products.product_model_id',
                 'models.category_id as related_category_id', 'models.product_type', 'prices.base_price_toman',
                 'products.designer_share_toman'])
             ->selectRaw("$original AS original_price")
+            ->selectRaw(ListingPrice::discountPercentSql().' AS discount_percent')
             ->selectRaw("COALESCE(NULLIF(products.main_image_url, ''), (
                 SELECT images.url FROM product_images AS images WHERE images.product_id = products.id
                 ORDER BY images.is_primary DESC, images.position, images.id LIMIT 1
@@ -62,6 +74,7 @@ class ProductOffer {
     public static function present($row) {
         unset($row->related_category_id);
         $row->currency = 'TOMAN';
+        $row->discount_percent = (int) $row->discount_percent;
         foreach (['original_price', 'final_price', 'base_price_toman', 'designer_share_toman'] as $key) $row->$key = $row->$key === null ? null : (int) $row->$key;
         $row->price = $row->final_price;
         $row->discount_amount = $row->original_price === null ? null : $row->original_price - $row->final_price;
@@ -97,7 +110,8 @@ class ProductOffer {
         $original = ListingPrice::withDesignerShareSql('v.price_toman');
         $query = DB::table('catalog_variants as v')->join('products', 'products.product_model_id', '=', 'v.product_model_id')
             ->where('products.id', $productId)->where('v.selection_enabled', true)
-            ->select('v.id','v.sku','v.stock','v.is_active','v.price_toman as base_price_toman','products.designer_share_toman')
+            ->select('v.id','v.sku','v.color_key','v.is_active','v.price_toman as base_price_toman','products.designer_share_toman')
+            ->selectRaw(self::stockSql('v').' AS stock')
             ->selectRaw("$original AS original_price")
             ->selectRaw(ListingPrice::finalSql($original).' AS unit_price')
             ->selectRaw('CASE WHEN '.self::purchasableSql('v').' THEN 1 ELSE 0 END AS is_purchasable')

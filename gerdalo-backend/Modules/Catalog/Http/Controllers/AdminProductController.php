@@ -8,6 +8,8 @@ use Illuminate\Validation\Rule;
 use Modules\Catalog\Models\{Product, ProductModel};
 use Modules\Catalog\Services\AdminTranslationService as Translations;
 use Modules\Catalog\Services\CatalogProductAttributes;
+use Modules\Catalog\Services\ListingPrice;
+use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\ProductReview;
 
 class AdminProductController
@@ -25,6 +27,7 @@ class AdminProductController
                 ->whereIn('type', ['customer', 'designer'])->whereNotNull('designer_status')->withoutTrashed()],
             'product_id' => ['sometimes', 'integer', 'min:1'],
             'status' => ['sometimes', Rule::in(['draft', 'published', 'inactive'])],
+            'display_status' => ['sometimes', Rule::in(['draft', 'pending', 'published', 'rejected', 'inactive'])],
         ]);
         $query = $this->query();
         if (isset($data['category_id'])) $query->where('pm.category_id', $data['category_id']);
@@ -37,6 +40,23 @@ class AdminProductController
                 "(name LIKE ? ESCAPE '!' OR title LIKE ? ESCAPE '!' OR slug LIKE ? ESCAPE '!')", [$term, $term, $term]));
         }
         Translations::filter($query, $request, 'product');
+        $statusSql = "CASE WHEN products.status = 'inactive' THEN 'inactive'
+            WHEN products.review_status = 'pending_review' THEN 'pending'
+            WHEN products.review_status = 'rejected' THEN 'rejected' ELSE products.status END";
+        $counts = (clone $query)->select([])->selectRaw("$statusSql AS display_status, COUNT(*) AS count")
+            ->groupByRaw($statusSql)->pluck('count', 'display_status')->map(fn ($count) => (int) $count);
+        if (isset($data['display_status'])) {
+            $query->whereRaw("($statusSql) = ?", [$data['display_status']]);
+        }
+        $stockSql = ProductOffer::stockSql('variant');
+        $base = 'COALESCE((SELECT MIN(option_price.price_toman) FROM catalog_variants AS option_price
+            WHERE option_price.product_model_id = products.product_model_id
+                AND option_price.is_active = 1 AND option_price.selection_enabled = 1), products.base_price_toman)';
+        $price = ListingPrice::finalSql(ListingPrice::withDesignerShareSql($base));
+        $query->selectRaw("$statusSql AS display_status")->selectRaw("COALESCE((
+            SELECT SUM($stockSql) FROM catalog_variants AS variant WHERE variant.product_model_id = products.product_model_id
+                AND variant.is_active = 1 AND variant.selection_enabled = 1
+        ), 0) AS display_stock")->selectRaw("$price AS display_price");
         $page = $query->orderByDesc('products.id')->paginate($data['per_page'] ?? 20);
         $languages = Translations::languages();
         $codes = $languages->pluck('code')->all();
@@ -44,7 +64,13 @@ class AdminProductController
         $variants = Translations::variantsByModel($page->getCollection()->pluck('product_model_id')->filter()->unique()->values()->all());
         $page->through(fn ($product) => $this->present($product, $translations[$product->id] ?? [], $variants[$product->product_model_id] ?? [], $codes));
 
-        return response()->json(['languages' => $languages, 'categories' => $this->categories(), 'products' => $page]);
+        $designers = DB::table('users')->whereNotNull('designer_status')->whereNull('deleted_at')->orderBy('first_name')
+            ->get(['id', 'first_name', 'last_name'])->map(fn ($user) => ['id' => $user->id, 'name' => trim("$user->first_name $user->last_name")]);
+
+        return response()->json([
+            'languages' => $languages, 'categories' => $this->categories(), 'products' => $page,
+            'counts' => $counts, 'designers' => $designers,
+        ]);
     }
 
     public function show(int $id)
@@ -81,6 +107,7 @@ class AdminProductController
 
         return Translations::write('product', $id, $data['translations'], function () use ($request, $id, $data, $codes) {
             $product = $id ? Product::query()->lockForUpdate()->findOrFail($id) : new Product();
+            abort_if($product->ready_configuration !== null, 409, 'محصول آماده را از ویزارد خودش ویرایش کنید.');
             abort_if($id && $product->version !== (int) $data['version'], 409, 'Product changed; reload before editing.');
             abort_if($product->review_status !== null && $product->review_status !== ProductReview::APPROVED
                 && $product->status !== 'published' && $data['status'] === 'published', 409, 'Review approval is required before publication.');
@@ -144,6 +171,9 @@ class AdminProductController
             'product_type' => $product->product_type, 'review_status' => $product->review_status,
             'base_price_toman' => (int) $product->base_price_toman, 'discount_percent' => (int) $product->discount_percent,
             'status' => $product->status, 'published_at' => $product->published_at, 'version' => $product->version,
+            'is_composed' => $product->ready_configuration !== null, 'display_status' => $product->display_status ?? $product->status,
+            'display_stock' => (int) $product->display_stock, 'display_price' => (int) ($product->display_price ?? $product->base_price_toman),
+            'photo' => $product->main_image_url, 'designer_id' => $product->designer_id,
             'translations' => (object) $translations, 'translation_completeness' => Translations::completeness($translations, $variants, $codes),
             'created_at' => $product->created_at, 'updated_at' => $product->updated_at,
         ];

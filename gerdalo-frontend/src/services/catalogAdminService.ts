@@ -6,10 +6,11 @@ export type AdminLanguage = { code: string; name: string; direction: 'rtl'|'ltr'
 export type AdminCategory = { id: number; is_active: boolean; position: number; version: number; published_at: string | null; translations: Translations; translation_completeness: Completeness };
 export type CategoryPayload = { is_active: boolean; position: number; version?: number; published_at?: string | null; translations: Translations; filter_entries?: CategoryFilterEntry[] };
 export type CategoryList = { languages: AdminLanguage[]; categories: { data: AdminCategory[]; current_page: number; last_page: number; total: number; per_page: number } };
-export type AdminProduct={id:number;product_model_id:number;category_id:number;product_type:string|null;review_status:string|null;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Translations;translation_completeness:Completeness;attributes?:AttributeValue[]};
+export type AdminProductStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'inactive';
+export type AdminProduct={id:number;product_model_id:number;category_id:number;product_type:string|null;review_status:string|null;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Translations;translation_completeness:Completeness;attributes?:AttributeValue[];is_composed:boolean;display_status:AdminProductStatus;display_stock:number;display_price:number;photo:string|null;designer_id:number|null};
 export type ProductPayload={category_id:number;product_type?:string|null;base_price_toman:number;discount_percent:number;status:AdminProduct['status'];published_at:string|null;version?:number;translations:Translations;attributes?:AttributeValue[]};
 export type CategoryOption = Pick<AdminCategory,'id'|'translations'|'is_active'|'published_at'>;
-export type ProductList={languages:AdminLanguage[];categories:CategoryOption[];products:{data:AdminProduct[];current_page:number;last_page:number;total:number;per_page:number}};
+export type ProductList={languages:AdminLanguage[];categories:CategoryOption[];products:{data:AdminProduct[];current_page:number;last_page:number;total:number;per_page:number};counts:Partial<Record<AdminProductStatus,number>>;designers:{id:number;name:string}[]};
 export type CatalogResource = 'products' | 'categories';
 export type VersionedItem = { id: number; version: number };
 export type BulkResult = (VersionedItem & { ok: true; translation: CatalogTranslation }) |
@@ -34,6 +35,11 @@ export const catalogAdminService = {
   setDefaultLanguage(code:string) { return apiClient<AdminLanguage>(`${BASE}/languages/${encodeURIComponent(code)}/default`, { method:'POST', requiresAuth:true }); },
   products(params=new URLSearchParams()){return apiClient<ProductList>(`${BASE}/products?${params}`,{requiresAuth:true})},
   product(id:number){return apiClient<{languages:AdminLanguage[];categories:CategoryOption[];product:AdminProduct}>(`${BASE}/products/${id}`,{requiresAuth:true})},
+  reviewProduct(id: number, version: number, action: 'approve-and-publish' | 'reject', reason?: string) {
+    return apiClient(`/v1/admin/designer-products/${id}/${action}`, {
+      requiresAuth: true, method: 'POST', body: JSON.stringify({ version, reason }),
+    });
+  },
   bulkPublication(resource: CatalogResource, locale: string, status: PublicationStatus, items: VersionedItem[]) {
     return apiClient<{ locale: string; results: BulkResult[] }>(`${BASE}/${resource}/translation-publication`, {
       method: 'POST', requiresAuth: true, body: JSON.stringify({ locale, status, items }),

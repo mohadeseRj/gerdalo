@@ -5,7 +5,9 @@ namespace Modules\Catalog\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Http\Requests\Api\V1\DesignerModelOptionsRequest;
 use Modules\Catalog\Http\Requests\Api\V1\DesignerProductIndexRequest;
 use Modules\Catalog\Http\Requests\Api\V1\DesignerProductVersionRequest;
@@ -15,6 +17,7 @@ use Modules\Catalog\Http\Resources\Api\V1\DesignerProductResource;
 use Modules\Catalog\Http\Resources\Api\V1\DesignerProductSummaryResource;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\Variant;
+use Modules\Catalog\Services\AdminTranslationService;
 use Modules\Catalog\Services\CatalogProductAttributes;
 use Modules\Catalog\Services\DesignerModelOptions;
 use Modules\Catalog\Services\DesignerProductWorkflow;
@@ -113,6 +116,34 @@ final class DesignerProductController extends Controller
             'reason' => [$action === 'reject' ? 'required' : 'nullable', 'string', 'max:2000'],
         ]);
         $product = $this->workflow->decide($request, $data, $action);
+
+        return $this->panelData((new DesignerProductResource($product))->resolve($request));
+    }
+
+    public function approveAndPublish(DesignerProductVersionRequest $request): JsonResponse
+    {
+        $product = DB::transaction(function () use ($request) {
+            $product = $this->workflow->decide($request, $request->validated(), 'approve');
+            if ($product->designVersion()->lockForUpdate()->first()?->review_status !== 'approved') {
+                throw ValidationException::withMessages(['design_version_id' => 'پیش از انتشار، نسخهٔ طرح را تأیید کنید.']);
+            }
+            $before = AdminTranslationService::map('product', [$product->id])[$product->id] ?? [];
+            $active = AdminTranslationService::languages()->pluck('code')->all();
+            $variants = AdminTranslationService::variantsByModel([$product->product_model_id])[$product->product_model_id] ?? [];
+            $changes = [];
+            foreach (array_intersect_key($before, array_flip($active)) as $locale => $text) {
+                if (filled(trim(strip_tags($text['description'] ?? ''))) && AdminTranslationService::missing($text, $variants, $locale) === []) {
+                    $changes[$locale] = array_replace($text, ['status' => 'published', 'published_at' => null]);
+                }
+            }
+            if ($changes === []) {
+                throw ValidationException::withMessages(['translations' => 'نام، توضیح و تنوع‌ها باید در دست‌کم یک زبان کامل باشند.']);
+            }
+            $product->fill(['status' => 'published', 'is_visible' => true, 'published_at' => now()])->save();
+            AdminTranslationService::save($request, $product, 'product', $changes, $before, $variants);
+
+            return $product;
+        });
 
         return $this->panelData((new DesignerProductResource($product))->resolve($request));
     }

@@ -27,12 +27,14 @@ export const productService = {
 };
 
 export interface ProductVariant {
-  id: number; sku: string; color: string | null; size: string | null; model: string | null;
+  id: number; sku: string; color: string | null; color_key?: string | null; size: string | null; model: string | null;
   original_price: number; unit_price: number; stock: number; is_active: boolean; is_purchasable: boolean;
 }
 export interface ProductDetail extends Product {
   locale: string; available_locales: string[]; title: string | null; description?: string; category_id: number | null; is_purchasable: boolean;
-  images: { url: string; alt?: string; position: number }[];
+  images: { url: string; alt?: string; position: number; color_key?: string | null }[];
+  color_choices?: { key: string; label: string; swatch: string }[];
+  seo?: { seo_title?: string | null; seo_description?: string | null };
   variants: ProductVariant[]; related: Product[];
   collections?: TaxonomyLink[]; tags?: TaxonomyLink[];
 }

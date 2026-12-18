@@ -52,10 +52,11 @@ class ProductDetailTest extends TestCase {
     }
     public function test_related_fallback_manual_visibility_and_constant_queries(): void {
         $id=$this->setupProduct(); $counts=[];
+        $modelId = DB::table('products')->where('id', $id)->value('product_model_id');
         foreach ([1,30] as $size) {
             foreach (range(1,$size) as $i) {
-                DB::table('catalog_variants')->insertOrIgnore(['product_model_id'=>1,'sku'=>'V'.$i,'price_toman'=>200,'stock'=>2]);
-                DB::table('products')->insertOrIgnore(['name'=>'Related','slug'=>'related'.$i,'product_model_id'=>1,'published_at'=>'2021-01-01']);
+                DB::table('catalog_variants')->insertOrIgnore(['product_model_id'=>$modelId,'sku'=>'V'.$i,'price_toman'=>200,'stock'=>2]);
+                DB::table('products')->insertOrIgnore(['name'=>'Related','slug'=>'related'.$i,'product_model_id'=>$modelId,'published_at'=>'2021-01-01']);
                 $relatedId = DB::table('products')->where('slug', 'related'.$i)->value('id');
                 $this->publishProductFixture($relatedId);
                 DB::table('product_images')->insert(['product_id'=>$id,'url'=>'/image.webp','position'=>$i]);

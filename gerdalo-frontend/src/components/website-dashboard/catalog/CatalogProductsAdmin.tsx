@@ -1,8 +1,12 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
-import {Alert,Box,Button,Chip,CircularProgress,Dialog,DialogActions,DialogContent,DialogTitle,FormControl,FormControlLabel,IconButton,InputLabel,MenuItem,Paper,Select,Snackbar,Stack,Switch,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,TextField,Typography} from '@mui/material';
+import {Alert,Box,Button,Chip,CircularProgress,Dialog,DialogActions,DialogContent,DialogTitle,FormControl,FormControlLabel,IconButton,InputLabel,MenuItem,Paper,Select,Snackbar,Stack,Switch,Tab,Tabs,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,TextField,Typography} from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';import EditOutlined from '@mui/icons-material/EditOutlined';import InventoryOutlined from '@mui/icons-material/InventoryOutlined';import HistoryOutlined from '@mui/icons-material/HistoryOutlined';import DeleteOutline from '@mui/icons-material/DeleteOutline';import ArrowUpward from '@mui/icons-material/ArrowUpward';import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import {useLocale,useTranslations} from 'next-intl';
+import { Link } from '@/i18n/routing';
+import { PageUrls } from '@/lib/pages';
+import { productImageUrl } from '@/lib/product-format';
+import type { AdminProductStatus } from '@/services/catalogAdminService';
 import {useAuth} from '@/contexts/AuthContext';import {hasPermission} from '@/lib/permissions';
 import {beginSave,imageErrors,inventoryErrors,productErrors,saveFailed,saveSucceeded,type FormState}from '@/lib/catalog-admin-form';
 import {catalogAdminService,type CategoryOption,type AdminLanguage,type AdminProduct,type AdminProductImage,type AdminVariant,type InventoryChange,type ProductPayload,type VariantChoice,type VariantChoices,type VariantPayload}from '@/services/catalogAdminService';
@@ -13,12 +17,16 @@ import {
 } from '@/lib/catalog-publication-form';
 import CatalogTranslationsForm from './CatalogTranslationsForm';
 import CatalogPublicationList, {
-  addLanguageFilter, catalogApiMessage, emptyLanguageFilter, LanguageStates, PublicationCheckbox,
+  addLanguageFilter, catalogApiMessage, emptyLanguageFilter, PublicationCheckbox,
   translationApiErrors, type LanguageFilter, type Selection,
 } from './CatalogPublicationList';
 import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 import ProductAttributeFields, { useProductAttributeFields } from '@/components/catalog/ProductAttributeFields';
 import { categoryAttributePath, scopedAttributes } from '@/services/catalogAttributesService';
+
+const statusLabels: Record<AdminProductStatus, string> = { draft: 'پیش‌نویس', pending: 'در انتظار تأیید', published: 'منتشرشده', rejected: 'ردشده', inactive: 'غیرفعال' };
+const readyBase = PageUrls.WebsiteDashboard.CatalogProducts;
+const faNumber = new Intl.NumberFormat('fa-IR');
 
 function productForm(languages: AdminLanguage[], item?: AdminProduct | null): ProductPayload {
   return {
@@ -74,12 +82,20 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
  const[open,setOpen]=useState(false),[editing,setEditing]=useState<AdminProduct|null>(null),[form,setForm]=useState<ProductPayload>({category_id:0,base_price_toman:0,discount_percent:0,status:'draft',published_at:null,translations:{}}),[tab,setTab]=useState('fa'),[errors,setErrors]=useState<Record<string,string>>({}),[save,setSave]=useState<FormState>({phase:'idle',message:''});
  const[variants,setVariants]=useState<AdminVariant[]>([]),[variantOpen,setVariantOpen]=useState(false),[variantEditing,setVariantEditing]=useState<AdminVariant|null>(null),[variantForm,setVariantForm]=useState<VariantPayload>({sku:'',price_toman:0,is_active:true,translations:{}}),[variantErrors,setVariantErrors]=useState<Record<string,string>>({});const[inventoryOpen,setInventoryOpen]=useState(false),[inventoryVariant,setInventoryVariant]=useState<AdminVariant|null>(null),[inventory,setInventory]=useState({stock:0,reason:''}),[history,setHistory]=useState<InventoryChange[]|null>(null);const[images,setImages]=useState<AdminProductImage[]>([]),[imageOpen,setImageOpen]=useState(false),[imageEditing,setImageEditing]=useState<AdminProductImage|null>(null),[imageForm,setImageForm]=useState<{file:File|null;alt:Record<string,string>;is_primary:boolean}>({file:null,alt:{},is_primary:false}),[imageFieldErrors,setImageFieldErrors]=useState<Record<string,string>>({});
  const [languageFilter, setLanguageFilter] = useState<LanguageFilter>(emptyLanguageFilter);
+ const [designerFilter, setDesignerFilter] = useState(designerId ?? '');
+ const [designerChoices, setDesignerChoices] = useState<{id:number;name:string}[]>([]);
+ const [counts, setCounts] = useState<Partial<Record<AdminProductStatus, number>>>({});
  const [variantChoices, setVariantChoices] = useState<VariantChoices | null>(null);
  const [selection, setSelection] = useState<Selection>({});
  const [initial, setInitial] = useState('');
  const loadSequence = useRef(0);
  const close = usePanelUnsaved(open && JSON.stringify(form) !== initial, () => setOpen(false));
  const canPublish = hasPermission(user?.permissions, 'catalog.products.publish');
+ const canApproveReview = canPublish && hasPermission(user?.permissions, 'designers.products.approve');
+ const canRejectReview = hasPermission(user?.permissions, 'designers.products.reject');
+ const [reviewing, setReviewing] = useState<number | null>(null);
+ const [rejecting, setRejecting] = useState<AdminProduct | null>(null);
+ const [rejectReason, setRejectReason] = useState('');
  const canCreate=hasPermission(user?.permissions,'catalog.products.create'),canUpdate=hasPermission(user?.permissions,'catalog.products.update'),canVariant=hasPermission(user?.permissions,'catalog.variants.manage'),canInventory=hasPermission(user?.permissions,'catalog.inventory.adjust'),canViewVariants=hasPermission(user?.permissions,'catalog.variants.view'),canViewImages=hasPermission(user?.permissions,'catalog.images.view'),canManageImages=hasPermission(user?.permissions,'catalog.images.manage');const defaultCode=languages.find(l=>l.is_default)?.code||'fa';
  const load = async () => {
    const sequence = ++loadSequence.current;
@@ -89,14 +105,16 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
      const query = new URLSearchParams({ page: String(page + 1), per_page: '20' });
      if (search.trim()) query.set('search', search.trim());
      if (categoryFilter) query.set('category_id', categoryFilter);
-     if (designerId) query.set('designer_id', designerId);
+     if (designerFilter) query.set('designer_id', designerFilter);
      if (productId) query.set('product_id', productId);
-     if (statusFilter) query.set('status', statusFilter);
+     if (statusFilter) query.set('display_status', statusFilter);
      addLanguageFilter(query, languageFilter);
      const response = await catalogAdminService.products(query);
      if (sequence !== loadSequence.current) return;
      setItems(response.products.data);
      setTotal(response.products.total);
+     setCounts(response.counts);
+     setDesignerChoices(response.designers);
      setLanguages(response.languages);
      setCategories(response.categories);
    } catch (error) {
@@ -108,18 +126,15 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
  useEffect(() => {
    const timer = setTimeout(load, search ? 300 : 0);
    return () => { clearTimeout(timer); loadSequence.current++; };
- }, [page, search, categoryFilter, statusFilter, languageFilter, designerId, productId]); // eslint-disable-line react-hooks/exhaustive-deps
+ }, [page, search, categoryFilter, statusFilter, languageFilter, designerFilter, productId]); // eslint-disable-line react-hooks/exhaustive-deps
 
- const start = async (item?: AdminProduct) => {
+ const start = async (item: AdminProduct) => {
    try {
-     const response = item ? await catalogAdminService.product(item.id) : null;
-     const product = response?.product ?? null;
-     const activeLanguages = response?.languages ?? languages;
+     const response = await catalogAdminService.product(item.id);
+     const { product, languages: activeLanguages } = response;
      const payload = productForm(activeLanguages, product);
-     if (response) {
-       setLanguages(response.languages);
-       setCategories(response.categories);
-     }
+     setLanguages(response.languages);
+     setCategories(response.categories);
      setEditing(product);
      setForm(payload);
      setInitial(JSON.stringify(payload));
@@ -163,7 +178,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
    if (failed) setTab(failed);
  };
  const submit = async () => {
-   if (pendingAttributes) return;
+   if (!editing || pendingAttributes) return;
    const local = { ...publicationErrors(form.translations, variantCompleteness), ...productErrors(form) };
    if (Object.keys(local).length) {
      showErrors(local, 'خطاهای فرم را برطرف کنید.');
@@ -174,7 +189,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
    setErrors({});
    try {
      const submitted = { ...form, attributes: scopedAttributes(form.attributes, attributeState.fields) };
-     const saved = editing ? await catalogAdminService.updateProduct(editing.id, submitted) : await catalogAdminService.createProduct(submitted);
+     const saved = await catalogAdminService.updateProduct(editing.id, submitted);
      const payload = productForm(languages, saved);
      setEditing(saved);
      setForm(payload);
@@ -205,16 +220,93 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
  const reorder=async(image:AdminProductImage,delta:number)=>{if(!editing)return;const sorted=[...images].sort((a,b)=>a.position-b.position);const index=sorted.findIndex(i=>i.id===image.id),next=index+delta;if(next<0||next>=sorted.length)return;[sorted[index],sorted[next]]=[sorted[next],sorted[index]];setImages(await catalogAdminService.reorderImages(editing.id,{items:sorted.map((i,position)=>({id:i.id,position})),primary_id:sorted.find(i=>i.is_primary)?.id||null}))};
  const makePrimary=async(image:AdminProductImage)=>{if(!editing)return;setImages(await catalogAdminService.reorderImages(editing.id,{items:images.map((i,position)=>({id:i.id,position})),primary_id:image.id}))};
  const removeImage=async(image:AdminProductImage)=>{if(!editing||!window.confirm(t('confirmDeleteImage')))return;await catalogAdminService.deleteImage(image.id);setImages((await catalogAdminService.images(editing.id)).images)};
+ const review = async (item: AdminProduct, action: 'approve-and-publish' | 'reject', reason?: string) => {
+   if (action === 'reject' && !reason) return;
+   setReviewing(item.id);
+   try {
+     await catalogAdminService.reviewProduct(item.id, item.version, action, reason);
+     setRejecting(null);
+     await load();
+   } catch (failure) {
+     setLoadError(catalogApiMessage(failure));
+   } finally { setReviewing(null); }
+ };
  return <Stack spacing={2}>
-  <Paper sx={{p:2,borderRadius:2}}><Stack direction={{xs:'column',md:'row'}} gap={2}><TextField size="small" label={t('search')} value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/><FormControl size="small" sx={{minWidth:160}}><InputLabel>{t('category')}</InputLabel><Select label={t('category')} value={categoryFilter} onChange={e=>{setCategoryFilter(e.target.value);setPage(0)}}><MenuItem value="">{t('all')}</MenuItem>{categories.map(c=><MenuItem key={c.id} value={String(c.id)}>{categoryName(c.id)}</MenuItem>)}</Select></FormControl><FormControl size="small" sx={{minWidth:150}}><InputLabel>{t('status')}</InputLabel><Select label={t('status')} value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(0)}}><MenuItem value="">{t('all')}</MenuItem>{['draft','published','inactive'].map(s=><MenuItem key={s} value={s}>{t(s)}</MenuItem>)}</Select></FormControl><Box flex={1}/><Button variant="contained" startIcon={<AddOutlined/>} onClick={()=>start()} disabled={!canCreate||loading}>{t('newProduct')}</Button></Stack></Paper>
+  <Paper sx={{p:2,borderRadius:2}}><Stack direction={{xs:'column',md:'row'}} gap={2}>
+    <TextField size="small" label={t('search')} value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
+    <TextField select size="small" label={t('category')} value={categoryFilter} sx={{ minWidth: 160 }}
+      onChange={event => { setCategoryFilter(event.target.value); setPage(0); }}>
+      <MenuItem value="">{t('all')}</MenuItem>{categories.map(category => <MenuItem key={category.id} value={String(category.id)}>{categoryName(category.id)}</MenuItem>)}
+    </TextField>
+    <TextField select size="small" label="طراح" value={designerFilter} sx={{ minWidth: 160 }}
+      onChange={event => { setDesignerFilter(event.target.value); setPage(0); }}>
+      <MenuItem value="">همهٔ طراح‌ها</MenuItem>{designerChoices.map(designer => <MenuItem key={designer.id} value={String(designer.id)}>{designer.name}</MenuItem>)}
+    </TextField>
+    <Box flex={1} />
+    {canCreate && <Button component={Link} href={readyBase + 'new/'} variant="contained" startIcon={<AddOutlined />}>محصول آمادهٔ جدید</Button>}
+  </Stack></Paper>
+  <Tabs value={statusFilter} onChange={(_, status) => { setStatusFilter(status); setPage(0); }} variant="scrollable" scrollButtons="auto" aria-label="وضعیت محصول">
+    <Tab value="" label={'همه (' + faNumber.format(Object.values(counts).reduce((sum, count) => sum + Number(count), 0)) + ')'} />
+    {(Object.keys(statusLabels) as AdminProductStatus[]).map(status => <Tab key={status} value={status} label={statusLabels[status] + ' (' + faNumber.format(counts[status] ?? 0) + ')'} />)}
+  </Tabs>
   <CatalogPublicationList resource="products" languages={languages} canPublish={canPublish}
     filter={languageFilter} onFilter={filter => { setLanguageFilter(filter); setPage(0); }}
     selection={selection} onSelection={setSelection} reload={load} />
   {loadError&&<Alert severity="error" action={<Button onClick={load}>{t('retry')}</Button>}>{loadError}</Alert>}
-  <TableContainer component={Paper}><Table aria-label={t('products')}><TableHead><TableRow>{canPublish && <TableCell padding="checkbox">انتخاب</TableCell>}<TableCell>{t('name')}</TableCell><TableCell>{t('category')}</TableCell><TableCell>{t('price')}</TableCell><TableCell>{t('status')}</TableCell><TableCell>وضعیت زبان‌ها</TableCell><TableCell>{t('actions')}</TableCell></TableRow></TableHead><TableBody>{loading?<TableRow><TableCell colSpan={canPublish ? 7 : 6} align="center"><CircularProgress aria-label={t('loading')}/></TableCell></TableRow>:items.map(p=><TableRow key={p.id}>{canPublish && <TableCell padding="checkbox"><PublicationCheckbox item={p} name={adminName(p.translations) || String(p.id)} selection={selection} onSelection={setSelection} /></TableCell>}<TableCell component="th" scope="row">{adminName(p.translations) || t('missingTranslation')}</TableCell><TableCell>{categoryName(p.category_id)}</TableCell><TableCell>{p.base_price_toman.toLocaleString()}</TableCell><TableCell><Chip size="small" label={t(p.status)} color={p.status==='published'?'success':'default'}/></TableCell><TableCell><LanguageStates languages={languages} translations={p.translations} /></TableCell><TableCell><IconButton aria-label={t('edit')} onClick={()=>start(p)} disabled={!canUpdate}><EditOutlined/></IconButton></TableCell></TableRow>)}{!loading&&!items.length&&<TableRow><TableCell colSpan={canPublish ? 7 : 6} align="center">{t('empty')}</TableCell></TableRow>}</TableBody></Table><TablePagination component="div" count={total} page={page} onPageChange={(_,p)=>setPage(p)} rowsPerPage={20} rowsPerPageOptions={[20]}/></TableContainer>
-  <Dialog open={open} onClose={() => save.phase !== 'loading' && close()} fullWidth maxWidth="lg" aria-labelledby="product-form-title">
-    <DialogTitle id="product-form-title">{editing ? t('editProduct') : t('newProduct')}</DialogTitle>
-    <DialogContent>
+  <TableContainer component={Paper}>
+    <Table aria-label="محصولات آماده" sx={{ minWidth: 760 }}>
+      <TableHead><TableRow>{canPublish && <TableCell padding="checkbox">انتخاب</TableCell>}
+        {['نام محصول', 'دسته', 'طراح', 'قیمت (تومان)', 'موجودی', 'وضعیت', 'عملیات'].map(label => <TableCell key={label}>{label}</TableCell>)}
+      </TableRow></TableHead>
+      <TableBody>{loading ? <TableRow><TableCell colSpan={canPublish ? 8 : 7} align="center"><CircularProgress aria-label={t('loading')} /></TableCell></TableRow>
+        : items.map(product => <TableRow key={product.id} hover>
+          {canPublish && <TableCell padding="checkbox">{!product.is_composed && <PublicationCheckbox item={product}
+            name={adminName(product.translations) || String(product.id)} selection={selection} onSelection={setSelection} />}</TableCell>}
+          <TableCell component="th" scope="row"><Stack direction="row" gap={1.5} alignItems="center">
+            {product.photo && <Box component="img" src={productImageUrl(product.photo, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api')} alt=""
+              sx={{ width: 48, height: 48, borderRadius: 1, objectFit: 'cover', flexShrink: 0 }} />}
+            {adminName(product.translations) || t('missingTranslation')}
+          </Stack></TableCell>
+          <TableCell>{categoryName(product.category_id)}</TableCell>
+          <TableCell>{designerChoices.find(designer => designer.id === product.designer_id)?.name ?? '—'}</TableCell>
+          <TableCell>{faNumber.format(product.display_price)}</TableCell>
+          <TableCell>{faNumber.format(product.display_stock)}</TableCell>
+          <TableCell><Chip size="small" label={statusLabels[product.display_status]} color={product.display_status === 'published' ? 'success'
+            : product.display_status === 'rejected' ? 'error' : product.display_status === 'pending' ? 'warning' : 'default'} /></TableCell>
+          <TableCell>
+            {product.display_status === 'pending' && canApproveReview && <Button size="small" disabled={reviewing === product.id}
+              onClick={() => void review(product, 'approve-and-publish')}>تأیید و انتشار</Button>}
+            {product.display_status === 'pending' && canRejectReview && <Button size="small" color="error" disabled={reviewing === product.id}
+              onClick={() => { setRejectReason(''); setRejecting(product); }}>رد</Button>}
+            {product.is_composed
+              ? <IconButton component={Link} href={readyBase + product.id + '/'} aria-label={t('edit')}><EditOutlined /></IconButton>
+              : <IconButton aria-label={t('edit')} onClick={() => void start(product)} disabled={!canUpdate}><EditOutlined /></IconButton>}
+          </TableCell>
+        </TableRow>)}
+        {!loading && !items.length && <TableRow><TableCell colSpan={canPublish ? 8 : 7} align="center">
+          <Stack gap={1} alignItems="center" sx={{ py: 2 }}>
+            {t('empty')}
+            {canCreate && !search && !categoryFilter && !statusFilter && !designerFilter &&
+              <Button component={Link} href={readyBase + 'new/'} variant="outlined">اولین مورد را بساز</Button>}
+          </Stack>
+        </TableCell></TableRow>}
+      </TableBody>
+    </Table>
+    <TablePagination component="div" count={total} page={page} onPageChange={(_, value) => setPage(value)} rowsPerPage={20} rowsPerPageOptions={[20]} />
+  </TableContainer>
+  <Dialog open={Boolean(rejecting)} onClose={() => reviewing === null && setRejecting(null)} fullWidth maxWidth="xs">
+    <DialogTitle>رد محصول</DialogTitle>
+    <DialogContent><TextField fullWidth multiline minRows={2} label="دلیل رد" value={rejectReason}
+      onChange={event => setRejectReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 2000 } }} sx={{ mt: 1 }} /></DialogContent>
+    <DialogActions>
+      <Button disabled={reviewing !== null} onClick={() => setRejecting(null)}>انصراف</Button>
+      <Button variant="contained" color="error" disabled={reviewing !== null || !rejectReason.trim()}
+        onClick={() => rejecting && void review(rejecting, 'reject', rejectReason.trim())}>رد محصول</Button>
+    </DialogActions>
+  </Dialog>
+  {open && editing && <Paper component="section" aria-labelledby="product-form-title" variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+    <Typography id="product-form-title" component="h2" variant="h6" sx={{ mb: 2 }}>{t('editProduct')}</Typography>
+    <Box>
       <CatalogTranslationsForm type="product" languages={languages} translations={form.translations}
         completeness={variantCompleteness} active={tab} onTab={setTab}
         onChange={(translations, locale, patch) => setForm(current => ({
@@ -234,7 +326,14 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
       {save.phase === 'error' && <Alert severity="error" role="alert" sx={{ mt: 2 }}>{errors.translations || save.message}</Alert>}
    {editing&&canViewVariants&&<Box sx={{mt:4}}><Stack direction="row" justifyContent="space-between"><Typography variant="h6">{t('variants')}</Typography><Button startIcon={<AddOutlined/>} onClick={()=>startVariant()} disabled={!canVariant || !variantChoices || Boolean(editing.review_status)}>{t('newVariant')}</Button></Stack><TableContainer><Table size="small" aria-label={t('variants')}><TableHead><TableRow><TableCell>{t('sku')}</TableCell><TableCell>{t('combination')}</TableCell><TableCell>{t('price')}</TableCell><TableCell>{t('stock')}</TableCell><TableCell>{t('status')}</TableCell><TableCell>{t('actions')}</TableCell></TableRow></TableHead><TableBody>{variants.map(v=><TableRow key={v.id}><TableCell component="th" scope="row">{v.sku}</TableCell><TableCell>{[v.translations[defaultCode]?.color,v.translations[defaultCode]?.size,v.translations[defaultCode]?.model].filter(Boolean).join(' / ')||t('missingTranslation')}</TableCell><TableCell>{v.price_toman.toLocaleString()}</TableCell><TableCell>{v.stock}</TableCell><TableCell>{v.is_active?t('active'):t('inactive')}</TableCell><TableCell><IconButton aria-label={t('edit')} onClick={()=>startVariant(v)} disabled={!canVariant}><EditOutlined/></IconButton><IconButton aria-label={t('adjustInventory')} onClick={()=>{setInventoryVariant(v);setInventory({stock:v.stock,reason:''});setVariantErrors({});setInventoryOpen(true)}} disabled={!canInventory}><InventoryOutlined/></IconButton><IconButton aria-label={t('history')} onClick={()=>showHistory(v)}><HistoryOutlined/></IconButton></TableCell></TableRow>)}</TableBody></Table></TableContainer></Box>}
    {editing&&canViewImages&&<Box sx={{mt:4}}><Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" gap={1}><Typography variant="h6">{t('images')}</Typography><Button startIcon={<AddOutlined/>} onClick={()=>startImage()} disabled={!canManageImages}>{t('uploadImage')}</Button></Stack>{!images.length?<Alert severity="info" sx={{mt:1}}>{t('imagePlaceholder')}</Alert>:<Stack spacing={1} sx={{mt:1}}>{images.map((image,index)=><Paper variant="outlined" key={image.id} sx={{p:1}}><Stack direction={{xs:'column',sm:'row'}} gap={2} alignItems={{sm:'center'}}><Box component="img" src={image.thumbnail_url} alt={image.translations[defaultCode]?.alt||''} sx={{width:96,height:72,objectFit:'cover',borderRadius:1,bgcolor:'grey.100'}}/><Box flex={1}><Typography>{image.translations[defaultCode]?.alt||t('missingTranslation')}</Typography><Stack direction="row" gap={.5}>{image.is_primary&&<Chip size="small" color="primary" label={t('mainImage')}/>} {languages.map(l=><Chip key={l.code} size="small" label={`${l.code}: ${image.translations[l.code]?.alt?t('translated'):t('missing')}`}/>)}</Stack></Box><Stack direction="row"><IconButton aria-label={t('moveUp')} disabled={!canManageImages||index===0} onClick={()=>reorder(image,-1)}><ArrowUpward/></IconButton><IconButton aria-label={t('moveDown')} disabled={!canManageImages||index===images.length-1} onClick={()=>reorder(image,1)}><ArrowDownward/></IconButton><Button size="small" disabled={!canManageImages||image.is_primary} onClick={()=>makePrimary(image)}>{t('makeMain')}</Button><IconButton aria-label={t('replaceImage')} disabled={!canManageImages} onClick={()=>startImage(image)}><EditOutlined/></IconButton><IconButton aria-label={t('deleteImage')} disabled={!canManageImages} onClick={()=>removeImage(image)}><DeleteOutline/></IconButton></Stack></Stack></Paper>)}</Stack>}</Box>}
-  </DialogContent><DialogActions><Button onClick={close} disabled={save.phase==='loading'}>{t('close')}</Button><Button onClick={submit} variant="contained" disabled={save.phase==='loading'||pendingAttributes||(editing?!canUpdate:!canCreate)}>{save.phase==='loading'?<CircularProgress size={20}/>:t('save')}</Button></DialogActions></Dialog>
+    </Box>
+    <Stack direction="row" justifyContent="flex-end" gap={1} sx={{ mt: 2 }}>
+      <Button onClick={close} disabled={save.phase === 'loading'}>{t('close')}</Button>
+      <Button onClick={submit} variant="contained" disabled={save.phase === 'loading' || pendingAttributes || !canUpdate}>
+        {save.phase === 'loading' ? <CircularProgress size={20} /> : t('save')}
+      </Button>
+    </Stack>
+  </Paper>}
   <Dialog open={variantOpen} onClose={() => setVariantOpen(false)} fullWidth maxWidth="md">
     <DialogTitle>{variantEditing ? t('editVariant') : t('newVariant')}</DialogTitle>
     <DialogContent>

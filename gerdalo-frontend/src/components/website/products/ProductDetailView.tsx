@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from 'react';
-import { Box, Breadcrumbs, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Breadcrumbs, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, ToggleButton, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import Section from '@/components/website/ds/Section';
@@ -15,13 +15,20 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
   const list = useTranslations('common.products');
   const locale = useLocale();
   const [active, setActive] = useState(0);
+  const [pickedColor, setPickedColor] = useState<string | null>(null);
   const [broken, setBroken] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const touch = useRef<number | null>(null);
   const images = product.images;
+  const imageBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+  function chooseColor(color: string) {
+    const index = images.findIndex(item => item.color_key === color && !broken.includes(productImageUrl(item.url, imageBase) ?? ''));
+    setPickedColor(color);
+    setActive(index < 0 ? 0 : index);
+  }
   const move = (delta: number) => setActive(i => images.length ? (i + delta + images.length) % images.length : 0);
   const image = images[active];
-  const src = image && productImageUrl(image.url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
+  const src = image && productImageUrl(image.url, imageBase);
   const price = (n: number) => `${formatProductPrice(n, locale)} ${list('toman')}`;
   const selected = product.variants.reduce((sum, v) => {
     const value = quantities[v.id] ?? '0';
@@ -45,7 +52,10 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
         }}>
           {src && !broken.includes(src) ? (
             <Box component="img" src={src} alt={image.alt || product.title || product.name}
-              onError={() => setBroken(b => [...b, src])}
+              onError={() => {
+                setBroken(b => [...b, src]);
+                if (active > 0 && pickedColor) setActive(0);
+              }}
               style={{ width: '100%', height: '100%' }}
               sx={{ position: 'absolute', inset: 0, display: 'block', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
           ) : <Typography>{list('noImage')}</Typography>}
@@ -58,6 +68,16 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
           <ProductFavoriteButton product={product} sx={{ flexShrink: 0, border: '1px solid var(--line)' }} />
         </Stack>
         {product.category_name && <Typography>{t('category')}: {product.category_name}</Typography>}
+        {!!product.color_choices?.length && <Stack spacing={0.75}>
+          <Typography variant="subtitle2">{t('color')}</Typography>
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            {product.color_choices.map(color => <ToggleButton key={color.key} value={color.key} size="small"
+              selected={pickedColor === color.key} onClick={() => chooseColor(color.key)} sx={{ gap: 1, textTransform: 'none' }}>
+              <Box component="span" aria-hidden="true" sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: color.swatch, border: '1px solid', borderColor: 'divider' }} />
+              {color.label}
+            </ToggleButton>)}
+          </Stack>
+        </Stack>}
         <Stack spacing={1} alignItems="flex-start">
           {product.has_discount && product.original_price !== null && <><Typography component="del" aria-label={list('original')}>{price(product.original_price)}</Typography><Chip label={list('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })} sx={{ bgcolor: 'var(--yellow-500)' }} /></>}
           <Typography variant="h5">{product.final_price === null ? list('unpriced') : price(product.final_price)}</Typography>

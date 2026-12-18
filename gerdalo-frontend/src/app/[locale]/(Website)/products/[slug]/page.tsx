@@ -9,8 +9,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!product) return {};
   return {
     other: { 'catalog-product-id': String(product.id), 'catalog-product-locales': product.available_locales.join(',') },
-    title: product.title || product.name,
-    description: product.description?.replace(/<[^>]*>/g, '').slice(0, 160) || undefined,
+    title: product.seo?.seo_title || product.title || product.name,
+    description: product.seo?.seo_description || product.description?.replace(/<[^>]*>/g, '').slice(0, 160) || undefined,
   };
 }
 export default async function ProductPage({ params }: Props) {
