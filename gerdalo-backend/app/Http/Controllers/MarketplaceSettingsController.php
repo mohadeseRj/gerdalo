@@ -70,6 +70,17 @@ final class MarketplaceSettingsController extends Controller
             'holidays.*' => 'required|date_format:Y-m-d|distinct',
         ];
         foreach (MarketplaceSettings::DEFAULTS as $field => $default) {
+            if (str_starts_with($field, 'otp_') && !array_key_exists($field, $values)) {
+                $values[$field] = $default;
+            }
+            if (str_starts_with($field, 'otp_messages_')) {
+                $rules[$field] = 'present|array:invalidPhone,sendFailed,invalidCode,expired,tooManyAttempts,blocked,network,designerError';
+                $rules["$field.*"] = 'nullable|string|max:300';
+                continue;
+            }
+            if (str_starts_with($field, 'otp_')) {
+                $rules[$field] = $field === 'otp_length' ? 'required|integer|between:4,10' : 'required|integer|between:1,86400';
+            }
             $value = $values[$field] ?? null;
             if (is_float($value)) {
                 throw ValidationException::withMessages([$field => 'مقدار اعشاری را به صورت رشته بفرستید.']);

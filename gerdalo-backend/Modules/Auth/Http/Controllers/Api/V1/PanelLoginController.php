@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Auth\Repositories\AuthRepo;
+use Modules\Auth\Support\KavenegarSms;
 use Modules\Auth\Support\PanelMobile;
 use Modules\Users\Models\User;
 
@@ -78,7 +79,7 @@ final class PanelLoginController
         if ($phone === PanelMobile::LOCAL) {
             Log::build(['driver' => 'single', 'path' => storage_path('logs/panel-local.log')])
                 ->info('Panel login code', ['code' => $code]);
-        } elseif (app()->environment('local', 'testing') || !MarketplaceOtpController::deliver($phone, $code)) {
+        } elseif (app()->environment('local', 'testing') || !(new KavenegarSms)->deliver($phone, $code)) {
             return $this->errorResponse('OTP_UNAVAILABLE', 'ارسال کد ورود در دسترس نیست.', 503);
         }
         Cache::put($key, $this->digest($user, $code), 300);

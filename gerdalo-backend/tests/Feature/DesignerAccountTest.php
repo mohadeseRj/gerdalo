@@ -39,6 +39,7 @@ class DesignerAccountTest extends TestCase
         $user = User::create([
             'email' => self::EMAIL, 'first_name' => 'Designer', 'last_name' => 'Fixture',
             'type' => User::TYPE_DESIGNER, 'is_active' => true, 'password' => Hash::make(self::PASSWORD),
+            'phone' => '09123456789',
         ]);
         $user->forceFill(['designer_status' => DesignerAccess::PENDING])->save();
         $user->assignRole(User::TYPE_DESIGNER);
@@ -65,9 +66,15 @@ class DesignerAccountTest extends TestCase
         return $admin;
     }
 
-    private function designerLogin(array $overrides = [])
+    private function designerLogin()
     {
-        return $this->postJson(self::API.'/auth/login', $overrides + ['email' => self::EMAIL, 'password' => self::PASSWORD]);
+        config(['services.marketplace_sms' => 'local']);
+        $phone = '09123456789';
+        $this->travel(61)->seconds();
+        $this->postJson('/api/fa/v1/auth/otp/send', compact('phone'))->assertOk();
+        $otp = cache('local-sms:'.hash('sha256', $phone));
+
+        return $this->postJson('/api/fa/v1/auth/otp/verify', compact('phone', 'otp'));
     }
 
     public function test_public_password_registration_urls_are_removed(): void
@@ -83,7 +90,8 @@ class DesignerAccountTest extends TestCase
         $designer = $this->registerDesigner();
         $admin = $this->admin(['designers.view', 'designers.approve']);
         $this->designerLogin()->assertOk()->assertJsonPath('data.user.can_sell', false);
-        $this->postJson('/api/fa/v1/auth/login', $this->registration())->assertOk()->assertJsonPath('data.user.can_sell', false);
+        $this->postJson(self::API.'/auth/login', $this->registration())->assertForbidden();
+        $this->postJson('/api/fa/v1/auth/login', $this->registration())->assertForbidden();
 
         $this->actingAs($admin, 'api')->getJson(self::API.'/terms')->assertForbidden();
         $this->getJson(self::ADMIN.'?q=Fixture&status=pending_review')->assertOk()->assertJsonPath('total', 1);
@@ -209,13 +217,14 @@ class DesignerAccountTest extends TestCase
         $this->postJson($review.'/approve', ['application_id' => $secondId])->assertOk();
         $this->actingAs($buyer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.level', 2);
         $this->getJson(self::API.'/terms')->assertOk();
-        $this->postJson('/api/fa/v1/auth/login', $credentials)->assertOk()
+        $this->postJson('/api/fa/v1/auth/login', $credentials)->assertForbidden();
+        $this->designerLogin()->assertOk()
             ->assertJsonPath('data.user.id', $buyer->id)->assertJsonPath('data.user.type', 'customer')->assertJsonPath('data.user.can_sell', true);
 
         $this->actingAs($admin, 'api')->postJson($review.'/disable')->assertOk();
         $this->actingAs($buyer->fresh(), 'api')->getJson(self::API.'/terms')->assertForbidden();
         $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.level', 1);
-        $this->postJson('/api/fa/v1/auth/login', $credentials)->assertOk()
+        $this->designerLogin()->assertOk()
             ->assertJsonPath('data.user.id', $buyer->id)->assertJsonPath('data.user.can_sell', false);
     }
 }

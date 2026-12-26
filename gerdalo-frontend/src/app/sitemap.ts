@@ -16,7 +16,7 @@ const STATIC_SEGMENTS: string[][] = [
 ];
 
 /** Never emit auth or panel paths — listing them leaks private routes. */
-const SITEMAP_BLOCKED_SEGMENT = /^(authentication|grdl-pnl|admin|secure|sign-in|sign-up)$/i;
+const SITEMAP_BLOCKED_SEGMENT = /^(authentication|login|grdl-pnl|admin|secure|sign-in|sign-up)$/i;
 
 function isPublicSitemapPath(pathSegments: string[]): boolean {
   return !pathSegments.some((segment) => SITEMAP_BLOCKED_SEGMENT.test(segment));

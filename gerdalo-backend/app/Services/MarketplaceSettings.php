@@ -8,6 +8,14 @@ use Illuminate\Support\Facades\DB;
 final class MarketplaceSettings
 {
     public const DEFAULTS = [
+        'otp_length' => 6,
+        'otp_lifetime' => 300,
+        'otp_resend' => 60,
+        'otp_attempts' => 5,
+        'otp_send_ip' => 10,
+        'otp_verify_ip' => 20,
+        'otp_messages_fa' => [],
+        'otp_messages_en' => [],
         'reservation_minutes' => 30,
         'cancellation_type' => 'fixed',
         'cancellation_amount' => 0,

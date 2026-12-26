@@ -99,7 +99,8 @@ return Application::configure(basePath: dirname(__DIR__))
                         'status' => false,
                         'code' => 'ERROR',
                         'message' => $message,
-                    ], $statusCode);
+                    ], $statusCode, $statusCode === 429 && $response->headers->has('Retry-After')
+                        ? ['Retry-After' => $response->headers->get('Retry-After')] : []);
                 }
             }
 

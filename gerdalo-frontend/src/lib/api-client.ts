@@ -1,5 +1,5 @@
 import { ApiResponse } from '@/types/auth';
-import { SIGN_IN_PATH, getLocaleFromPathname, withLocalePrefix } from '@/lib/redirects';
+import { PANEL_SIGN_IN_PATH, buildSignInUrl, getLocaleFromPathname, withLocalePrefix } from '@/lib/redirects';
 import { API_ERROR_MESSAGES } from '@/lib/api-messages';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
@@ -19,10 +19,11 @@ export class ApiError extends Error {
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
   disable401Redirect?: boolean;
+  onHeaders?: (headers: Headers) => void;
 }
 
 const PUBLIC_AUTH_PATH =
-  /\/v1\/(?:designer\/)?auth\/(panel\/login|login|register|forgot-password|reset-password|email\/)/;
+  /\/v1\/(?:designer\/)?auth\/(otp\/|panel\/login|login|register|forgot-password|reset-password|email\/)/;
 
 async function getAuthToken(): Promise<string | null> {
   if (typeof window !== 'undefined') {
@@ -36,7 +37,7 @@ async function getAuthToken(): Promise<string | null> {
 }
 
 export async function apiClient<T = any>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { requiresAuth = false, disable401Redirect = false, headers = {}, body, ...restOptions } = options;
+  const { requiresAuth = false, disable401Redirect = false, headers = {}, body, onHeaders, ...restOptions } = options;
 
   const defaultHeaders: Record<string, string> = {
     Accept: 'application/json',
@@ -64,6 +65,7 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
 
   try {
     const response = await fetch(`${API_URL}${endpoint}`, config);
+    onHeaders?.(response.headers);
     if (response.status === 204) return undefined as T;
     const data: ApiResponse<T> = await response.json();
 
@@ -76,8 +78,11 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
           authService.clearAuth();
           const locale = getLocaleFromPathname(window.location.pathname);
           if (window.location.pathname.startsWith("/grdl-pnl/")) {
-            window.location.href = SIGN_IN_PATH + "/?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
-          } else window.location.href = withLocalePrefix(`${SIGN_IN_PATH}/`, locale);
+            window.location.href = PANEL_SIGN_IN_PATH + "/?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
+          } else {
+            const path = window.location.pathname.replace(/^\/en(?=\/)/, "");
+            window.location.href = withLocalePrefix(buildSignInUrl(path + window.location.search + window.location.hash), locale);
+          }
         }
         return Promise.reject(new ApiError(401, API_ERROR_MESSAGES.sessionExpired, undefined, 'SESSION_EXPIRED'));
       }

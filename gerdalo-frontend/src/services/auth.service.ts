@@ -26,9 +26,9 @@ class AuthService {
    */
   async login(credentials: LoginRequest | OtpLoginRequest, locale: string = "fa"): Promise<LoginResponse> {
     // Drop any previous session so login is not sent with an expired Bearer token.
-    this.clearAuth();
+    if (!("otp" in credentials)) this.clearAuth();
 
-    const endpoint = "otp" in credentials ? "otp/verify" : "panelCode" in credentials ? "panel/login" : "login";
+    const endpoint = "otp" in credentials ? "otp/verify" : "panel/login";
     const payload = "panelCode" in credentials
       ? { phone: credentials.phone, password: credentials.password, code: credentials.panelCode }
       : credentials;
@@ -39,15 +39,16 @@ class AuthService {
     });
 
     if (response.success && response.data) {
-      this.setToken(response.data.access_token, response.data.expires_in_minutes);
       this.setUser(response.data.user as User);
+      this.setToken(response.data.access_token, response.data.expires_in_minutes);
     }
 
     return response;
   }
 
-  async requestLoginCode(phone: string, locale: string): Promise<ApiResponse> {
+  async requestLoginCode(phone: string, locale: string, onHeaders: (headers: Headers) => void) {
     return apiClient<ApiResponse>(`/${locale}/v1/auth/otp/send`, {
+      onHeaders,
       method: "POST",
       body: JSON.stringify({ phone }),
       disable401Redirect: true,
@@ -281,7 +282,7 @@ class AuthService {
   setToken(token: string, expiresInMinutes?: number): void {
     if (typeof window !== "undefined") {
       localStorage.setItem(this.TOKEN_KEY, token);
-      setCookie(this.TOKEN_KEY, token, 7); // Set cookie for 7 days
+      setCookie(this.TOKEN_KEY, token, (expiresInMinutes ?? 10080) / 1440);
       
       // Store token expiry time (default to 7 days if not provided)
       const expiryMinutes = expiresInMinutes || (7 * 24 * 60); // 7 days in minutes

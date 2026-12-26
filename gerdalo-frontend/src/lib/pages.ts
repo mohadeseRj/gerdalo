@@ -1,6 +1,6 @@
 export const PageUrls = {
   Authentication: {
-    SignIn: "/authentication/sign-in/",
+    SignIn: "/login/",
   },
 
   WebsiteDashboard: {

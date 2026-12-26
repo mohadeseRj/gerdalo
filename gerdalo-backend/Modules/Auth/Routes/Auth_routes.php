@@ -13,8 +13,10 @@ Route::group([
     // Public Routes (No Authentication)
     // ========================================
 
-    Route::post('otp/send', [MarketplaceOtpController::class, 'send'])->middleware('throttle:10,1,otp-send');
-    Route::post('otp/verify', [MarketplaceOtpController::class, 'verify'])->middleware('throttle:20,1,otp-verify');
+    Route::get('otp/messages', [MarketplaceOtpController::class, 'messages']);
+    Route::post('otp/send', [MarketplaceOtpController::class, 'send'])->middleware('throttle:otp-send');
+    Route::post('otp/verify', [MarketplaceOtpController::class, 'verify'])->middleware('throttle:otp-verify');
+    Route::post('otp/cancel', [MarketplaceOtpController::class, 'cancel'])->middleware('throttle:20,1');
 
     // Email Verification
     Route::post('email/verify', [AuthController::class, 'verifyEmail'])

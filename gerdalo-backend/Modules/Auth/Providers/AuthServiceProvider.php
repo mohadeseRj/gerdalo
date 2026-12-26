@@ -2,7 +2,10 @@
 
 namespace Modules\Auth\Providers;
 
+use App\Services\MarketplaceSettings;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,6 +23,13 @@ class AuthServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        foreach (['send', 'verify'] as $action) {
+            RateLimiter::for("otp-$action", function ($request) use ($action) {
+                $limit = MarketplaceSettings::read()['values']["otp_{$action}_ip"];
+                return Limit::perMinute($limit)->by($request->ip());
+            });
+        }
+
         \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
             if (!$user instanceof \Modules\Users\Models\User || !$user->isAdmin() || str_starts_with($ability, 'panel.')) {
                 return null;

@@ -29,7 +29,7 @@ import DarkMode from "@/components/common/DarkMode";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import { BORDER, contentContainerSx, INK, MUTED, ON_ACCENT, radii, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAuthModal } from "@/contexts/AuthModalContext";
+import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLogin";
 import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
@@ -47,7 +47,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   const theme = useTheme();
   const desktopHeader = useMediaQuery(theme.breakpoints.up("lg"));
   const isRtl = theme.direction === "rtl";
-  const { openAuthModal } = useAuthModal();
+  const openLogin = useMarketplaceLogin();
   const { user, isAuthenticated, logout } = useAuth();
   const { isDarkMode } = useThemeMode();
 
@@ -602,7 +602,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               type="button"
               onClick={() => {
                 setMobileOpen(false);
-                openAuthModal();
+                openLogin();
               }}
               sx={{
                 mt: 1,

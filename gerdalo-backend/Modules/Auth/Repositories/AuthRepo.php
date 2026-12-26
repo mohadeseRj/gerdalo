@@ -206,9 +206,8 @@ class AuthRepo
     public function completeLogin(User $user, Request $request, string $identifier): JsonResponse
     {
         $guard = Auth::guard('api');
-        if ($user->isAdmin()) {
-            $guard->setTTL(720);
-        }
+        $minutes = $user->isAdmin() ? 720 : 30 * 24 * 60;
+        $guard->setTTL($minutes);
         $token = $guard->login($user);
         if ($user->isAdmin()) {
             DB::table('panel_sessions')->insert([
@@ -221,7 +220,6 @@ class AuthRepo
 
         Log::info('User logged in successfully', [
             'user_id' => $user->id,
-            'identifier' => $identifier,
             'ip' => $request->ip(),
         ]);
         $this->logService->log([
@@ -250,7 +248,7 @@ class AuthRepo
             [
                 'access_token' => $token,
                 'token_type' => 'bearer',
-                'expires_in_minutes' => $user->isAdmin() ? 720 : (int) config('jwt.ttl'),
+                'expires_in_minutes' => $minutes,
                 'user' => $this->userData($user),
             ],
             'LOGIN_SUCCESS',

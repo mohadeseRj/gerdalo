@@ -8,7 +8,7 @@
 
 | متد | مسیر نسبی | middleware | نام | نمونهٔ ساختار موفق | خطاهای کاربردی |
 |---|---|---|---|---|---|
-| POST | `auth/login` | L → `throttle:12,1,designer-login` | — | `200 Login` | 401، 403، 422، 423، 429 |
+| POST | `auth/login` | L → `throttle:12,1,designer-login` | — | ورود با کد پیامکی از مسیر مشترک `auth/otp/verify` | 403، 422، 429 |
 | POST | `auth/register` | L → `throttle:5,1,designer-register` | — | `201 Registration` | 422، 429 |
 | GET / HEAD | `collections` | D | — | `200 Page<Taxonomy>` | 422 |
 | POST | `collections` | D → `throttle:30,1,studio-taxonomy` | — | `201 {data: TaxonomyDetail}` | 422، 429 |

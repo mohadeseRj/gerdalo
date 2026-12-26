@@ -4,8 +4,8 @@ import { routing, locales as supportedLocales, defaultLocale } from "@/i18n/rout
 import { NextRequest, NextResponse } from "next/server";
 import { jwtDecode, JwtPayload } from "jwt-decode";
 import {
-  getPostLoginPath,
   SIGN_IN_PATH,
+  PANEL_SIGN_IN_PATH,
   AUTH_ROUTES,
   WEBSITE_DASHBOARD_BASE,
   STUDIO_BASE,
@@ -112,7 +112,8 @@ function localizePath(path: string, locale: string): string {
 function redirectToSignIn(request: NextRequest, locale: string, pathnameWithoutLocale: string, clearToken: boolean, signIn = SIGN_IN_PATH) {
   const url = request.nextUrl.clone();
   url.pathname = localizePath(signIn, locale);
-  url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale + request.nextUrl.search)}`;
+  url.search = "";
+  url.searchParams.set(signIn === PANEL_SIGN_IN_PATH ? "redirect" : "next", pathnameWithoutLocale + request.nextUrl.search);
   const response = NextResponse.redirect(url);
   if (clearToken) {
     response.cookies.delete("auth_token");
@@ -174,7 +175,14 @@ export async function proxy(request: NextRequest) {
   if (isWebsiteDashboardRoute(normalizedPath)) {
     if (!isAuthenticated || userTypeFromToken !== "admin") {
       if (!isAuthenticated) {
-        return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken);
+        if (normalizedPath === PANEL_SIGN_IN_PATH) {
+          const url = request.nextUrl.clone();
+          url.pathname = "/fa/authentication/sign-in/";
+          const response = NextResponse.rewrite(url);
+          if (hasStaleToken) response.cookies.delete("auth_token");
+          return response;
+        }
+        return redirectToSignIn(request, "fa", pathnameWithoutLocale, hasStaleToken, PANEL_SIGN_IN_PATH);
       }
       return redirectHome(request, locale);
     }
@@ -182,11 +190,18 @@ export async function proxy(request: NextRequest) {
   }
 
   const isDesignerAuth = normalizedPath === DESIGNER_SIGN_IN_PATH || normalizedPath === DESIGNER_REGISTER_PATH;
-  if (isDesignerAuth) {
+  if (isDesignerAuth || isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = localizePath(MARKETPLACE_SIGN_IN_PATH, locale);
     url.search = "";
-    url.searchParams.set("redirect", ACCOUNT_BASE);
+    const target = request.nextUrl.searchParams.get("redirect") ?? request.nextUrl.searchParams.get("next");
+    if (target && isAllowedLoginRedirect(target, true)) {
+      url.pathname = WEBSITE_DASHBOARD_BASE;
+      url.searchParams.set("redirect", target);
+    } else {
+      if (target) url.searchParams.set("next", target);
+      if (isDesignerAuth) url.searchParams.set("designer", "1");
+    }
     return NextResponse.redirect(url);
   }
   if (isStudioRoute(normalizedPath)) {
@@ -225,13 +240,15 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (isAuthenticated && (isAuthRoute || normalizedPath === MARKETPLACE_SIGN_IN_PATH)) {
-    const redirectParam = request.nextUrl.searchParams.get("redirect");
-    const targetPath = isAllowedLoginRedirect(redirectParam, userTypeFromToken === "admin")
-      ? redirectParam : getPostLoginPath(userTypeFromToken!);
+  if (isAuthenticated && normalizedPath === MARKETPLACE_SIGN_IN_PATH) {
+    const redirectParam = request.nextUrl.searchParams.get("next");
+    const targetPath = isAllowedLoginRedirect(redirectParam, false)
+      ? redirectParam : PageUrls.Website.Home;
     const url = request.nextUrl.clone();
-    url.pathname = localizePath(targetPath, isWebsiteDashboardRoute(targetPath) ? "fa" : locale);
-    url.search = "";
+    const destination = new URL(targetPath, request.url);
+    url.pathname = localizePath(destination.pathname.replace(/^\/(?:fa|en)(?=\/)/, ""), locale);
+    url.search = destination.search;
+    url.hash = destination.hash;
     return NextResponse.redirect(url);
   }
 

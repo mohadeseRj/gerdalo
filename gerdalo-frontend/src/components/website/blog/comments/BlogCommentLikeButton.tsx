@@ -5,9 +5,9 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import { useLocale } from "next-intl";
-import { usePathname } from "@/lib/router";
+
 import { useAuth } from "@/contexts/AuthContext";
-import { useAuthModal } from "@/contexts/AuthModalContext";
+import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLogin";
 import { blogCommentService } from "@/services/blogCommentService";
 import { ApiError } from "@/lib/api-client";
 
@@ -25,9 +25,9 @@ export function BlogCommentLikeButton({
   onUpdate,
 }: BlogCommentLikeButtonProps) {
   const locale = useLocale();
-  const pathname = usePathname();
+
   const { user } = useAuth();
-  const { openAuthModal } = useAuthModal();
+  const openLogin = useMarketplaceLogin();
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
   const [loading, setLoading] = useState(false);
@@ -52,7 +52,7 @@ export function BlogCommentLikeButton({
       applyUpdate(res.data.liked_by_current_user, res.data.likes_count);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        openAuthModal({ redirect: pathname });
+        openLogin();
       }
     } finally {
       setLoading(false);
@@ -116,7 +116,7 @@ export function BlogCommentLikeButton({
         variant="soft"
         size="small"
         sx={buttonSx}
-        onClick={() => openAuthModal({ redirect: pathname })}>
+        onClick={() => openLogin()}>
         {content}
       </Button>
     );

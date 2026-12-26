@@ -2,101 +2,120 @@
 
 namespace Modules\Auth\Http\Controllers\Api\V1;
 
+use App\Services\MarketplaceSettings;
 use App\Traits\ApiResponse;
 use Closure;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Auth\Repositories\AuthRepo;
+use Modules\Auth\Support\KavenegarSms;
+use Modules\Auth\Support\LocalSms;
+use Modules\Auth\Support\PanelMobile;
 use Modules\Users\Support\MarketplaceIdentity;
 
 final class MarketplaceOtpController
 {
     use ApiResponse;
 
-    private const LIFETIME = 300;
+    public function messages(): JsonResponse
+    {
+        $settings = MarketplaceSettings::read()['values'];
+        $language = app()->getLocale();
+
+        return $this->successResponse(array_filter($settings["otp_messages_$language"] ?? [])
+            + array_filter($settings['otp_messages_fa']));
+    }
 
     public function send(Request $request): JsonResponse
     {
         $phone = $this->phone($request);
-        if ($phone === \Modules\Auth\Support\PanelMobile::LOCAL) {
+        if ($phone === PanelMobile::LOCAL) {
             return $this->deliveryUnavailable();
         }
 
         return $this->withChallengeLock($phone, function (string $key) use ($phone) {
+            $settings = MarketplaceSettings::read()['values'];
             $limitKey = "$key:send";
             if (RateLimiter::tooManyAttempts($limitKey, 1)) {
-                return $this->tooManyAttempts();
+                return $this->tooManyAttempts()->header('Retry-After', RateLimiter::availableIn($limitKey));
             }
 
-            RateLimiter::hit($limitKey, 60);
-            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            RateLimiter::hit($limitKey, $settings['otp_resend']);
+            $length = $settings['otp_length'];
+            $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
 
-            if (!self::deliver($phone, $code)) {
+            $sms = config('services.marketplace_sms') === 'local'
+                ? new LocalSms()
+                : new KavenegarSms();
+
+            if (!$sms->deliver($phone, $code)) {
                 return $this->deliveryUnavailable();
             }
 
-            Cache::put($key, $this->digest($phone, $code), self::LIFETIME);
+            $id = bin2hex(random_bytes(16));
+            Cache::put($key, [
+                'digest' => $this->digest($phone, $code),
+                'id' => $id,
+                'length' => $length,
+                'lifetime' => $settings['otp_lifetime'],
+                'attempts' => $settings['otp_attempts'],
+            ], $settings['otp_lifetime']);
+            RateLimiter::clear("$key:verify");
 
-            return $this->successResponse(null, 'OTP_SENT', 'Verification code sent.');
+            $local = $sms instanceof LocalSms;
+            return $this->successResponse(null, $local ? 'OTP_LOCAL' : 'OTP_SENT',
+                $local ? 'Test code stored locally.' : 'Verification code sent.')
+                ->header('X-Otp-Challenge', $id)
+                ->header('X-Otp-Length', $length)
+                ->header('X-Otp-Local', $local ? '1' : '0')
+                ->header('Retry-After', $settings['otp_resend']);
         });
     }
 
-    public static function deliver(string $phone, string $code): bool
+    public function cancel(Request $request): JsonResponse
     {
-        $apiKey = config('services.kavenegar.key');
-        $template = config('services.kavenegar.login_template');
-        if (blank($apiKey) || blank($template)) {
-            return false;
-        }
+        $phone = $this->phone($request);
+        $id = $request->validate(['challenge' => 'required|string|size:32'])['challenge'];
 
-        try {
-            $response = Http::acceptJson()->withoutRedirecting()->timeout(8)
-                ->get("https://api.kavenegar.com/v1/{$apiKey}/verify/lookup.json", [
-                    'receptor' => $phone,
-                    'token' => $code,
-                    'template' => $template,
-                    'type' => 'sms',
-                ]);
-        } catch (ConnectionException) {
-            return false;
-        }
+        return $this->withChallengeLock($phone, function (string $key) use ($id) {
+            $challenge = Cache::get($key);
+            if (is_array($challenge) && $challenge['id'] === $id) {
+                Cache::forget($key);
+            }
 
-        if (! $response->successful() || (int) $response->json('return.status') !== 200
-            || ! $response->json('entries.0.messageid')) {
-            return false;
-        }
-
-        return true;
+            return $this->successResponse();
+        });
     }
 
     public function verify(Request $request, AuthRepo $repo): JsonResponse
     {
         $phone = $this->phone($request);
         $request->merge(['otp' => MarketplaceIdentity::normalizeDigits($request->input('otp'))]);
-        $code = $request->validate(['otp' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']])['otp'];
+        $code = $request->validate(['otp' => ['required', 'string', 'regex:/\A[0-9]{4,10}\z/']])['otp'];
 
         return $this->withChallengeLock($phone, function (string $key) use ($phone, $code, $request, $repo) {
+            $challenge = Cache::get($key);
+            if (!is_array($challenge) || ($request->has('challenge') && $request->input('challenge') !== $challenge['id'])) {
+                return $this->errorResponse('OTP_EXPIRED', 'The code has expired.', 422);
+            }
+
             $limitKey = "$key:verify";
-            if (RateLimiter::tooManyAttempts($limitKey, 5)) {
-                return $this->tooManyAttempts();
+            if (strlen($code) !== $challenge['length'] || !hash_equals($challenge['digest'], $this->digest($phone, $code))) {
+                $attempts = RateLimiter::hit($limitKey, $challenge['lifetime']);
+                if ($attempts >= $challenge['attempts']) {
+                    Cache::forget($key);
+                    return $this->tooManyAttempts();
+                }
+
+                return $this->errorResponse('OTP_INVALID', 'The code is incorrect.', 422);
             }
 
-            $expected = Cache::get($key);
-            if (! is_string($expected) || ! hash_equals($expected, $this->digest($phone, $code))) {
-                RateLimiter::hit($limitKey, self::LIFETIME);
-
-                return $this->errorResponse('OTP_INVALID', 'The code is incorrect or has expired.', 422);
-            }
-
-            $response = $repo->loginWithVerifiedMobile($request, $phone);
             Cache::forget($key);
             RateLimiter::clear($limitKey);
 
-            return $response;
+            return $repo->loginWithVerifiedMobile($request, $phone);
         });
     }
 
@@ -104,7 +123,7 @@ final class MarketplaceOtpController
     {
         $phone = $request->input('phone');
         if (is_string($phone)) {
-            $request->merge(['phone' => str_replace(['(', ')', '-'], '', \App\Support\InputText::number($phone))]);
+            $request->merge(['phone' => str_replace('-', '', \App\Support\InputText::number($phone))]);
         }
 
         $phone = $request->validate([

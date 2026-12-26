@@ -61,10 +61,8 @@ export interface ProfileUpdateRequest {
 }
 
 export interface LoginRequest {
-  panelCode?: string;
-  email?: string;
-  /** Marketplace sign-in (phone). */
-  phone?: string;
+  panelCode: string;
+  phone: string;
   password: string;
 }
 
@@ -73,6 +71,7 @@ export type MarketplaceUserType = "customer" | "designer";
 export interface OtpLoginRequest {
   phone: string;
   otp: string;
+  challenge: string;
 }
 
 export interface LoginResponse {

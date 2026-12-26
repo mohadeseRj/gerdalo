@@ -18,7 +18,7 @@ import {
   WHITE,
   YELLOW,
 } from "@/components/website/GerdaloUI";
-import { useAuthModal } from "@/contexts/AuthModalContext";
+import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLogin";
 import type { AccountMenuItemView, HeaderAuthState } from "./headerData";
 
 type HeaderAccountProps = {
@@ -44,7 +44,7 @@ export default function HeaderAccount({
 }: HeaderAccountProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const { openAuthModal } = useAuthModal();
+  const openLogin = useMarketplaceLogin();
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -62,7 +62,7 @@ export default function HeaderAccount({
         type="button"
         variant="contained"
         size="small"
-        onClick={() => openAuthModal()}
+        onClick={() => openLogin()}
         startIcon={<PersonOutlineIcon sx={{ fontSize: 18 }} />}
         sx={{
           whiteSpace: "nowrap",

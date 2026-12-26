@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@/contexts/AuthContext";
 
 import React, { useState } from "react";
 import Image from "next/image";
@@ -63,6 +64,7 @@ function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
 
 export default function PublicFooter() {
   const t = useTranslations("common.website.footer");
+  const { isAuthenticated } = useAuth();
   const locale = useLocale();
   const { isDarkMode } = useThemeMode();
   const pathname = usePathname();
@@ -134,7 +136,7 @@ export default function PublicFooter() {
           <Typography
             key={link.id}
             component={Link} prefetch={false}
-            href={link.href}
+            href={link.id === "account" && !isAuthenticated ? "/login/" : link.href}
             aria-current={active ? "page" : undefined}
             sx={{
               ...linkSx,

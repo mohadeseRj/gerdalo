@@ -24,11 +24,13 @@ const questions = ["experience", "plans", "portfolio"] as const;
 
 export default function MarketplaceProfile() {
   const t = useTranslations("common.marketplaceProfile");
+  const loginText = useTranslations("common.auth.modal");
   const locale = useLocale();
   const { user, loading } = useAuth();
   const endpoint = `/${locale}/v1/account/seller-application`;
   const [state, setState] = useState<ApplicationState>();
   const [loadError, setLoadError] = useState(false);
+  const [designerError, setDesignerError] = useState("");
   const [retry, setRetry] = useState(0);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -43,9 +45,16 @@ export default function MarketplaceProfile() {
     setState(undefined);
     apiClient<{ data: ApplicationState }>(endpoint, { requiresAuth: true, signal: abort.signal, disable401Redirect: true })
       .then(({ data }) => { if (!abort.signal.aborted) setState(data); })
-      .catch(() => { if (!abort.signal.aborted) setLoadError(true); });
+      .catch(async () => {
+        if (abort.signal.aborted) return;
+        setLoadError(true);
+        const messages = await apiClient<{ data: Record<string, string> }>(
+          `/${locale}/v1/auth/otp/messages`, { signal: abort.signal },
+        ).catch(() => undefined);
+        if (!abort.signal.aborted) setDesignerError(messages?.data.designerError ?? "");
+      });
     return () => abort.abort();
-  }, [endpoint, userId, loading, retry]);
+  }, [endpoint, userId, loading, retry, locale]);
 
   useEffect(() => {
     const reload = () => setRetry((count) => count + 1);
@@ -85,7 +94,13 @@ export default function MarketplaceProfile() {
   return (
     <Stack component="section" spacing={2} sx={{ p: { xs: 2, md: 3 }, border: 1, borderColor: "divider", borderRadius: 1 }}>
       {loadError ? (
-        <Alert severity="error" action={<Button onClick={() => setRetry((count) => count + 1)}>{t("retry")}</Button>}>{t("error")}</Alert>
+        <Alert severity="error" action={<Button onClick={() => setRetry((count) => count + 1)}>{t("retry")}</Button>}>
+          {designerError || loginText("designerError")}
+          <Button onClick={() => {
+            if (document.referrer && new URL(document.referrer).origin === window.location.origin) history.back();
+            else window.location.assign(PageUrls.Website.Home);
+          }}>{loginText("back")}</Button>
+        </Alert>
       ) : state ? (
         <>
           <Typography component="h2" variant="h6">{t(state.level === 2 ? "levelTwo" : "levelOne")}</Typography>
@@ -111,7 +126,7 @@ export default function MarketplaceProfile() {
           )}
         </>
       ) : loading || user ? <Typography role="status">{t("loading")}</Typography> : (
-        <Button component={Link} href="/account-access/?redirect=%2Faccount%2F" sx={{ alignSelf: "start" }}>{t("signIn")}</Button>
+        <Button component={Link} href="/login/?next=%2Faccount%2F" sx={{ alignSelf: "start" }}>{t("signIn")}</Button>
       )}
       <Dialog open={open} onClose={() => { if (!saving) setOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="seller-application-title">
         <Box component="form" onSubmit={submit}>

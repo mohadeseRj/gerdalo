@@ -43,7 +43,7 @@ final class MarketplaceOtpTest extends TestCase
     public function test_verified_new_mobile_opens_a_profile_and_reuses_the_same_account(): void
     {
         $this->fakeSms();
-        $this->postJson(self::API.'send', ['phone' => '+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹'])
+        $sent = $this->postJson(self::API.'send', ['phone' => '+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹'])
             ->assertOk()->assertJsonPath('data', null);
         $this->assertDatabaseCount('users', 0);
         $code = $this->sentCode();
@@ -51,14 +51,18 @@ final class MarketplaceOtpTest extends TestCase
         $this->postJson(self::API.'verify', ['phone' => self::PHONE, 'otp' => $wrongCode])->assertUnprocessable();
         $this->assertDatabaseCount('users', 0);
 
-        $verified = ['phone' => self::PHONE, 'otp' => $code];
+        $verified = ['phone' => self::PHONE, 'otp' => $code, 'challenge' => $sent->headers->get('X-Otp-Challenge')];
         $session = $this->postJson(self::API.'verify', $verified + ['type' => 'admin', 'first_name' => 'Injected'])
-            ->assertOk()->assertJsonPath('data.user.type', 'customer')->assertJsonPath('data.user.can_sell', false);
+            ->assertOk()->assertJsonPath('data.user.type', 'customer')->assertJsonPath('data.user.can_sell', false)
+            ->assertJsonPath('data.expires_in_minutes', 43200);
+        $payload = \Tymon\JWTAuth\Facades\JWTAuth::setToken($session->json('data.access_token'))->getPayload();
+        $this->assertSame(30 * 86400, $payload['exp'] - $payload['iat']);
         $user = User::query()->sole();
         $this->assertSame('', $user->first_name);
         $this->assertSame('', $user->last_name);
         $this->assertNull($user->email);
-        $this->postJson(self::API.'verify', $verified)->assertUnprocessable();
+        $this->postJson('/api/en/v1/auth/otp/verify', $verified)
+            ->assertUnprocessable()->assertJsonPath('code', 'OTP_EXPIRED')->assertJsonMissingPath('data.access_token');
 
         $this->app['auth']->forgetGuards();
         $this->withToken($session->json('data.access_token'))
@@ -90,6 +94,87 @@ final class MarketplaceOtpTest extends TestCase
         $this->postJson(self::API.'verify', ['phone' => self::PHONE, 'otp' => $this->sentCode()])
             ->assertUnprocessable();
         $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_error_limit_invalidates_code_across_ips(): void
+    {
+        $this->fakeSms();
+        $this->postJson(self::API.'send', ['phone' => self::PHONE])->assertOk();
+        $code = $this->sentCode();
+        $wrong = $code === '000000' ? '000001' : '000000';
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "192.0.2.$i"])
+                ->postJson(self::API.'verify', ['phone' => self::PHONE, 'otp' => $wrong])
+                ->assertStatus($i === 5 ? 429 : 422);
+        }
+        $this->postJson(self::API.'verify', ['phone' => self::PHONE, 'otp' => $code])
+            ->assertUnprocessable()->assertJsonPath('code', 'OTP_EXPIRED');
+    }
+
+    public function test_ip_limit_applies_across_numbers_and_languages(): void
+    {
+        $this->fakeSms();
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson(self::API.'send', ['phone' => "0912345678$i"])->assertOk();
+        }
+        $this->postJson('/api/en/v1/auth/otp/send', ['phone' => '09123456800'])
+            ->assertTooManyRequests()->assertHeader('Retry-After');
+        Http::assertSentCount(10);
+    }
+
+    public function test_local_delivery_and_edit_cancel_only_the_matching_challenge(): void
+    {
+        config(['services.marketplace_sms' => 'local']);
+        $phone = ['phone' => self::PHONE];
+        $response = $this->postJson(self::API.'send', $phone)->assertOk()->assertHeader('X-Otp-Local', '1');
+        $code = cache('local-sms:'.hash('sha256', self::PHONE));
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $code);
+        $this->postJson(self::API.'cancel', $phone + ['challenge' => $response->headers->get('X-Otp-Challenge')])->assertOk();
+        $this->postJson(self::API.'verify', $phone + ['otp' => $code])->assertUnprocessable();
+    }
+
+    public function test_inactive_account_is_disclosed_only_after_verification(): void
+    {
+        $this->fakeSms();
+        User::create(['first_name' => 'Test', 'last_name' => 'Buyer', 'phone' => self::PHONE,
+            'type' => User::TYPE_CUSTOMER, 'password' => bcrypt('fixture'), 'is_active' => false]);
+        $this->postJson(self::API.'send', ['phone' => self::PHONE])->assertOk();
+        $this->postJson(self::API.'verify', ['phone' => self::PHONE, 'otp' => $this->sentCode()])
+            ->assertForbidden()->assertJsonPath('code', 'OTP_ACCOUNT_UNAVAILABLE')->assertJsonMissingPath('data.access_token');
+    }
+
+    public function test_settings_control_new_challenges_and_message_fallback(): void
+    {
+        $this->fakeSms();
+        $settings = [
+            'otp_length' => 4, 'otp_lifetime' => 15, 'otp_resend' => 5, 'otp_attempts' => 2,
+            'otp_messages_fa' => ['expired' => 'Expired fixture', 'blocked' => 'Default fixture'],
+            'otp_messages_en' => ['expired' => 'English fixture'],
+        ];
+        \Illuminate\Support\Facades\DB::table('marketplace_settings')->where('id', 1)
+            ->update(['values' => json_encode($settings)]);
+        $this->getJson('/api/en/v1/auth/otp/messages')->assertOk()
+            ->assertJsonPath('data.expired', 'English fixture')->assertJsonPath('data.blocked', 'Default fixture');
+        $phone = ['phone' => self::PHONE];
+        $first = $this->postJson(self::API.'send', $phone)->assertOk()
+            ->assertHeader('X-Otp-Length', '4')->assertHeader('Retry-After', '5');
+        $code = $this->sentCode();
+        $this->assertSame(4, strlen($code));
+        $this->travel(6)->seconds();
+        $this->postJson(self::API.'send', $phone)->assertOk();
+        $this->postJson(self::API.'verify', $phone + ['otp' => $code, 'challenge' => $first->headers->get('X-Otp-Challenge')])
+            ->assertUnprocessable()->assertJsonPath('code', 'OTP_EXPIRED');
+        $code = $this->sentCode();
+        $this->travel(16)->seconds();
+        $this->postJson(self::API.'verify', $phone + ['otp' => $code])->assertUnprocessable();
+    }
+
+    public function test_local_adapter_refuses_delivery_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['services.marketplace_sms' => 'local']);
+        $this->postJson(self::API.'send', ['phone' => self::PHONE])->assertServiceUnavailable();
+        $this->assertNull(cache('local-sms:'.hash('sha256', self::PHONE)));
     }
 
     public function test_marketplace_otp_cannot_sign_in_an_admin(): void

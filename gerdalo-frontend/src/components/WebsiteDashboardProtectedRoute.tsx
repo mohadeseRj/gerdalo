@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, usePathname } from "@/lib/router";
 import { useAuth } from "@/contexts/AuthContext";
-import { SIGN_IN_PATH } from "@/lib/redirects";
+import { PANEL_SIGN_IN_PATH } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -24,7 +24,7 @@ export default function WebsiteDashboardProtectedRoute({
 
     if (!isAuthenticated || !user) {
       const redirect = pathname ? `?redirect=${encodeURIComponent(pathname + window.location.search)}` : "";
-      router.push(`${SIGN_IN_PATH}/${redirect}`);
+      window.location.replace(`${PANEL_SIGN_IN_PATH}/${redirect}`);
       return;
     }
 

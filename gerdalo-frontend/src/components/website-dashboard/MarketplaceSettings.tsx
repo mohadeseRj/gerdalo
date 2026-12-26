@@ -9,6 +9,14 @@ import { formatMarketplaceDate, normalizeNumber } from "@/lib/marketplace-format
 
 const endpoint = "/fa/v1/webmaster/settings";
 const labels: Record<string, string> = {
+  otp_length: "تعداد ارقام کد ورود",
+  otp_lifetime: "اعتبار کد (ثانیه)",
+  otp_resend: "فاصلهٔ ارسال برای هر شماره (ثانیه)",
+  otp_attempts: "سقف خطای تأیید برای هر شماره",
+  otp_send_ip: "سقف ارسال در دقیقه برای هر IP",
+  otp_verify_ip: "سقف تأیید در دقیقه برای هر IP",
+  otp_messages_fa: "پیام‌های ورود فارسی",
+  otp_messages_en: "پیام‌های ورود انگلیسی",
   reservation_minutes: "مدت رزرو موجودی (دقیقه)",
   cancellation_type: "نوع هزینهٔ لغو",
   cancellation_amount: "هزینهٔ لغو",
@@ -39,7 +47,13 @@ const weekdays = [
   [3, "چهارشنبه"], [4, "پنجشنبه"], [5, "جمعه"],
 ] as const;
 
-type Value = string | number | null | string[] | number[];
+const loginMessages = {
+  invalidPhone: "شمارهٔ نامعتبر", sendFailed: "ارسال ناموفق", invalidCode: "کد اشتباه",
+  expired: "کد منقضی", tooManyAttempts: "محدودیت تلاش", blocked: "حساب غیرفعال",
+  network: "خطای ارتباط", designerError: "خطای فرم طراح",
+};
+
+type Value = string | number | null | string[] | number[] | Record<string, string>;
 type Values = Record<string, Value>;
 type Settings = { values: Values; defaults: Values; version: number; editable: boolean; history: boolean };
 type History = {
@@ -51,6 +65,7 @@ function display(value: Value) {
   if (value === null || value === "" || (Array.isArray(value) && !value.length)) return "خالی";
   if (Array.isArray(value)) return value.map(day => typeof day === "number"
     ? weekdays.find(([id]) => id === day)?.[1] : formatMarketplaceDate(day, "fa")).join("، ");
+  if (typeof value === "object") return Object.values(value).join("، ") || "خالی";
   if (value === "fixed") return "ثابت";
   if (value === "percent") return "درصدی";
   if (typeof value === "number") return value.toLocaleString("fa");
@@ -142,7 +157,7 @@ export default function MarketplaceSettings() {
       <PanelFormCard>
         <Typography sx={{ mb: 2 }}>مقدارهای خالی را پیش از شروع وارد کنید. تغییر تنظیمات روی سفارش‌های پرداخت‌شده اثر ندارد.</Typography>
         <Stack sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
-          {Object.keys(labels).filter(key => key !== "holidays" && key !== "weekly_days_off").map(key => {
+          {Object.keys(labels).filter(key => key !== "holidays" && key !== "weekly_days_off" && !key.startsWith("otp_messages_")).map(key => {
             const type = key === "cancellation_type";
             const unit = key === "cancellation_amount" ? values.cancellation_type === "fixed" ? " (تومان)" : " (درصد)" : "";
             const problem = errors[key] ?? errors["values." + key];
@@ -155,6 +170,19 @@ export default function MarketplaceSettings() {
           })}
         </Stack>
       </PanelFormCard>
+      {["otp_messages_fa", "otp_messages_en"].map(key => {
+        const messages = values[key] as Record<string, string>;
+        return <PanelFormCard key={key}>
+          <Stack spacing={2}>
+            <Typography variant="h6">{labels[key]}</Typography>
+            {Object.entries(loginMessages).map(([field, label]) => (
+              <TextField key={field} label={label} disabled={disabled} value={messages[field] ?? ""}
+                error={!!errors[key + "." + field]} helperText={errors[key + "." + field]?.[0]}
+                onChange={event => change(key, { ...messages, [field]: event.target.value })} />
+            ))}
+          </Stack>
+        </PanelFormCard>;
+      })}
       <PanelFormCard>
         <Stack spacing={1}>
           <Typography variant="h6">تعطیل هفتگی</Typography>

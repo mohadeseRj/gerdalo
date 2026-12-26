@@ -7,11 +7,12 @@ import authService from "@/services/auth.service";
 import { useRouter } from "@/lib/router";
 import { ApiError } from "@/lib/api-client";
 import { normalizeAuthUser } from "@/lib/auth-user-normalize";
-import { getPostLoginPath, isAllowedLoginRedirect } from "@/lib/redirects";
+import { getPostLoginPath, isAllowedLoginRedirect, withLocalePrefix } from "@/lib/redirects";
 import { PageUrls } from "@/lib/pages";
 
 interface LoginOptions {
   redirect?: string;
+  designer?: boolean;
 }
 
 interface AuthContextType {
@@ -99,10 +100,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setLoading(false);
 
           const userType = nextUser.type ?? response.data.user?.type ?? "";
-          const base = "otp" in credentials ? PageUrls.Website.Account : getPostLoginPath(userType);
-          const redirectPath = options?.redirect;
+          const base = getPostLoginPath(userType);
+          const redirectPath = options?.designer
+            ? nextUser.can_sell ? PageUrls.Website.Studio : PageUrls.Website.Account
+            : options?.redirect;
           const target = isAllowedLoginRedirect(redirectPath, userType === "admin") ? redirectPath : base;
-          router.push(target);
+          if ("otp" in credentials) {
+            window.location.replace(withLocalePrefix(target, locale));
+          } else router.replace(target);
         }
       } catch (error: unknown) {
         console.error("Login error:", error);

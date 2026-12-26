@@ -12,8 +12,9 @@ import { useTheme } from "@mui/material/styles";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { ACCOUNT_BASE } from "@/lib/redirects";
-import { useAuthModal } from "@/contexts/AuthModalContext";
+import { ACCOUNT_BASE, STUDIO_BASE } from "@/lib/redirects";
+import { useAuth } from "@/contexts/AuthContext";
+import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLogin";
 import { FullWidthLayout } from "@/components/website/layout";
 import { fadeIn, floatSubtle, shimmer } from "@/components/website/homepage/animations";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
@@ -242,7 +243,8 @@ function HeroAtmosphere() {
 
 export default function HeroSection() {
   const t = useTranslations("common.website.home");
-  const { openAuthModal } = useAuthModal();
+  const openLogin = useMarketplaceLogin();
+  const { user } = useAuth();
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const reducedMotion = useReducedMotion();
@@ -391,12 +393,12 @@ export default function HeroSection() {
             }}>
             <Button
               component={Link}
-              href={ACCOUNT_BASE}
+              href={user ? (user.can_sell ? STUDIO_BASE : ACCOUNT_BASE) : "/login/?designer=1"}
               variant="contained"
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.designerSignIn")}
             </Button>
-            <Button type="button" onClick={() => openAuthModal()} variant="outlined"
+            <Button type="button" onClick={() => openLogin()} variant="outlined"
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.buyerSignIn")}
             </Button>

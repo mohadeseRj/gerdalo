@@ -6,15 +6,15 @@ import IconButton from "@mui/material/IconButton";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAuthModal } from "@/contexts/AuthModalContext";
+import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLogin";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { usePathname } from "@/i18n/routing";
+
 
 export default function ProductFavoriteButton({ product, sx }: { product: { id: number; name: string }; sx?: SxProps<Theme> }) {
   const t = useTranslations("common.accountWishlist");
-  const pathname = usePathname();
+
   const { user, isAuthenticated } = useAuth();
-  const { openAuthModal } = useAuthModal();
+  const openLogin = useMarketplaceLogin();
   const { ids, loading, isSaving, toggle } = useWishlist();
   if (user?.type === "admin") return null;
 
@@ -29,7 +29,7 @@ export default function ProductFavoriteButton({ product, sx }: { product: { id: 
       aria-label={t(selected ? "removeProduct" : "addProduct", { name: product.name })}
       onClick={() => {
         if (isAuthenticated) toggle(product.id);
-        else openAuthModal({ redirect: pathname + window.location.search });
+        else openLogin();
       }}
       sx={[
         { minHeight: 36, minWidth: 36, color: selected ? "error.main" : "text.primary", bgcolor: "background.paper",

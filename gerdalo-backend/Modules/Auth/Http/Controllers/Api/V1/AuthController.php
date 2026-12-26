@@ -18,9 +18,13 @@ class AuthController extends BaseApiController
     /**
      * Handle user login
      */
-    public function login(LoginRequest $request, AuthRepo $repo): JsonResponse
+    public function login(LoginRequest $request): JsonResponse
     {
-        return $repo->login($request);
+        return response()->json([
+            'success' => false,
+            'code' => 'OTP_REQUIRED',
+            'message' => 'Sign in with a mobile verification code.',
+        ], 403);
     }
 
     /**
