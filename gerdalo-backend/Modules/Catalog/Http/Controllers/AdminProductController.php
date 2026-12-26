@@ -16,6 +16,20 @@ class AdminProductController
 {
     public function __construct(private readonly CatalogProductAttributes $attributes) {}
 
+    public function export()
+    {
+        return response()->streamDownload(function () {
+            $file = fopen('php://output', 'w');
+            fwrite($file, "\xEF\xBB\xBF");
+            fputcsv($file, ['شناسه', 'نام', 'وضعیت'], ',', '"', '');
+            foreach (Product::query()->select('id', 'name', 'status')->lazyById() as $product) {
+                $name = preg_match('/^[\s]*[=+\-@]/u', $product->name) ? "'".$product->name : $product->name;
+                fputcsv($file, [$product->id, $name, $product->status], ',', '"', '');
+            }
+            fclose($file);
+        }, 'products.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+    }
+
     public function index(Request $request)
     {
         $data = $request->validate([

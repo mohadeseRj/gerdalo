@@ -23,7 +23,7 @@ export default function WebsiteDashboardProtectedRoute({
     if (loading) return;
 
     if (!isAuthenticated || !user) {
-      const redirect = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
+      const redirect = pathname ? `?redirect=${encodeURIComponent(pathname + window.location.search)}` : "";
       router.push(`${SIGN_IN_PATH}/${redirect}`);
       return;
     }

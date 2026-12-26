@@ -6,6 +6,9 @@
 import apiClient from "@/lib/api-client";
 
 export interface MenuBadgesData {
+  designers: number;
+  designs: number;
+  products: number;
   contact_form: number;
   blog_comments: number;
 }
@@ -26,6 +29,6 @@ export const websiteMenuBadgesService = {
       method: "GET",
       requiresAuth: true,
     });
-    return response.data ?? { contact_form: 0, blog_comments: 0 };
+    return response.data ?? { contact_form: 0, blog_comments: 0, designers: 0, designs: 0, products: 0 };
   },
 };

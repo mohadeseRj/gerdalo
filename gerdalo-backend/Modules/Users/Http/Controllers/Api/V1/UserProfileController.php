@@ -30,6 +30,7 @@ class UserProfileController extends BaseApiController
      */
     public function update(UpdateMyProfileRequest $request, UserProfileRepo $repo): JsonResponse
     {
+        abort_if($request->user()->isAdmin(), 403, 'به این بخش دسترسی نداری');
         return $repo->updateMyProfile($request);
     }
 

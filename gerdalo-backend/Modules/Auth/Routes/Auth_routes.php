@@ -23,6 +23,7 @@ Route::group([
     Route::post('email/resend', [AuthController::class, 'resendVerification']);
 
     // Authentication
+    Route::post('panel/login', \Modules\Auth\Http\Controllers\Api\V1\PanelLoginController::class)->middleware('throttle:12,1');
     Route::post('login', [AuthController::class, 'login']);
 
     // Password Reset
@@ -35,6 +36,7 @@ Route::group([
     // ========================================
 
     Route::middleware(['auth:api', 'ensure-user-active'])->group(function () {
+        Route::post('panel/activity', fn () => response()->noContent())->middleware('check-user-type:admin');
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
 

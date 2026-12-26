@@ -120,6 +120,8 @@ class CatalogServiceProvider extends ServiceProvider
             ->post('/api/v1/categories', [\Modules\Catalog\Http\Controllers\CategoryController::class, 'store']);
         Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'index']);
         Route::middleware([...$admin, 'permission:catalog.products.view'])->get('/api/v1/admin/catalog/products/{id}', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'show'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.products.view', 'permission:panel.products.export'])
+            ->get('/api/v1/admin/catalog/products/export', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'export']);
         Route::middleware([...$admin, 'permission:catalog.products.create'])->post('/api/v1/admin/catalog/products', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'store']);
         Route::middleware([...$admin, 'permission:catalog.products.update'])->put('/api/v1/admin/catalog/products/{id}', [\Modules\Catalog\Http\Controllers\AdminProductController::class, 'update'])->whereNumber('id');
         Route::middleware([...$admin, 'permission:catalog.variants.view'])->get('/api/v1/admin/catalog/products/{productId}/variants', [\Modules\Catalog\Http\Controllers\VariantController::class, 'index'])->whereNumber('productId');

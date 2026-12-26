@@ -50,6 +50,7 @@ interface FieldConfig {
   label: string;
   type:
     | "text"
+    | "password"
     | "email"
     | "tel"
     | "date"

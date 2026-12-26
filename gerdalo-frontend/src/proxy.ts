@@ -112,7 +112,7 @@ function localizePath(path: string, locale: string): string {
 function redirectToSignIn(request: NextRequest, locale: string, pathnameWithoutLocale: string, clearToken: boolean, signIn = SIGN_IN_PATH) {
   const url = request.nextUrl.clone();
   url.pathname = localizePath(signIn, locale);
-  url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale)}`;
+  url.search = `?redirect=${encodeURIComponent(pathnameWithoutLocale + request.nextUrl.search)}`;
   const response = NextResponse.redirect(url);
   if (clearToken) {
     response.cookies.delete("auth_token");

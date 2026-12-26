@@ -22,14 +22,11 @@ final class MarketplaceOtpController
     public function send(Request $request): JsonResponse
     {
         $phone = $this->phone($request);
+        if ($phone === \Modules\Auth\Support\PanelMobile::LOCAL) {
+            return $this->deliveryUnavailable();
+        }
 
         return $this->withChallengeLock($phone, function (string $key) use ($phone) {
-            $apiKey = config('services.kavenegar.key');
-            $template = config('services.kavenegar.login_template');
-            if (blank($apiKey) || blank($template)) {
-                return $this->deliveryUnavailable();
-            }
-
             $limitKey = "$key:send";
             if (RateLimiter::tooManyAttempts($limitKey, 1)) {
                 return $this->tooManyAttempts();
@@ -38,20 +35,7 @@ final class MarketplaceOtpController
             RateLimiter::hit($limitKey, 60);
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-            try {
-                $response = Http::acceptJson()->withoutRedirecting()->timeout(8)
-                    ->get("https://api.kavenegar.com/v1/{$apiKey}/verify/lookup.json", [
-                        'receptor' => $phone,
-                        'token' => $code,
-                        'template' => $template,
-                        'type' => 'sms',
-                    ]);
-            } catch (ConnectionException) {
-                return $this->deliveryUnavailable();
-            }
-
-            if (! $response->successful() || (int) $response->json('return.status') !== 200
-                || ! $response->json('entries.0.messageid')) {
+            if (!self::deliver($phone, $code)) {
                 return $this->deliveryUnavailable();
             }
 
@@ -59,6 +43,34 @@ final class MarketplaceOtpController
 
             return $this->successResponse(null, 'OTP_SENT', 'Verification code sent.');
         });
+    }
+
+    public static function deliver(string $phone, string $code): bool
+    {
+        $apiKey = config('services.kavenegar.key');
+        $template = config('services.kavenegar.login_template');
+        if (blank($apiKey) || blank($template)) {
+            return false;
+        }
+
+        try {
+            $response = Http::acceptJson()->withoutRedirecting()->timeout(8)
+                ->get("https://api.kavenegar.com/v1/{$apiKey}/verify/lookup.json", [
+                    'receptor' => $phone,
+                    'token' => $code,
+                    'template' => $template,
+                    'type' => 'sms',
+                ]);
+        } catch (ConnectionException) {
+            return false;
+        }
+
+        if (! $response->successful() || (int) $response->json('return.status') !== 200
+            || ! $response->json('entries.0.messageid')) {
+            return false;
+        }
+
+        return true;
     }
 
     public function verify(Request $request, AuthRepo $repo): JsonResponse

@@ -81,6 +81,9 @@ class RoleRepo
                     $role->syncPermissions($permissions);
                 }
 
+                \Modules\Log\Services\LogService::audit($request->user(), 'role', 'role.created', [
+                    'changes' => [['field' => 'permissions', 'from' => [], 'to' => $role->permissions()->pluck('name')->all()]],
+                ], 'role', $role->id);
                 return $role->load(['permissions' => fn ($q) => $q->orderBy('group')->orderBy('display_name')]);
             });
 
@@ -139,6 +142,9 @@ class RoleRepo
                 return $this->errorResponse('NOT_FOUND', 'Role not found', 404);
             }
 
+            if ($role->name === PermissionCatalog::SUPER_ADMIN_ROLE) {
+                return $this->errorResponse('PROTECTED_ROLE', 'نقش مدیرکل قابل تغییر نیست.', 403);
+            }
             DB::transaction(function () use ($request, $role) {
                 $data = [
                     'display_name' => $request->input('display_name', $role->display_name),
@@ -212,7 +218,12 @@ class RoleRepo
                 return $this->errorResponse('PROTECTED_ROLE', 'The Super Admin role cannot be deleted', 400);
             }
 
-            $role->delete();
+            DB::transaction(function () use ($role) {
+                \Modules\Log\Services\LogService::audit(auth()->user(), 'role', 'role.deleted', [
+                    'changes' => [['field' => 'permissions', 'from' => $role->permissions()->pluck('name')->all(), 'to' => []]],
+                ], 'role', $role->id);
+                $role->delete();
+            });
 
             $this->logService->log([
                 'type' => 'entity_change',

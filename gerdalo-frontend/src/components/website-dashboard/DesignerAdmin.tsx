@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -21,13 +22,14 @@ type DesignerPage = { data: DesignerSummary[]; current_page: number; last_page: 
 type Action = (typeof designerTransitions)[keyof typeof designerTransitions][number];
 
 export default function DesignerAdmin() {
+  const initialQuery = useSearchParams().get("q") ?? "";
   const t = useTranslations("designer");
   const account = useTranslations("common.marketplaceProfile");
   const format = useFormatter();
   const { user, loading } = useAuth();
   const permissions = user?.permissions;
   const allowed = hasPermission(permissions, "designers.view");
-  const [query, setQuery] = useState({ q: "", status: "", page: 1 });
+  const [query, setQuery] = useState({ q: initialQuery, status: "", page: 1 });
   const [list, setList] = useState<DesignerPage>();
   const [selected, setSelected] = useState<number>();
   const [detail, setDetail] = useState<DesignerDetail>();
@@ -116,7 +118,7 @@ export default function DesignerAdmin() {
     <Stack spacing={2}>
       <Typography variant="h5" component="h1">{t("adminTitle")}</Typography>
       <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={2} onSubmit={search}>
-        <TextField name="q" id="designer-search" label={t("search")} />
+        <TextField name="q" id="designer-search" label={t("search")} defaultValue={initialQuery} />
         <TextField select name="status" id="designer-status" label={t("status")} defaultValue="" sx={{ minWidth: 180 }}>
           <MenuItem value="">{t("allStatuses")}</MenuItem>
           {designerStatuses.map(status => <MenuItem key={status} value={status}>{t(`states.${status}`)}</MenuItem>)}

@@ -24,6 +24,7 @@ import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import SearchIcon from "@mui/icons-material/Search";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import { useAuth } from "@/contexts/AuthContext";
 import { RolesService } from "@/services/rolesService";
 import type { RbacRole } from "@/types/rbac";
 import { ApiError } from "@/lib/api-client";
@@ -33,6 +34,7 @@ import TableEmptyState from "@/components/common/TableEmptyState";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 
 export default function RolesList() {
+  const superAdmin = useAuth().user?.roles?.some(role => role.name === "super-admin");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const [roles, setRoles] = useState<RbacRole[]>([]);
@@ -120,7 +122,7 @@ export default function RolesList() {
               }}
             />
           </Box>
-          <Link href={PageUrls.WebsiteDashboard.AddRole}>
+          {superAdmin && <Link href={PageUrls.WebsiteDashboard.AddRole}>
             <Button
               variant="outlined"
               startIcon={<AddIcon sx={{ position: "relative", top: "-1px" }} />}
@@ -129,7 +131,7 @@ export default function RolesList() {
             >
               {t("roles.add")}
             </Button>
-          </Link>
+          </Link>}
         </Box>
 
         {error && (
@@ -187,12 +189,12 @@ export default function RolesList() {
                       {role.permissions_count ?? role.permission_ids?.length ?? 0}
                     </TableCell>
                     <TableCell sx={{ padding: "8px 20px" }} className="border-bottom">
-                      <Link href={PageUrls.WebsiteDashboard.EditRole(role.id)}>
+                      {superAdmin && role.name !== "super-admin" && <Link href={PageUrls.WebsiteDashboard.EditRole(role.id)}>
                         <IconButton aria-label={t("common.edit")} color="primary" size="small">
                           <EditOutlinedIcon sx={{ fontSize: "16px" }} />
                         </IconButton>
-                      </Link>
-                      {role.name !== "super-admin" && (
+                      </Link>}
+                      {superAdmin && role.name !== "super-admin" && (
                         <IconButton
                           aria-label={t("common.delete")}
                           color="error"

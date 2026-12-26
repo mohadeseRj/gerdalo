@@ -1,4 +1,6 @@
 "use client";
+import { useSearchParams } from "next/navigation";
+import authService from "@/services/auth.service";
 import { submitOnce } from "@/lib/submit-once";
 import {useEffect,useRef,useState} from 'react';
 import {Alert,Box,Button,Chip,CircularProgress,Dialog,DialogActions,DialogContent,DialogTitle,FormControl,FormControlLabel,IconButton,InputLabel,MenuItem,Paper,Select,Snackbar,Stack,Switch,Tab,Tabs,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,TextField,Typography} from '@mui/material';
@@ -79,7 +81,8 @@ function VariantOptionField({ field, choices, variant, selection, onChange, erro
 }
 
 export default function CatalogProductsAdmin({designerId, productId}: {designerId?: string; productId?: string}){
- const t=useTranslations('common.catalogAdmin');const{user}=useAuth();const[items,setItems]=useState<AdminProduct[]>([]),[languages,setLanguages]=useState<AdminLanguage[]>([]),[categories,setCategories]=useState<CategoryOption[]>([]);const[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[page,setPage]=useState(0),[total,setTotal]=useState(0),[search,setSearch]=useState(''),[categoryFilter,setCategoryFilter]=useState(''),[statusFilter,setStatusFilter]=useState('');
+  const initialQuery = useSearchParams().get("q") ?? "";
+ const t=useTranslations('common.catalogAdmin');const{user}=useAuth();const[items,setItems]=useState<AdminProduct[]>([]),[languages,setLanguages]=useState<AdminLanguage[]>([]),[categories,setCategories]=useState<CategoryOption[]>([]);const[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[page,setPage]=useState(0),[total,setTotal]=useState(0),[search,setSearch]=useState(initialQuery),[categoryFilter,setCategoryFilter]=useState(''),[statusFilter,setStatusFilter]=useState('');
  const[open,setOpen]=useState(false),[editing,setEditing]=useState<AdminProduct|null>(null),[form,setForm]=useState<ProductPayload>({category_id:0,base_price_toman:0,discount_percent:0,status:'draft',published_at:null,translations:{}}),[tab,setTab]=useState('fa'),[errors,setErrors]=useState<Record<string,string>>({}),[save,setSave]=useState<FormState>({phase:'idle',message:''});
  const[variants,setVariants]=useState<AdminVariant[]>([]),[variantOpen,setVariantOpen]=useState(false),[variantEditing,setVariantEditing]=useState<AdminVariant|null>(null),[variantForm,setVariantForm]=useState<VariantPayload>({sku:'',price_toman:0,is_active:true,translations:{}}),[variantErrors,setVariantErrors]=useState<Record<string,string>>({});const[inventoryOpen,setInventoryOpen]=useState(false),[inventoryVariant,setInventoryVariant]=useState<AdminVariant|null>(null),[inventory,setInventory]=useState({stock:0,reason:''}),[history,setHistory]=useState<InventoryChange[]|null>(null);const[images,setImages]=useState<AdminProductImage[]>([]),[imageOpen,setImageOpen]=useState(false),[imageEditing,setImageEditing]=useState<AdminProductImage|null>(null),[imageForm,setImageForm]=useState<{file:File|null;alt:Record<string,string>;is_primary:boolean}>({file:null,alt:{},is_primary:false}),[imageFieldErrors,setImageFieldErrors]=useState<Record<string,string>>({});
  const [languageFilter, setLanguageFilter] = useState<LanguageFilter>(emptyLanguageFilter);
@@ -245,6 +248,22 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
       <MenuItem value="">همهٔ طراح‌ها</MenuItem>{designerChoices.map(designer => <MenuItem key={designer.id} value={String(designer.id)}>{designer.name}</MenuItem>)}
     </TextField>
     <Box flex={1} />
+    {hasPermission(user?.permissions, "panel.products.export") && <Button onClick={async () => {
+      try {
+        const response = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api") + "/v1/admin/catalog/products/export", {
+          headers: { Authorization: "Bearer " + authService.getToken() },
+        });
+        if (!response.ok) throw new Error();
+        const href = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = "products.csv";
+        link.click();
+        URL.revokeObjectURL(href);
+      } catch {
+        setLoadError("دریافت خروجی انجام نشد.");
+      }
+    }}>خروجی</Button>}
     {canCreate && <Button component={Link} href={readyBase + 'new/'} variant="contained" startIcon={<AddOutlined />}>محصول آمادهٔ جدید</Button>}
   </Stack></Paper>
   <Tabs value={statusFilter} onChange={(_, status) => { setStatusFilter(status); setPage(0); }} variant="scrollable" scrollButtons="auto" aria-label="وضعیت محصول">

@@ -61,7 +61,7 @@ export interface ProfileUpdateRequest {
 }
 
 export interface LoginRequest {
-  /** Admin sign-in (email). Marketplace uses phone. */
+  panelCode?: string;
   email?: string;
   /** Marketplace sign-in (phone). */
   phone?: string;

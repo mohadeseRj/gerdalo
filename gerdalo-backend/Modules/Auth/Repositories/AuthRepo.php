@@ -118,6 +118,9 @@ class AuthRepo
             return $this->errorResponse("INVALID_CREDENTIALS", 'Invalid credentials.', 401);
         }
 
+        if ($user->isAdmin()) {
+            return $this->errorResponse('PANEL_LOGIN_REQUIRED', 'برای ورود به پنل از موبایل، رمز و کد ورود استفاده کنید.', 403);
+        }
         if ($this->isAccountLocked($user)) {
             $remainingMinutes = $this->getRemainingLockoutMinutes($user);
 
@@ -200,9 +203,19 @@ class AuthRepo
         return $this->completeLogin($user, $request, $identifier);
     }
 
-    private function completeLogin(User $user, Request $request, string $identifier): JsonResponse
+    public function completeLogin(User $user, Request $request, string $identifier): JsonResponse
     {
-        $token = Auth::guard('api')->login($user);
+        $guard = Auth::guard('api');
+        if ($user->isAdmin()) {
+            $guard->setTTL(720);
+        }
+        $token = $guard->login($user);
+        if ($user->isAdmin()) {
+            DB::table('panel_sessions')->insert([
+                'token_hash' => hash('sha256', $token), 'user_id' => $user->id,
+                'started_at' => now(), 'last_activity_at' => now(),
+            ]);
+        }
         $this->resetFailedLoginAttempts($user);
         $user->update(['last_login_at' => now()]);
 
@@ -237,7 +250,7 @@ class AuthRepo
             [
                 'access_token' => $token,
                 'token_type' => 'bearer',
-                'expires_in_minutes' => (int) config('jwt.ttl'),
+                'expires_in_minutes' => $user->isAdmin() ? 720 : (int) config('jwt.ttl'),
                 'user' => $this->userData($user),
             ],
             'LOGIN_SUCCESS',
@@ -285,6 +298,9 @@ class AuthRepo
 
         try {
             $user = Auth::guard('api')->user();
+            if ($user?->isAdmin()) {
+                DB::table('panel_sessions')->where('token_hash', hash('sha256', $request->bearerToken()))->delete();
+            }
             Auth::guard('api')->logout();
         } catch (\Tymon\JWTAuth\Exceptions\JWTException $e) {
             // Token already expired/invalid — treat as logged out.
@@ -489,6 +505,9 @@ class AuthRepo
 
         RateLimiter::hit($key, 60);
 
+        if (User::admins()->where('email', $email)->exists()) {
+            return $this->errorResponse('PANEL_RESET_REQUIRED', 'بازنشانی رمز همکار فقط با مدیرکل است.', 403);
+        }
         $status = Password::sendResetLink(['email' => $email]);
 
         if ($status === Password::RESET_LINK_SENT) {
@@ -525,6 +544,9 @@ class AuthRepo
     {
         $credentials = $request->only('email', 'password', 'password_confirmation', 'token');
 
+        if (User::admins()->where('email', $credentials['email'])->exists()) {
+            return $this->errorResponse('PANEL_RESET_REQUIRED', 'بازنشانی رمز همکار فقط با مدیرکل است.', 403);
+        }
         $status = Password::reset($credentials, function (User $user, string $password) {
             $user->forceFill([
                 'password' => Hash::make($password),
@@ -585,6 +607,9 @@ class AuthRepo
             return $this->errorResponse('UNAUTHENTICATED', 'Unauthenticated.', 401);
         }
 
+        if ($user->isAdmin()) {
+            return $this->errorResponse('PANEL_RESET_REQUIRED', 'بازنشانی رمز همکار فقط با مدیرکل است.', 403);
+        }
         $key = 'password-change-code:' . $user->id;
 
         if (RateLimiter::tooManyAttempts($key, 3)) {
@@ -642,6 +667,9 @@ class AuthRepo
             return $this->errorResponse('INVALID_CURRENT_PASSWORD', 'Current password is incorrect.', 400);
         }
 
+        if ($user->isAdmin()) {
+            return $this->errorResponse('PANEL_RESET_REQUIRED', 'بازنشانی رمز همکار فقط با مدیرکل است.', 403);
+        }
         $cacheKey = sprintf(self::PASSWORD_CHANGE_CODE_CACHE_KEY, $user->id);
         $storedCode = Cache::get($cacheKey);
 
@@ -786,6 +814,9 @@ class AuthRepo
                 'display_name' => $role->display_name,
             ])->values()->all();
             $permissions = $user->getAllPermissions()->pluck('name')->values()->all();
+            if ($user->isAdmin()) {
+                $permissions = \Modules\Auth\Support\PanelPermissions::effective($permissions);
+            }
         } catch (\Throwable) {
             // Spatie tables may be missing before migrate/seed
         }

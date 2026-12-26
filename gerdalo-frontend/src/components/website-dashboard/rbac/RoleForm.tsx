@@ -15,6 +15,7 @@ import { PermissionsService } from "@/services/permissionsService";
 import type { PermissionGroup, RbacRole } from "@/types/rbac";
 import { ApiError } from "@/lib/api-client";
 import { useLocale, useTranslations } from "next-intl";
+import { submitOnce } from "@/lib/submit-once";
 import PermissionGroupPicker from "./PermissionGroupPicker";
 
 interface RoleFormProps {
@@ -70,6 +71,7 @@ export default function RoleForm({ roleId }: RoleFormProps) {
     };
   }, [locale, roleId, isEdit, t]);
 
+  const [runSubmit] = useState(submitOnce);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -115,7 +117,10 @@ export default function RoleForm({ roleId }: RoleFormProps) {
         </Alert>
       )}
 
-      <Box component="form" onSubmit={handleSubmit}>
+      <Box component="form" onSubmit={event => {
+        event.preventDefault();
+        void runSubmit(() => handleSubmit(event));
+      }}>
         <TextField
           fullWidth
           required

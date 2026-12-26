@@ -27,6 +27,7 @@ class PermissionCatalog
         $designers = DesignerAccess::permissions() + DesignerAccess::profilePermissions()
             + DesignerAccess::designPermissions() + DesignerAccess::productReviewPermissions() + DesignerAccess::designReviewPermissions();
         return [
+            ...PanelPermissions::catalog(),
             [
                 'name' => self::SEND_NOTIFICATIONS,
                 'display_name' => 'Send marketplace notifications',

@@ -36,7 +36,7 @@ class CheckUserType
 
         return response()->json([
             'success' => false,
-            'message' => 'Forbidden. This resource is not accessible for your user type.',
+            'message' => 'به این بخش دسترسی نداری',
         ], 403);
     }
 }

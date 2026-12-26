@@ -234,6 +234,7 @@
     }
   },
   "auth": {
+    "panel": {"title": "Admin sign in", "phone": "Mobile number", "password": "Password", "code": "Sign-in code", "send": "Get sign-in code", "login": "Sign in", "resend": "Resend code", "error": "Could not reach the server."},
     "fields": {
       "email": "Email Address",
       "password": "Password",
@@ -767,6 +768,9 @@
       }
     },
     "sidebar": {
+      "reviews": "Reviews",
+      "users": "Users",
+      "messages": "Messages",
       "marketplaceSettings": "Settings",
       "catalogProducts": "Ready products",
       "catalogRawProducts": "Raw products",

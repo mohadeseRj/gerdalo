@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 
 import React, { useState, useEffect } from "react";
 import Card from "@mui/material/Card";
@@ -86,15 +87,21 @@ const tableColumns = [
 ];
 
 export default function WebsiteAdminsList() {
+  const initialQuery = useSearchParams().get("q") ?? "";
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const { user: currentUser } = useAuth();
   const [roleOptions, setRoleOptions] = useState<{ value: number; label: string }[]>([]);
+  const superAdmin = currentUser?.roles?.some(role => role.name === "super-admin");
   const websiteAdminModalFields = [
+    ...(superAdmin ? [
+      { key: "password", label: "بازنشانی رمز عبور", type: "password" as const, section: "additional" as const },
+      { key: "password_confirmation", label: t("common.confirmPassword"), type: "password" as const, section: "additional" as const },
+    ] : []),
     { key: "first_name", label: t("common.firstName"), type: "text" as const, required: true, section: "basic" as const },
     { key: "last_name", label: t("common.lastName"), type: "text" as const, required: true, section: "basic" as const },
-    { key: "email", label: t("common.email"), type: "email" as const, required: true, section: "contact" as const },
-    { key: "phone", label: t("common.phone"), type: "tel" as const, section: "contact" as const },
+    { key: "email", label: t("common.email"), type: "email" as const, required: false, section: "contact" as const },
+    { key: "phone", label: t("common.phone"), type: "tel" as const, required: true, section: "contact" as const },
     { key: "position", label: t("common.position"), type: "text" as const, section: "basic" as const },
     { key: "role_ids", label: t("admins.roles"), type: "multiselect" as const, section: "basic" as const, options: roleOptions, helperText: t("admins.rolesHelp") },
     { key: "is_active", label: t("common.active"), type: "switch" as const, section: "basic" as const, helperText: t("admins.activeHelp") },
@@ -111,7 +118,7 @@ export default function WebsiteAdminsList() {
   const [modalLoading, setModalLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [notification, setNotification] = useState<{ open: boolean; message: string; severity: "success" | "error" | "info" | "warning" }>({
     open: false,
@@ -192,6 +199,7 @@ export default function WebsiteAdminsList() {
     if (!selectedAdmin) return;
     try {
       const response = await WebsiteAdminsService.update(locale, selectedAdmin.id, {
+        ...(updated.password ? { password: updated.password, password_confirmation: updated.password_confirmation } : {}),
         first_name: updated.first_name,
         last_name: updated.last_name,
         email: updated.email,
@@ -292,10 +300,10 @@ export default function WebsiteAdminsList() {
       case "action":
         return (
           <Box sx={{ display: "flex", alignItems: "center" }}>
-            <IconButton aria-label={t("common.edit")} color="primary" size="small" onClick={() => handleViewAdmin(admin)}>
+            {superAdmin && <IconButton aria-label={t("common.edit")} color="primary" size="small" onClick={() => handleViewAdmin(admin)}>
               <EditOutlinedIcon sx={{ fontSize: "16px" }} />
-            </IconButton>
-            {currentUser?.id !== admin.id && (
+            </IconButton>}
+            {superAdmin && currentUser?.id !== admin.id && (
               <IconButton aria-label={t("common.delete")} color="error" size="small" onClick={() => handleDeleteAdmin(admin)}>
                 <DeleteOutlinedIcon sx={{ fontSize: "16px" }} />
               </IconButton>
@@ -322,7 +330,7 @@ export default function WebsiteAdminsList() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </Box>
-            <Link href={PageUrls.WebsiteDashboard.AddAdmin}>
+            {superAdmin && <Link href={PageUrls.WebsiteDashboard.AddAdmin}>
               <Button
                 variant="outlined"
                 startIcon={<AddIcon sx={{ position: "relative", top: "-1px" }} />}
@@ -330,7 +338,7 @@ export default function WebsiteAdminsList() {
                 color="primary">
                 {t("admins.add")}
               </Button>
-            </Link>
+            </Link>}
           </Box>
 
           {error && (

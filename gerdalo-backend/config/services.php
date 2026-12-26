@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'local_panel_password' => env('LOCAL_PANEL_PASSWORD'),
 
     'kavenegar' => [
         'key' => env('KAVENEGAR_API_KEY'),

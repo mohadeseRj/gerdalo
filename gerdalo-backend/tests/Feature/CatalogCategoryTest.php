@@ -21,7 +21,7 @@ class CatalogCategoryTest extends TestCase
         $this->actingAs($user, 'api');
         $data = ['name' => 'ماگ', 'slug' => 'mugs'];
         $this->postJson('/api/v1/categories', $data)->assertForbidden();
-        \Spatie\Permission\Models\Permission::create(['name' => 'catalog.categories.create', 'guard_name' => 'api', 'display_name' => 'Create categories', 'group' => 'catalog', 'description' => 'Create catalog categories']);
+        \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'catalog.categories.create', 'guard_name' => 'api'], [ 'display_name' => 'Create categories', 'group' => 'catalog', 'description' => 'Create catalog categories']);
         $user->givePermissionTo('catalog.categories.create');
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         $user->unsetRelation('permissions');

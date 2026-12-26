@@ -6,7 +6,7 @@ import { getSEOMetadata } from "@/lib/seo-metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
-  return getSEOMetadata(locale, "sign-in");
+  return { ...await getSEOMetadata(locale, "sign-in"), robots: { index: false, follow: false } };
 }
 
 export default function Page() {

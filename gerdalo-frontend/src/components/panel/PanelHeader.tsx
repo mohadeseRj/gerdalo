@@ -13,11 +13,12 @@ import SiteLogo from "@/components/website/SiteLogo";
 import DarkMode from "@/components/common/DarkMode";
 
 export default function PanelHeader({
-  baseHref, toggleActive, account, sidebarId, expanded, toggleRef,
+  baseHref, toggleActive, account, sidebarId, expanded, toggleRef, search,
 }: {
   baseHref: string;
   toggleActive: () => void;
   account: React.ReactNode;
+  search?: React.ReactNode;
   sidebarId: string;
   expanded: boolean;
   toggleRef: React.Ref<HTMLButtonElement>;
@@ -105,6 +106,7 @@ export default function PanelHeader({
                 flexShrink: 0,
               }}
             >
+              {search}
               <DarkMode />
               {account}
             </Box>

@@ -51,8 +51,8 @@ export default function AddWebsiteAdmin() {
   const websiteAdminFields = [
     { key: "first_name", label: t("common.firstName"), type: "text" as const, required: true, section: "basic" as const, placeholder: t("admins.firstNamePlaceholder") },
     { key: "last_name", label: t("common.lastName"), type: "text" as const, required: true, section: "basic" as const, placeholder: t("admins.lastNamePlaceholder") },
-    { key: "email", label: t("common.emailAddress"), type: "email" as const, required: true, section: "contact" as const, placeholder: t("admins.emailPlaceholder") },
-    { key: "phone", label: t("common.phoneNumber"), type: "tel" as const, section: "contact" as const, placeholder: "+1234567890" },
+    { key: "email", label: t("common.emailAddress"), type: "email" as const, required: false, section: "contact" as const, placeholder: t("admins.emailPlaceholder") },
+    { key: "phone", label: t("common.phoneNumber"), type: "tel" as const, required: true, section: "contact" as const, placeholder: "09..." },
     { key: "position", label: t("common.position"), type: "text" as const, section: "basic" as const, placeholder: t("admins.positionPlaceholder") },
     { key: "role_ids", label: t("admins.roles"), type: "multiselect" as const, section: "basic" as const, options: roleOptions, helperText: t("admins.rolesHelp") },
     { key: "password", label: t("common.password"), type: "password" as const, required: true, section: "security" as const, placeholder: t("admins.passwordPlaceholder") },

@@ -122,6 +122,7 @@ export type PanelNavigation = {
   label: string;
   external?: { href: string; label: string };
   groups: {
+    badge?: number;
     label: string;
     links: PanelLink[];
     accordion?: { id: string; icon: string; links: PanelLink[] };
@@ -183,11 +184,11 @@ export default function PanelSidebar({
               </Box>
             )}
 
-            {navigation.groups.map(({ label, links, accordion }) => (links.length > 0 || accordion) && (
+            {navigation.groups.map(({ label, links, accordion, badge }) => (links.length > 0 || accordion) && (
               <React.Fragment key={label}>
                 <Typography component="span" className="sub-title"
                   sx={{ display: "block", fontWeight: 500, textTransform: "uppercase" }}>
-                  {label}
+                  {label} {badge !== undefined && <span>({badge.toLocaleString("fa")})</span>}
                 </Typography>
                 {accordion && (
                   <Accordion expanded={expanded === accordion.id} className="mat-accordion"

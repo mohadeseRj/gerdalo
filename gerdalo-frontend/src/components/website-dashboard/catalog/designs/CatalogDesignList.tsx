@@ -1,4 +1,5 @@
 'use client';
+import { useSearchParams } from "next/navigation";
 
 import { useEffect, useState } from 'react';
 import {
@@ -15,8 +16,9 @@ const date = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: '
 const tabs = ['all', 'pending_review', ...designStatuses.filter(status => status !== 'pending_review')] as const;
 
 export default function CatalogDesignList() {
+  const initialQuery = useSearchParams().get("q") ?? "";
   const [status, setStatus] = useState<DesignStatus | 'all'>('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialQuery);
   const [designer, setDesigner] = useState<number>();
   const [page, setPage] = useState(0);
   const [data, setData] = useState<DesignList>();

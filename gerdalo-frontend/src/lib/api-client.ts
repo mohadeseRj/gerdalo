@@ -22,7 +22,7 @@ interface RequestOptions extends RequestInit {
 }
 
 const PUBLIC_AUTH_PATH =
-  /\/v1\/(?:designer\/)?auth\/(login|register|forgot-password|reset-password|email\/)/;
+  /\/v1\/(?:designer\/)?auth\/(panel\/login|login|register|forgot-password|reset-password|email\/)/;
 
 async function getAuthToken(): Promise<string | null> {
   if (typeof window !== 'undefined') {
@@ -75,7 +75,9 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
         if (!token || authService.getToken() === token) {
           authService.clearAuth();
           const locale = getLocaleFromPathname(window.location.pathname);
-          window.location.href = withLocalePrefix(`${SIGN_IN_PATH}/`, locale);
+          if (window.location.pathname.startsWith("/grdl-pnl/")) {
+            window.location.href = SIGN_IN_PATH + "/?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
+          } else window.location.href = withLocalePrefix(`${SIGN_IN_PATH}/`, locale);
         }
         return Promise.reject(new ApiError(401, API_ERROR_MESSAGES.sessionExpired, undefined, 'SESSION_EXPIRED'));
       }

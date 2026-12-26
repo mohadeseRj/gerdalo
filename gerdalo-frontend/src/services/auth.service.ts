@@ -28,10 +28,13 @@ class AuthService {
     // Drop any previous session so login is not sent with an expired Bearer token.
     this.clearAuth();
 
-    const endpoint = "otp" in credentials ? "otp/verify" : "login";
+    const endpoint = "otp" in credentials ? "otp/verify" : "panelCode" in credentials ? "panel/login" : "login";
+    const payload = "panelCode" in credentials
+      ? { phone: credentials.phone, password: credentials.password, code: credentials.panelCode }
+      : credentials;
     const response = await apiClient<LoginResponse>(`/${locale}/v1/auth/${endpoint}`, {
       method: "POST",
-      body: JSON.stringify(credentials),
+      body: JSON.stringify(payload),
       disable401Redirect: true, // 401 = invalid credentials; let the form show the error instead of redirecting
     });
 

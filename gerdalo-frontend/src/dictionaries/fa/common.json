@@ -234,6 +234,7 @@
     }
   },
   "auth": {
+    "panel": {"title": "ورود به پنل مدیریت", "phone": "شماره موبایل", "password": "رمز عبور", "code": "کد ورود", "send": "دریافت کد ورود", "login": "ورود", "resend": "ارسال دوبارهٔ کد", "error": "ارتباط با سرور برقرار نشد."},
     "fields": {
       "email": "نشانی ایمیل",
       "password": "رمز عبور",
@@ -759,6 +760,9 @@
       }
     },
     "sidebar": {
+      "reviews": "بررسی‌ها",
+      "users": "کاربران",
+      "messages": "پیام‌ها",
       "marketplaceSettings": "تنظیمات",
       "catalog": "کاتالوگ",
       "catalogProducts": "محصولات آماده",

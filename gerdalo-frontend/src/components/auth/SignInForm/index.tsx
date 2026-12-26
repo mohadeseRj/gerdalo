@@ -4,20 +4,17 @@ import * as React from "react";
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import FormControl from "@mui/material/FormControl";
 import TextField from "@mui/material/TextField";
 import Alert from "@mui/material/Alert";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Link } from "@/i18n/routing";
+
 import AuthLayout from "../AuthLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { ApiError } from "@/lib/api-client";
-import authService from "@/services/auth.service";
-import LoginIcon from "@mui/icons-material/Login";
-import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
-import { emailValidation, getFieldError, normalizeDigits, phoneValidation, requiredValidation } from "@/utils/validation";
+import { apiClient, ApiError } from "@/lib/api-client";
+import { submitOnce } from "@/lib/submit-once";
+import { normalizeNumber } from "@/lib/marketplace-format";
 import { GREEN, BORDER, CREAM, radii, SOFT, WHITE } from "@/components/website/GerdaloUI";
 
 const fieldSx = {
@@ -72,276 +69,60 @@ const submitButtonSx = {
 };
 
 const SignInForm: React.FC = () => {
-  const t = useTranslations("common.auth");
-  const tValidation = useTranslations("common.validation");
+  const t = useTranslations("common.auth.panel");
   const searchParams = useSearchParams();
   const { login } = useAuth();
-
-  const [formData, setFormData] = React.useState({
-    identifier: "",
-    password: "",
-  });
-  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [values, setValues] = React.useState({ phone: "", password: "", code: "" });
+  const [requested, setRequested] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
-  const [generalError, setGeneralError] = React.useState("");
-  const [emailNotVerified, setEmailNotVerified] = React.useState(false);
-  const [resendLoading, setResendLoading] = React.useState(false);
-  const [resendSuccess, setResendSuccess] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [submit] = React.useState(submitOnce);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    // Clear error for this field when user starts typing
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-    if (generalError) {
-      setGeneralError("");
-    }
-    if (emailNotVerified) {
-      setEmailNotVerified(false);
-      setResendSuccess(false);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
-    setGeneralError("");
-    setEmailNotVerified(false);
-    setResendSuccess(false);
-
-    const identifier = formData.identifier.trim();
-    const isEmail = identifier.includes("@");
-    const phone = normalizeDigits(identifier);
-    const identifierError = requiredValidation(identifier, tValidation) ||
-      (isEmail ? emailValidation(identifier, tValidation) : phoneValidation(phone, tValidation));
-    if (identifierError) {
-      setErrors({ identifier: identifierError });
-      return;
-    }
-
+  async function send(verify: boolean) {
     setLoading(true);
+    setError("");
+    const phone = normalizeNumber(values.phone);
     try {
-      const redirect = searchParams.get("redirect") ?? undefined;
-      const credentials = isEmail ? { email: identifier } : { phone };
-      await login({ ...credentials, password: formData.password }, { redirect });
-    } catch (error) {
-      if (error instanceof ApiError) {
-        if (error.code === "EMAIL_NOT_VERIFIED") {
-          setEmailNotVerified(true);
-          setGeneralError(error.message);
-        } else {
-          setGeneralError(error.message);
-          if (error.errors) {
-            const formFields = [isEmail ? "email" : "phone", "password"];
-            const fieldErrors: Record<string, string> = {};
-            for (const key of formFields) {
-              const val = (error.errors as Record<string, unknown>)[key];
-              if (val != null) {
-                fieldErrors[key === "password" ? "password" : "identifier"] = Array.isArray(val) ? String(val[0]) : String(val);
-              }
-            }
-            if (Object.keys(fieldErrors).length > 0) {
-              setErrors(fieldErrors);
-            }
-          }
-        }
+      if (verify) {
+        await login({ phone, password: values.password, panelCode: normalizeNumber(values.code) },
+          { redirect: searchParams.get("redirect") ?? undefined });
       } else {
-        setGeneralError(t("errors.unexpected"));
+        await apiClient("/fa/v1/auth/panel/login", {
+          method: "POST", body: JSON.stringify({ phone, password: values.password }), disable401Redirect: true,
+        });
+        setRequested(true);
+        setValues(current => ({ ...current, code: "" }));
       }
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.status !== 0 ? failure.message : t("error"));
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleResendVerification = async () => {
-    setResendLoading(true);
-    setResendSuccess(false);
-    setGeneralError("");
-
-    try {
-      await authService.resendVerificationEmail(formData.identifier.trim());
-      setResendSuccess(true);
-      setEmailNotVerified(false);
-      setGeneralError("");
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setGeneralError(error.message);
-      } else {
-        setGeneralError(t("signIn.verification.resendError"));
-      }
-      setResendSuccess(false);
-    } finally {
-      setResendLoading(false);
-    }
-  };
-
-  return (
-    <AuthLayout
-      imageSrc="/images/sign-in.webp"
-      imageAlt={t("signIn.imageAlt")}
-      title={t("signIn.title")}
-      className="auth-main-wrapper sign-in-area">
-      <Box component="form" onSubmit={handleSubmit}>
-        <Box mb="15px">
-          <FormControl fullWidth>
-            <Typography
-              component="label"
-              sx={{
-                fontWeight: 600,
-                fontSize: 13,
-                mb: 1,
-                display: "block",
-                color: "text.primary",
-              }}>
-              {t("signIn.identifier")}
-            </Typography>
-
-            <TextField
-              placeholder={t("signIn.placeholders.identifier")}
-              variant="filled"
-              hiddenLabel
-              id="identifier"
-              name="identifier"
-              autoComplete="username"
-              value={formData.identifier}
-              onChange={handleChange}
-              error={!!errors.identifier}
-              helperText={getFieldError(errors, "identifier")}
-              disabled={loading}
-              required
-              slotProps={{ htmlInput: { dir: "ltr", "aria-label": t("signIn.identifier") } }}
-              sx={fieldSx}
-            />
-          </FormControl>
-        </Box>
-
-        <Box mb="15px">
-          <FormControl fullWidth>
-            <Typography
-              component="label"
-              sx={{
-                fontWeight: 600,
-                fontSize: 13,
-                mb: 1,
-                display: "block",
-                color: "text.primary",
-              }}>
-              {t("fields.password")}
-            </Typography>
-
-            <TextField
-              placeholder={t("signIn.placeholders.password")}
-              variant="filled"
-              hiddenLabel
-              type="password"
-              id="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              error={!!errors.password}
-              helperText={getFieldError(errors, "password")}
-              disabled={loading}
-              required
-              inputProps={{ dir: "rtl", "aria-label": t("fields.password") }}
-              sx={fieldSx}
-            />
-          </FormControl>
-        </Box>
-
-        <Box mb={{ xs: 2.5, md: "20px" }} sx={{ textAlign: { xs: "center", md: "start" } }}>
-          <Link
-            href={`/authentication/forgot-password/`}
-            className="text-primary"
-            style={{
-              fontWeight: 600,
-              fontSize: 14,
-            }}>
-            {t("signIn.forgotPasswordLink")}
-          </Link>
-        </Box>
-
-        <Box mb="20px">
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={loading}
-            startIcon={loading ? undefined : <LoginIcon sx={{ fontSize: "1.25rem" }} />}
-            sx={submitButtonSx}>
-            <Box
-              sx={{
-                visibility: loading ? "hidden" : "visible",
-                height: 24,
-                display: "inline-flex",
-                alignItems: "center",
-              }}
-              aria-hidden={loading}>
-              {t("signIn.button")}
-            </Box>
-            {loading ? (
-              <CircularProgress
-                size={24}
-                sx={{
-                  color: "#fff",
-                  position: "absolute",
-                }}
-              />
-            ) : null}
-          </Button>
-        </Box>
-
-        {generalError && (
-          <Box mb="15px">
-            <Alert severity="error">{generalError}</Alert>
-          </Box>
-        )}
-
-        {emailNotVerified && (
-          <Box mb="15px">
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              <Typography sx={{ mb: 1 }}>
-                {t("signIn.verification.notVerified")}
-              </Typography>
-              <Button
-                variant="contained"
-                size="small"
-                disabled={resendLoading}
-                onClick={handleResendVerification}
-                startIcon={resendLoading ? undefined : <EmailOutlinedIcon sx={{ fontSize: "18px" }} />}
-                sx={{
-                  textTransform: "capitalize",
-                  borderRadius: "6px",
-                  fontWeight: "500",
-                  fontSize: "14px",
-                  padding: "6px 16px",
-                  color: "#fff !important",
-                  boxShadow: "none",
-                  "&.Mui-disabled": {
-                    backgroundColor: "#ccc",
-                    color: "#666 !important",
-                  },
-                }}>
-                {resendLoading ? (
-                  <CircularProgress size={16} sx={{ color: "#fff" }} />
-                ) : (
-                  t("signIn.verification.resend")
-                )}
-              </Button>
-            </Alert>
-          </Box>
-        )}
-
-        {resendSuccess && (
-          <Box mb="15px">
-            <Alert severity="success">
-              {t("signIn.verification.resendSuccess")}
-            </Alert>
-          </Box>
-        )}
-      </Box>
-    </AuthLayout>
-  );
+  return <AuthLayout imageSrc="/images/sign-in.webp" imageAlt={t("title")} title={t("title")}
+    className="auth-main-wrapper sign-in-area">
+    <Box component="form" onSubmit={event => {
+      event.preventDefault();
+      void submit(() => send(requested));
+    }}>
+      {(["phone", "password", ...(requested ? ["code" as const] : [])] as const).map(field =>
+        <TextField key={field} fullWidth required label={t(field)} value={values[field]} sx={{ ...fieldSx, mb: 2 }}
+          type={field === "password" ? "password" : "text"} disabled={loading}
+          autoComplete={field === "code" ? "one-time-code" : field === "password" ? "current-password" : "tel"}
+          slotProps={{ htmlInput: { dir: "ltr", inputMode: field === "password" ? "text" : "numeric" } }}
+          onChange={event => {
+            setValues({ ...values, [field]: event.target.value });
+            if (field !== "code") setRequested(false);
+            setError("");
+          }} />)}
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      <Button type="submit" variant="contained" loading={loading} sx={submitButtonSx}>
+        {t(requested ? "login" : "send")}
+      </Button>
+      {requested && <Button disabled={loading} onClick={() => submit(() => send(false))}>{t("resend")}</Button>}
+    </Box>
+  </AuthLayout>;
 };
 
 export default SignInForm;

@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Route middleware alias
         $middleware->alias([
+            'auth' => \Modules\Auth\Http\Middleware\PanelAuthenticate::class,
             'set-locale' => SetLocale::class,
             'optional-jwt-auth' => \Modules\Auth\Http\Middleware\OptionalJwtAuth::class,
             'check-role' => \Modules\Auth\Http\Middleware\CheckRole::class,
@@ -70,7 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     return response()->json([
                         'success' => false,
                         'code' => 'FORBIDDEN',
-                        'message' => $exception->getMessage() ?: 'You do not have permission to perform this action.',
+                        'message' => 'به این بخش دسترسی نداری',
                     ], 403);
                 }
 

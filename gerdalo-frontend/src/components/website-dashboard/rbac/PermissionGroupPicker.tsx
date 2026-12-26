@@ -24,6 +24,8 @@ export default function PermissionGroupPicker({
 }: PermissionGroupPickerProps) {
   const t = useTranslations("common.dashboard.permissions");
   const selectedSet = new Set(selectedIds);
+  const matrix = groups.filter(group => group.permissions.some(permission => permission.name.startsWith("panel.")));
+  const other = groups.filter(group => !matrix.includes(group));
 
   const toggleOne = (id: number, checked: boolean) => {
     const next = new Set(selectedSet);
@@ -60,7 +62,15 @@ export default function PermissionGroupPicker({
         alignItems: "start",
       }}
     >
-      {groups.map((group) => {
+      {matrix.map(group => <Box key={group.group} sx={{ gridColumn: "1 / -1" }}>
+        <Typography fontWeight="bold">{group.group}</Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(6, 1fr)" } }}>
+          {group.permissions.map(permission => <FormControlLabel key={permission.id} label={permission.display_name}
+            control={<Checkbox checked={selectedSet.has(permission.id)} disabled={disabled}
+              onChange={event => toggleOne(permission.id, event.target.checked)} />} />)}
+        </Box>
+      </Box>)}
+      {other.map((group) => {
         const groupIds = group.permissions.map((p) => p.id);
         const selectedInGroup = groupIds.filter((id) => selectedSet.has(id)).length;
         const allSelected = selectedInGroup === groupIds.length && groupIds.length > 0;

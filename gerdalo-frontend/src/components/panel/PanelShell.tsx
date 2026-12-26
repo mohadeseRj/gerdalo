@@ -8,11 +8,12 @@ import PanelHeader from "./PanelHeader";
 import PanelFooter from "./PanelFooter";
 
 export default function PanelShell({
-  children, navigation, account, closeOnNavigate = false,
+  children, navigation, account, search, closeOnNavigate = false,
 }: {
   children: ReactNode;
   navigation: PanelNavigation;
   account: ReactNode;
+  search?: ReactNode;
   closeOnNavigate?: boolean;
 }) {
   const [active, setActive] = useState(false);
@@ -51,7 +52,7 @@ export default function PanelShell({
 
   return (
     <div className={`main-wrapper-content website-dashboard-shell ${active ? "active" : ""}`}>
-      <PanelHeader baseHref={navigation.baseHref} account={account} sidebarId={sidebarId}
+      <PanelHeader search={search} baseHref={navigation.baseHref} account={account} sidebarId={sidebarId}
         expanded={mobile ? active : !active} toggleActive={toggleActive} toggleRef={toggleRef} />
       <PanelSidebar navigation={navigation} sidebarId={sidebarId} toggleActive={toggleActive}
         toggleLabel={t("tooltips.hideShow")}

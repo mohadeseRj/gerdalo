@@ -40,7 +40,9 @@ class PermissionRepo
                 ->groupBy('group')
                 ->map(fn ($items, $group) => [
                     'group' => $group,
-                    'permissions' => $items->map(fn (Permission $permission) => $this->formatPermission($permission))->values()->all(),
+                    'permissions' => $items->sortBy(fn ($item) => array_search(
+                        str($item->name)->afterLast('.')->toString(), array_keys(\Modules\Auth\Support\PanelPermissions::ACTIONS), true
+                    ))->map(fn (Permission $permission) => $this->formatPermission($permission))->values()->all(),
                 ])
                 ->values()
                 ->all();

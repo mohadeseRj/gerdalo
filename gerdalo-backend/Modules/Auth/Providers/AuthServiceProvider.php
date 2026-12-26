@@ -20,6 +20,22 @@ class AuthServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            if (!$user instanceof \Modules\Users\Models\User || !$user->isAdmin() || str_starts_with($ability, 'panel.')) {
+                return null;
+            }
+            $permissions = $user->getAllPermissions()->pluck('name')->all();
+            if (!str_starts_with($ability, 'catalog.') && !str_starts_with($ability, 'designers.')
+                && !str_starts_with($ability, 'access.') && !str_starts_with($ability, 'blog.')
+                && !in_array(explode('.', $ability)[0], ['pages', 'seo', 'contact', 'marketplace', 'settings', 'logs'], true)) {
+                return null;
+            }
+            if (in_array($ability, \Modules\Auth\Support\PanelPermissions::effective($permissions), true)) {
+                return true;
+            }
+            return null;
+        });
+
         // Routes
         $this->loadRoutesFrom(__DIR__.'/../Routes/Auth_routes.php');
         $this->loadRoutesFrom(__DIR__.'/../Routes/Rbac_routes.php');
@@ -33,6 +49,7 @@ class AuthServiceProvider extends ServiceProvider
                 \Modules\Auth\Commands\CleanupExpiredPasswordResets::class,
                 \Modules\Auth\Commands\CleanupUnverifiedUsers::class,
                 \Modules\Auth\Commands\EnsureLocalAdmin::class,
+                \Modules\Auth\Commands\PanelAdmin::class,
             ]);
         }
 

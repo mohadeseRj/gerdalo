@@ -31,11 +31,6 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $allPermissionNames = PermissionCatalog::names();
 
-        Permission::query()
-            ->where('guard_name', $guard)
-            ->whereNotIn('name', $allPermissionNames)
-            ->delete();
-
         $superAdmin = Role::query()->updateOrCreate(
             ['name' => PermissionCatalog::SUPER_ADMIN_ROLE, 'guard_name' => $guard],
             [
@@ -64,14 +59,7 @@ class RolesAndPermissionsSeeder extends Seeder
         );
         $seoManager->syncPermissions(PermissionCatalog::seoManagerPermissions());
 
-        User::query()
-            ->admins()
-            ->each(function (User $admin) use ($superAdmin) {
-                if (! $admin->hasRole($superAdmin)) {
-                    $admin->assignRole($superAdmin);
-                }
-            });
-
-        $this->command?->info('Roles and permissions seeded. Existing admins assigned Super Admin.');
+        \Modules\Auth\Support\PanelPermissions::install();
+        $this->command?->info('Roles and permissions seeded.');
     }
 }

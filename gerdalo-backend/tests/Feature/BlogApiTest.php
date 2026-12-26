@@ -33,6 +33,7 @@ class BlogApiTest extends TestCase
             'first_name' => 'Web',
             'last_name' => 'Editor',
             'email' => 'website-editor@test.com',
+            'phone' => '09120000001',
             'password' => Hash::make('password'),
             'type' => User::TYPE_ADMIN,
             'user_type' => User::USER_TYPE_ADMIN,
@@ -48,6 +49,9 @@ class BlogApiTest extends TestCase
     protected function authHeader(): array
     {
         $token = JWTAuth::fromUser($this->websiteEditor);
+        DB::table('panel_sessions')->updateOrInsert(['token_hash' => hash('sha256', $token)], [
+            'user_id' => $this->websiteEditor->id, 'started_at' => now(), 'last_activity_at' => now(),
+        ]);
 
         return ['Authorization' => 'Bearer ' . $token];
     }
