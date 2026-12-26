@@ -37,6 +37,7 @@ class CatalogAdminCategoryLanguageTest extends TestCase
         $this->getJson('/api/v1/admin/catalog/categories?search=Clothing')->assertOk()->assertJsonPath('categories.total',1)->assertJsonPath('categories.data.0.translations.en.name','Clothing');
         $updated=$this->categoryPayload('لباس','apparel'); $updated['version']=1; $updated['is_active']=false; $updated['position']=9; $updated['translations']['en']['name']='Apparel';
         $this->putJson('/api/v1/admin/catalog/categories/'.$id,$updated)->assertOk()->assertJsonPath('is_active',false)->assertJsonPath('position',9)->assertJsonPath('translations.en.slug','apparel');
+        $this->assertDatabaseHas('seo_redirects', ['old_url' => '/en/products/category/clothing', 'new_url' => '/en/products/category/apparel', 'code' => 308]);
         $this->assertDatabaseHas('catalog_categories',['id'=>$id,'name'=>'پوشاک','slug'=>'لباس','is_active'=>false,'position'=>9]);
         $this->assertDatabaseHas('content_translations',['category_id'=>$id,'locale'=>'en','name'=>'Apparel','print_description'=>'English print guide']);
 

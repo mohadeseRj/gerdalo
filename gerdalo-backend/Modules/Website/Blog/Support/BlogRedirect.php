@@ -23,7 +23,9 @@ final class BlogRedirect
         $sourceIds = [];
         foreach (SeoRedirect::orderBy('id')->lockForUpdate()->get() as $rule) {
             $path = self::normalize($rule->old_url);
-            $rules[$path] ??= $rule->new_url;
+            if ($rule->is_active) {
+                $rules[$path] ??= $rule->new_url;
+            }
             if ($path === $source) {
                 $sourceIds[] = $rule->id;
             }
@@ -45,7 +47,7 @@ final class BlogRedirect
         if ($sourceIds === []) {
             SeoRedirect::create(['old_url' => $source, 'new_url' => $destination, 'code' => $code]);
         } else {
-            SeoRedirect::whereIn('id', $sourceIds)->update(['new_url' => $destination, 'code' => $code]);
+            SeoRedirect::whereIn('id', $sourceIds)->update(['new_url' => $destination, 'code' => $code, 'is_active' => true]);
         }
     }
 

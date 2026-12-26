@@ -1,4 +1,5 @@
 'use client';
+import { submitOnce } from "@/lib/submit-once";
 
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Paper, Snackbar, Stack, Switch, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField } from '@mui/material';
@@ -103,6 +104,7 @@ export default function CatalogCategoriesAdmin() {
     if (Object.keys(fields).some(key => key.startsWith('filter_entries'))) setSection('filters');
   };
 
+  const [runSubmit] = useState(submitOnce);
   const submit = async () => {
     const local = publicationErrors(form.translations, {});
     if (Object.keys(local).length) {
@@ -223,7 +225,7 @@ export default function CatalogCategoriesAdmin() {
       </DialogContent>
       <DialogActions>
         <Button onClick={close} disabled={saving}>{t('cancel')}</Button>
-        <Button variant="contained" onClick={submit} disabled={saving}>{saving ? 'در حال ذخیره…' : t('save')}</Button>
+        <Button variant="contained" onClick={() => runSubmit(submit)} disabled={saving}>{saving ? 'در حال ذخیره…' : t('save')}</Button>
       </DialogActions>
     </Dialog>
     <Snackbar open={!!status} autoHideDuration={3500} onClose={() => setStatus('')}><Alert severity="success">{status}</Alert></Snackbar>

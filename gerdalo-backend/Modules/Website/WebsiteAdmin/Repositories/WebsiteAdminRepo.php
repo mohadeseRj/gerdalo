@@ -165,7 +165,14 @@ class WebsiteAdminRepo
                 $admin->update($data);
 
                 if ($roleIds !== null) {
+                    $before = $admin->roles()->pluck('name')->sort()->values()->all();
                     $admin->syncRoles($roleIds);
+                    $after = $admin->roles()->pluck('name')->sort()->values()->all();
+                    if ($before !== $after) {
+                        LogService::audit($request->user(), 'website_admin', 'roles.updated', [
+                            'changes' => [['field' => 'roles', 'from' => $before, 'to' => $after]],
+                        ], 'user', $admin->id);
+                    }
                 }
             });
 

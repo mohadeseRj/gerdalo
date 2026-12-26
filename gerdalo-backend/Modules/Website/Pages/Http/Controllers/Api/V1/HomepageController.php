@@ -19,7 +19,8 @@ class HomepageController
     public function show(Request $request): JsonResponse
     {
         $locale = ContentLocale::fromRequest($request);
-        $data = Cache::remember('homepage:v1:'.$locale->locale, self::CACHE_TTL, function () use ($locale) {
+        $generation = Cache::get('homepage:generation', 'initial');
+        $data = Cache::remember("homepage:v1:$generation:{$locale->locale}", self::CACHE_TTL, function () use ($locale) {
             $products = ProductOffer::query($locale)
                 ->orderByDesc('products.published_at')->orderByDesc('products.id')
                 ->limit($this->productCount())->get();

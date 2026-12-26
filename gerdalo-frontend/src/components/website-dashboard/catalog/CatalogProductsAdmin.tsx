@@ -1,4 +1,5 @@
 "use client";
+import { submitOnce } from "@/lib/submit-once";
 import {useEffect,useRef,useState} from 'react';
 import {Alert,Box,Button,Chip,CircularProgress,Dialog,DialogActions,DialogContent,DialogTitle,FormControl,FormControlLabel,IconButton,InputLabel,MenuItem,Paper,Select,Snackbar,Stack,Switch,Tab,Tabs,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,TextField,Typography} from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';import EditOutlined from '@mui/icons-material/EditOutlined';import InventoryOutlined from '@mui/icons-material/InventoryOutlined';import HistoryOutlined from '@mui/icons-material/HistoryOutlined';import DeleteOutline from '@mui/icons-material/DeleteOutline';import ArrowUpward from '@mui/icons-material/ArrowUpward';import ArrowDownward from '@mui/icons-material/ArrowDownward';
@@ -177,6 +178,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
    const failed = firstErrorLocale(fields, languages.map(language => language.code));
    if (failed) setTab(failed);
  };
+ const [runSubmit] = useState(submitOnce);
  const submit = async () => {
    if (!editing || pendingAttributes) return;
    const local = { ...publicationErrors(form.translations, variantCompleteness), ...productErrors(form) };
@@ -329,7 +331,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
     </Box>
     <Stack direction="row" justifyContent="flex-end" gap={1} sx={{ mt: 2 }}>
       <Button onClick={close} disabled={save.phase === 'loading'}>{t('close')}</Button>
-      <Button onClick={submit} variant="contained" disabled={save.phase === 'loading' || pendingAttributes || !canUpdate}>
+      <Button onClick={() => runSubmit(submit)} variant="contained" disabled={save.phase === 'loading' || pendingAttributes || !canUpdate}>
         {save.phase === 'loading' ? <CircularProgress size={20} /> : t('save')}
       </Button>
     </Stack>
@@ -371,12 +373,12 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
     </DialogContent>
     <DialogActions>
       <Button onClick={() => setVariantOpen(false)}>{t('cancel')}</Button>
-      <Button variant="contained" onClick={saveVariant}>{t('save')}</Button>
+      <Button variant="contained" onClick={() => runSubmit(saveVariant)} disabled={save.phase === 'loading'}>{t('save')}</Button>
     </DialogActions>
   </Dialog>
   <Dialog open={inventoryOpen} onClose={()=>setInventoryOpen(false)}><DialogTitle>{t('adjustInventory')}</DialogTitle><DialogContent><Stack spacing={2} sx={{pt:1}}><TextField type="number" label={t('stock')} value={inventory.stock} onChange={e=>setInventory(v=>({...v,stock:Number(e.target.value)}))} error={!!variantErrors.stock} helperText={variantErrors.stock}/><TextField label={t('reason')} value={inventory.reason} onChange={e=>setInventory(v=>({...v,reason:e.target.value}))} error={!!variantErrors.reason} helperText={variantErrors.reason}/></Stack></DialogContent><DialogActions><Button onClick={()=>setInventoryOpen(false)}>{t('cancel')}</Button><Button variant="contained" onClick={adjust}>{t('save')}</Button></DialogActions></Dialog>
   <Dialog open={history!==null} onClose={()=>setHistory(null)} fullWidth><DialogTitle>{t('inventoryHistory')}</DialogTitle><DialogContent><Table size="small"><TableHead><TableRow><TableCell>{t('before')}</TableCell><TableCell>{t('after')}</TableCell><TableCell>{t('change')}</TableCell><TableCell>{t('reason')}</TableCell><TableCell>{t('actor')}</TableCell></TableRow></TableHead><TableBody>{history?.map(h=><TableRow key={h.id}><TableCell>{h.before}</TableCell><TableCell>{h.after}</TableCell><TableCell>{h.delta}</TableCell><TableCell>{h.reason}</TableCell><TableCell>{`${h.first_name||''} ${h.last_name||''}`.trim()||h.email}</TableCell></TableRow>)}</TableBody></Table></DialogContent></Dialog>
-  <Dialog open={imageOpen} onClose={()=>setImageOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{imageEditing?t('replaceImage'):t('uploadImage')}</DialogTitle><DialogContent><Stack spacing={2} sx={{pt:1}}><Button component="label" variant="outlined">{imageForm.file?.name||t('chooseImage')}<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setImageForm(v=>({...v,file:e.target.files?.[0]||null}))}/></Button>{imageFieldErrors.image&&<Typography color="error" variant="caption">{imageFieldErrors.image}</Typography>}{languages.map(l=><TextField key={l.code} label={`${t('altText')} (${l.code})`} value={imageForm.alt[l.code]||''} onChange={e=>setImageForm(v=>({...v,alt:{...v.alt,[l.code]:e.target.value}}))} error={!!imageFieldErrors[`alt.${l.code}`]} helperText={imageFieldErrors[`alt.${l.code}`]} dir={l.direction}/>) }<FormControlLabel control={<Switch checked={imageForm.is_primary} onChange={e=>setImageForm(v=>({...v,is_primary:e.target.checked}))}/>} label={t('mainImage')}/><Typography variant="caption">{t('imageLimits')}</Typography></Stack></DialogContent><DialogActions><Button onClick={()=>setImageOpen(false)}>{t('cancel')}</Button><Button variant="contained" onClick={saveImage} disabled={save.phase==='loading'}>{save.phase==='loading'?<CircularProgress size={20}/>:t('save')}</Button></DialogActions></Dialog>
+  <Dialog open={imageOpen} onClose={()=>setImageOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{imageEditing?t('replaceImage'):t('uploadImage')}</DialogTitle><DialogContent><Stack spacing={2} sx={{pt:1}}><Button component="label" variant="outlined">{imageForm.file?.name||t('chooseImage')}<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setImageForm(v=>({...v,file:e.target.files?.[0]||null}))}/></Button>{imageFieldErrors.image&&<Typography color="error" variant="caption">{imageFieldErrors.image}</Typography>}{languages.map(l=><TextField key={l.code} label={`${t('altText')} (${l.code})`} value={imageForm.alt[l.code]||''} onChange={e=>setImageForm(v=>({...v,alt:{...v.alt,[l.code]:e.target.value}}))} error={!!imageFieldErrors[`alt.${l.code}`]} helperText={imageFieldErrors[`alt.${l.code}`]} dir={l.direction}/>) }<FormControlLabel control={<Switch checked={imageForm.is_primary} onChange={e=>setImageForm(v=>({...v,is_primary:e.target.checked}))}/>} label={t('mainImage')}/><Typography variant="caption">{t('imageLimits')}</Typography></Stack></DialogContent><DialogActions><Button onClick={()=>setImageOpen(false)}>{t('cancel')}</Button><Button variant="contained" onClick={() => runSubmit(saveImage)} disabled={save.phase==='loading'}>{save.phase==='loading'?<CircularProgress size={20}/>:t('save')}</Button></DialogActions></Dialog>
   <Snackbar open={save.phase==='success'} autoHideDuration={3000} onClose={()=>setSave({phase:'idle',message:''})}><Alert severity="success">{save.message}</Alert></Snackbar>
  </Stack>
 }

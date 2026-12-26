@@ -26,6 +26,7 @@ export const PageUrls = {
     SEO: "/grdl-pnl/seo/",
     SEOData: "/grdl-pnl/seo/data/",
     SEORedirects: "/grdl-pnl/seo/redirects/",
+    Settings: "/grdl-pnl/settings/",
     SEOSettings: "/grdl-pnl/seo/settings/",
     CatalogCategories: "/grdl-pnl/catalog/categories/",
     CatalogProducts: "/grdl-pnl/catalog/products/",

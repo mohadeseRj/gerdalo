@@ -106,7 +106,7 @@ class PublicSeoController extends BaseApiController
      */
     public function redirects(): JsonResponse
     {
-        $items = SeoRedirect::orderBy('id')->get(['id', 'old_url', 'new_url', 'code']);
+        $items = SeoRedirect::where('is_active', true)->orderBy('id')->get(['id', 'old_url', 'new_url', 'code']);
 
         return $this->successResponse(
             ['redirects' => $items->toArray()],

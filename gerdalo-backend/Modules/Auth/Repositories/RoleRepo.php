@@ -156,7 +156,14 @@ class RoleRepo
                         ->where('guard_name', PermissionCatalog::GUARD)
                         ->whereIn('id', $request->input('permission_ids', []))
                         ->get();
+                    $before = $role->permissions()->pluck('name')->sort()->values()->all();
                     $role->syncPermissions($permissions);
+                    $after = $permissions->pluck('name')->sort()->values()->all();
+                    if ($before !== $after) {
+                        \Modules\Log\Services\LogService::audit($request->user(), 'role', 'permissions.updated', [
+                            'changes' => [['field' => 'permissions', 'from' => $before, 'to' => $after]],
+                        ], 'role', $role->id);
+                    }
                 }
             });
 

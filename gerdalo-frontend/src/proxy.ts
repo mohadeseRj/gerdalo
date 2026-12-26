@@ -202,8 +202,9 @@ export async function proxy(request: NextRequest) {
 
   try {
     const isBlogArticle = /^\/blog\/[^/]+$/.test(normalizedPath);
-    const rules = await getSEORedirects(locale, isBlogArticle);
-    const sourcePath = isBlogArticle && locale !== defaultLocale ? pathname : pathnameWithoutLocale;
+    const localizedSlug = /^\/(?:products|designers|collections|author|blog\/category)\//.test(pathnameWithoutLocale);
+    const rules = await getSEORedirects(locale, isBlogArticle || localizedSlug);
+    const sourcePath = (isBlogArticle || localizedSlug) && locale !== defaultLocale ? pathname : pathnameWithoutLocale;
     const match = findSEORedirect(sourcePath, rules, request.url);
     if (match) {
       const dest = buildRedirectLocation(match.new_url, request.url);

@@ -106,6 +106,7 @@ final class ReadyCatalogController
     public function save(Request $request, ?int $id = null)
     {
         $actor = $request->user();
+        \App\Support\InputText::normalizeNumbers($request, 'share_toman', 'discount_percent');
         $locales = Texts::languages()->pluck('code')->all();
         $data = $request->validate([
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],

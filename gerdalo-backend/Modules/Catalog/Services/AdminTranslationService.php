@@ -32,7 +32,7 @@ class AdminTranslationService
 
     public static function normalizeSlug(string $slug): string
     {
-        $slug = mb_strtolower(trim($slug));
+        $slug = mb_strtolower(\App\Support\InputText::normalize($slug));
         $slug = preg_replace('/[\s_]+/u', '-', $slug) ?? '';
         $slug = preg_replace('/[^\pL\pN-]+/u', '', $slug) ?? '';
 
@@ -78,6 +78,11 @@ class AdminTranslationService
         foreach ($input as $code => $values) {
             if ($type === 'product' && !array_key_exists('name', $values) && array_key_exists('title', $values)) {
                 $values['name'] = $values['title'];
+            }
+            foreach (['name', 'title'] as $field) {
+                if (is_string($values[$field] ?? null)) {
+                    $values[$field] = \App\Support\InputText::normalize($values[$field]);
+                }
             }
             if (array_key_exists('description', $values) && in_array($type, ['product', 'designer', 'collection'], true)) {
                 $values['description'] = CatalogHtmlSanitizer::clean($values['description'], "translations.$code.description");

@@ -1,4 +1,5 @@
 "use client";
+import { submitOnce } from "@/lib/submit-once";
 
 import { useEffect, useId, useState } from "react";
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Slider, Stack, Step, StepLabel, Stepper, TextField, Typography } from "@mui/material";
@@ -160,6 +161,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
     }
   }
 
+  const [runSubmit] = useState(submitOnce);
   async function save(send: boolean) {
     if (busy || (locked && !onlyMembership) || uploading || pendingAttributes) return;
     setBusy(send ? "submit" : "save");
@@ -325,13 +327,13 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         <Button onClick={goBack} disabled={Boolean(busy || uploading)}>{t("backToProducts")}</Button>
         {!locked && <>
           {step > 0 && <Button onClick={() => setStep(value => value - 1)} disabled={disabled}>{t("previousStep")}</Button>}
-          <Button onClick={() => void save(false)} loading={busy === "save"} disabled={!policy || disabled || pendingAttributes}>{t(product?.review_status === "approved" ? "save" : "saveProductDraft")}</Button>
+          <Button onClick={() => void runSubmit(() => save(false))} loading={busy === "save"} disabled={!policy || disabled || pendingAttributes}>{t(product?.review_status === "approved" ? "save" : "saveProductDraft")}</Button>
           {step < last && <Button variant="contained" onClick={() => setStep(value => value + 1)}
             disabled={!policy || disabled || loading}>{t("nextStep")}</Button>}
-          {step === last && product?.review_status !== "approved" && <Button variant="contained" onClick={() => void save(true)}
+          {step === last && product?.review_status !== "approved" && <Button variant="contained" onClick={() => void runSubmit(() => save(true))}
             loading={busy === "submit"} disabled={!policy || disabled || pendingAttributes}>{t("sendToReview")}</Button>}
         </>}
-        {locked && <Button onClick={() => void save(false)} loading={busy === "save"} disabled={!onlyMembership || Boolean(busy)}>
+        {locked && <Button onClick={() => void runSubmit(() => save(false))} loading={busy === "save"} disabled={!onlyMembership || Boolean(busy)}>
           {taxonomy("pendingMembershipSave")}
         </Button>}
       </Stack>

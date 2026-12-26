@@ -17,7 +17,7 @@ class ListingPrice
         $numerator = '('.$price.' * '.self::discountPercentSql().' + 50)';
         return DB::getDriverName() === 'sqlite'
             ? "($numerator / 100)"
-            : "FLOOR($numerator / 100)";
+            : "($numerator DIV 100)";
     }
 
     public static function discountPercentSql(): string

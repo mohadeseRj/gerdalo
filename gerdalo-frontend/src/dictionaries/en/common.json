@@ -216,6 +216,7 @@
   "api": {
     "errors": {
       "sessionExpired": "Session expired. Please sign in again.",
+      "offline": "You are offline.",
       "network": "Network error. Please check your connection.",
       "generic": "An error occurred"
     }
@@ -766,6 +767,7 @@
       }
     },
     "sidebar": {
+      "marketplaceSettings": "Settings",
       "catalogProducts": "Ready products",
       "catalogRawProducts": "Raw products",
       "openWebsite": "Open Website",
@@ -1030,6 +1032,8 @@
           "displayName": "Delete SEO redirects",
           "description": "Delete URL redirects."
         },
+        "settings_view": {"displayName": "View settings", "description": "View settings"},
+        "settings_update": {"displayName": "Edit settings", "description": "Edit settings"},
         "logs_view": {
           "displayName": "View activity logs",
           "description": "Browse CMS activity logs and action lists."

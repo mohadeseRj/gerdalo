@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Alert, Box, Button, Chip, Skeleton, Stack, Typography } from "@mui/material";
+import { Box, Button, Chip, Stack, Typography } from "@mui/material";
+import { SectionError, SectionLoading } from "@/components/common/SectionFeedback";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { SwiperSlide } from "swiper/react";
@@ -26,7 +27,7 @@ function ProductsHubError({ message, onRetry, pending = false }: {
   pending?: boolean;
 }) {
   const t = useTranslations("common.products");
-  return <Alert severity="error" action={<Button onClick={onRetry} disabled={pending}>{t("retry")}</Button>}>{message}</Alert>;
+  return <SectionError message={message} retry={onRetry} retryLabel={t("retry")} pending={pending} />;
 }
 
 function productSlides(products: Product[] | null) {
@@ -78,11 +79,8 @@ function LatestProductsRow({ initial, categories }: { initial: Product[] | null;
     href={categoryId ? categoryProductsPath(categoryId) : allProductsPath}
     slides={productSlides(products ?? null)} filters={filters} slideSet={categoryId}
     status={products === undefined ? (
-      <Box role="status" aria-label={t("loadingProducts")} sx={{ display: "flex", gap: 1.5, overflow: "hidden" }}>
-        {[1, 2, 3].map(key => (
-          <Skeleton key={key} variant="rounded" sx={{ flexShrink: 0, width: { xs: "10rem", sm: "12rem" }, height: 190 }} />
-        ))}
-      </Box>
+      <SectionLoading label={t("loadingProducts")} layout={{ flexDirection: "row", gap: 1.5, overflow: "hidden" }}
+        item={{ flexShrink: 0, width: { xs: "10rem", sm: "12rem" }, height: 190 }} />
     ) : products === null ? (
       <ProductsHubError message={t("productError")} onRetry={() => { setResult(undefined); setRetry(value => value + 1); }} />
     ) : <ProductRowStatus message={t("emptyLatest")} />} />;

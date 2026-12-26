@@ -94,6 +94,7 @@ class AdminProductController
 
     private function write(Request $request, ?int $id)
     {
+        \App\Support\InputText::normalizeNumbers($request, 'base_price_toman', 'discount_percent');
         $codes = Translations::languages()->pluck('code')->all();
         $data = $request->validate(Translations::rules('product', $codes) + [
             'category_id' => ['required', 'integer', 'exists:catalog_categories,id'],

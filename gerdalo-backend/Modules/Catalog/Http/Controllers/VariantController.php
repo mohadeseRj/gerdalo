@@ -106,6 +106,7 @@ class VariantController
 
     private function validateInput(Request $request,?int $id=null):array
     {
+        \App\Support\InputText::normalizeNumbers($request, 'price_toman', 'stock');
         $rules=['product_model_id'=>[$id===null?'required':'prohibited','integer','exists:product_models,id'],'sku'=>['required','string','max:255',Rule::unique('catalog_variants')->ignore($id)],'price_toman'=>['required','integer','min:0','max:9007199254740991'],'stock'=>[$id===null?'required':'prohibited','integer','min:0','max:2147483647'],'is_active'=>['required','boolean'],'reason'=>[$id===null?'required':'prohibited','string','max:500'],'version'=>[$id===null?'prohibited':'required','integer','min:1'],'translations'=>['required','array']];
         if ($id === null) {
             $rules['product_model_id'] = ['required', 'integer', Rule::exists('product_models', 'id')->where('studio_generated', 0)->whereNull('raw_status')];

@@ -213,6 +213,12 @@ class BlogAuthorRepo
 
             DB::beginTransaction();
             try {
+                if ($author->slug !== $slug) {
+                    foreach (['', '/en'] as $prefix) {
+                        $path = $prefix.'/author/';
+                        \App\Services\LocalizedRedirect::move($path.$author->slug, $path.$slug);
+                    }
+                }
                 $author->update([
                     'name' => $request->filled('name') ? $request->name : $author->name,
                     'slug' => $slug,

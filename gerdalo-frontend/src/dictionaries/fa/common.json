@@ -216,6 +216,7 @@
   "api": {
     "errors": {
       "sessionExpired": "نشست شما منقضی شده است. لطفاً دوباره وارد شوید.",
+      "offline": "اتصال اینترنت قطع شده است.",
       "network": "خطای شبکه. لطفاً اتصال خود را بررسی کنید.",
       "generic": "خطایی رخ داد"
     }
@@ -758,6 +759,7 @@
       }
     },
     "sidebar": {
+      "marketplaceSettings": "تنظیمات",
       "catalog": "کاتالوگ",
       "catalogProducts": "محصولات آماده",
       "catalogRawProducts": "کالاهای خام",
@@ -1057,6 +1059,8 @@
           "displayName": "حذف بازگردانی‌های سئو",
           "description": "حذف بازگردانی‌های URL."
         },
+        "settings_view": {"displayName": "مشاهدهٔ تنظیمات", "description": "مشاهدهٔ تنظیمات"},
+        "settings_update": {"displayName": "ویرایش تنظیمات", "description": "ویرایش تنظیمات"},
         "logs_view": {
           "displayName": "مشاهده گزارش فعالیت",
           "description": "مرور گزارش‌های فعالیت CMS و فهرست اقدامات."

@@ -11,6 +11,12 @@ type AdminLink = Omit<PanelLink, "label" | "badge"> & {
 
 const OVERVIEW_LINKS: AdminLink[] = [
   {
+    href: PageUrls.WebsiteDashboard.Settings,
+    titleKey: "sidebar.marketplaceSettings",
+    icon: "seo_settings",
+    permission: "settings.view",
+  },
+  {
     href: PageUrls.WebsiteDashboard.Base,
     titleKey: "sidebar.dashboard",
     icon: "dashboard",

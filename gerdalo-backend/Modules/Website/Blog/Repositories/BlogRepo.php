@@ -376,7 +376,7 @@ class BlogRepo
                 $this->syncProducts($blog, $request);
                 $newPath = BlogRedirect::path($blog);
                 if ($before?->lte(now()) && $blog->published_at?->lte(now()) && $oldPath !== $newPath) {
-                    BlogRedirect::write($oldPath, $newPath, 308, 'slug');
+                    \App\Services\LocalizedRedirect::move($oldPath, $newPath);
                 }
                 $this->auditPublication($request, $blog, $before);
                 DB::commit();

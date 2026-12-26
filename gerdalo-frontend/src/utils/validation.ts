@@ -16,9 +16,7 @@ export function getFieldError(errors: Record<string, unknown> | undefined, field
   return Array.isArray(value) ? (value[0] as string) : (value as string);
 }
 
-export function normalizeDigits(value: string): string {
-  return value.replace(/[۰-۹٠-٩]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10));
-}
+export { normalizeDigits } from "@/lib/marketplace-format";
 
 // Validation functions for form fields
 export const emailValidation = (value: string, t?: TranslateFn): string | null => {

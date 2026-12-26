@@ -50,6 +50,25 @@ class CatalogAdminProductTest extends TestCase
         $this->postJson('/api/v1/admin/catalog/products',$bad)->assertStatus(422)->assertJsonValidationErrors(['base_price_toman']);
     }
 
+    public function test_normalized_name_and_slug_redirects_in_both_languages(): void
+    {
+        $this->admin();
+        $url = '/api/v1/admin/catalog/products';
+        $data = $this->payload($this->category()->id);
+        $data['base_price_toman'] = '۲۵۰ ۰۰۰';
+        $data['discount_percent'] = '١٠';
+        $data['translations']['fa']['title'] = 'يك   طرح ۱۲';
+        $data['translations']['fa']['slug'] = 'طرح ۱۲';
+        $item = $this->postJson($url, $data)->assertCreated()->assertJsonPath('translations.fa.name', 'یک طرح 12');
+        $id = $item->json('id');
+        $data['version'] = $item->json('version');
+        $data['translations']['fa']['slug'] = 'طرح-جدید';
+        $data['translations']['en']['slug'] = 'new-shirt';
+        $this->putJson("$url/$id", $data)->assertOk();
+        $this->assertDatabaseHas('seo_redirects', ['old_url' => '/products/طرح-12', 'new_url' => '/products/طرح-جدید', 'code' => 308]);
+        $this->assertDatabaseHas('seo_redirects', ['old_url' => '/en/products/t-shirt', 'new_url' => '/en/products/new-shirt', 'code' => 308]);
+    }
+
     public function test_list_queries_are_constant_and_permissions_are_enforced():void
     {
         $this->admin();$category=$this->category();$this->postJson('/api/v1/admin/catalog/products',$this->payload($category->id,'p-1','p-1'))->assertCreated();

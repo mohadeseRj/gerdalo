@@ -1,3 +1,4 @@
+import ConnectionNotice from "@/components/common/ConnectionNotice";
 import "@/styles/design-tokens.css";
 import "../../../styles/vendor-libs.css";
 import "../../../styles/globals.css";
@@ -87,6 +88,7 @@ export default async function RootLayout(props: RootLayoutProps) {
             <AuthProvider>
               <AuthModalProvider>
                 <RootThemeProvider direction={direction}>
+                  <ConnectionNotice />
                   {children}
                   <AuthModal />
                 </RootThemeProvider>

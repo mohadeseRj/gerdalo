@@ -90,9 +90,9 @@ final class MarketplaceOtpController
 
     private function phone(Request $request): string
     {
-        $phone = MarketplaceIdentity::normalizeDigits($request->input('phone'));
+        $phone = $request->input('phone');
         if (is_string($phone)) {
-            $request->merge(['phone' => preg_replace('/[\s()-]+/u', '', $phone)]);
+            $request->merge(['phone' => str_replace(['(', ')', '-'], '', \App\Support\InputText::number($phone))]);
         }
 
         $phone = $request->validate([

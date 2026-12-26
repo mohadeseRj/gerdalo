@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Alert, Box, Button, Paper, Pagination, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
+import { SectionError, SectionLoading } from "@/components/common/SectionFeedback";
+import { Box, Button, Paper, Pagination, Stack, Typography, useMediaQuery } from '@mui/material';
 import Section from '@/components/website/ds/Section';
 import CatalogListingHero from '@/components/website/ds/CatalogListingHero';
 import { productService, type ProductPage } from '@/services/productService';
@@ -100,8 +101,8 @@ export default function ProductsListing({ categoryId, initialSort = 'newest', de
               </Typography>
               <Box sx={{ display: { xs: 'none', lg: 'block' } }}><SortField value={filters.sort} onChange={sort} /></Box>
             </Stack>
-            {error ? <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>
-              : loading ? <Box sx={grid} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant="rounded" sx={{ height: { xs: 210, lg: 245 } }} />)}</Box>
+            {error ? <SectionError message={t('error')} retryLabel={t('retry')} retry={() => setRetry(n => n + 1)} />
+              : loading ? <SectionLoading layout={grid} count={8} item={{ height: { xs: 210, lg: 245 } }} />
               : !data?.data.length ? <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 'var(--radius-lg)' }}><Typography>{t('empty')}</Typography></Paper>
               : <><Box sx={grid} data-testid="product-grid">{data.data.map(product => <ProductCard key={product.id} product={product} />)}</Box>
                 <Pagination sx={{ mt: 4, '& ul': { justifyContent: 'center' } }} count={data.last_page} page={page} onChange={(_, value) => setPage(value)}

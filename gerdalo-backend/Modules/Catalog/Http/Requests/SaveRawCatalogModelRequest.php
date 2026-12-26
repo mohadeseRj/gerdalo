@@ -10,6 +10,22 @@ use Modules\Catalog\Services\CatalogProductAttributes;
 
 final class SaveRawCatalogModelRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $rows = $this->input('combinations');
+        if (!is_array($rows)) {
+            return;
+        }
+        foreach ($rows as $index => $row) {
+            foreach (['price_toman', 'stock'] as $field) {
+                if (is_string($row[$field] ?? null)) {
+                    $rows[$index][$field] = \App\Support\InputText::number($row[$field]);
+                }
+            }
+        }
+        $this->merge(['combinations' => $rows]);
+    }
+
     public function rules(): array
     {
         $locales = implode(',', AdminTranslationService::languages()->pluck('code')->all());

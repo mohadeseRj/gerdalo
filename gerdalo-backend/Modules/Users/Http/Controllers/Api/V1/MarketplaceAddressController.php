@@ -33,8 +33,11 @@ final class MarketplaceAddressController extends Controller
 
     public function store(Request $request, IranAddressLocations $locations): JsonResponse
     {
-        foreach (['national_id', 'postal_code', 'recipient_phone'] as $field) {
-            $request->merge([$field => MarketplaceIdentity::normalizeDigits($request->input($field))]);
+        \App\Support\InputText::normalizeNumbers($request, 'national_id', 'postal_code', 'recipient_phone');
+        foreach (['address_line', 'recipient_name', 'first_name', 'last_name', 'plate', 'unit'] as $field) {
+            if (is_string($request->input($field))) {
+                $request->merge([$field => \App\Support\InputText::normalize($request->input($field))]);
+            }
         }
 
         $provinces = collect($locations->all())->keyBy('id');

@@ -401,6 +401,7 @@ class SeoRepo
             return $this->errorResponse('NOT_FOUND', 'Redirect not found.', 404);
         }
         $redirect->fill($request->only(['old_url', 'new_url', 'code']));
+        $redirect->is_active = true;
         $redirect->save();
 
         return $this->successResponse($redirect->fresh()->toArray(), 'SUCCESS', 'Redirect updated successfully.');

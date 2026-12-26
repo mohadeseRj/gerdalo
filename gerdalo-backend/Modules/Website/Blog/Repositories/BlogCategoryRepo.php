@@ -124,7 +124,16 @@ class BlogCategoryRepo
                 $data['slug'] = $this->uniqueSlug(Str::slug($request->name), $id);
             }
 
-            $category->update($data);
+            \Illuminate\Support\Facades\DB::transaction(function () use ($category, $data) {
+                $old = $category->slug;
+                $category->update($data);
+                if ($old !== $category->slug) {
+                    foreach (['', '/en'] as $prefix) {
+                        $path = $prefix.'/blog/category/';
+                        \App\Services\LocalizedRedirect::move($path.$old, $path.$category->slug);
+                    }
+                }
+            });
 
             $this->logService->log([
                 'type' => 'entity_change',

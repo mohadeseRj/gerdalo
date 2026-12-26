@@ -28,10 +28,12 @@ final class MarketplaceProfileController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        if ($request->has('national_id')) {
-            $request->merge(['national_id' => MarketplaceIdentity::normalizeDigits($request->input('national_id'))]);
+        \App\Support\InputText::normalizeNumbers($request, 'national_id');
+        foreach (['first_name', 'last_name'] as $key) {
+            if (is_string($request->input($key))) {
+                $request->merge([$key => \App\Support\InputText::normalize($request->input($key))]);
+            }
         }
-
         $fields = $request->validate([
             ...MarketplaceIdentity::RULES,
             'national_id' => array_replace(MarketplaceIdentity::RULES['national_id'], ['nullable']),
@@ -39,7 +41,7 @@ final class MarketplaceProfileController extends Controller
             'gender' => ['nullable', 'string', Rule::in(self::GENDERS)],
             'contact_email' => ['nullable', 'string', 'email', 'max:190'],
         ]);
-        $request->user()->forceFill($fields)->save();
+        \Illuminate\Support\Facades\DB::transaction(fn () => $request->user()->forceFill($fields)->save());
 
         return $this->show($request);
     }

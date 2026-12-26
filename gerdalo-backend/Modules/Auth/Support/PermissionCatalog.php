@@ -325,6 +325,9 @@ class PermissionCatalog
                 'description' => 'Delete URL redirects.',
             ],
 
+            ['name' => 'settings.view', 'display_name' => 'View settings', 'group' => 'Settings', 'description' => 'View marketplace settings.'],
+            ['name' => 'settings.update', 'display_name' => 'Edit settings', 'group' => 'Settings', 'description' => 'Change marketplace settings.'],
+
             // Logs
             [
                 'name' => 'logs.view',

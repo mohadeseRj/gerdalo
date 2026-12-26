@@ -7,6 +7,7 @@ use Illuminate\Database\Query\Builder;
 final class CatalogNameSearch
 {
     private const MAP = [
+        ...\App\Support\InputText::DIGITS,
         'ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک',
         "\t" => ' ', "\r" => ' ', "\n" => ' ', "\v" => ' ', "\f" => ' ',
         "\u{00a0}" => ' ', "\u{202f}" => ' ', "\u{200c}" => ' ', "\x1f" => '',

@@ -84,6 +84,47 @@ class HomepageTest extends TestCase
             ->assertJsonPath('products.0.slug', 'newest')->assertJsonPath('products.2.slug', 'product-9');
     }
 
+    public function test_integer_discount_matches_sql_at_half_toman_and_maximum_price(): void
+    {
+        $this->product($this->category('mugs', ['en']), 'mug', 'en');
+        $variant = \Modules\Catalog\Models\Variant::where('sku', 'mug')->firstOrFail();
+        $product = \Modules\Catalog\Models\Product::where('slug', 'mug')->firstOrFail();
+        foreach ([[101, 50, 50], [9007199254740991, 99, 90071992547410], [101, 100, 0]] as [$base, $percent, $expected]) {
+            $variant->update(['price_toman' => $base]);
+            $product->update(['discount_percent' => $percent]);
+            $this->assertSame($expected, \Modules\Catalog\Services\ListingPrice::finalToman($base, 0, $percent));
+            $this->getJson('/api/v1/home?locale=en')->assertJsonPath('products.0.final_price', $expected);
+        }
+    }
+
+    public function test_publication_discount_and_designer_status_invalidate_homepage(): void
+    {
+        $this->product($this->category('mugs', ['en']), 'mug', 'en');
+        $product = \Modules\Catalog\Models\Product::where('slug', 'mug')->firstOrFail();
+        $home = '/api/v1/home?locale=en';
+        $this->getJson($home)->assertJsonPath('products.0.final_price', 75);
+        $product->update(['discount_percent' => 10]);
+        $this->getJson($home)->assertJsonPath('products.0.final_price', 90);
+        $product->update(['status' => 'draft']);
+        $this->getJson($home)->assertJsonCount(0, 'products');
+        $designer = User::create(['email' => 'home-designer@example.test', 'first_name' => 'Test', 'last_name' => 'Designer',
+            'type' => 'customer', 'user_type' => User::USER_TYPE_BASIC, 'password' => bcrypt('test'), 'is_active' => true]);
+        $designer->forceFill(['designer_status' => 'approved'])->save();
+        $product->update(['status' => 'published', 'designer_id' => $designer->id]);
+        $this->getJson($home)->assertJsonPath('products.0.is_purchasable', true);
+        $designer->forceFill(['designer_status' => 'disabled'])->save();
+        $this->getJson($home)->assertJsonPath('products.0.is_purchasable', false);
+    }
+
+    public function test_price_changes_invalidate_homepage_immediately(): void
+    {
+        $this->product($this->category('mugs', ['en']), 'mug', 'en');
+        $home = '/api/v1/home?locale=en';
+        $this->getJson($home)->assertJsonPath('products.0.final_price', 75);
+        \Modules\Catalog\Models\Variant::where('sku', 'mug')->firstOrFail()->update(['price_toman' => 200]);
+        $this->getJson($home)->assertJsonPath('products.0.final_price', 150);
+    }
+
     public function test_empty_payload_and_bounded_query_count_with_media(): void
     {
         $this->getJson('/api/v1/home?locale=en')->assertOk()

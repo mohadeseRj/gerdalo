@@ -9,6 +9,13 @@ use Modules\Log\Services\LogResolutionService;
 
 class LogEntry extends Model
 {
+    protected static function booted(): void
+    {
+        $reject = static fn () => throw new \LogicException('Log entries are append-only.');
+        static::updating($reject);
+        static::deleting($reject);
+    }
+
     public const UPDATED_AT = null;
 
     protected $table = 'logs';
@@ -26,6 +33,7 @@ class LogEntry extends Model
         'action',
         'description',
         'actor_id',
+        'actor_name',
         'actor_type',
         'user_type',
         'subject_type',
@@ -89,6 +97,9 @@ class LogEntry extends Model
 
     private function getActorLabel(): string
     {
+        if ($this->actor_name) {
+            return $this->getActorTypeLabel().' '.$this->actor_name;
+        }
         if ($this->relationLoaded('actor') && $this->actor) {
             $name = trim($this->actor->first_name . ' ' . $this->actor->last_name) ?: $this->actor->email;
             $type = $this->getActorTypeLabel();

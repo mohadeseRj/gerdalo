@@ -22,6 +22,7 @@ class LogService
             'type' => 'audit', 'category' => $category, 'action' => $action,
             'actor_id' => $actor->id, 'actor_type' => 'user', 'user_type' => $actor->type,
             'status' => 'success', 'meta' => $meta,
+            'actor_name' => trim($actor->first_name.' '.$actor->last_name) ?: '#'.$actor->id,
         ];
         if ($subjectType !== null) {
             $entry['subject_type'] = $subjectType;

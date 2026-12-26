@@ -2,6 +2,11 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class ContentTranslation extends Model {
+    protected static function booted(): void
+    {
+        static::updated(\App\Services\LocalizedRedirect::changed(...));
+    }
+
     public $timestamps = false;
     protected $guarded = ['id'];
     protected $casts = ['published_at' => 'datetime'];
