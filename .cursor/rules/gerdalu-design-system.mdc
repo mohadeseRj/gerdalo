@@ -58,3 +58,15 @@ Use only `--radius-sm` (10px), `--radius-md` (12px), `--radius-lg` (16px), `--ra
 ## Cards
 
 Product/content cards: bg `--paper-0`, border `--line`, radius `--radius-lg`, shadow `--shadow-card`.
+
+## Glassmorphism & Liquid Glass
+
+Extend Gerdalo's existing MUI design system with a cohesive hybrid of subtle Glassmorphism and Liquid Glass.
+
+Use Liquid Glass for navigation, floating controls, and interactive overlays, and subtle Glassmorphism for selected surfaces and panels. Keep content-heavy areas clean and solid.
+
+Define reusable design tokens and component variants for transparency, blur, borders, shadows, highlights, and interaction states.
+
+Preserve Gerdalo's brand colors, typography, RTL support, functionality, accessibility, and responsive performance. Avoid excessive glass effects and visual clutter.
+
+Use the ui-ux-pro-max skill throughout this process.
