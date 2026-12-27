@@ -3,6 +3,7 @@
 namespace Modules\Log\Providers;
 
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class LogServiceProvider extends ServiceProvider
@@ -18,7 +19,7 @@ class LogServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__ . '/../Routes/Log_routes.php');
 
         foreach ([\Modules\Catalog\Models\Product::class, \Modules\Catalog\Models\Variant::class] as $model) {
-            $model::updated(function ($item) {
+            Event::listen("eloquent.updated: $model", function ($item) {
                 $user = auth('api')->user();
                 if (!$user) {
                     return;
@@ -34,7 +35,7 @@ class LogServiceProvider extends ServiceProvider
             });
         }
 
-        \Modules\Users\Models\User::updated(function ($user) {
+        Event::listen('eloquent.updated: '.\Modules\Users\Models\User::class, function ($user) {
             $actor = auth('api')->user();
             if (!$actor) {
                 return;

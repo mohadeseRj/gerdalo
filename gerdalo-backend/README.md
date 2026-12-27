@@ -82,6 +82,10 @@ After deploy, restart the app container so the patch runs:
 
 ## Local development
 
+For the local API with PHP OPcache, run `php scripts/serve-local.php` from the backend directory.
+It listens on localhost:8000 (or the port supplied as the first argument) and checks for PHP file changes on each request.
+The PHP installation must include Zend OPcache. Set `TELESCOPE_ENABLED=false` in the local environment to disable profiling.
+
 Use PHP 8.4 for local development to match the project Docker image. Run `php -v` before starting Laravel.
 
 On Windows, if `php -v` still reports PHP 8.6, use `where.exe php` to identify the executable. Replace the PHP 8.6 directory in your Windows user PATH with the PHP 8.4 directory and fully restart your terminal or code editor. Verify `php -v` again, then run `php artisan serve`.

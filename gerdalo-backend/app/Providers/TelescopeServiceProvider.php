@@ -16,7 +16,9 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     public function register(): void
     {
-        // Telescope::night();
+        if (!config('telescope.enabled')) {
+            return;
+        }
 
         $this->hideSensitiveRequestDetails();
 
@@ -34,6 +36,13 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
                 $entry->isScheduledTask() ||
                 $entry->hasMonitoredTag();
         });
+    }
+
+    public function boot(): void
+    {
+        if (config('telescope.enabled')) {
+            parent::boot();
+        }
     }
 
     /**

@@ -9,10 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class LogNonGetRequestMiddleware
 {
-    public function __construct(
-        protected LogService $logService
-    ) {}
-
     /**
      * Handle an incoming request. Only log in terminate() after response is ready.
      */
@@ -42,7 +38,8 @@ class LogNonGetRequestMiddleware
         }
 
         $status = $response->getStatusCode();
-        $payload = $this->logService->payloadFromRequest($request, $status);
-        $this->logService->log($payload);
+        $log = app(LogService::class);
+        $payload = $log->payloadFromRequest($request, $status);
+        $log->log($payload);
     }
 }

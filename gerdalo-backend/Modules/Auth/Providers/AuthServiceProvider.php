@@ -4,8 +4,9 @@ namespace Modules\Auth\Providers;
 
 use App\Services\MarketplaceSettings;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -32,27 +33,31 @@ class AuthServiceProvider extends ServiceProvider
             Log::warning('SMS demo mode active: a fixed login code is enabled and login SMS delivery is disabled.');
         }
 
-        foreach (['send', 'verify'] as $action) {
-            RateLimiter::for("otp-$action", function ($request) use ($action) {
-                $limit = MarketplaceSettings::read()['values']["otp_{$action}_ip"];
-                return Limit::perMinute($limit)->by($request->ip());
-            });
-        }
+        $this->callAfterResolving(RateLimiter::class, static function (RateLimiter $limiter) {
+            foreach (['send', 'verify'] as $action) {
+                $limiter->for("otp-$action", static function ($request) use ($action) {
+                    $limit = MarketplaceSettings::read()['values']["otp_{$action}_ip"];
+                    return Limit::perMinute($limit)->by($request->ip());
+                });
+            }
+        });
 
-        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
-            if (!$user instanceof \Modules\Users\Models\User || !$user->isAdmin() || str_starts_with($ability, 'panel.')) {
+        $this->callAfterResolving(Gate::class, function (Gate $gate) {
+            $gate->before(function ($user, $ability) {
+                if (!$user instanceof \Modules\Users\Models\User || !$user->isAdmin() || str_starts_with($ability, 'panel.')) {
+                    return null;
+                }
+                if (!str_starts_with($ability, 'catalog.') && !str_starts_with($ability, 'designers.')
+                    && !str_starts_with($ability, 'access.') && !str_starts_with($ability, 'blog.')
+                    && !in_array(explode('.', $ability)[0], ['pages', 'seo', 'contact', 'marketplace', 'settings', 'logs'], true)) {
+                    return null;
+                }
+                $permissions = $user->getAllPermissions()->pluck('name')->all();
+                if (in_array($ability, \Modules\Auth\Support\PanelPermissions::effective($permissions), true)) {
+                    return true;
+                }
                 return null;
-            }
-            $permissions = $user->getAllPermissions()->pluck('name')->all();
-            if (!str_starts_with($ability, 'catalog.') && !str_starts_with($ability, 'designers.')
-                && !str_starts_with($ability, 'access.') && !str_starts_with($ability, 'blog.')
-                && !in_array(explode('.', $ability)[0], ['pages', 'seo', 'contact', 'marketplace', 'settings', 'logs'], true)) {
-                return null;
-            }
-            if (in_array($ability, \Modules\Auth\Support\PanelPermissions::effective($permissions), true)) {
-                return true;
-            }
-            return null;
+            });
         });
 
         // Routes
