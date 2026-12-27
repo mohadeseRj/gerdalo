@@ -5,25 +5,20 @@ import { Link, usePathname } from "@/i18n/routing";
 import Button from "@mui/material/Button";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
-import Collapse from "@mui/material/Collapse";
 import Container from "@mui/material/Container";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import CloseIcon from "@mui/icons-material/Close";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
-import { useLocale, useTranslations } from "next-intl";
-import { productService, type Category } from "@/services/productService";
-import { categoryProductsPath } from "@/lib/products-hub";
+import { useTranslations } from "next-intl";
 import { useTheme } from "@mui/material/styles";
 import { PageUrls } from "@/lib/pages";
 import MobileAccountDialog from "@/components/website/account/MobileAccountDialog";
@@ -36,20 +31,16 @@ import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLog
 import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
-import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import GridViewOutlinedIcon from "@mui/icons-material/GridViewOutlined";
 import BrushOutlinedIcon from "@mui/icons-material/BrushOutlined";
 import AccountNavigation from "../account/AccountNavigation";
-import { getAccountMenuForAuthState, getAccountMenuTranslationKey, HEADER_MAIN_NAV, productsMenu, resolveHeaderAuthState } from "./headerData";
+import { getAccountMenuForAuthState, getAccountMenuTranslationKey, HEADER_MAIN_NAV, resolveHeaderAuthState } from "./headerData";
 
-const MEGA_CLOSE_DELAY_MS = 180;
 
 export default function PublicHeader({ activeLocales }: { activeLocales: string[] }) {
   const t = useTranslations("common.website.header");
-  const locale = useLocale();
-  const [categories, setCategories] = useState<Category[]>([]);
   const notificationText = useTranslations("common.marketplaceNotifications");
   const { unreadCount } = useMarketplaceNotifications();
   const pathname = usePathname();
@@ -64,12 +55,8 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [productsMegaOpen, setProductsMegaOpen] = useState(false);
-  const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const headerRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
 
   const authState = resolveHeaderAuthState(isAuthenticated, user?.type);
@@ -82,43 +69,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
           label: t(`${getAccountMenuTranslationKey(authState)}.${item.labelKey}`),
         }));
   useEffect(() => {
-    if (!productsMegaOpen && !mobileProductsOpen) return;
-    const controller = new AbortController();
-    productService.categories(controller.signal, locale).then(setCategories).catch(() => {});
-    return () => controller.abort();
-  }, [productsMegaOpen, mobileProductsOpen, locale]);
-
-  const localizedProducts = {
-    categories: [...(categories.length ? [{
-      id: 'catalog', title: accountText('categories'),
-      items: categories.map(category => ({ id: 'catalog-' + category.id, label: category.name, href: categoryProductsPath(category.id) })),
-    }] : []), ...productsMenu.categories.map((category) => ({
-      id: category.id,
-      title: t(`productsMenu.${category.titleKey}`),
-      items: category.items.map((item) => ({
-        id: item.id,
-        href: item.href,
-        label: t(`productsMenu.${item.labelKey}`),
-      })),
-    }))],
-    viewAll: {
-      id: productsMenu.viewAll.id,
-      href: productsMenu.viewAll.href,
-      label: t(`productsMenu.${productsMenu.viewAll.labelKey}`),
-    },
-  };
-
-  useEffect(() => {
-    const onDocClick = (event: MouseEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) {
-        setProductsMegaOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, []);
-
-  useEffect(() => {
     lastScrollY.current = window.scrollY;
     setScrolled(window.scrollY > 12);
 
@@ -127,7 +77,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
       const delta = y - lastScrollY.current;
       setScrolled(y > 12);
 
-      if (mobileOpen || mobileSearchOpen || productsMegaOpen) {
+      if (mobileOpen || mobileSearchOpen) {
         setHeaderHidden(false);
         lastScrollY.current = y;
         return;
@@ -137,7 +87,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
         setHeaderHidden(false);
       } else if (delta > 8) {
         setHeaderHidden(true);
-        setProductsMegaOpen(false);
       } else if (delta < -8) {
         setHeaderHidden(false);
       }
@@ -147,10 +96,9 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [mobileOpen, mobileSearchOpen, productsMegaOpen]);
+  }, [mobileOpen, mobileSearchOpen]);
 
   useEffect(() => {
-    setProductsMegaOpen(false);
     setMobileOpen(false);
     setMobileAccountOpen(false);
     setMobileSearchOpen(false);
@@ -160,23 +108,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
     if (desktopHeader) setMobileSearchOpen(false);
     if (desktopHeader || !isMarketplaceUser) setMobileAccountOpen(false);
   }, [desktopHeader, isMarketplaceUser]);
-
-  const clearCloseTimer = () => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-
-  const openProductsMega = () => {
-    clearCloseTimer();
-    setProductsMegaOpen(true);
-  };
-
-  const scheduleCloseProductsMega = () => {
-    clearCloseTimer();
-    closeTimer.current = setTimeout(() => setProductsMegaOpen(false), MEGA_CLOSE_DELAY_MS);
-  };
 
   const isActive = (href: string) => {
     const clean = pathname?.replace(/^\/[a-z]{2}(?=\/)/, "") ?? "/";
@@ -237,42 +168,9 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   };
 
   const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
-    if (item.id !== "products") {
-      return (
-        <Box key={item.id} component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
-          {t(`nav.${item.labelKey}`)}
-        </Box>
-      );
-    }
-
-    const active = isActive(item.href) || productsMegaOpen;
-
     return (
-      <Box key={item.id} onMouseEnter={openProductsMega} onMouseLeave={scheduleCloseProductsMega} sx={{ position: "relative" }}>
-        <Box
-          component="button"
-          type="button"
-          aria-expanded={productsMegaOpen}
-          aria-haspopup="true"
-          onClick={() => setProductsMegaOpen((current) => !current)}
-          sx={navItemSx(active)}>
-          {t(`nav.${item.labelKey}`)}
-          <ExpandMoreIcon
-            sx={{
-              fontSize: 16,
-              transition: "transform 0.18s ease",
-              transform: productsMegaOpen ? "rotate(180deg)" : "none",
-            }}
-          />
-        </Box>
-        <HeaderMegaMenuPanel
-          open={productsMegaOpen}
-          onMouseEnter={openProductsMega}
-          onMouseLeave={scheduleCloseProductsMega}
-          categories={localizedProducts.categories}
-          viewAll={localizedProducts.viewAll}
-          onNavigate={() => setProductsMegaOpen(false)}
-        />
+      <Box key={item.id} component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
+        {t(`nav.${item.labelKey}`)}
       </Box>
     );
   };
@@ -280,7 +178,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   return (
     <>
       <Box
-        ref={headerRef}
         component="header"
         sx={{
           position: "fixed",
@@ -467,98 +364,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
         <Stack spacing={0.5} dir={isRtl ? "rtl" : "ltr"}>
           {HEADER_MAIN_NAV.map((item) => {
-            if (item.id === "products") {
-              return (
-                <Box key={item.id}>
-                  <Box
-                    component="button"
-                    type="button"
-                    onClick={() => setMobileProductsOpen((current) => !current)}
-                    sx={{
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      color: mobileProductsOpen ? INK : MUTED,
-                      bgcolor: mobileProductsOpen ? "color-mix(in srgb, var(--yellow-500) 12%, transparent)" : "transparent",
-                      borderRadius: radii.md,
-                      px: 2,
-                      py: 1.5,
-                      fontWeight: 700,
-                      fontSize: 14,
-                      border: "none",
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                    }}>
-                    {t(`nav.${item.labelKey}`)}
-                    <ExpandMoreIcon
-                      sx={{
-                        fontSize: 18,
-                        transform: mobileProductsOpen ? "rotate(180deg)" : "none",
-                        transition: "transform 0.2s",
-                      }}
-                    />
-                  </Box>
-                  <Collapse in={mobileProductsOpen}>
-                    <Stack spacing={0.25} sx={{ pt: 0.5, pb: 1, ps: 1 }}>
-                      {localizedProducts.categories.flatMap((category) => [
-                        <Typography
-                          key={`cat-${category.id}`}
-                          sx={{
-                            px: 2,
-                            pt: 1.25,
-                            pb: 0.5,
-                            color: INK,
-                            fontSize: 12,
-                            fontWeight: 800,
-                          }}>
-                          {category.title}
-                        </Typography>,
-                        ...category.items.map((link) => (
-                          <Box
-                            key={link.id}
-                            component={Link} prefetch={false}
-                            href={link.href}
-                            onClick={() => setMobileOpen(false)}
-                            sx={{
-                              color: MUTED,
-                              borderRadius: radii.md,
-                              px: 2,
-                              py: 1.05,
-                              fontWeight: 600,
-                              fontSize: 13.5,
-                              textDecoration: "none",
-                              "&:hover": { color: INK, bgcolor: "var(--paper-100)" },
-                            }}>
-                            {link.label}
-                          </Box>
-                        )),
-                      ])}
-                      <Box
-                        component={Link} prefetch={false}
-                        href={localizedProducts.viewAll.href}
-                        onClick={() => setMobileOpen(false)}
-                        sx={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 0.75,
-                          color: INK,
-                          borderRadius: radii.md,
-                          px: 2,
-                          py: 1.15,
-                          fontWeight: 700,
-                          fontSize: 13.5,
-                          textDecoration: "none",
-                        }}>
-                        {localizedProducts.viewAll.label}
-                        <ArrowBackIosNewIcon sx={{ fontSize: 11, color: YELLOW }} />
-                      </Box>
-                    </Stack>
-                  </Collapse>
-                </Box>
-              );
-            }
-
             return (
               <Box
                 key={item.id}
