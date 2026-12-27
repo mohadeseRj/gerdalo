@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 class Category extends Model
 {
     protected $table = 'catalog_categories';
-    protected $fillable = ['name', 'slug', 'is_active', 'position', 'version', 'published_at'];
-    protected $casts = ['is_active' => 'boolean', 'position' => 'integer', 'version' => 'integer', 'published_at' => 'datetime'];
+    protected $fillable = ['name', 'slug', 'is_active', 'position', 'version', 'published_at', 'parent_id', 'model_defaults'];
+    protected $casts = ['is_active' => 'boolean', 'position' => 'integer', 'version' => 'integer', 'published_at' => 'datetime', 'model_defaults' => 'array'];
     public function translations() { return $this->hasMany(\App\Models\ContentTranslation::class,'category_id'); }
 
     public static function constrainPublic(\Illuminate\Database\Query\Builder $query, string $alias): void

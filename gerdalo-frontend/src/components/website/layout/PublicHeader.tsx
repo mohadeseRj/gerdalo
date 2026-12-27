@@ -21,7 +21,9 @@ import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { productService, type Category } from "@/services/productService";
+import { categoryProductsPath } from "@/lib/products-hub";
 import { useTheme } from "@mui/material/styles";
 import { PageUrls } from "@/lib/pages";
 import MobileAccountDialog from "@/components/website/account/MobileAccountDialog";
@@ -46,6 +48,8 @@ const MEGA_CLOSE_DELAY_MS = 180;
 
 export default function PublicHeader({ activeLocales }: { activeLocales: string[] }) {
   const t = useTranslations("common.website.header");
+  const locale = useLocale();
+  const [categories, setCategories] = useState<Category[]>([]);
   const notificationText = useTranslations("common.marketplaceNotifications");
   const { unreadCount } = useMarketplaceNotifications();
   const pathname = usePathname();
@@ -77,8 +81,18 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
           ...item,
           label: t(`${getAccountMenuTranslationKey(authState)}.${item.labelKey}`),
         }));
+  useEffect(() => {
+    if (!productsMegaOpen && !mobileProductsOpen) return;
+    const controller = new AbortController();
+    productService.categories(controller.signal, locale).then(setCategories).catch(() => {});
+    return () => controller.abort();
+  }, [productsMegaOpen, mobileProductsOpen, locale]);
+
   const localizedProducts = {
-    categories: productsMenu.categories.map((category) => ({
+    categories: [...(categories.length ? [{
+      id: 'catalog', title: accountText('categories'),
+      items: categories.map(category => ({ id: 'catalog-' + category.id, label: category.name, href: categoryProductsPath(category.id) })),
+    }] : []), ...productsMenu.categories.map((category) => ({
       id: category.id,
       title: t(`productsMenu.${category.titleKey}`),
       items: category.items.map((item) => ({
@@ -86,7 +100,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
         href: item.href,
         label: t(`productsMenu.${item.labelKey}`),
       })),
-    })),
+    }))],
     viewAll: {
       id: productsMenu.viewAll.id,
       href: productsMenu.viewAll.href,

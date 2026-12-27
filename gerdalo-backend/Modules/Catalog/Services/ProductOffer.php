@@ -28,11 +28,14 @@ class ProductOffer {
 
     public static function stockSql(string $variant): string
     {
-        return "(CASE WHEN products.ready_configuration IS NULL THEN $variant.stock ELSE COALESCE((
-            SELECT source.stock FROM catalog_variants AS source
+        return "(CASE WHEN $variant.source_variant_id IS NULL THEN $variant.stock - $variant.reserved_stock ELSE COALESCE((
+            SELECT CASE WHEN raw.raw_status IS NULL THEN $variant.stock - $variant.reserved_stock
+                WHEN raw.raw_status = 'published' AND source.is_active = 1 AND source.selection_enabled = 1
+                    AND EXISTS (SELECT 1 FROM catalog_categories cat WHERE cat.id = raw.category_id AND cat.is_active = 1)
+                THEN source.stock - source.reserved_stock ELSE 0 END
+            FROM catalog_variants AS source
             JOIN product_models AS raw ON raw.id = source.product_model_id
-            WHERE source.id = $variant.source_variant_id AND source.is_active = 1
-                AND source.selection_enabled = 1 AND raw.raw_status = 'published'
+            WHERE source.id = $variant.source_variant_id
         ), 0) END)";
     }
     public static function visibleIn(\App\Services\ContentLocale $locale) {

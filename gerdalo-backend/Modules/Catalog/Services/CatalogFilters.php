@@ -33,7 +33,7 @@ final class CatalogFilters
         $defaultLocale = Language::defaultCode();
         $sources = array_column($definitions, 'source');
         $categories = in_array('category_id', $sources, true)
-            ? Category::publicQuery($locale)->orderBy('c.id')->get(['c.id', 'ct.name'])
+            ? Category::publicQuery($locale)->orderBy('c.position')->orderBy('c.id')->get(['c.id', 'ct.name'])
                 ->map(fn (object $row) => ['value' => (string) $row->id, 'label' => $row->name])->all()
             : [];
         $automatic = array_filter($definitions, fn (array $filter) => $filter['source'] === 'color' && ! isset($filter['color_keys']));

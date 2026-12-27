@@ -79,6 +79,9 @@ class VariantController
         return DB::transaction(function () use ($data, $request, $id) {
             $variant = Variant::findOrFail($id);
             abort_if($variant->raw_combination_key !== null, 409, 'موجودی این ترکیب در صفحهٔ کالای خام ویرایش می‌شود.');
+            if ((int) $data['stock'] < $variant->reserved_stock) {
+                throw ValidationException::withMessages(['stock' => 'موجودی از تعداد رزروشده کمتر است.']);
+            }
             $this->lockDesignerProduct($variant);
             $updated = DB::table('catalog_variants')->where('id', $id)->where('version', $data['version'])
                 ->update(['stock' => $data['stock'], 'version' => $data['version'] + 1, 'updated_at' => now()]);
@@ -121,7 +124,7 @@ class VariantController
     {
         return [
             'id' => $variant->id, 'product_model_id' => $variant->product_model_id, 'sku' => $variant->sku,
-            'price_toman' => $variant->price_toman, 'stock' => $variant->stock, 'is_active' => $variant->is_active,
+            'price_toman' => $variant->price_toman, 'stock' => $variant->stock, 'reserved_stock' => (int) $variant->reserved_stock, 'is_active' => $variant->is_active,
             'version' => $variant->version, 'color' => $variant->color, 'size' => $variant->size,
             'translations' => $translations, 'updated_at' => $variant->updated_at,
         ];

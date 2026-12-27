@@ -4,16 +4,19 @@ import type { AdminLanguage, VariantChoices } from './catalogAdminService';
 import type { AttributeValue } from './catalogAttributesService';
 
 export type RawStatus = 'draft' | 'published' | 'inactive';
-export type RawCategory = { id: number; name: string };
+export type CategoryDefaults = { image_id?: number | null; guide_id?: number | null; days?: number | null; notes?: string; specs?: string[]; sizes?: string };
+export type RawCategory = { id: number; name: string; model_defaults?: CategoryDefaults };
 export type RawFile = { id: number; name: string; url: string | null; size: number };
 export type RawMedia = {
   color_key: string | null;
-  kind: 'photo' | 'mockup';
+  kind: 'photo' | 'mockup' | 'model3d';
   media_id: number;
   is_default: boolean;
   file?: RawFile | null;
 };
 export type RawArea = {
+  frame?: { x: number; y: number; width: number; height: number };
+  fee_toman?: number;
   name: string;
   width_mm: number;
   height_mm: number;
@@ -30,10 +33,16 @@ export type RawCombination = {
   values: string[];
   price_toman: number;
   stock: number;
+  reserved_stock?: number;
   is_active: boolean;
 };
 export type RawText = Partial<Record<'name' | 'description' | 'print_description' | 'seo_title' | 'seo_description', string | null>>;
 export type RawDraft = {
+  specifications?: Record<string, string>;
+  similar_ids?: number[];
+  extra_photos?: { color_key: string; side: 'back' | 'detail'; media_id: number; file?: RawFile | null }[];
+  model_3d_id?: number | null;
+  model_3d?: RawFile | null;
   version?: number;
   status: RawStatus;
   category_id: number | '';
@@ -47,8 +56,10 @@ export type RawDraft = {
   print_areas: RawArea[];
   attributes: AttributeValue[];
 };
-export type RawItem = RawDraft & { id: number; slug: string; version: number };
+export type RawItem = RawDraft & { id: number; slug: string; version: number; affected_products: number };
 export type RawFormData = {
+  draft?: RawDraft;
+  models: RawCategory[];
   item: RawItem | null;
   languages: AdminLanguage[];
   categories: RawCategory[];
@@ -63,6 +74,10 @@ export type RawList = {
   total: number;
 };
 export type PublicRawItem = {
+  specifications?: Record<string, string>;
+  category_defaults?: CategoryDefaults;
+  guides?: { name: string; url: string }[];
+  print_training?: string | null;
   name: string;
   description: string;
   seo_title: string | null;
@@ -75,12 +90,16 @@ const endpoint = '/v1/admin/catalog/raw-products';
 const auth = { requiresAuth: true, cache: 'no-store' } as const;
 
 export const rawCatalogService = {
+  draft: (id: number | null, snapshot: RawDraft, signal: AbortSignal) =>
+    apiClient(endpoint + '/draft/' + (id ?? 0), { ...auth, method: 'PUT', signal, body: JSON.stringify({ snapshot }) }),
   list: (query: URLSearchParams, signal: AbortSignal) => apiClient<RawList>(endpoint + '?' + query, { ...auth, signal }),
   form: (id: number | null, signal: AbortSignal) => apiClient<RawFormData>(endpoint + (id === null ? '/form' : '/' + id), { ...auth, signal }),
   save: (id: number | null, draft: RawDraft) => apiClient<RawItem>(id === null ? endpoint : endpoint + '/' + id, {
     ...auth, method: id === null ? 'POST' : 'PUT',
     body: JSON.stringify({
       ...draft, media: draft.media.map(({ file: _, ...entry }) => entry), print_areas: draft.print_areas.map(({ guide: _, ...area }) => area),
+      extra_photos: draft.extra_photos?.map(({ file: _, ...entry }) => entry),
+      combinations: draft.combinations.map(({ reserved_stock: _, ...entry }) => entry),
     }),
   }),
   library: (kind: RawMedia['kind'], q: string, page: number, signal: AbortSignal) =>

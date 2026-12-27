@@ -349,6 +349,10 @@ class MediaRepo
                     return true;
                 }
                 if (DB::table('catalog_model_media')->where('media_id', $id)->exists()
+                    || DB::table('catalog_categories')->where('model_defaults->image_id', $id)->orWhere('model_defaults->guide_id', $id)->exists()
+                    || DB::table('product_models')->where('raw_settings->model_3d_id', $id)->exists()
+                    || DB::table('product_models')->whereNotNull('raw_settings')->pluck('raw_settings')
+                        ->contains(fn ($settings) => in_array($id, array_column(json_decode($settings, true)['extra_photos'] ?? [], 'media_id')))
                     || DB::table('catalog_model_print_areas')->where('guide_media_id', $id)->exists()
                     || DB::table('product_images')->where('ready_source_media_id', $id)->exists()) {
                     return false;

@@ -56,7 +56,7 @@ final class ReadyCatalogController
 
         return response()->json([
             'item' => $item, 'languages' => Texts::languages(),
-            'models' => ProductModel::query()->where('raw_status', 'published')
+            'models' => ProductModel::query()->publishedRaw()
                 ->whereIn('product_type', DesignerProductType::query()->select('product_type'))
                 ->orderBy('name')->get(['id', 'name'])->all(),
         ]);
@@ -64,7 +64,7 @@ final class ReadyCatalogController
 
     public function source(int $id)
     {
-        $source = ProductModel::query()->where('raw_status', 'published')->findOrFail($id);
+        $source = ProductModel::query()->publishedRaw()->findOrFail($id);
         $policy = DesignerProductType::query()->findOrFail($source->product_type);
         $versions = DesignVersion::query()->whereHas('design', fn ($query) => $query->where('product_type', $source->product_type)
             ->whereIn('designer_id', $this->designers()->select('users.id')))
@@ -77,7 +77,7 @@ final class ReadyCatalogController
         return response()->json([
             'category_id' => $source->category_id,
             'variants' => $this->composition->sourceVariants($source)->values()->map(fn (array $row) => [
-                'id' => $row['variant']->id, 'price_toman' => $row['variant']->price_toman, 'stock' => $row['variant']->stock,
+                'id' => $row['variant']->id, 'price_toman' => $row['variant']->price_toman, 'stock' => $row['variant']->stock - $row['variant']->reserved_stock,
                 'color_key' => $row['color_key'], 'size_key' => $row['size_key'], 'values' => $row['values'],
             ]),
             'photos' => (object) $photos->all(), 'designs' => $versions, 'designers' => $this->designers()->orderBy('first_name')
@@ -90,7 +90,7 @@ final class ReadyCatalogController
 
     public function uploadDesign(Request $request, int $id, DesignFiles $files)
     {
-        $source = ProductModel::query()->where('raw_status', 'published')->findOrFail($id);
+        $source = ProductModel::query()->publishedRaw()->findOrFail($id);
         $policy = DesignerProductType::query()->findOrFail($source->product_type);
         $data = $request->validate([
             'designer_id' => ['required', 'integer', 'min:1'],
@@ -144,10 +144,10 @@ final class ReadyCatalogController
             $product = DB::transaction(function () use ($request, $data, $placement, $actor, $id, &$written) {
                 $product = $id ? Product::query()->whereNotNull('ready_configuration')->lockForUpdate()->findOrFail($id) : new Product;
                 abort_if($id && $product->version !== (int) $data['version'], 409, 'محصول تغییر کرده است. صفحه را دوباره بارگذاری کنید.');
-                $sourceType = ProductModel::query()->where('raw_status', 'published')->findOrFail($data['raw_id'], ['product_type'])->product_type;
+                $sourceType = ProductModel::query()->publishedRaw()->findOrFail($data['raw_id'], ['product_type'])->product_type;
                 $policy = DesignerProductType::query()->lockForUpdate()->findOrFail($sourceType);
                 $design = DesignVersion::query()->with('design')->lockForUpdate()->findOrFail($data['design_version_id']);
-                $source = ProductModel::query()->where('raw_status', 'published')->where('product_type', $sourceType)->lockForUpdate()->findOrFail($data['raw_id']);
+                $source = ProductModel::query()->publishedRaw()->where('product_type', $sourceType)->lockForUpdate()->findOrFail($data['raw_id']);
                 $owner = $this->designers()->whereKey($design->design->designer_id)->exists();
                 if (! $owner || $design->design->product_type !== $source->product_type
                     || in_array($design->review_status, DesignVersion::UNAVAILABLE_STATES, true) || ! $design->allowsModels([$source->id])

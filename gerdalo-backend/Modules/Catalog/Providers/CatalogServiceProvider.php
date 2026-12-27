@@ -47,6 +47,7 @@ class CatalogServiceProvider extends ServiceProvider
             Route::prefix('raw-products')->group(function () {
                 Route::get('', [RawCatalogController::class, 'index'])->middleware('permission:catalog.products.view');
                 Route::get('form', [RawCatalogController::class, 'form'])->middleware('permission:catalog.products.create');
+                Route::put('draft/{id}', [RawCatalogController::class, 'draft'])->whereNumber('id');
                 Route::get('media', [RawCatalogController::class, 'library'])->middleware('permission:catalog.images.manage');
                 Route::post('media', [RawCatalogController::class, 'upload'])->middleware(['permission:catalog.images.manage', 'throttle:30,1']);
                 Route::get('media/{id}/file', [RawCatalogController::class, 'download'])->whereNumber('id')->middleware('permission:catalog.images.view');
@@ -105,6 +106,9 @@ class CatalogServiceProvider extends ServiceProvider
             })));
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
+        Route::middleware('api')->get('/api/v1/raw-products/{slug}/guide/{id}', [RawCatalogController::class, 'publicGuide'])->whereNumber('id');
+        Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1'])
+            ->post('/api/v1/raw-products/{id}/restock', [RawCatalogController::class, 'subscribe'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);
@@ -134,5 +138,6 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware([...$admin, 'permission:catalog.categories.view'])->get('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'show'])->whereNumber('id');
         Route::middleware([...$admin, 'permission:catalog.categories.create'])->post('/api/v1/admin/catalog/categories', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'store']);
         Route::middleware([...$admin, 'permission:catalog.categories.update'])->put('/api/v1/admin/catalog/categories/{id}', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'update'])->whereNumber('id');
+        Route::middleware([...$admin, 'permission:catalog.categories.update'])->put('/api/v1/admin/catalog/categories/order', [\Modules\Catalog\Http\Controllers\AdminCategoryController::class, 'reorder']);
     }
 }

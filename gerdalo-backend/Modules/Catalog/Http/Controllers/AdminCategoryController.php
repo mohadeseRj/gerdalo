@@ -53,12 +53,41 @@ class AdminCategoryController
         return $this->write($request, $id);
     }
 
+    public function reorder(Request $request)
+    {
+        $rows = $request->validate([
+            'rows' => 'required|array|list|max:100', 'rows.*.id' => 'required|integer|distinct',
+            'rows.*.version' => 'required|integer|min:1',
+        ])['rows'];
+        \Illuminate\Support\Facades\DB::transaction(function () use ($rows, $request) {
+            $categories = Category::orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $positions = $categories->whereIn('id', array_column($rows, 'id'))->pluck('position')->sort()->values();
+            $offset = $positions->first();
+            foreach ($rows as $index => $row) {
+                $category = $categories->get($row['id']);
+                abort_if(!$category || $category->version !== (int) $row['version'], 409);
+                $category->update(['position' => $offset + $index, 'version' => $category->version + 1]);
+            }
+            LogService::audit($request->user(), 'catalog', 'category.reorder', ['ids' => array_column($rows, 'id')]);
+        });
+        return response()->noContent();
+    }
+
     private function write(Request $request, ?int $id)
     {
         $codes = Translations::languages()->pluck('code')->all();
         $data = $request->validate(Translations::rules('category', $codes) + [
             'is_active' => ['sometimes', 'boolean'],
             'position' => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
+            'parent_id' => ['nullable', 'integer', 'exists:catalog_categories,id'],
+            'model_defaults' => 'sometimes|array:image_id,guide_id,days,notes,specs,sizes',
+            'model_defaults.image_id' => 'nullable|integer|min:1',
+            'model_defaults.guide_id' => 'nullable|integer|min:1',
+            'model_defaults.days' => 'nullable|integer|min:0|max:365',
+            'model_defaults.notes' => 'nullable|string|max:5000',
+            'model_defaults.specs' => 'sometimes|array|list|max:100',
+            'model_defaults.specs.*' => 'required|string|max:120|distinct',
+            'model_defaults.sizes' => 'nullable|string|max:10000',
             'published_at' => ['nullable', 'date'],
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
             'filter_entries' => [$id ? 'sometimes' : 'prohibited', 'array', 'list', 'max:100'],
@@ -80,6 +109,23 @@ class AdminCategoryController
                 'version' => $id ? $category->version + 1 : 1,
             ]);
             if (array_key_exists('published_at', $data)) $category->published_at = $data['published_at'];
+            if (array_key_exists('parent_id', $data)) {
+                $parent = $data['parent_id'];
+                while ($parent) {
+                    abort_if((int) $parent === $id, 422, 'دسته نمی‌تواند زیرمجموعهٔ خودش باشد.');
+                    $parent = Category::lockForUpdate()->findOrFail($parent)->parent_id;
+                }
+                $category->parent_id = $data['parent_id'];
+            }
+            if (isset($data['model_defaults'])) {
+                $files = new \Modules\Catalog\Services\RawCatalogMedia;
+                foreach (['image_id' => 'photo', 'guide_id' => 'mockup'] as $field => $kind) {
+                    $file = $data['model_defaults'][$field] ?? null;
+                    if ($file != ($category->model_defaults[$field] ?? null)) abort_unless($request->user()->can('catalog.images.manage'), 403);
+                    if ($file) abort_unless($files->eligible($kind)->whereKey($file)->exists(), 422);
+                }
+                $category->model_defaults = $data['model_defaults'];
+            }
             $category->save();
             if (isset($data['filter_entries'])) {
                 $this->filters->assign($category->id, $data['filter_entries'], $request->user()->can('catalog.filters.manage'));
@@ -99,6 +145,8 @@ class AdminCategoryController
     {
         return [
             'id' => $category->id, 'is_active' => $category->is_active, 'position' => $category->position,
+            'parent_id' => $category->parent_id, 'model_defaults' => $category->model_defaults,
+            'affected_products' => \Modules\Catalog\Models\Product::whereHas('productModel', fn ($query) => $query->where('category_id', $category->id))->count(),
             'version' => $category->version, 'published_at' => $category->published_at,
             'translations' => (object) $translations, 'translation_completeness' => Translations::completeness($translations, [], $codes),
             'created_at' => $category->created_at, 'updated_at' => $category->updated_at,

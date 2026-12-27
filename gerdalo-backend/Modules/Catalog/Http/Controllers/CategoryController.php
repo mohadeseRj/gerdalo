@@ -15,7 +15,7 @@ class CategoryController
         $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:1000000']]);
         $locale = ContentLocale::fromRequest($request);
 
-        return response()->json($this->publicQuery($locale)->orderBy('c.id')->paginate(24)
+        return response()->json($this->publicQuery($locale)->orderBy('c.position')->orderBy('c.id')->paginate(24)
             ->through(fn ($row) => $locale->present($row)));
     }
 
@@ -31,7 +31,11 @@ class CategoryController
 
     private function publicQuery(ContentLocale $locale)
     {
-        return Category::publicQuery($locale)->select('c.id', 'ct.name', 'ct.slug', 'ct.description');
+        return Category::publicQuery($locale)->select('c.id', 'c.parent_id', 'ct.name', 'ct.slug', 'ct.description')
+            ->leftJoin('media as category_image', function ($join) {
+                $join->on('category_image.id', '=', 'c.model_defaults->image_id')->where('category_image.is_private', false)
+                    ->whereNull('category_image.deleted_at');
+            })->addSelect('category_image.path as image_path');
     }
 
     public function store(Request $request)

@@ -434,6 +434,7 @@
     "retry": "تلاش دوباره",
     "signIn": "ورود"
   },
+  "rawCatalog": { "color": "رنگ", "days": "زمان آماده‌سازی: {days} روز کاری", "guide": "دانلود قالب {name}", "training": "دانلود آموزش چاپ" },
   "marketplaceNotifications": {
     "all": "همه",
     "studio": "استودیو",

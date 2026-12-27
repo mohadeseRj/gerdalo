@@ -3,8 +3,8 @@ import type { AttributeValue, CategoryFilterEntry } from '@/services/catalogAttr
 import type { CatalogTranslation, Completeness, PublicationStatus, Translations } from '@/lib/catalog-publication-form';
 
 export type AdminLanguage = { code: string; name: string; direction: 'rtl'|'ltr'; is_active: boolean; is_default: boolean; position: number };
-export type AdminCategory = { id: number; is_active: boolean; position: number; version: number; published_at: string | null; translations: Translations; translation_completeness: Completeness };
-export type CategoryPayload = { is_active: boolean; position: number; version?: number; published_at?: string | null; translations: Translations; filter_entries?: CategoryFilterEntry[] };
+export type AdminCategory = { id: number; is_active: boolean; position: number; version: number; published_at: string | null; translations: Translations; translation_completeness: Completeness; parent_id?: number | null; model_defaults?: import('./rawCatalogService').CategoryDefaults; affected_products?: number };
+export type CategoryPayload = { is_active: boolean; position: number; version?: number; published_at?: string | null; translations: Translations; filter_entries?: CategoryFilterEntry[]; parent_id?: number | null; model_defaults?: import('./rawCatalogService').CategoryDefaults };
 export type CategoryList = { languages: AdminLanguage[]; categories: { data: AdminCategory[]; current_page: number; last_page: number; total: number; per_page: number } };
 export type AdminProductStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'inactive';
 export type AdminProduct={id:number;product_model_id:number;category_id:number;product_type:string|null;review_status:string|null;base_price_toman:number;discount_percent:number;status:'draft'|'published'|'inactive';published_at:string|null;version:number;translations:Translations;translation_completeness:Completeness;attributes?:AttributeValue[];is_composed:boolean;display_status:AdminProductStatus;display_stock:number;display_price:number;photo:string|null;designer_id:number|null};
@@ -26,6 +26,7 @@ const BASE='/v1/admin/catalog';
 
 export const catalogAdminService = {
   categories(params=new URLSearchParams()) { return apiClient<CategoryList>(`${BASE}/categories?${params}`, { requiresAuth:true }); },
+  reorderCategories(rows: AdminCategory[]) { return apiClient(`${BASE}/categories/order`, { method:'PUT', body:JSON.stringify({rows:rows.map(({id,version})=>({id,version}))}), requiresAuth:true }); },
   category(id:number) { return apiClient<{languages:AdminLanguage[];category:AdminCategory}>(`${BASE}/categories/${id}`, { requiresAuth:true }); },
   createCategory(data:CategoryPayload) { return apiClient<AdminCategory>(`${BASE}/categories`, { method:'POST', body:JSON.stringify(data), requiresAuth:true }); },
   updateCategory(id:number,data:CategoryPayload) { return apiClient<AdminCategory>(`${BASE}/categories/${id}`, { method:'PUT', body:JSON.stringify(data), requiresAuth:true }); },

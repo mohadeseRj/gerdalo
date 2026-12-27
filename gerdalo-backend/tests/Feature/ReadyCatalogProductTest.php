@@ -56,7 +56,11 @@ final class ReadyCatalogProductTest extends TestCase
         $raw = $this->postJson('/api/v1/admin/catalog/raw-products', [
             'category_id' => $category->id, 'product_type' => 'mug', 'status' => 'published',
             'translations' => ['fa' => ['name' => 'ماگ خام', 'description' => 'برای چاپ']],
-            'color_keys' => ['red', 'blue'], 'size_keys' => ['m'], 'options' => [], 'print_areas' => [],
+            'color_keys' => ['red', 'blue'], 'size_keys' => ['m'], 'options' => [],
+            'print_areas' => [[
+                'name' => 'Front', 'width_mm' => 200, 'height_mm' => 280, 'safe_margin_mm' => 10,
+                'pixel_width' => 2400, 'pixel_height' => 3360, 'guide_media_id' => null,
+            ]],
             'combinations' => array_map(fn (string $color) => [
                 'color_key' => $color, 'size_key' => 'm', 'values' => [], 'price_toman' => 1200, 'stock' => 3, 'is_active' => true,
             ], ['red', 'blue']),

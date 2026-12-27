@@ -48,6 +48,9 @@ final class NoticePublisher
             $values += ['name' => $user->first_name ?? ''];
             $body = $template['body'];
             $path = $template['path'];
+            if ($event === 'restock' && ($values['raw'] ?? false)) {
+                $path = str_replace('/products/', '/raw-products/', $path);
+            }
             foreach (NoticeCatalog::placeholders($body['fa'].' '.$path) as $token) {
                 $key = trim($token, '{}');
                 if (!isset($values[$key])) throw new \InvalidArgumentException("Missing $key");

@@ -2,7 +2,7 @@
 import { submitOnce } from "@/lib/submit-once";
 
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Paper, Snackbar, Stack, Switch, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, MenuItem, Paper, Snackbar, Stack, Switch, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField } from '@mui/material';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { useTranslations } from 'next-intl';
@@ -14,6 +14,7 @@ import {
 import { catalogAdminService, type AdminCategory, type AdminLanguage, type CategoryPayload } from '@/services/catalogAdminService';
 import CatalogTranslationsForm from './CatalogTranslationsForm';
 import CategoryFilterEditor from './CategoryFilterEditor';
+import RawMediaPicker from './raw/RawMediaPicker';
 import CatalogAttributeLanguage from '@/components/catalog/CatalogAttributeLanguage';
 import CatalogPublicationList, {
   addLanguageFilter, catalogApiMessage, emptyLanguageFilter, LanguageStates, PublicationCheckbox,
@@ -30,6 +31,8 @@ export default function CatalogCategoriesAdmin() {
   const canPublish = hasPermission(user?.permissions, 'catalog.categories.publish');
   const canCreateFilter = hasPermission(user?.permissions, 'catalog.filters.manage');
   const [items, setItems] = useState<AdminCategory[]>([]);
+  const [picker, setPicker] = useState<'photo' | 'mockup'>();
+  const dragging = useRef<number | null>(null);
   const [languages, setLanguages] = useState<AdminLanguage[]>([]);
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
@@ -82,6 +85,8 @@ export default function CatalogCategoriesAdmin() {
     const payload: CategoryPayload = {
       is_active: item?.is_active ?? true,
       position: item?.position ?? 0,
+      parent_id: item?.parent_id ?? null,
+      model_defaults: item?.model_defaults ?? {},
       published_at: item?.published_at ?? null,
       ...(item && { version: item.version }),
       translations: editableTranslations('category', codes, item?.translations),
@@ -106,6 +111,7 @@ export default function CatalogCategoriesAdmin() {
 
   const [runSubmit] = useState(submitOnce);
   const submit = async () => {
+    if (editing?.is_active && !form.is_active && !window.confirm('با توقف دسته، ' + editing.affected_products + ' محصول متأثر می‌شود. ادامه می‌دهید؟')) return;
     const local = publicationErrors(form.translations, {});
     if (Object.keys(local).length) {
       showErrors(local, 'خطاهای فرم را برطرف کنید.');
@@ -115,8 +121,10 @@ export default function CatalogCategoriesAdmin() {
     setErrors({});
     setSaveError('');
     try {
-      if (editing) await catalogAdminService.updateCategory(editing.id, form);
-      else await catalogAdminService.createCategory(form);
+      const payload = { ...form, model_defaults: { ...form.model_defaults,
+        specs: form.model_defaults?.specs?.map(item => item.trim()).filter(Boolean) ?? [] } };
+      if (editing) await catalogAdminService.updateCategory(editing.id, payload);
+      else await catalogAdminService.createCategory(payload);
       setOpen(false);
       setStatus(t('saved'));
       await load();
@@ -128,6 +136,7 @@ export default function CatalogCategoriesAdmin() {
   };
 
   const toggle = async (item: AdminCategory) => {
+    if (item.is_active && !window.confirm('با توقف دسته، ' + item.affected_products + ' محصول متأثر می‌شود. ادامه می‌دهید؟')) return;
     setSaving(true);
     try {
       await catalogAdminService.updateCategory(item.id, {
@@ -141,6 +150,21 @@ export default function CatalogCategoriesAdmin() {
       setSaving(false);
     }
   };
+
+  async function reorder(target: number) {
+    const source = dragging.current;
+    dragging.current = null;
+    if (source === null || source === target || !canUpdate || saving) return;
+    const rows = [...items];
+    rows.splice(target, 0, ...rows.splice(source, 1));
+    setSaving(true);
+    try {
+      await catalogAdminService.reorderCategories(rows);
+      await load();
+    } catch (error) {
+      setLoadError(catalogApiMessage(error));
+    } finally { setSaving(false); }
+  }
 
   const columns = canPublish ? 6 : 5;
   return <Stack spacing={2}>
@@ -168,11 +192,13 @@ export default function CatalogCategoriesAdmin() {
           {!loading && !items.length && <TableRow><TableCell colSpan={columns} align="center">{t('empty')}</TableCell></TableRow>}
           {!loading && items.map(item => {
             const name = adminName(item.translations) || t('missingTranslation');
-            return <TableRow key={item.id}>
+            return <TableRow key={item.id} draggable={canUpdate && !saving && !search}
+              onDragStart={() => { dragging.current = items.indexOf(item); }}
+              onDragOver={event => event.preventDefault()} onDrop={() => reorder(items.indexOf(item))}>
               {canPublish && <TableCell padding="checkbox"><PublicationCheckbox item={item} name={name} selection={selection} onSelection={setSelection} /></TableCell>}
               <TableCell component="th" scope="row">{name}</TableCell>
               <TableCell><LanguageStates languages={languages} translations={item.translations} /></TableCell>
-              <TableCell>{item.position}</TableCell>
+              <TableCell sx={{ cursor: 'grab' }}>{item.position}</TableCell>
               <TableCell><Chip size="small" color={item.is_active ? 'success' : 'default'} label={item.is_active ? t('active') : t('inactive')} /></TableCell>
               <TableCell>
                 <IconButton aria-label={t('edit') + ' ' + name} onClick={() => start(item)} disabled={!canUpdate || saving}><EditOutlined /></IconButton>
@@ -212,6 +238,26 @@ export default function CatalogCategoriesAdmin() {
             onChange={event => setForm(current => ({ ...current, is_active: event.target.checked }))} />} label="فعال در کاتالوگ" />
         </Stack>
         {!form.is_active && <Alert severity="info" sx={{ mt: 2 }}>دستهٔ غیرفعال در همهٔ زبان‌ها پنهان می‌شود.</Alert>}
+        <Stack gap={2} sx={{ mt: 2 }}>
+          <TextField select label="دستهٔ بالاتر" value={form.parent_id ?? ''}
+            onChange={event => setForm(current => ({ ...current, parent_id: Number(event.target.value) || null }))}>
+            <MenuItem value="">بدون دستهٔ بالاتر</MenuItem>
+            {items.filter(item => item.id !== editing?.id).map(item =>
+              <MenuItem key={item.id} value={item.id}>{adminName(item.translations)}</MenuItem>)}
+          </TextField>
+          <TextField type="number" label="زمان آماده‌سازی (روز کاری)" value={form.model_defaults?.days ?? ''}
+            onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, days: event.target.value ? Number(event.target.value) : null } }))} />
+          <TextField multiline label="ردیف‌های مشخصات (هر ردیف در یک خط)" value={form.model_defaults?.specs?.join('\n') ?? ''}
+            onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, specs: event.target.value.split('\n') } }))} />
+          <TextField multiline label="جدول سایز" value={form.model_defaults?.sizes ?? ''}
+            onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, sizes: event.target.value } }))} />
+          <TextField multiline label="توضیحات چاپ" value={form.model_defaults?.notes ?? ''}
+            onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, notes: event.target.value } }))} />
+          <Stack direction="row" gap={1}>
+            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('photo')}>تصویر دسته {form.model_defaults?.image_id}</Button>
+            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('mockup')}>فایل آموزش چاپ {form.model_defaults?.guide_id}</Button>
+          </Stack>
+        </Stack>
         </Box>
         {editing && section === 'filters' && <Box role="tabpanel" id="category-filters-panel" aria-labelledby="category-filters-tab">
           <CatalogAttributeLanguage>
@@ -228,6 +274,11 @@ export default function CatalogCategoriesAdmin() {
         <Button variant="contained" onClick={() => runSubmit(submit)} disabled={saving}>{saving ? 'در حال ذخیره…' : t('save')}</Button>
       </DialogActions>
     </Dialog>
+    {picker && <RawMediaPicker kind={picker} title={picker === 'photo' ? 'تصویر دسته' : 'فایل آموزش چاپ'} printLimit={20480}
+      onClose={() => setPicker(undefined)} onPick={file => {
+        setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, [picker === 'photo' ? 'image_id' : 'guide_id']: file.id } }));
+        setPicker(undefined);
+      }} />}
     <Snackbar open={!!status} autoHideDuration={3500} onClose={() => setStatus('')}><Alert severity="success">{status}</Alert></Snackbar>
   </Stack>;
 }

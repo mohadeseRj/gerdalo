@@ -434,6 +434,7 @@
     "retry": "Retry",
     "signIn": "Sign in"
   },
+  "rawCatalog": { "color": "Color", "days": "Preparation time: {days} working days", "guide": "Download {name} template", "training": "Download printing guide" },
   "marketplaceNotifications": {
     "all": "All",
     "studio": "Studio",

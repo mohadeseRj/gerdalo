@@ -67,9 +67,12 @@ final class RawCatalogController
         ]);
     }
 
-    public function form(?int $id = null)
+    public function form(Request $request, ?int $id = null)
     {
+        $draft = DB::table('catalog_raw_drafts')->where('user_id', $request->user()->id)->where('model_id', $id ?? 0)->value('snapshot');
         return response()->json([
+            'draft' => $draft ? json_decode($draft, true) : null,
+            'models' => $this->models()->where('id', '!=', $id ?? 0)->orderBy('name')->get(['id', 'name']),
             'item' => $id === null ? null : $this->present($this->models()->findOrFail($id)),
             'categories' => $this->categories(), 'languages' => AdminTranslationService::languages(),
             'product_types' => DesignerProductType::query()->orderBy('product_type')->pluck('product_type'),
@@ -77,11 +80,38 @@ final class RawCatalogController
         ]);
     }
 
+    public function draft(Request $request, int $id)
+    {
+        abort_unless($request->user()->can($id ? 'catalog.products.update' : 'catalog.products.create'), 403);
+        $data = $request->validate(['snapshot' => 'required|array']);
+        if ($id) $request->validate(['snapshot.version' => 'required|integer']);
+        $encoded = json_encode($data['snapshot'], JSON_THROW_ON_ERROR);
+        abort_if(strlen($encoded) > 500000, 422);
+        if ($id) abort_if($this->models()->findOrFail($id)->raw_version !== ($data['snapshot']['version'] ?? null), 409);
+        DB::table('catalog_raw_drafts')->updateOrInsert(['user_id' => $request->user()->id, 'model_id' => $id],
+            ['snapshot' => $encoded, 'updated_at' => now()]);
+        return response()->noContent();
+    }
+
+    public function subscribe(Request $request, int $id)
+    {
+        $variantId = $request->validate(['variant_id' => 'required|integer|min:1'])['variant_id'];
+        DB::transaction(function () use ($request, $id, $variantId) {
+            $model = $this->models()->where('raw_status', 'published')->lockForUpdate()->findOrFail($id);
+            $variant = $model->variants()->where('is_active', true)->where('selection_enabled', true)->lockForUpdate()->findOrFail($variantId);
+            abort_if($variant->stock > $variant->reserved_stock, 409);
+            DB::table('catalog_restock_requests')->insertOrIgnore([
+                'variant_id' => $variantId, 'user_id' => $request->user()->id, 'created_at' => now(),
+            ]);
+        });
+        return response()->noContent();
+    }
+
     public function save(SaveRawCatalogModelRequest $request, ?int $id = null)
     {
         $input = $request->validated();
         $choices = $this->choices();
-        $settings = array_intersect_key($input, array_flip(['color_keys', 'size_keys', 'options']));
+        $settings = array_intersect_key($input, array_flip(['color_keys', 'size_keys', 'options', 'similar_ids', 'specifications', 'extra_photos', 'model_3d_id']));
         foreach ($choices as $kind => $available) {
             if (array_diff($settings[$kind.'_keys'], array_column($available, 'key')) !== []) {
                 throw ValidationException::withMessages([$kind.'_keys' => 'از فهرست گزینه‌های ثابت انتخاب کنید.']);
@@ -92,6 +122,10 @@ final class RawCatalogController
             $model = $id === null ? new ProductModel : $this->models()->lockForUpdate()->findOrFail($id);
             abort_if($id !== null && $model->raw_version !== (int) $input['version'], 409, 'کالا تغییر کرده است. صفحه را دوباره بارگذاری کنید.');
             $previous = $model->raw_status;
+            $category = \Modules\Catalog\Models\Category::lockForUpdate()->findOrFail($input['category_id']);
+            if ($input['status'] === 'published' && !$category->is_active) {
+                throw ValidationException::withMessages(['category_id' => 'دستهٔ کالا غیرفعال است.']);
+            }
             $actor = $request->user();
             if ($previous !== $input['status'] && in_array('published', [$previous, $input['status']], true)) {
                 abort_unless($actor->can('catalog.products.publish'), 403);
@@ -101,8 +135,25 @@ final class RawCatalogController
                 (int) $input['category_id'], $input['attributes'] ?? [], $model->raw_settings['attributes'] ?? [],
             );
             [$media, $areas] = $this->validateFiles($input, $settings['color_keys']);
+            $settings['area_details'] = array_map(fn ($area) => array_intersect_key($area, array_flip(['frame', 'fee_toman'])), $input['print_areas']);
+            foreach (['extra_photos', 'model_3d_id'] as $field) {
+                if (($settings[$field] ?? null) != ($model->raw_settings[$field] ?? null)) {
+                    abort_unless($actor->can('catalog.images.manage'), 403);
+                }
+            }
+            foreach ($settings['extra_photos'] ?? [] as $photo) {
+                abort_unless(in_array($photo['color_key'], $settings['color_keys'], true)
+                    && $this->media->eligible('photo')->whereKey($photo['media_id'])->exists(), 422);
+            }
+            if (!empty($settings['model_3d_id'])) abort_unless($this->media->eligible('model3d')->whereKey($settings['model_3d_id'])->exists(), 422);
+            if (isset($settings['similar_ids'])) {
+                abort_if(in_array($id, $settings['similar_ids']) || $this->models()->whereKey($settings['similar_ids'])->count() !== count($settings['similar_ids']), 422);
+            }
+            if (array_diff(array_keys($settings['specifications'] ?? []), $category->model_defaults['specs'] ?? [])) {
+                throw ValidationException::withMessages(['specifications' => 'ردیف مشخصات در دستهٔ انتخابی وجود ندارد.']);
+            }
             if ($input['status'] === 'published') {
-                $this->validatePublication($texts, $media, $rows);
+                $this->validatePublication($texts, $media, $rows, $areas);
             }
             $name = $texts[Language::defaultCode()]['name'] ?? collect($texts)->pluck('name')->filter(fn ($name) => filled($name))->first() ?? 'پیش‌نویس کالا';
             $model->fill(['category_id' => $input['category_id'], 'product_type' => $input['product_type'] ?? null, 'name' => $name]);
@@ -121,6 +172,7 @@ final class RawCatalogController
             DB::table('catalog_raw_model_translations')->upsert($translationRows, ['product_model_id', 'locale'], self::TEXT_FIELDS);
             $this->saveFiles($model->id, $media, $areas, $actor->can('catalog.images.manage'));
             $this->inventory->sync($model, $rows, $choices, $actor);
+            DB::table('catalog_raw_drafts')->where('user_id', $actor->id)->where('model_id', $id ?? 0)->delete();
             LogService::audit($actor, 'catalog', $id === null ? 'raw_model.create' : 'raw_model.update', [
                 'status' => $model->raw_status, 'version' => $model->raw_version,
             ], 'product_model', $model->id);
@@ -133,7 +185,7 @@ final class RawCatalogController
 
     public function library(Request $request)
     {
-        $data = $request->validate(['kind' => ['required', Rule::in(['photo', 'mockup'])], 'q' => ['nullable', 'string', 'max:120']]);
+        $data = $request->validate(['kind' => ['required', Rule::in(['photo', 'mockup', 'model3d'])], 'q' => ['nullable', 'string', 'max:120']]);
         $query = $this->media->eligible($data['kind']);
         if (($search = $data['q'] ?? null) !== null) {
             $query->where('original_filename', 'like', "%$search%");
@@ -145,7 +197,7 @@ final class RawCatalogController
 
     public function upload(Request $request)
     {
-        $kind = $request->validate(['kind' => ['required', Rule::in(['photo', 'mockup'])]])['kind'];
+        $kind = $request->validate(['kind' => ['required', Rule::in(['photo', 'mockup', 'model3d'])]])['kind'];
         $limit = config($kind === 'photo' ? 'catalog.raw_models.photo_max_kb' : 'catalog.raw_models.print_file_max_kb');
         $request->validate(['file' => ['required', 'file', 'max:'.$limit]], [
             'file.required' => 'یک فایل انتخاب کنید.',
@@ -158,17 +210,29 @@ final class RawCatalogController
 
     public function download(int $id)
     {
-        $file = $this->media->eligible('mockup')->findOrFail($id);
+        $file = $this->media->eligible('mockup')->find($id) ?? $this->media->eligible('model3d')->findOrFail($id);
 
         return Storage::disk($file->disk)->download($file->path, $file->filename, [
             'Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
         ]);
     }
 
+    public function publicGuide(string $slug, int $id)
+    {
+        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
+        $category = \Modules\Catalog\Models\Category::findOrFail($model->category_id);
+        abort_unless((int) ($category->model_defaults['guide_id'] ?? 0) === $id
+            || DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->where('guide_media_id', $id)->exists(), 404);
+        $file = $this->media->eligible('mockup')->findOrFail($id);
+        return Storage::disk($file->disk)->download($file->path, $file->filename, [
+            'Content-Type' => 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function publicItem(Request $request, string $slug)
     {
         $locale = ContentLocale::fromRequest($request)->locale;
-        $model = $this->models()->where('raw_status', 'published')->where('slug', $slug)->firstOrFail();
+        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
         $translation = $this->translations($model->id)[$locale] ?? [];
         abort_unless($this->complete($translation), 404);
         $photos = $this->photoRows([$model->id]);
@@ -181,10 +245,19 @@ final class RawCatalogController
                 'photo' => $this->defaultPhoto($photos->where('color_key', $color['key']))?->url,
             ]);
 
+        $defaults = \Modules\Catalog\Models\Category::findOrFail($model->category_id)->model_defaults ?? [];
+        $guidePath = '/v1/raw-products/'.rawurlencode($model->slug).'/guide/';
         return response()->json([
             'name' => $translation['name'], 'description' => $translation['description'],
             'seo_title' => $translation['seo_title'], 'seo_description' => $translation['seo_description'],
             'photo' => $default->url, 'colors' => $colors,
+            'specifications' => $model->raw_settings['specifications'] ?? [],
+            'guides' => DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->whereNotNull('guide_media_id')
+                ->orderBy('position')->get(['name', 'guide_media_id'])->map(fn ($area) => [
+                    'name' => $area->name, 'url' => $guidePath.$area->guide_media_id,
+                ]),
+            'print_training' => isset($defaults['guide_id']) ? $guidePath.$defaults['guide_id'] : null,
+            'category_defaults' => array_intersect_key($defaults, array_flip(['days', 'notes', 'sizes'])),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -204,7 +277,10 @@ final class RawCatalogController
         (new ContentLocale(Language::defaultCode()))->join($query, 'category', 'category.id', 'translation');
 
         return $query->orderBy('category.position')->orderBy('category.id')
-            ->selectRaw('category.id, COALESCE(translation.name, category.name) AS name')->get()->all();
+            ->selectRaw('category.id, category.model_defaults, COALESCE(translation.name, category.name) AS name')->get()->map(function ($row) {
+                $row->model_defaults = json_decode($row->model_defaults ?? 'null', true);
+                return $row;
+            })->all();
     }
 
     private function translations(int $id): array
@@ -229,9 +305,13 @@ final class RawCatalogController
         return filled($text['name'] ?? null) && filled($text['description'] ?? null);
     }
 
-    private function validatePublication(array $texts, array $media, array $combinations): void
+    private function validatePublication(array $texts, array $media, array $combinations, array $areas): void
     {
         $errors = [];
+        if (!$areas) $errors['print_areas'] = 'برای انتشار دست‌کم یک محل چاپ تعریف کنید.';
+        if (array_any($combinations, fn ($row) => $row['is_active'] && $row['price_toman'] <= 0)) {
+            $errors['price'] = 'قیمت ترکیب‌های فعال را وارد کنید.';
+        }
         $active = AdminTranslationService::languages()->pluck('code')->all();
         if (! array_any(array_intersect_key($texts, array_flip($active)), $this->complete(...))) {
             $errors['translations'] = 'برای نمایش کالا، نام و توضیح را دست‌کم در یک زبان کامل کنید.';
@@ -274,6 +354,10 @@ final class RawCatalogController
             ];
         }
         foreach ($input['print_areas'] as $position => $area) {
+            $frame = $area['frame'] ?? null;
+            if ($frame && ($frame['x'] + $frame['width'] > 1.000001 || $frame['y'] + $frame['height'] > 1.000001)) {
+                throw ValidationException::withMessages(["print_areas.$position.frame" => 'کادر چاپ باید داخل تصویر باشد.']);
+            }
             if (2 * $area['safe_margin_mm'] >= min($area['width_mm'], $area['height_mm'])) {
                 throw ValidationException::withMessages(["print_areas.$position.safe_margin_mm" => 'حاشیهٔ امن باید از نصف عرض و ارتفاع کمتر باشد.']);
             }
@@ -330,17 +414,21 @@ final class RawCatalogController
         $areas = DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->orderBy('position')
             ->get(['name', 'width_mm', 'height_mm', 'safe_margin_mm', 'pixel_width', 'pixel_height', 'guide_media_id']);
         $ids = $media->pluck('media_id')->merge($areas->pluck('guide_media_id'))->filter()->unique()->all();
+        $ids = array_merge($ids, array_column($model->raw_settings['extra_photos'] ?? [], 'media_id'), [$model->raw_settings['model_3d_id'] ?? null]);
         $files = Media::query()->whereKey($ids)->get()->keyBy('id');
 
         return [
             'id' => $model->id, 'slug' => $model->slug, 'version' => $model->raw_version,
+            'affected_products' => $model->affectedProducts(),
             'category_id' => $model->category_id, 'product_type' => $model->product_type, 'status' => $model->raw_status,
             'translations' => (object) $this->translations($model->id), 'combinations' => $this->inventory->present($model),
             'media' => $media->map(fn (object $row) => array_replace((array) $row, [
                 'is_default' => (bool) $row->is_default,
                 'file' => $files->has($row->media_id) ? $this->media->present($files[$row->media_id]) : null,
             ])),
-            'print_areas' => $areas->map(fn (object $row) => (array) $row + [
+            'model_3d' => isset($files[$model->raw_settings['model_3d_id'] ?? 0]) ? $this->media->present($files[$model->raw_settings['model_3d_id']]) : null,
+            'extra_photos' => array_map(fn ($photo) => $photo + ['file' => isset($files[$photo['media_id']]) ? $this->media->present($files[$photo['media_id']]) : null], $model->raw_settings['extra_photos'] ?? []),
+            'print_areas' => $areas->map(fn (object $row, int $index) => (array) $row + ($model->raw_settings['area_details'][$index] ?? []) + [
                 'guide' => $files->has($row->guide_media_id) ? $this->media->present($files[$row->guide_media_id]) : null,
             ]),
         ] + $model->raw_settings;

@@ -68,12 +68,12 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
           <TextField size="small" fullWidth label="جست‌وجو در کتابخانهٔ رسانه" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
           <Button component="label" variant="contained" startIcon={<FileUploadOutlined />} disabled={uploading} sx={{ flexShrink: 0 }}>
             بارگذاری فایل
-            <input hidden type="file" aria-label="بارگذاری فایل" accept={photo ? '.png,.jpg,.jpeg,.webp' : '.zip,.psd,.ai,.pdf'}
+            <input hidden type="file" aria-label="بارگذاری فایل" accept={photo ? '.png,.jpg,.jpeg,.webp' : kind === 'model3d' ? '.glb' : '.zip,.psd,.ai,.pdf'}
               onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void upload(file); }} />
           </Button>
         </Stack>
         <Typography variant="caption" color="text.secondary">
-          {photo ? 'PNG، JPG یا WEBP' : 'ZIP، PSD، AI یا PDF'}، حداکثر {limit} مگابایت
+          {photo ? 'PNG، JPG یا WEBP' : kind === 'model3d' ? 'GLB' : 'ZIP، PSD، AI یا PDF'}، حداکثر {limit} مگابایت
         </Typography>
         {(loading || uploading) && <LinearProgress aria-label="در حال دریافت فایل‌ها" />}
         {error && <Alert severity="error">{error}</Alert>}

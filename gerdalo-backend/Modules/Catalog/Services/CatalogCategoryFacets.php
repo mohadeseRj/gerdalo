@@ -79,7 +79,7 @@ final class CatalogCategoryFacets
     {
         $options = (clone $query)->whereNotNull('ct.category_id')->reorder()
             ->select('ct.category_id', 'ct.name as label')->selectRaw('COUNT(DISTINCT products.id) AS product_count')
-            ->groupBy('ct.category_id', 'ct.name')->orderBy('ct.category_id')->get()
+            ->groupBy('ct.category_id', 'ct.name', 'categories.position')->orderBy('categories.position')->orderBy('ct.category_id')->get()
             ->map(fn (object $row) => ['value' => (string) $row->category_id, 'label' => $row->label, 'count' => (int) $row->product_count])->all();
 
         return [

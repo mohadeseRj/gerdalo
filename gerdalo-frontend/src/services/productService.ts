@@ -9,7 +9,7 @@ export interface Product {
   colors?: { label: string; swatch: string }[];
 }
 export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number; facets?: PublicFilter[] }
-export interface Category { id: number; name: string; slug: string }
+export interface Category { id: number; name: string; slug: string; parent_id?: number | null; image_path?: string | null }
 export const productService = {
   list(params: URLSearchParams, signal: AbortSignal, locale: string) {
     return apiClient<ProductPage>(productApiPath('products', locale, params), { signal, disable401Redirect: true });

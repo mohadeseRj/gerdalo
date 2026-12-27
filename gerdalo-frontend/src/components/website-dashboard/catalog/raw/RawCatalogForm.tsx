@@ -18,6 +18,7 @@ import { cleanRawOptions, combinationKey, rawCombinations } from '@/lib/raw-cata
 import ProductAttributeFields, { useProductAttributeFields } from '@/components/catalog/ProductAttributeFields';
 import { categoryAttributePath, scopedAttributes } from '@/services/catalogAttributesService';
 import { rawCatalogService, type RawArea, type RawCombination, type RawDraft, type RawFile, type RawFormData, type RawMedia, type RawText } from '@/services/rawCatalogService';
+import PrintFrame from './PrintFrame';
 import RawMediaPicker from './RawMediaPicker';
 import { rawStatusLabels } from './RawCatalogList';
 
@@ -74,6 +75,9 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
   const router = useRouter();
   const [data, setData] = useState<RawFormData>();
   const [draft, setDraft] = useState<RawDraft>(emptyDraft);
+  const [step, setStep] = useState(0);
+  const [baseModel, setBaseModel] = useState('');
+  const [autoSave, setAutoSave] = useState('');
   const [language, setLanguage] = useState('fa');
   const [picker, setPicker] = useState<Picker | null>(null);
   const [bulk, setBulk] = useState<Bulk>({ price: '', stock: '', active: '' });
@@ -108,6 +112,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       } catch {
         storageAvailable.current = false;
       }
+      restored ??= result.draft ?? null;
       if (restored && restored.version === loaded.version) {
         setDraft(restored);
         setNotice('پیش‌نویس این دستگاه بازیابی شد.');
@@ -130,6 +135,16 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       storageAvailable.current = false;
     }
   }, [data, draft, draftKey, canEdit]);
+
+  useEffect(() => {
+    if (!data || !canEdit || saving || JSON.stringify(draft) === baseline.current) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      rawCatalogService.draft(id, draft, controller.signal).then(() => setAutoSave('پیش‌نویس ذخیره شد.'))
+        .catch(() => { if (!controller.signal.aborted) setAutoSave('ذخیرهٔ خودکار انجام نشد.'); });
+    }, 850);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [data, draft, id, canEdit, saving]);
 
   if (loadError) return <Alert severity="error" action={<Button onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</Button>}>اطلاعات کالا دریافت نشد.</Alert>;
   if (!data) return <LinearProgress aria-label="در حال بارگذاری کالا" />;
@@ -157,8 +172,20 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     ...current, combinations: [...current.combinations.filter(other => combinationKey(other) !== combinationKey(row)), { ...row, ...patch }],
   }));
 
+  const defaults = data.categories.find(item => item.id === draft.category_id)?.model_defaults;
+  const missing = [
+    !draft.category_id && 'دستهٔ کالا را انتخاب کنید.',
+    !Object.values(draft.translations).some(item => item.name?.trim() && item.description?.trim()) && 'نام و توضیح را کامل کنید.',
+    !draft.media.some(item => item.kind === 'photo' && item.is_default) && 'تصویر اصلی را انتخاب کنید.',
+    !draft.print_areas.length && 'دست‌کم یک محل چاپ تعریف کنید.',
+    draft.print_areas.some(area => !area.name.trim() || !area.width_mm || !area.height_mm || !area.pixel_width || !area.pixel_height) && 'ابعاد و نام محل چاپ را کامل کنید.',
+    (!rows.some(row => row.is_active) || rows.some(row => row.is_active && row.price_toman <= 0)) && 'قیمت ترکیب‌های فعال را وارد کنید.',
+    rows.some(row => row.stock < (row.reserved_stock ?? 0)) && 'موجودی از تعداد رزروشده کمتر است.',
+  ].filter(Boolean);
+
   function showOnSite(checked: boolean) {
-    if (!checked && data?.item?.status === 'published' && !window.confirm('نمایش این کالا در سایت غیرفعال شود؟')) return;
+    if (checked && missing.length) { setStep(5); return; }
+    if (!checked && data?.item?.status === 'published' && !window.confirm('با توقف مدل، ' + data.item.affected_products + ' محصول متأثر می‌شود. ادامه می‌دهید؟')) return;
     setDraft(current => ({ ...current, status: checked ? 'published' : data?.item?.status === 'published' || data?.item?.status === 'inactive' ? 'inactive' : 'draft' }));
   }
 
@@ -168,13 +195,15 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       return;
     }
     if (total > 300) return;
+    if (draft.status === "published" && missing.length) { setStep(5); return; }
     setSaving(true);
     setErrors({});
     setFailure('');
     setNotice('');
     try {
       const result = await rawCatalogService.save(id, {
-        ...draft, options: cleanRawOptions(draft.options), combinations: rows,
+        ...draft, extra_photos: draft.extra_photos?.filter(item => draft.color_keys.includes(item.color_key)),
+        options: cleanRawOptions(draft.options), combinations: rows,
         media: draft.media.filter(entry => !entry.color_key || draft.color_keys.includes(entry.color_key)),
         attributes: scopedAttributes(draft.attributes, attributes.fields) ?? [],
       });
@@ -248,7 +277,24 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     </Paper>
     {failure && <Alert severity="error">{failure} {Object.values(errors)[0]?.[0]}</Alert>}
     {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
+    <Tabs value={step} onChange={(_, value) => setStep(value)} variant="scrollable" scrollButtons="auto" aria-label="مراحل ساخت مدل">
+      {['معرفی', 'رنگ، سایز و موجودی', 'تصاویر', 'محل‌های چاپ', 'قیمت', 'انتشار'].map((title, index) =>
+        <Tab key={title} label={(index + 1) + '. ' + title} />)}
+    </Tabs>
+    <Typography variant="caption" role="status">{autoSave}</Typography>
+    <Box hidden={step !== 0}>
     <Card title="مشخصات">
+      {id === null && <TextField select label="ساخت از روی مدل دیگر" value="" disabled={disabled}
+        onChange={async event => {
+          try {
+            const source = await rawCatalogService.form(Number(event.target.value), new AbortController().signal);
+            if (!source.item) return;
+            const { id: _, version: __, slug: ___, ...copy } = source.item;
+            setDraft({ ...copy, status: 'draft', combinations: copy.combinations.map(row => ({ ...row, stock: 0, reserved_stock: 0 })) });
+          } catch { setFailure('دریافت مدل انجام نشد.'); }
+        }}>
+        {data.models.map(item => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
+      </TextField>}
       <Tabs value={language} onChange={(_, value) => setLanguage(value)} aria-label="زبان مشخصات">
         {data.languages.map(item => <Tab key={item.code} value={item.code} label={item.code === 'fa' ? 'فارسی' : item.code === 'en' ? 'English' : item.name} />)}
       </Tabs>
@@ -256,7 +302,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         onChange={event => updateText('name', event.target.value)}
         {...invalid(`translations.${language}.name`, 'همین نام در فهرست و صفحهٔ کالا نمایش داده می‌شود.')} />
       <TextField select label="دسته" value={draft.category_id} disabled={disabled} onChange={event => setDraft(current => ({
-        ...current, category_id: Number(event.target.value) || '',
+        ...current, category_id: Number(event.target.value) || '', specifications: {},
       }))} {...invalid('category_id', 'دسته تعیین می‌کند چه ویژگی‌هایی برای کالا در دسترس باشند.')}>
         <MenuItem value="">انتخاب دسته</MenuItem>
         {data.categories.map(category => <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>)}
@@ -264,11 +310,45 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       <TextField multiline minRows={3} label="توضیح" dir={direction} value={text.description ?? ''} disabled={disabled}
         onChange={event => updateText('description', event.target.value)} {...invalid(`translations.${language}.description`)} />
       {feedback('translations') && <Alert severity="error">{feedback('translations')}</Alert>}
+      {defaults?.specs?.map(field => <TextField key={field} label={field} disabled={disabled}
+        value={draft.specifications?.[field] ?? ''} onChange={event => setDraft(current => ({
+          ...current, specifications: { ...current.specifications, [field]: event.target.value },
+        }))} />)}
+      {defaults?.days != null && <Typography>آماده‌سازی در {defaults.days} روز کاری</Typography>}
+      {defaults?.sizes && <Typography sx={{ whiteSpace: 'pre-line' }}>{defaults.sizes}</Typography>}
+      <TextField select label="مدل‌های مشابه" value={draft.similar_ids ?? []} disabled={disabled}
+        slotProps={{ select: { multiple: true } }}
+        onChange={event => setDraft(current => ({ ...current, similar_ids: event.target.value as unknown as number[] }))}>
+        {data.models.map(item => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
+      </TextField>
+    </Card>
+    </Box>
+    <Box hidden={step !== 2}>
+    <Card title="تصاویر">
       {slot(null, 'photo', 'عکس پیش‌فرض کالا')}
+      <FileSlot title="مدل سه‌بعدی GLB" file={draft.model_3d} disabled={disabled || !canMedia} onDownload={canDownload ? download : undefined}
+        onClear={() => setDraft(current => ({ ...current, model_3d: null, model_3d_id: null }))}
+        onPick={() => setPicker({ kind: 'model3d', title: 'مدل سه‌بعدی', accept: file => setDraft(current => ({ ...current, model_3d: file, model_3d_id: file.id })) })} />
+      {draft.color_keys.map(key => <Stack key={key} gap={1}>
+        {slot(key, 'photo', 'نمای جلو · ' + key)}
+        {slot(key, 'mockup', 'نمونهٔ چاپ · ' + key)}
+        {(['back', 'detail'] as const).map(side => {
+          const title = (side === 'back' ? 'نمای پشت' : 'جزئیات') + ' · ' + key;
+          const match = (item: { color_key: string; side: string }) => item.color_key === key && item.side === side;
+          const update = (file?: RawFile) => setDraft(current => ({
+            ...current, extra_photos: [...(current.extra_photos ?? []).filter(item => !match(item)),
+              ...(file ? [{ color_key: key, side, media_id: file.id, file }] : [])],
+          }));
+          return <FileSlot key={side} title={title} file={draft.extra_photos?.find(match)?.file} disabled={disabled || !canMedia}
+            onClear={() => update()} onPick={() => setPicker({ kind: 'photo', title, accept: update })} />;
+        })}
+      </Stack>)}
       <Typography variant="caption" color={feedback('media') ? 'error' : 'text.secondary'}>
         {feedback('media') ?? 'برای انتشار دست‌کم یک عکس پیش‌فرض لازم است. آدرس صفحه هنگام ذخیره ساخته می‌شود.'}
       </Typography>
     </Card>
+    </Box>
+    <Box hidden={step !== 1}>
     <Card title="رنگ‌ها و سایزها">
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 1 }}>
         {data.choices.color.map(color => {
@@ -280,10 +360,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
               {label}
             </Stack>} control={<Checkbox checked={selected} disabled={disabled || !canVariants}
               onChange={event => switchKey('color_keys', color.key, event.target.checked)} />} />
-            {selected && <Stack gap={1} sx={{ pb: 1 }}>
-              {slot(color.key, 'photo', 'عکس این رنگ · ' + label)}
-              {slot(color.key, 'mockup', 'فایل نمونهٔ چاپ · ' + label)}
-            </Stack>}
+
           </Paper>;
         })}
       </Box>
@@ -307,6 +384,8 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       {draft.options.length < 3 && <Box><Button startIcon={<AddOutlined />} disabled={disabled || !canVariants}
         onClick={() => setDraft(current => ({ ...current, options: [...current.options, { name: '', values: [] }] }))}>افزودن گزینه</Button></Box>}
     </Card>
+    </Box>
+    <Box hidden={step !== 1 && step !== 4}>
     <Card title="قیمت و موجودی">
       <Typography variant="body2" color="text.secondary">قیمت به تومان و موجودی برای هر ترکیب جداگانه است.</Typography>
       {total > 300 && <Alert severity="error">تعداد ترکیب‌ها از ۳۰۰ بیشتر است. تعداد انتخاب‌ها را کم کنید.</Alert>}
@@ -326,7 +405,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         {feedback('bulk') && <Alert severity="error">{feedback('bulk')}</Alert>}
         <TableContainer>
           <Table size="small" aria-label="قیمت و موجودی ترکیب‌ها" sx={{ minWidth: 540 }}>
-            <TableHead><TableRow><TableCell>ترکیب</TableCell><TableCell>قیمت پایه (تومان)</TableCell><TableCell>موجودی</TableCell><TableCell>فعال</TableCell></TableRow></TableHead>
+            <TableHead><TableRow><TableCell>ترکیب</TableCell><TableCell>قیمت پایه (تومان)</TableCell><TableCell>موجودی</TableCell><TableCell>رزروشده</TableCell><TableCell>فعال</TableCell></TableRow></TableHead>
             <TableBody>{rows.map((row, index) => {
               const label = [data.choices.color.find(color => color.key === row.color_key)?.labels.fa,
                 data.choices.size.find(size => size.key === row.size_key)?.labels.en, ...row.values].filter(Boolean).join(' / ') || 'ترکیب پایه';
@@ -336,8 +415,9 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
                   slotProps={{ htmlInput: { min: 0, 'aria-label': 'قیمت ' + label } }} onChange={event => changeRow(row, { price_toman: Number(event.target.value) })}
                   {...invalid(`combinations.${index}.price_toman`)} /></TableCell>
                 <TableCell><TextField size="small" type="number" value={row.stock} disabled={disabled || !canVariants || !canStock}
-                  slotProps={{ htmlInput: { min: 0, 'aria-label': 'موجودی ' + label } }} onChange={event => changeRow(row, { stock: Number(event.target.value) })}
+                  slotProps={{ htmlInput: { min: row.reserved_stock ?? 0, 'aria-label': 'موجودی ' + label } }} onChange={event => changeRow(row, { stock: Number(event.target.value) })}
                   {...invalid(`combinations.${index}.stock`)} /></TableCell>
+                <TableCell>{row.reserved_stock ?? 0}</TableCell>
                 <TableCell><Switch size="small" checked={row.is_active} disabled={disabled || !canVariants} slotProps={{ input: { 'aria-label': 'فعال بودن ' + label } }}
                   onChange={event => changeRow(row, { is_active: event.target.checked })} /></TableCell>
               </TableRow>;
@@ -346,7 +426,10 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         </TableContainer>
       </>}
     </Card>
+    </Box>
+    <Box hidden={step !== 3}>
     <Card title="راهنمای چاپ">
+      {defaults?.notes && <Typography>{defaults.notes}</Typography>}
       {slot(null, 'mockup', 'فایل نمونهٔ چاپ کالا')}
       <TextField multiline minRows={2} label="توضیحات چاپ" dir={direction} value={text.print_description ?? ''} disabled={disabled}
         onChange={event => updateText('print_description', event.target.value)}
@@ -372,6 +455,11 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
               onChange={event => changeArea(index, { [field]: Number(event.target.value) })} slotProps={{ htmlInput: { min: field === 'safe_margin_mm' ? 0 : 1 } }}
               {...invalid(`print_areas.${index}.${field}`, field === 'safe_margin_mm' ? 'فاصله از هر لبهٔ چاپ' : undefined)} />)}
           </Box>
+          <Typography>{area.width_mm / 10} × {area.height_mm / 10} سانتی‌متر</Typography>
+          <TextField label="تعرفهٔ چاپ (تومان)" type="number" value={area.fee_toman ?? 0} disabled={disabled}
+            onChange={event => changeArea(index, { fee_toman: Number(event.target.value) })} />
+          <PrintFrame photo={draft.media.find(item => item.is_default)?.file?.url} frame={area.frame}
+            disabled={disabled} onChange={frame => changeArea(index, { frame })} />
           <FileSlot title="فایل راهنما (اختیاری)" file={area.guide} disabled={disabled || !canMedia} onDownload={canDownload ? download : undefined}
             error={feedback(`print_areas.${index}.guide_media_id`)}
             onClear={() => changeArea(index, { guide_media_id: null, guide: null })}
@@ -381,6 +469,8 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       {draft.print_areas.length < 20 && <Box><Button startIcon={<AddOutlined />} disabled={disabled}
         onClick={() => setDraft(current => ({ ...current, print_areas: [...current.print_areas, { ...emptyArea }] }))}>افزودن ناحیهٔ چاپ</Button></Box>}
     </Card>
+    </Box>
+    <Box hidden={step !== 0}>
     <Accordion variant="outlined" disableGutters defaultExpanded={false}>
       <AccordionSummary expandIcon={<ExpandMore />} id="raw-more" aria-controls="raw-more-content">
         <Typography variant="subtitle1">تنظیمات بیشتر</Typography>
@@ -402,6 +492,38 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         </Stack>
       </AccordionDetails>
     </Accordion>
+    </Box>
+    {step === 4 && <Card title="قیمت یک عدد">
+      <TextField select label="محصول پایه" value={baseModel} disabled={disabled || !canVariants}
+        onChange={async event => {
+          const value = event.target.value;
+          setBaseModel(value);
+          if (!value) return;
+          try {
+            const source = await rawCatalogService.form(Number(value), new AbortController().signal);
+            const prices = new Map(source.item?.combinations.map(row => [combinationKey(row), row.price_toman]));
+            setDraft(current => ({ ...current, combinations: rawCombinations(current).rows.map(row => ({
+              ...row, price_toman: prices.get(combinationKey(row)) ?? row.price_toman,
+            })) }));
+          } catch { setFailure('دریافت قیمت مدل پایه انجام نشد.'); }
+        }}>
+        <MenuItem value="">قیمت همین مدل</MenuItem>
+        {data.models.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
+      </TextField>
+      {rows.map(row => <Typography key={combinationKey(row)}>
+        {[row.color_key, row.size_key, ...row.values].filter(Boolean).join(' / ') || 'ترکیب پایه'} · {row.price_toman.toLocaleString('fa')} تومان
+      </Typography>)}
+    </Card>}
+    {step === 5 && <Card title="انتشار">
+      {missing.length ? missing.map(item => <Alert key={String(item)} severity="warning">{item}</Alert>)
+        : <Alert severity="success">مدل آمادهٔ انتشار است.</Alert>}
+      <Button variant="contained" disabled={disabled || !canPublish || !!missing.length}
+        onClick={() => showOnSite(true)}>آماده‌سازی برای انتشار</Button>
+    </Card>}
+    <Stack direction="row" justifyContent="space-between">
+      <Button disabled={step === 0} onClick={() => setStep(step - 1)}>بازگشت</Button>
+      <Button disabled={step === 5} onClick={() => setStep(step + 1)}>ادامه</Button>
+    </Stack>
     {picker && <RawMediaPicker kind={picker.kind} title={picker.title} printLimit={data.print_file_max_kb}
       onClose={() => setPicker(null)} onPick={file => { picker.accept(file); setPicker(null); }} />}
   </Stack>;

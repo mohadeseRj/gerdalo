@@ -13,6 +13,9 @@ class Variant extends Model
     protected static function booted(): void
     {
         static::saving(function (Variant $variant) {
+            if ($variant->stock < (int) $variant->reserved_stock) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['stock' => 'موجودی از تعداد رزروشده کمتر است.']);
+            }
             foreach (['price_toman', 'stock'] as $field) {
                 $value = $variant->getAttributes()[$field] ?? null;
                 if (!is_int($value) || $value < 0 || $value > ($field === 'stock' ? 2147483647 : 9007199254740991)) {

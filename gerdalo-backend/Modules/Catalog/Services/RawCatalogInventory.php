@@ -11,6 +11,25 @@ use Modules\Users\Models\User;
 
 final class RawCatalogInventory
 {
+    public function changeReservation(int $variantId, int $delta): void
+    {
+        DB::transaction(function () use ($variantId, $delta) {
+            $variant = Variant::findOrFail($variantId);
+            $source = Variant::lockForUpdate()->findOrFail($variant->source_variant_id ?? $variant->id);
+            $next = (int) $source->reserved_stock + $delta;
+            if ($next < 0 || $next > $source->stock || ($delta > 0 && (!$source->is_active || !$source->selection_enabled))) {
+                throw ValidationException::withMessages(['stock' => 'موجودی قابل رزرو کافی نیست.']);
+            }
+            $source->reserved_stock = $next;
+            $source->version++;
+            $source->save();
+            if ($delta < 0 && $source->stock === $next - $delta && $source->raw_combination_key) {
+                $model = ProductModel::publishedRaw()->find($source->product_model_id);
+                if ($model) RestockRequests::notify($model, $source, $this->coordinates($model->raw_settings)[$source->raw_combination_key]);
+            }
+        }, 3);
+    }
+
     public function coordinates(array $settings): array
     {
         $colors = $settings['color_keys'] ?: [null];
@@ -71,11 +90,11 @@ final class RawCatalogInventory
     public function present(ProductModel $model): array
     {
         $variants = $model->variants()->whereNotNull('raw_combination_key')->where('selection_enabled', true)
-            ->get(['raw_combination_key', 'price_toman', 'stock', 'is_active'])->keyBy('raw_combination_key');
+            ->get(['raw_combination_key', 'price_toman', 'stock', 'reserved_stock', 'is_active'])->keyBy('raw_combination_key');
         $rows = [];
         foreach ($this->coordinates($model->raw_settings) as $key => $coordinates) {
             if ($variant = $variants->get($key)) {
-                $rows[] = $coordinates + $variant->only(['price_toman', 'stock', 'is_active']);
+                $rows[] = $coordinates + $variant->only(['price_toman', 'stock', 'reserved_stock', 'is_active']);
             }
         }
 
@@ -95,6 +114,9 @@ final class RawCatalogInventory
         foreach ($rows as $key => $values) {
             $variant = $current->get($key) ?? new Variant;
             $before = $variant->stock ?? 0;
+            if ($values['stock'] < (int) $variant->reserved_stock) {
+                throw ValidationException::withMessages(['combinations' => 'موجودی از تعداد رزروشده کمتر است.']);
+            }
             $variant->fill($values);
             $variant->selection_enabled = true;
             if (! $variant->isDirty()) {
@@ -120,6 +142,9 @@ final class RawCatalogInventory
                 $variant->version++;
             }
             $variant->save();
+            if ($before <= $variant->reserved_stock && $variant->stock > $variant->reserved_stock && $variant->is_active && $model->raw_status === 'published') {
+                \Modules\Catalog\Services\RestockRequests::notify($model, $variant, $combination);
+            }
             $translations = [];
             foreach ($texts as $locale => $text) {
                 $translations[] = $text + ['locale' => $locale, 'entity_type' => 'variant', 'variant_id' => $variant->id, 'status' => 'published'];
@@ -135,6 +160,9 @@ final class RawCatalogInventory
 
         $retired = $current->toBase()->except(array_keys($rows))->where('selection_enabled', true);
         if ($retired->isNotEmpty()) {
+            if ($retired->contains(fn ($variant) => $variant->reserved_stock > 0)) {
+                throw ValidationException::withMessages(['combinations' => 'ترکیب رزروشده را نمی‌توان برداشت.']);
+            }
             abort_unless($actor->can('catalog.variants.manage'), 403);
             DB::table('catalog_variants')->whereIntegerInRaw('id', $retired->pluck('id')->all())
                 ->update(['selection_enabled' => false, 'is_active' => false, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);

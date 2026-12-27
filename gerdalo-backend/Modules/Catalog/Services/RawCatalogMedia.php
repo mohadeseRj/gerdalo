@@ -16,10 +16,11 @@ final class RawCatalogMedia
 
     public function eligible(string $kind): Builder
     {
+        if ($kind === 'model3d') return Media::query()->private()->where('disk', self::PRIVATE_DISK)->where('mime_type', 'model/gltf-binary');
         return $kind === 'photo'
             ? Media::query()->public()->images()->where('disk', 'public')->whereIn('mime_type', array_keys(RasterImage::MIME_EXTENSIONS))
                 ->where('size', '<=', config('catalog.raw_models.photo_max_kb') * 1024)
-            : Media::query()->private()->where('disk', self::PRIVATE_DISK);
+            : Media::query()->private()->where('disk', self::PRIVATE_DISK)->where('mime_type', '!=', 'model/gltf-binary');
     }
 
     public function upload(UploadedFile $file, string $kind, int $userId): Media
@@ -41,6 +42,17 @@ final class RawCatalogMedia
             if ($size > config('catalog.raw_models.photo_max_kb') * 1024) {
                 throw ValidationException::withMessages(['file' => 'حجم عکس باید حداکثر ۵ مگابایت باشد.']);
             }
+        } elseif ($kind === 'model3d') {
+            $size = $file->getSize();
+            $content = file_get_contents($file->getRealPath());
+            $header = strlen($content) >= 20 ? unpack('Vversion/Vlength/VjsonLength/Vchunk', substr($content, 4, 16)) : [];
+            $json = json_decode(substr($content, 20, $header['jsonLength'] ?? 0), true);
+            if ($extension !== 'glb' || !str_starts_with($content, 'glTF') || ($header['version'] ?? 0) !== 2
+                || $header['length'] !== $size || $header['chunk'] !== 0x4E4F534A || ($json['asset']['version'] ?? '') !== '2.0'
+                || str_contains(json_encode($json), '"uri"')) {
+                throw ValidationException::withMessages(['file' => 'یک مدل GLB نسخهٔ ۲ با منابع داخلی انتخاب کنید.']);
+            }
+            $mime = 'model/gltf-binary';
         } else {
             if (! $this->validPrintFile($file->getRealPath(), $extension, $mime)) {
                 throw ValidationException::withMessages(['file' => 'نوع واقعی فایل باید ZIP، PSD، AI یا PDF باشد.']);

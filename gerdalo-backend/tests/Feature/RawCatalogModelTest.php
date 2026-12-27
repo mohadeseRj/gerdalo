@@ -19,6 +19,57 @@ final class RawCatalogModelTest extends TestCase
 
     private const API = '/api/v1/admin/catalog/raw-products';
 
+    public function test_incomplete_draft_is_private_and_does_not_change_inventory(): void
+    {
+        $this->admin();
+        $draft = ['translations' => ['fa' => ['name' => 'نمونه']], 'print_areas' => []];
+        $this->putJson(self::API.'/draft/0', ['snapshot' => $draft])->assertNoContent();
+        $this->getJson(self::API.'/form')->assertOk()->assertJsonPath('draft.translations.fa.name', 'نمونه');
+        $this->assertDatabaseCount('product_models', 0);
+        $this->assertDatabaseCount('catalog_variants', 0);
+    }
+
+    public function test_publication_requires_print_area_and_price_and_reservations_cannot_be_undercut(): void
+    {
+        $this->admin();
+        Storage::fake('public');
+        $category = Category::create(['name' => 'T-shirts', 'slug' => 't-shirts']);
+        $input = $this->payload($category->id);
+        $input['media'] = [['media_id' => $this->photo('cover.png')['id'], 'color_key' => null, 'kind' => 'photo', 'is_default' => true]];
+        $this->postJson(self::API, ['print_areas' => []] + $input)->assertUnprocessable()->assertJsonValidationErrors('print_areas');
+        $input['combinations'][0]['price_toman'] = 0;
+        $this->postJson(self::API, $input)->assertUnprocessable()->assertJsonValidationErrors('price');
+        $input['combinations'][0]['price_toman'] = 100;
+        $id = $this->postJson(self::API, $input)->assertCreated()->json('id');
+        $variant = DB::table('catalog_variants')->where('product_model_id', $id)->where('color', 'قرمز');
+        app(\Modules\Catalog\Services\RawCatalogInventory::class)->changeReservation($variant->value('id'), 2);
+        $this->getJson(self::API.'/'.$id)->assertOk()->assertJsonPath('item.combinations.0.reserved_stock', 2);
+        $input['combinations'][0]['stock'] = 1;
+        $this->putJson(self::API.'/'.$id, $input + ['version' => 1])->assertUnprocessable()->assertJsonValidationErrors('combinations');
+        $this->assertSame(3, (int) $variant->value('stock'));
+        $this->assertSame(1, ProductModel::find($id)->raw_version);
+    }
+
+    public function test_restock_publishes_once_for_the_subscribed_combination(): void
+    {
+        $this->admin();
+        $admin = auth('api')->user();
+        Storage::fake('public');
+        $category = Category::create(['name' => 'T-shirts', 'slug' => 't-shirts']);
+        $input = $this->payload($category->id);
+        $input['media'] = [['media_id' => $this->photo('cover.png')['id'], 'color_key' => null, 'kind' => 'photo', 'is_default' => true]];
+        $input['combinations'][0]['stock'] = 0;
+        $id = $this->postJson(self::API, $input)->assertCreated()->json('id');
+        $variant = DB::table('catalog_variants')->where('product_model_id', $id)->where('stock', 0)->value('id');
+        $buyer = User::create(['first_name' => 'Buyer', 'last_name' => 'Test', 'type' => 'customer', 'password' => bcrypt('fixture'), 'is_active' => true]);
+        $this->actingAs($buyer, 'api')->postJson("/api/v1/raw-products/$id/restock", ['variant_id' => $variant])->assertNoContent();
+        $input['combinations'][0]['stock'] = 1;
+        $this->actingAs($admin, 'api')->putJson(self::API.'/'.$id, $input + ['version' => 1])->assertOk();
+        $this->putJson(self::API.'/'.$id, $input + ['version' => 2])->assertOk();
+        $this->assertSame('restock', $buyer->notifications()->sole()->data['kind']);
+        $this->assertDatabaseCount('catalog_restock_requests', 0);
+    }
+
     public function test_raw_model_reuses_variants_and_publishes_only_with_a_default_photo(): void
     {
         $this->admin();
