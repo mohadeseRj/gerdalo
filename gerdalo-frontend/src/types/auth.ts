@@ -62,7 +62,7 @@ export interface ProfileUpdateRequest {
 }
 
 export interface LoginRequest {
-  panelCode: string;
+  panelCode?: string;
   phone: string;
   password: string;
 }
@@ -76,6 +76,7 @@ export interface OtpLoginRequest {
 }
 
 export interface LoginResponse {
+  code?: string;
   success: boolean;
   data: {
     access_token: string;

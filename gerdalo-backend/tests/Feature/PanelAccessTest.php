@@ -21,6 +21,24 @@ final class PanelAccessTest extends TestCase
     private const ADMIN = '/api/fa/v1/website/admins';
     private const PASSWORD = 'LocalTestPassword42';
 
+    public function test_demo_code_never_replaces_panel_password(): void
+    {
+        $this->app->instance('env', 'local');
+        Http::preventStrayRequests();
+        Http::fake();
+        config(['services.sms_demo_code' => '042681']);
+        $user = $this->admin('09120000004');
+        $credentials = ['phone' => $user->phone, 'password' => self::PASSWORD];
+        $code = ['phone' => $user->phone, 'code' => config('services.sms_demo_code')];
+        $this->postJson(self::LOGIN, $code)->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->postJson(self::LOGIN, $code + ['password' => $code['code']])->assertUnauthorized();
+        $this->assertDatabaseCount('panel_sessions', 0);
+        $this->postJson(self::LOGIN, $credentials)->assertOk()
+            ->assertJsonStructure(['data' => ['access_token']]);
+        $this->assertDatabaseCount('panel_sessions', 1);
+        Http::assertNothingSent();
+    }
+
     private function admin(string $phone, string $role = 'super-admin'): User
     {
         $user = User::create(['first_name' => 'Test', 'last_name' => 'Staff', 'phone' => $phone,
@@ -32,7 +50,7 @@ final class PanelAccessTest extends TestCase
     private function login(): string
     {
         $this->app->instance('env', 'local');
-        config(['services.local_panel_password' => self::PASSWORD]);
+        config(['services.local_panel_password' => self::PASSWORD, 'services.sms_demo_code' => null]);
         Http::fake();
         $this->artisan('panel:admin', ['--local' => true])->assertSuccessful();
         $credentials = ['phone' => PanelMobile::LOCAL, 'password' => self::PASSWORD];

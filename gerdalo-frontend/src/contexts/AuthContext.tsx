@@ -18,7 +18,7 @@ interface LoginOptions {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (credentials: LoginRequest | OtpLoginRequest, options?: LoginOptions) => Promise<void>;
+  login: (credentials: LoginRequest | OtpLoginRequest, options?: LoginOptions) => Promise<"CODE_REQUIRED" | void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
@@ -91,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         authEpochRef.current += 1;
         const response = await authService.login(credentials, locale);
+        if (response.code === "CODE_REQUIRED") return "CODE_REQUIRED" as const;
         if (response.success && response.data) {
           const nextUser = normalizeAuthUser(
             response.data.user as unknown as Record<string, unknown>,

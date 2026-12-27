@@ -46,14 +46,16 @@ final class PanelLoginController
                 RateLimiter::hit($limit, 300);
                 return $this->errorResponse('INVALID_CREDENTIALS', 'موبایل یا رمز عبور درست نیست.', 401);
             }
-            if (!isset($data['code'])) {
-                return $this->send($user, $key);
-            }
+            if (!app()->environment('local') || !filled(config('services.sms_demo_code'))) {
+                if (!isset($data['code'])) {
+                    return $this->send($user, $key);
+                }
 
-            $expected = Cache::get($key);
-            if (!is_string($expected) || !hash_equals($expected, $this->digest($user, $data['code']))) {
-                RateLimiter::hit($limit, 300);
-                return $this->errorResponse('OTP_INVALID', 'کد ورود اشتباه است یا مهلت آن تمام شده است.', 422);
+                $expected = Cache::get($key);
+                if (!is_string($expected) || !hash_equals($expected, $this->digest($user, $data['code']))) {
+                    RateLimiter::hit($limit, 300);
+                    return $this->errorResponse('OTP_INVALID', 'کد ورود اشتباه است یا مهلت آن تمام شده است.', 422);
+                }
             }
             Cache::forget($key);
             RateLimiter::clear($limit);

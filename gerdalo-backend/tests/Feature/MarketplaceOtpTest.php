@@ -15,6 +15,25 @@ final class MarketplaceOtpTest extends TestCase
     private const API = '/api/fa/v1/auth/otp/';
     private const PHONE = '09123456789';
 
+    public function test_demo_code_works_for_two_numbers_and_wrong_code_is_rejected_without_sms(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+        config(['services.sms_demo_code' => '042681', 'services.marketplace_sms' => 'kavenegar']);
+        foreach ([self::PHONE, '09351234567'] as $phone) {
+            $sent = $this->postJson(self::API.'send', ['phone' => $phone])
+                ->assertOk()->assertHeader('X-Otp-Local', '1')->assertHeader('X-Otp-Length', '6');
+            $data = ['phone' => $phone, 'challenge' => $sent->headers->get('X-Otp-Challenge')];
+            $this->postJson(self::API.'verify', $data + ['otp' => '123456'])
+                ->assertUnprocessable()->assertJsonPath('code', 'OTP_INVALID')->assertJsonMissingPath('data.access_token');
+            $this->postJson(self::API.'verify', $data + ['otp' => config('services.sms_demo_code')])
+                ->assertOk()->assertJsonPath('data.user.type', 'customer')->assertJsonStructure(['data' => ['access_token']]);
+            $this->app['auth']->forgetGuards();
+        }
+        $this->assertDatabaseCount('users', 2);
+        Http::assertNothingSent();
+    }
+
     private function fakeSms(int $status = 200): void
     {
         config([

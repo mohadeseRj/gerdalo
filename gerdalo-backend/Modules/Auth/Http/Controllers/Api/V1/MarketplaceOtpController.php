@@ -43,15 +43,19 @@ final class MarketplaceOtpController
             }
 
             RateLimiter::hit($limitKey, $settings['otp_resend']);
-            $length = $settings['otp_length'];
-            $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
-
-            $sms = config('services.marketplace_sms') === 'local'
-                ? new LocalSms()
-                : new KavenegarSms();
-
-            if (!$sms->deliver($phone, $code)) {
-                return $this->deliveryUnavailable();
+            $demo = config('services.sms_demo_code');
+            $local = $demo !== null && $demo !== '';
+            if ($local) {
+                $code = $demo;
+                $length = strlen($code);
+            } else {
+                $length = $settings['otp_length'];
+                $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
+                $sms = config('services.marketplace_sms') === 'local' ? new LocalSms() : new KavenegarSms();
+                if (!$sms->deliver($phone, $code)) {
+                    return $this->deliveryUnavailable();
+                }
+                $local = $sms instanceof LocalSms;
             }
 
             $id = bin2hex(random_bytes(16));
@@ -64,7 +68,6 @@ final class MarketplaceOtpController
             ], $settings['otp_lifetime']);
             RateLimiter::clear("$key:verify");
 
-            $local = $sms instanceof LocalSms;
             return $this->successResponse(null, $local ? 'OTP_LOCAL' : 'OTP_SENT',
                 $local ? 'Test code stored locally.' : 'Verification code sent.')
                 ->header('X-Otp-Challenge', $id)

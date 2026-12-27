@@ -2,6 +2,7 @@
 
 return [
     'local_panel_password' => env('LOCAL_PANEL_PASSWORD'),
+    'sms_demo_code' => env('APP_ENV') === 'local' ? env('SMS_DEMO_CODE') : null,
     'marketplace_sms' => env('MARKETPLACE_SMS_DRIVER', 'kavenegar'),
     'notice_preview' => env('NOTICE_PREVIEW', false),
 

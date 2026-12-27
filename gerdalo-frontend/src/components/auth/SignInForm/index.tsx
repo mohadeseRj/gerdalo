@@ -12,7 +12,7 @@ import { useSearchParams } from "next/navigation";
 
 import AuthLayout from "../AuthLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-client";
 import { submitOnce } from "@/lib/submit-once";
 import { normalizeNumber } from "@/lib/marketplace-format";
 import { GREEN, BORDER, CREAM, radii, SOFT, WHITE } from "@/components/website/GerdaloUI";
@@ -83,13 +83,11 @@ const SignInForm: React.FC = () => {
     setError("");
     const phone = normalizeNumber(values.phone);
     try {
-      if (verify) {
-        await login({ phone, password: values.password, panelCode: normalizeNumber(values.code) },
-          { redirect: searchParams.get("redirect") ?? undefined });
-      } else {
-        await apiClient("/fa/v1/auth/panel/login", {
-          method: "POST", body: JSON.stringify({ phone, password: values.password }), disable401Redirect: true,
-        });
+      const result = await login({
+        phone, password: values.password,
+        ...(verify ? { panelCode: normalizeNumber(values.code) } : {}),
+      }, { redirect: searchParams.get("redirect") ?? undefined });
+      if (result === "CODE_REQUIRED") {
         setRequested(true);
         setValues(current => ({ ...current, code: "" }));
       }
@@ -118,7 +116,7 @@ const SignInForm: React.FC = () => {
           }} />)}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Button type="submit" variant="contained" loading={loading} sx={submitButtonSx}>
-        {t(requested ? "login" : "send")}
+        {t("login")}
       </Button>
       {requested && <Button disabled={loading} onClick={() => submit(() => send(false))}>{t("resend")}</Button>}
     </Box>

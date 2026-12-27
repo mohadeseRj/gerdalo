@@ -6,6 +6,7 @@ use App\Services\MarketplaceSettings;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,14 @@ class AuthServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $demoCode = config('services.sms_demo_code');
+        if ($demoCode !== null && $demoCode !== '') {
+            if (!is_string($demoCode) || !preg_match('/\A[0-9]{6}\z/', $demoCode)) {
+                throw new \InvalidArgumentException('SMS_DEMO_CODE must contain exactly six digits.');
+            }
+            Log::warning('SMS demo mode active: a fixed login code is enabled and login SMS delivery is disabled.');
+        }
+
         foreach (['send', 'verify'] as $action) {
             RateLimiter::for("otp-$action", function ($request) use ($action) {
                 $limit = MarketplaceSettings::read()['values']["otp_{$action}_ip"];
