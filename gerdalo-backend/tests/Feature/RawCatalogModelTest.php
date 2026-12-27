@@ -29,6 +29,32 @@ final class RawCatalogModelTest extends TestCase
         $this->assertDatabaseCount('catalog_variants', 0);
     }
 
+    public function test_raw_wizard_prices_and_personal_quote_use_server_rates(): void
+    {
+        $this->admin();
+        Storage::fake('public');
+        $input = $this->payload(Category::create(['name' => 'T-shirts', 'slug' => 't-shirts'])->id);
+        $input['media'] = [['media_id' => $this->photo('cover.png')['id'], 'color_key' => null, 'kind' => 'photo', 'is_default' => true]];
+        $input['print_areas'][0]['fee_toman'] = 300;
+        $input['prices'] = [
+            'production' => [['from' => 1, 'amount' => 1000]], 'design' => [['from' => 1, 'amount' => 500]],
+            'platform' => [['from' => 1, 'amount' => 100]], 'packaging' => [['from' => 1, 'amount' => 20]],
+            'factor' => 120, 'include_print' => false, 'rate' => 0,
+            'additions' => ['["red","m",["یقه گرد"]]' => 50],
+        ];
+        $model = $this->postJson(self::API, $input)->assertCreated()->assertJsonPath('price_ready', true)
+            ->assertJsonPath('combinations.0.price_toman', 1050)->json();
+        $variant = DB::table('catalog_variants')->where('product_model_id', $model['id'])->where('color', 'قرمز')->value('id');
+        $item = ['variant_id' => $variant, 'quantity' => 2];
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$item + ['areas' => [0, 0]]]])
+            ->assertOk()->assertJsonPath('total', 3360)->assertJsonPath('lines.0.display.design', 0);
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$item + ['areas' => []]]])->assertOk()->assertJsonPath('total', 2760);
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$item + ['areas' => [1]]]])->assertUnprocessable();
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$item, $item]])->assertConflict();
+        $input['prices']['factor'] = 240;
+        $this->postJson(self::API, $input)->assertForbidden();
+    }
+
     public function test_publication_requires_print_area_and_price_and_reservations_cannot_be_undercut(): void
     {
         $this->admin();

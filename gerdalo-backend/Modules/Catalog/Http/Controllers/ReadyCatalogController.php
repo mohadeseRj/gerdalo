@@ -78,6 +78,7 @@ final class ReadyCatalogController
             'category_id' => $source->category_id,
             'variants' => $this->composition->sourceVariants($source)->values()->map(fn (array $row) => [
                 'id' => $row['variant']->id, 'price_toman' => $row['variant']->price_toman, 'stock' => $row['variant']->stock - $row['variant']->reserved_stock,
+                'estimate' => app(\Modules\Catalog\Services\PriceTables::class)->estimate($source, $row['variant'], 100),
                 'color_key' => $row['color_key'], 'size_key' => $row['size_key'], 'values' => $row['values'],
             ]),
             'photos' => (object) $photos->all(), 'designs' => $versions, 'designers' => $this->designers()->orderBy('first_name')
@@ -205,6 +206,7 @@ final class ReadyCatalogController
                 $product->save();
                 $product->selectedModels()->sync([$source->id]);
                 $this->composition->syncVariants($product, $rows);
+                app(\Modules\Catalog\Services\PriceTables::class)->refreshProduct($product);
                 $variants = Texts::variantsByModel([$anchor->id])[$anchor->id] ?? [];
                 foreach ($texts as $code => &$text) {
                     $text['slug'] = $before[$code]['slug'] ?? $product->slug;
@@ -229,10 +231,12 @@ final class ReadyCatalogController
             throw $failure;
         }
 
+        $unit = DB::table('catalog_price_cards')->where('product_id', $product->id)->min('unit')
+            ?? $product->base_price_toman + $product->designer_share_toman;
         return response()->json([
             'id' => $product->id, 'version' => $product->version, 'status' => $product->status,
-            'original_price' => $product->base_price_toman + $product->designer_share_toman,
-            'final_price' => ListingPrice::finalToman($product->base_price_toman, $product->designer_share_toman,
+            'original_price' => $unit,
+            'final_price' => ListingPrice::finalToman($unit, 0,
                 $product->discount_starts_at?->lte(now()) && $product->discount_ends_at?->gt(now()) ? $product->discount_percent : 0),
         ], $id ? 200 : 201);
     }

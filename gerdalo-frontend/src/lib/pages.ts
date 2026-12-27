@@ -31,6 +31,7 @@ export const PageUrls = {
     CatalogCategories: "/grdl-pnl/catalog/categories/",
     CatalogProducts: "/grdl-pnl/catalog/products/",
     CatalogRawProducts: "/grdl-pnl/catalog/raw-products/",
+    CatalogPrices: "/grdl-pnl/catalog/raw-products/prices/",
     CatalogDesigns: "/grdl-pnl/catalog/designs/",
     CatalogTaxonomies: "/grdl-pnl/catalog/taxonomies/",
     CatalogFilters: "/grdl-pnl/catalog/filters/",

@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { MenuItem, TextField } from '@mui/material';
+import { prices, type QuoteLine } from '@/services/priceService';
+import PriceBreakdown from './PriceBreakdown';
 import { useTranslations } from 'next-intl';
 import Button from '@mui/material/Button';
 import { Box, Container, Paper, Stack, ToggleButton, Typography } from '@mui/material';
@@ -10,6 +13,24 @@ import type { PublicRawItem } from '@/services/rawCatalogService';
 export default function RawProductView({ item, locale }: { item: PublicRawItem; locale: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const t = useTranslations('common.rawCatalog');
+  const pricing = useTranslations('common.pricing');
+  const [variantId, setVariantId] = useState(0);
+  const [count, setCount] = useState(1);
+  const [line, setLine] = useState<QuoteLine>();
+  const [failed, setFailed] = useState(false);
+  const variants = item.variants?.filter(v => !selected || v.color_key === selected) ?? [];
+  const variant = variants.find(v => v.id === variantId) ?? variants.find(v => v.stock > 0) ?? variants[0];
+  useEffect(() => {
+    setLine(undefined);
+    setFailed(false);
+    if (!variant?.ready || !count || count > variant.stock || count < 1) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      prices.quote([{ variant_id: variant.id, quantity: count }], controller.signal).then(result => setLine(result.lines[0]))
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    }, 250);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [variant, count]);
   const color = item.colors.find(option => option.key === selected);
   const photo = color?.photo || item.photo;
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
@@ -39,6 +60,18 @@ export default function RawProductView({ item, locale }: { item: PublicRawItem; 
               {option.label}
             </ToggleButton>)}
           </Stack>
+        </Stack>}
+        {variant && <Stack gap={1}>
+          {variants.length > 1 && <TextField select label={pricing('variant')} value={variant.id} onChange={event => {
+            setVariantId(Number(event.target.value)); setCount(1);
+          }}>
+            {variants.map(v => <MenuItem key={v.id} value={v.id}>{item.colors.find(c => c.key === v.color_key)?.label} {v.label}</MenuItem>)}
+          </TextField>}
+          {variant.ready && variant.stock > 0 && <TextField type="number" label={pricing('quantity')} value={count} error={count > variant.stock || count < 1}
+            onChange={event => setCount(Number(event.target.value))} slotProps={{ htmlInput: { min: 1, max: variant.stock, step: 1 } }} />}
+          {line ? <PriceBreakdown line={line} /> : <Typography>{variant.price.toLocaleString(locale)} {pricing('toman')}</Typography>}
+          {!variant.ready && <Typography>{pricing('incomplete')}</Typography>}
+          {failed && <Typography role="alert">{pricing('error')}</Typography>}
         </Stack>}
         {Object.entries(item.specifications ?? {}).map(([field, value]) => <Typography key={field}>{field} · {value}</Typography>)}
         {item.category_defaults?.days != null && <Typography>{t('days', { days: item.category_defaults.days })}</Typography>}

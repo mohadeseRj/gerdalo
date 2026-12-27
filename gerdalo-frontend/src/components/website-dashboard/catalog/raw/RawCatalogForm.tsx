@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel,
   LinearProgress, MenuItem, Paper, Stack, Switch, Tab, Tabs, Table, TableBody, TableCell, TableContainer,
@@ -19,6 +19,7 @@ import ProductAttributeFields, { useProductAttributeFields } from '@/components/
 import { categoryAttributePath, scopedAttributes } from '@/services/catalogAttributesService';
 import { rawCatalogService, type RawArea, type RawCombination, type RawDraft, type RawFile, type RawFormData, type RawMedia, type RawText } from '@/services/rawCatalogService';
 import PrintFrame from './PrintFrame';
+import PriceEditor, { editRates } from '../prices/PriceEditor';
 import RawMediaPicker from './RawMediaPicker';
 import { rawStatusLabels } from './RawCatalogList';
 
@@ -146,6 +147,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [data, draft, id, canEdit, saving]);
 
+  const rates = useMemo(() => editRates(draft.price_table), [draft.price_table]);
   if (loadError) return <Alert severity="error" action={<Button onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</Button>}>اطلاعات کالا دریافت نشد.</Alert>;
   if (!data) return <LinearProgress aria-label="در حال بارگذاری کالا" />;
 
@@ -168,7 +170,13 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
   const changeArea = (index: number, patch: Partial<RawArea>) => setDraft(current => ({
     ...current, print_areas: current.print_areas.map((area, i) => i === index ? { ...area, ...patch } : area),
   }));
+  const combinationPrice = (row: RawCombination) => rates.production[0].amount + (rates.additions[combinationKey(row)] ?? 0);
   const changeRow = (row: RawCombination, patch: Partial<RawCombination>) => setDraft(current => ({
+    ...(patch.price_toman !== undefined && rates.rate !== null ? {
+      prices: undefined, price_ready: false, price_table: {
+        ...rates, additions: { ...rates.additions, [combinationKey(row)]: patch.price_toman - rates.production[0].amount },
+      },
+    } : {}),
     ...current, combinations: [...current.combinations.filter(other => combinationKey(other) !== combinationKey(row)), { ...row, ...patch }],
   }));
 
@@ -179,7 +187,8 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     !draft.media.some(item => item.kind === 'photo' && item.is_default) && 'تصویر اصلی را انتخاب کنید.',
     !draft.print_areas.length && 'دست‌کم یک محل چاپ تعریف کنید.',
     draft.print_areas.some(area => !area.name.trim() || !area.width_mm || !area.height_mm || !area.pixel_width || !area.pixel_height) && 'ابعاد و نام محل چاپ را کامل کنید.',
-    (!rows.some(row => row.is_active) || rows.some(row => row.is_active && row.price_toman <= 0)) && 'قیمت ترکیب‌های فعال را وارد کنید.',
+    (!draft.price_ready && !draft.prices || !rows.some(row => row.is_active) ||
+      rows.some(row => row.is_active && combinationPrice(row) <= 0)) && 'جدول قیمت را کامل و اعمال کنید.',
     rows.some(row => row.stock < (row.reserved_stock ?? 0)) && 'موجودی از تعداد رزروشده کمتر است.',
   ].filter(Boolean);
 
@@ -204,6 +213,9 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       const result = await rawCatalogService.save(id, {
         ...draft, extra_photos: draft.extra_photos?.filter(item => draft.color_keys.includes(item.color_key)),
         options: cleanRawOptions(draft.options), combinations: rows,
+        prices: draft.prices && { ...draft.prices, additions: Object.fromEntries(rows.map(row => [
+          combinationKey(row), draft.prices?.additions[combinationKey(row)] ?? 0,
+        ])) },
         media: draft.media.filter(entry => !entry.color_key || draft.color_keys.includes(entry.color_key)),
         attributes: scopedAttributes(draft.attributes, attributes.fields) ?? [],
       });
@@ -240,6 +252,11 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         ...row, price_toman: price ?? row.price_toman, stock: stock ?? row.stock,
         is_active: bulk.active === '' ? row.is_active : bulk.active === 'yes',
       })),
+      ...(price !== undefined && rates.rate !== null ? {
+        prices: undefined, price_ready: false, price_table: {
+          ...rates, production: rates.production.map((tier, i) => i ? tier : { ...tier, amount: price }), additions: {},
+        },
+      } : {}),
     }));
   }
 
@@ -290,7 +307,8 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
             const source = await rawCatalogService.form(Number(event.target.value), new AbortController().signal);
             if (!source.item) return;
             const { id: _, version: __, slug: ___, ...copy } = source.item;
-            setDraft({ ...copy, status: 'draft', combinations: copy.combinations.map(row => ({ ...row, stock: 0, reserved_stock: 0 })) });
+            setDraft({ ...copy, price_revision: 0, price_ready: false, status: 'draft',
+              combinations: copy.combinations.map(row => ({ ...row, stock: 0, reserved_stock: 0 })) });
           } catch { setFailure('دریافت مدل انجام نشد.'); }
         }}>
         {data.models.map(item => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
@@ -411,7 +429,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
                 data.choices.size.find(size => size.key === row.size_key)?.labels.en, ...row.values].filter(Boolean).join(' / ') || 'ترکیب پایه';
               return <TableRow key={combinationKey(row)}>
                 <TableCell component="th" scope="row"><bdi>{label}</bdi>{feedback(`combinations.${index}`) && <Typography color="error" variant="caption">{feedback(`combinations.${index}`)}</Typography>}</TableCell>
-                <TableCell><TextField size="small" type="number" value={row.price_toman} disabled={disabled || !canVariants}
+                <TableCell><TextField size="small" type="number" value={rates.rate === null ? row.price_toman : combinationPrice(row)} disabled={disabled || !canVariants}
                   slotProps={{ htmlInput: { min: 0, 'aria-label': 'قیمت ' + label } }} onChange={event => changeRow(row, { price_toman: Number(event.target.value) })}
                   {...invalid(`combinations.${index}.price_toman`)} /></TableCell>
                 <TableCell><TextField size="small" type="number" value={row.stock} disabled={disabled || !canVariants || !canStock}
@@ -501,18 +519,18 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
           if (!value) return;
           try {
             const source = await rawCatalogService.form(Number(value), new AbortController().signal);
-            const prices = new Map(source.item?.combinations.map(row => [combinationKey(row), row.price_toman]));
-            setDraft(current => ({ ...current, combinations: rawCombinations(current).rows.map(row => ({
-              ...row, price_toman: prices.get(combinationKey(row)) ?? row.price_toman,
-            })) }));
+            setDraft(current => ({ ...current, price_table: source.item?.price_table, prices: undefined, price_ready: false }));
           } catch { setFailure('دریافت قیمت مدل پایه انجام نشد.'); }
         }}>
         <MenuItem value="">قیمت همین مدل</MenuItem>
         {data.models.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
       </TextField>
-      {rows.map(row => <Typography key={combinationKey(row)}>
-        {[row.color_key, row.size_key, ...row.values].filter(Boolean).join(' / ') || 'ترکیب پایه'} · {row.price_toman.toLocaleString('fa')} تومان
-      </Typography>)}
+      {draft.prices && <Alert severity="success">جدول با ذخیرهٔ مدل ثبت می‌شود.</Alert>}
+      <PriceEditor id={id ?? 0} rates={rates}
+        variants={rows.map(row => ({ key: combinationKey(row), name: [row.color_key, row.size_key, ...row.values].filter(Boolean).join(' / ') || 'ترکیب پایه' }))}
+        printFee={draft.print_areas[0]?.fee_toman ?? 0} disabled={disabled || !canVariants}
+        onChange={price_table => setDraft(current => ({ ...current, price_table, prices: undefined, price_ready: false }))}
+        onApply={() => setDraft(current => ({ ...current, prices: rates }))} />
     </Card>}
     {step === 5 && <Card title="انتشار">
       {missing.length ? missing.map(item => <Alert key={String(item)} severity="warning">{item}</Alert>)

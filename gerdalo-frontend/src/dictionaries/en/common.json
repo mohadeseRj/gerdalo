@@ -821,6 +821,7 @@
       "marketplaceSettings": "Settings",
       "catalogProducts": "Ready products",
       "catalogRawProducts": "Raw products",
+      "catalogPrices": "Price tables",
       "openWebsite": "Open Website",
       "overview": "Overview",
       "dashboard": "Dashboard",
@@ -2843,6 +2844,14 @@
     "empty": "There are no published products in this language.",
     "previous": "Previous page",
     "next": "Next page"
+  },
+  "pricing": {
+    "estimate": "Estimated price",
+    "production": "Production and preparation", "design": "Designer share", "platform": "Platform share",
+    "toman": "Toman", "total": "Total", "discount": "Discount", "saving": "{percent}% savings compared with a single item",
+    "factor": "Design multiplier", "buyer": "Price shown to the buyer", "net": "Net settlement income",
+    "quantity": "Quantity", "variant": "Combination", "incomplete": "Incomplete pricing", "error": "Unable to calculate the price.",
+    "notice": "All prices are final and include packaging and taxes. No hidden fees will be charged at checkout."
   },
   "productDetail": {
     "loading": "Loading product",

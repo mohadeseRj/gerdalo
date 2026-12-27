@@ -33,6 +33,8 @@ final class SaveRawCatalogModelRequest extends FormRequest
         return [
             'version' => [$this->route('id') ? 'required' : 'prohibited', 'integer', 'min:1'],
             'category_id' => ['required', 'integer', 'exists:catalog_categories,id'],
+            'price_revision' => 'sometimes|integer|min:0',
+            'prices' => 'sometimes|array',
             'similar_ids' => 'sometimes|array|list|max:30',
             'similar_ids.*' => 'integer|distinct|exists:product_models,id',
             'specifications' => 'sometimes|array|max:100',
@@ -91,7 +93,7 @@ final class SaveRawCatalogModelRequest extends FormRequest
             'print_areas.*.pixel_width' => ['required', 'integer', 'between:1,50000'],
             'print_areas.*.pixel_height' => ['required', 'integer', 'between:1,50000'],
             'print_areas.*.guide_media_id' => ['present', 'nullable', 'integer', 'min:1'],
-        ] + CatalogProductAttributes::RULES;
+        ] + CatalogProductAttributes::RULES + ($this->has('prices') ? \Modules\Catalog\Services\PriceTables::rules('prices.') : []);
     }
 
     public function messages(): array

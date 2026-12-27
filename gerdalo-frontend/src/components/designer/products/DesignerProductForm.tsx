@@ -22,6 +22,7 @@ import {
 
 export default function DesignerProductForm({ initial }: { initial?: ProductDetail }) {
   const t = useTranslations("designer");
+  const pricing = useTranslations("common.pricing");
   const taxonomy = useTranslations("taxonomyPanel");
   const attributes = useTranslations("common.catalogAttributes");
   const format = useFormatter();
@@ -29,6 +30,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const [form, setForm] = useState<ProductForm>({
     product_type: initial?.product_type ?? "", design_version_id: initial?.design?.id ?? null,
     share_toman: initial?.share_toman ?? null, model_ids: initial?.model_ids ?? [],
+    design_factor: initial?.design_factor ?? 100,
     collection_ids: initial?.collection_ids ?? [], tag_ids: initial?.tag_ids ?? [],
     translations: {
       fa: { name: initial?.translations.fa?.name ?? "", description: initial?.translations.fa?.description ?? "" },
@@ -65,7 +67,10 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const pendingAttributes = !!form.attributes?.length && (attributeState.loading || attributeState.error);
   const locked = product?.review_status === "pending_review";
   const chosenVersion = versions.find(item => item.id === form.design_version_id);
-  const priceEstimate = estimatedProductPrices(models, form.model_ids, form.share_toman);
+  const priced = models.filter(model => model.price_ready && form.model_ids.includes(model.id));
+  const legacy = models.filter(model => !model.price_ready && form.model_ids.includes(model.id));
+  const priceEstimate = estimatedProductPrices(legacy, form.model_ids, form.share_toman);
+  const [estimates, setEstimates] = useState<ModelOption[]>([]);
   const dirty = JSON.stringify(form) !== baseline || unuploaded;
   const previous = JSON.parse(baseline) as ProductForm;
   const selectionsChanged = JSON.stringify([form.collection_ids, form.tag_ids]) !== JSON.stringify([previous.collection_ids, previous.tag_ids]);
@@ -94,6 +99,18 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
       .catch(() => { if (!abort.signal.aborted) setLoadError(true); }).finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
   }, [form.product_type, revision]);
+
+  useEffect(() => {
+    if (!form.product_type || step !== 3) return;
+    const controller = new AbortController();
+    setEstimates([]);
+    const timer = setTimeout(() => {
+      getProductOptions(form.product_type, controller.signal, form.design_factor)
+        .then(result => setEstimates(result.data))
+        .catch(() => { if (!controller.signal.aborted) setError(pricing("error")); });
+    }, 350);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [form.product_type, form.design_factor, step, pricing]);
 
   useEffect(() => {
     if (!selectedDesign) return;
@@ -269,6 +286,16 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
           {!loading && models.length === 0 && <Typography>{t("noModels")}</Typography>}
         </Stack>}
       {form.product_type && at(3) && <>
+        <Typography>{pricing("factor")} · {format.number((form.design_factor ?? 100) / 100)}</Typography>
+        <Slider aria-label={pricing("factor")} disabled={disabled} min={0} max={product?.factor_limit ?? 300} step={1}
+          value={form.design_factor ?? 100} onChange={(_, value) => patch({ design_factor: Number(value) })} />
+        {priced.length > 0 && <Stack gap={1}>
+          <Typography>{pricing("buyer")} / {pricing("net")}</Typography>
+          {estimates.filter(model => model.price_ready && form.model_ids.includes(model.id)).flatMap(model =>
+            model.variants.map(item => <Typography key={item.id}>{model.name} · {item.name} — {format.number(item.estimate?.unit ?? 0)} / {format.number(item.estimate?.design ?? 0)}</Typography>))}
+        </Stack>}
+        {legacy.length > 0 && <Alert severity="warning">{pricing("incomplete")}</Alert>}
+        {legacy.length > 0 && <>
         {policy && policy.share_max_toman > policy.share_min_toman && <Slider aria-label={t("productFields.share_toman")} disabled={disabled}
           min={policy.share_min_toman} max={policy.share_max_toman} step={policy.share_max_toman - policy.share_min_toman >= 10000 ? 1000 : 1}
           value={form.share_toman ?? policy.share_min_toman} valueLabelDisplay="auto" valueLabelFormat={value => format.number(value)}
@@ -294,6 +321,7 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
             label: price.label, base: format.number(price.base), total: format.number(price.total),
           })}</li>)}
         </Box>}
+        </>}
       </>}
       {at(4) && <Stack spacing={2}>
         <PanelLanguageTabs id={languageTabsId} label={t("profileLanguages")} active={language} languages={languages} onChange={setLanguage} />
@@ -318,7 +346,8 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
         <Typography>{t("productType")} — {form.product_type || t("none")}</Typography>
         <Typography>{t("designVersion")} — {chosenVersion?.original_name ?? t("none")}</Typography>
         <Typography>{t("productFields.model_ids")} — {models.filter(model => form.model_ids.includes(model.id)).map(model => model.name).join("، ") || t("none")}</Typography>
-        <Typography>{t("productFields.share_toman")} — {form.share_toman === null ? t("none") : format.number(form.share_toman)}</Typography>
+        <Typography>{pricing("factor")} — {format.number((form.design_factor ?? 100) / 100)}</Typography>
+        {legacy.length > 0 && <Typography>{t("productFields.share_toman")} — {form.share_toman === null ? t("none") : format.number(form.share_toman)}</Typography>}
         {(["fa", "en"] as const).map(locale => <Typography key={locale}>{t(`languages.${locale}`)} — {form.translations[locale].name || t("none")}</Typography>)}
         {product?.review_status === "approved" && !onlyMembership && <Alert severity="info">{t("approvedEditNotice")}</Alert>}
       </Stack>}

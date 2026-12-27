@@ -17,6 +17,7 @@ export default function ProductCard({ product, heading = "h2" }: { product: Prod
   const image = productImageUrl(product.main_image_url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
   const href = `/products/${product.slug}`;
   const unavailable = product.is_purchasable === false;
+  const pricing = useTranslations('common.pricing');
   const price = (n: number) => `${formatProductPrice(n, locale)} ${t('toman')}`;
 
   const card = (
@@ -82,6 +83,7 @@ export default function ProductCard({ product, heading = "h2" }: { product: Prod
           <Typography sx={{ fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' } }}>
             {product.final_price === null ? t('unpriced') : price(product.final_price)}
           </Typography>
+          {product.price_incomplete && <Typography variant="caption">{pricing('incomplete')}</Typography>}
         </Box>
         <IconButton component={unavailable ? 'button' : Link}
           {...(unavailable ? { disabled: true } : { href, prefetch: false })}

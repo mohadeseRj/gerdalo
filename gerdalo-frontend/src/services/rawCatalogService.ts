@@ -1,4 +1,5 @@
 import apiClient from '@/lib/api-client';
+import type { PriceRates } from './priceService';
 import { authService } from '@/services/auth.service';
 import type { AdminLanguage, VariantChoices } from './catalogAdminService';
 import type { AttributeValue } from './catalogAttributesService';
@@ -38,6 +39,10 @@ export type RawCombination = {
 };
 export type RawText = Partial<Record<'name' | 'description' | 'print_description' | 'seo_title' | 'seo_description', string | null>>;
 export type RawDraft = {
+  price_table?: PriceRates | null;
+  prices?: PriceRates;
+  price_revision?: number;
+  price_ready?: boolean;
   specifications?: Record<string, string>;
   similar_ids?: number[];
   extra_photos?: { color_key: string; side: 'back' | 'detail'; media_id: number; file?: RawFile | null }[];
@@ -68,12 +73,13 @@ export type RawFormData = {
   print_file_max_kb: number;
 };
 export type RawList = {
-  items: { id: number; name: string; category_id: number; status: RawStatus; price_toman: number | null; stock: number; photo: string | null }[];
+  items: { id: number; name: string; category_id: number; status: RawStatus; price_toman: number | null; stock: number; photo: string | null; price_ready: boolean }[];
   categories: RawCategory[];
   counts: Partial<Record<RawStatus, number>>;
   total: number;
 };
 export type PublicRawItem = {
+  variants?: { id: number; color_key: string | null; label: string; stock: number; price: number; ready: boolean }[];
   specifications?: Record<string, string>;
   category_defaults?: CategoryDefaults;
   guides?: { name: string; url: string }[];

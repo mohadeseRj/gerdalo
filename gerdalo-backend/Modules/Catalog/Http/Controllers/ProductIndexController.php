@@ -36,7 +36,7 @@ class ProductIndexController
             });
         }
         if ($request->boolean('discounted')) {
-            $price = \Modules\Catalog\Services\ListingPrice::withDesignerShareSql('prices.base_price_toman');
+            $price = ProductOffer::originalSql('prices.base_price_toman');
             $query->where('products.discount_percent', '>', 0)
                 ->whereRaw($price.' > '.\Modules\Catalog\Services\ListingPrice::finalSql($price));
         }

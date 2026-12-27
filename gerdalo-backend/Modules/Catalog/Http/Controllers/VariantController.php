@@ -39,6 +39,7 @@ class VariantController
                 'color' => $default['color'] ?? null, 'size' => $default['size'] ?? null, 'model' => $default['model'] ?? null,
             ]);
             $this->saveTranslations($variant->id, $translations);
+            app(\Modules\Catalog\Services\PriceTables::class)->repriceVariant($variant, $request->user());
             $this->audit($variant->id, $request->user()->id, 0, (int) $data['stock'], $data['reason']);
 
             return response()->json($this->present($variant->fresh(), AdminTranslationService::map('variant', [$variant->id])[$variant->id] ?? []), 201);
@@ -48,7 +49,7 @@ class VariantController
     public function update(Request $request,int $id)
     {
         $data = $this->validateInput($request, $id);
-        return DB::transaction(function () use ($data, $id) {
+        return DB::transaction(function () use ($data, $id, $request) {
             $variant = Variant::findOrFail($id);
             abort_if($variant->raw_combination_key !== null, 409, 'این ترکیب در صفحهٔ کالای خام ویرایش می‌شود.');
             $product = $this->lockDesignerProduct($variant);
@@ -68,6 +69,9 @@ class VariantController
             $updated = DB::table('catalog_variants')->where('id', $id)->where('version', $data['version'])->update($changes);
             abort_if($updated !== 1, 409, 'Variant changed; reload before editing.');
             $this->saveTranslations($id, $translations);
+            if ($basePrice !== $variant->price_toman) {
+                app(\Modules\Catalog\Services\PriceTables::class)->repriceVariant($variant->refresh(), $request->user());
+            }
 
             return response()->json($this->present($variant->refresh(), AdminTranslationService::map('variant', [$id])[$id] ?? []));
         });

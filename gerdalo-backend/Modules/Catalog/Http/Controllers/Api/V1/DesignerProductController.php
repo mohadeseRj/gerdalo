@@ -41,7 +41,9 @@ final class DesignerProductController extends Controller
         $input = $request->validated();
         $models = $this->options->eligible($input['product_type'])->get()->map(fn ($model) => [
             'id' => $model->id, 'name' => $model->name,
+            'price_ready' => (bool) $model->price_ready,
             'variants' => $model->variants->map(fn (Variant $variant) => [
+                'estimate' => app(\Modules\Catalog\Services\PriceTables::class)->estimate($model, $variant, $input['design_factor'] ?? 100),
                 'id' => $variant->id, 'name' => implode(' · ', array_filter([$variant->model, $variant->color, $variant->size])) ?: $variant->sku,
                 'base_price_toman' => $variant->price_toman,
             ]),

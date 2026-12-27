@@ -90,7 +90,9 @@ export default function RawCatalogList() {
               </Stack>
             </TableCell>
             <TableCell>{data.categories.find(value => value.id === item.category_id)?.name ?? '—'}</TableCell>
-            <TableCell>{item.price_toman === null ? '—' : number.format(item.price_toman)}</TableCell>
+            <TableCell>{item.price_toman === null ? '—' : number.format(item.price_toman)}
+              {!item.price_ready && <Chip size="small" color="warning" label="قیمت ناقص" />}
+            </TableCell>
             <TableCell>{number.format(item.stock)}</TableCell>
             <TableCell><Chip size="small" label={rawStatusLabels[item.status]} color={item.status === 'published' ? 'success' : item.status === 'draft' ? 'warning' : 'default'} /></TableCell>
             <TableCell><Button component={Link} href={base + item.id + '/'} aria-label={'باز کردن ' + item.name}>باز کردن</Button></TableCell>

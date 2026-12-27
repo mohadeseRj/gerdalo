@@ -86,7 +86,9 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
   const colorLabel = (color: string | null) => color === null ? 'ترکیب پایه' : source?.colors.find(item => item.key === color)?.labels.fa ?? color;
   const set = (patch: Partial<ReadyDraft>) => setDraft(value => ({ ...value, ...patch }));
   const hint = (field: string) => ({ error: Boolean(errors[field]?.length), helperText: errors[field]?.[0] });
-  const prices = selected.length ? readyPrice(Math.min(...selected.map(row => row.price_toman)), draft.share_toman, draft.discount_percent) : null;
+  const hasTable = selected.some(row => row.estimate?.design != null);
+  const prices = selected.length ? readyPrice(Math.min(...selected.map(row => hasTable ? row.estimate!.unit : row.price_toman)),
+    hasTable ? 0 : draft.share_toman, draft.discount_percent) : null;
 
   useEffect(() => {
     if (!draftKey) return;
@@ -315,9 +317,10 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
       {step === 2 && source && <Stack gap={2}>
         <TextField label="قیمت پایه (تومان)" value={selected.length ? number.format(Math.min(...selected.map(row => row.price_toman))) : '—'}
           slotProps={{ input: { readOnly: true } }} helperText="کمترین قیمت پایه در ترکیب‌های انتخاب‌شده از کالای خام." />
+        {hasTable ? <Typography>درآمد خالص تسویهٔ طراح · {number.format(selected[0].estimate?.design ?? 0)} تومان</Typography> :
         <TextField label="سهم طراح (تومان)" type="number" disabled={disabled} value={draft.share_toman}
           onChange={event => set({ share_toman: Number(event.target.value) })} error={nextDisabled}
-          helperText={'از ' + number.format(source.share_min_toman) + ' تا ' + number.format(source.share_max_toman) + ' تومان'} />
+          helperText={'از ' + number.format(source.share_min_toman) + ' تا ' + number.format(source.share_max_toman) + ' تومان'} />}
         <TextField label="تخفیف اختیاری (درصد)" type="number" disabled={disabled} value={draft.discount_percent}
           slotProps={{ htmlInput: { min: 0, max: 100 } }} onChange={event => set({ discount_percent: Number(event.target.value) })} />
         {draft.discount_percent > 0 && <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>

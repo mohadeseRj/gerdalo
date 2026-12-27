@@ -11,7 +11,7 @@ export const reviewEndpoint = "/v1/admin/designer-products";
 export type AdminReviewSummary = ProductSummary & { designer: { id: number; name: string } };
 export type AdminReviewDetail = ProductDetail & AdminReviewSummary & {
   publication_status: "draft" | "published" | "inactive";
-  variants: { id: number; sku: string; base_price_toman: number; designer_share_toman: number | null; original_price: number; unit_price: number }[];
+  variants: { id: number; sku: string; base_price_toman: number; designer_share_toman: number | null; original_price: number; unit_price: number; price_ready?: boolean }[];
 };
 
 export const designerTransitions = {

@@ -30,15 +30,18 @@ export type ProductSummary = {
   review_submitted_at: string | null; version: number;
 };
 export type ProductDetail = ProductSummary & {
+  design_factor?: number; factor_limit?: number;
   design: DesignVersion | null; model_ids: number[]; models: { id: number; name: string }[]; share_toman: number | null;
   translations: Partial<Record<"fa" | "en", { name?: string; description?: string; slug?: string; status?: string }>>;
   collection_ids?: number[]; tag_ids?: number[];
   category_id?: number | null; attributes?: AttributeValue[];
 };
 export type ModelOption = {
-  id: number; name: string; variants: { id: number; name: string; base_price_toman: number }[];
+  id: number; name: string; price_ready?: boolean;
+  variants: { id: number; name: string; base_price_toman: number; estimate?: { unit: number; design: number | null } }[];
 };
 export type ProductForm = {
+  design_factor?: number;
   product_type: string; design_version_id: number | null; share_toman: number | null; model_ids: number[];
   translations: Record<"fa" | "en", { name: string; description: string }>;
   collection_ids: number[]; tag_ids: number[];
@@ -71,8 +74,8 @@ export function getTypePolicies(signal: AbortSignal) {
   return apiClient<{ data: TypePolicy[] }>(designerEndpoint + "/product-types", { requiresAuth: true, signal });
 }
 
-export function getProductOptions(productType: string, signal: AbortSignal) {
-  const query = new URLSearchParams({ product_type: productType });
+export function getProductOptions(productType: string, signal: AbortSignal, factor = 100) {
+  const query = new URLSearchParams({ product_type: productType, design_factor: String(factor) });
   return apiClient<{ data: ModelOption[] }>(designerEndpoint + "/product-models?" + query, { requiresAuth: true, signal });
 }
 

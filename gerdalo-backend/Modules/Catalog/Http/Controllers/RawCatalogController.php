@@ -60,6 +60,7 @@ final class RawCatalogController
         return response()->json([
             'items' => $page->map(fn (ProductModel $model) => [
                 'id' => $model->id, 'name' => $model->name, 'category_id' => $model->category_id,
+                'price_ready' => (bool) $model->price_ready,
                 'status' => $model->raw_status, 'price_toman' => $model->price_toman === null ? null : (int) $model->price_toman,
                 'stock' => (int) $model->stock, 'photo' => $this->defaultPhoto($photos->get($model->id, collect()))?->url,
             ])->all(),
@@ -122,6 +123,19 @@ final class RawCatalogController
             $model = $id === null ? new ProductModel : $this->models()->lockForUpdate()->findOrFail($id);
             abort_if($id !== null && $model->raw_version !== (int) $input['version'], 409, 'کالا تغییر کرده است. صفحه را دوباره بارگذاری کنید.');
             $previous = $model->raw_status;
+            $prices = app(\Modules\Catalog\Services\PriceTables::class);
+            $rates = $input['prices'] ?? ($model->price_ready ? $prices->current($model) : null);
+            if ($rates) {
+                if (isset($input['prices'])) {
+                    $rates['additions'] = collect($rates['additions'])->mapWithKeys(fn ($amount, $key) => [
+                        hash('sha256', json_encode(json_decode($key, true), JSON_THROW_ON_ERROR)) => $amount,
+                    ])->all();
+                }
+                foreach ($rows as $key => &$row) {
+                    $row['price_toman'] = $rates['production'][0]['amount'] + ($rates['additions'][$key] ?? 0);
+                }
+                unset($row);
+            }
             $category = \Modules\Catalog\Models\Category::lockForUpdate()->findOrFail($input['category_id']);
             if ($input['status'] === 'published' && !$category->is_active) {
                 throw ValidationException::withMessages(['category_id' => 'دستهٔ کالا غیرفعال است.']);
@@ -172,6 +186,16 @@ final class RawCatalogController
             DB::table('catalog_raw_model_translations')->upsert($translationRows, ['product_model_id', 'locale'], self::TEXT_FIELDS);
             $this->saveFiles($model->id, $media, $areas, $actor->can('catalog.images.manage'));
             $this->inventory->sync($model, $rows, $choices, $actor);
+            $model->load('variants');
+            if (isset($input['prices'])) {
+                abort_unless($actor->can('catalog.variants.manage'), 403);
+                abort_if($model->price_revision != ($input['price_revision'] ?? 0), 409, 'جدول قیمت تغییر کرده است.');
+                $prices->apply($model, $rates, $actor);
+            } elseif (!$model->price_revision) {
+                $prices->initialize($model);
+            } elseif ($model->price_ready) {
+                $prices->refreshModel($model);
+            }
             DB::table('catalog_raw_drafts')->where('user_id', $actor->id)->where('model_id', $id ?? 0)->delete();
             LogService::audit($actor, 'catalog', $id === null ? 'raw_model.create' : 'raw_model.update', [
                 'status' => $model->raw_status, 'version' => $model->raw_version,
@@ -251,6 +275,13 @@ final class RawCatalogController
             'name' => $translation['name'], 'description' => $translation['description'],
             'seo_title' => $translation['seo_title'], 'seo_description' => $translation['seo_description'],
             'photo' => $default->url, 'colors' => $colors,
+            'variants' => $model->variants()->where('is_active', true)->where('selection_enabled', true)->get()->map(fn ($variant) => [
+                'id' => $variant->id, 'color_key' => $variant->color_key,
+                'label' => implode(' / ', array_filter([$variant->size, $variant->model])),
+                'stock' => $variant->stock - $variant->reserved_stock,
+                'price' => app(\Modules\Catalog\Services\PriceTables::class)->estimate($model, $variant, null)['unit'],
+                'ready' => (bool) $model->price_ready,
+            ]),
             'specifications' => $model->raw_settings['specifications'] ?? [],
             'guides' => DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->whereNotNull('guide_media_id')
                 ->orderBy('position')->get(['name', 'guide_media_id'])->map(fn ($area) => [
@@ -420,6 +451,8 @@ final class RawCatalogController
         return [
             'id' => $model->id, 'slug' => $model->slug, 'version' => $model->raw_version,
             'affected_products' => $model->affectedProducts(),
+            'price_revision' => $model->price_revision, 'price_ready' => (bool) $model->price_ready,
+            'price_table' => $this->priceTable($model),
             'category_id' => $model->category_id, 'product_type' => $model->product_type, 'status' => $model->raw_status,
             'translations' => (object) $this->translations($model->id), 'combinations' => $this->inventory->present($model),
             'media' => $media->map(fn (object $row) => array_replace((array) $row, [
@@ -442,6 +475,19 @@ final class RawCatalogController
             ->get(['files.product_model_id', 'files.color_key', 'files.is_default', 'media.disk', 'media.path']);
 
         return $rows->map(fn (object $row) => (object) ((array) $row + ['url' => (new Media(['disk' => $row->disk, 'path' => $row->path]))->url]));
+    }
+
+    private function priceTable(ProductModel $model): ?array
+    {
+        $table = app(\Modules\Catalog\Services\PriceTables::class)->current($model);
+        if (!$table) return null;
+        $additions = $table['additions'];
+        $table['additions'] = [];
+        foreach ($this->inventory->present($model) as $row) {
+            $key = json_encode([$row['color_key'], $row['size_key'], $row['values']], JSON_THROW_ON_ERROR);
+            $table['additions'][$key] = $additions[hash('sha256', $key)] ?? 0;
+        }
+        return $table;
     }
 
     private function defaultPhoto(Collection $photos): ?object

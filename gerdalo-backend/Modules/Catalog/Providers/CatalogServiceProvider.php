@@ -8,6 +8,8 @@ use Modules\Catalog\Http\Controllers\CatalogDesignController;
 use Modules\Catalog\Http\Controllers\CatalogFilterController;
 use Modules\Catalog\Http\Controllers\CategoryFilterController;
 use Modules\Catalog\Http\Controllers\ProductIndexController;
+use Modules\Catalog\Http\Controllers\PriceTableController;
+use Modules\Catalog\Http\Controllers\PriceQuoteController;
 use Modules\Catalog\Http\Controllers\RawCatalogController;
 use Modules\Catalog\Http\Controllers\ReadyCatalogController;
 use Modules\Catalog\Http\Controllers\PublicTaxonomyController;
@@ -17,11 +19,26 @@ use Modules\Catalog\Services\AdminTranslationService;
 
 class CatalogServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(\Modules\Catalog\Services\PriceTables::class);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::prefix('prices')->controller(PriceTableController::class)->group(function () {
+                Route::middleware('permission:catalog.variants.view')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('{id}', 'show')->whereNumber('id');
+                    Route::get('{id}/versions/{revision}', 'history')->whereNumber(['id', 'revision']);
+                    Route::post('{id}/simulate', 'simulate')->whereNumber('id');
+                });
+                Route::put('{id}', 'apply')->whereNumber('id')->middleware('permission:catalog.variants.manage');
+                Route::put('approval/{id}', 'approve')->whereNumber('id')->middleware('permission:designers.products.approve');
+            });
             Route::middleware('permission:designers.designs.view')->prefix('designs')->controller(CatalogDesignController::class)->group(function () {
                 Route::get('', 'index');
                 Route::get('{design}/versions/{version}', 'show')->whereNumber(['design', 'version']);
@@ -106,6 +123,7 @@ class CatalogServiceProvider extends ServiceProvider
             })));
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
+        Route::middleware(['api', 'throttle:120,1'])->post('/api/v1/catalog/quote', PriceQuoteController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}/guide/{id}', [RawCatalogController::class, 'publicGuide'])->whereNumber('id');
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1'])
             ->post('/api/v1/raw-products/{id}/restock', [RawCatalogController::class, 'subscribe'])->whereNumber('id');

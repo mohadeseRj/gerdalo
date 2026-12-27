@@ -10,7 +10,7 @@ export type ReadyDesign = {
   id: number; design_id: number; designer_id: number; original_name: string;
   review_status: Exclude<DesignStatus, 'pending_review'> | null; review_share_toman?: number | null;
 };
-export type ReadyVariant = { id: number; color_key: string | null; size_key: string | null; values: string[]; price_toman: number; stock: number };
+export type ReadyVariant = { id: number; color_key: string | null; size_key: string | null; values: string[]; price_toman: number; stock: number; estimate?: { unit: number; design: number | null } };
 export type ReadySource = {
   category_id: number; variants: ReadyVariant[]; photos: Record<string, RawFile>; designs: ReadyDesign[];
   designers: { id: number; name: string }[]; colors: VariantChoice[]; sizes: VariantChoice[];

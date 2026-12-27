@@ -26,7 +26,7 @@ final class ReadyCatalogProductTest extends TestCase
         $admin = User::create(['email' => 'composition-admin@example.test', 'first_name' => 'Test', 'last_name' => 'Admin',
             'password' => bcrypt('test'), 'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true]);
         $admin->givePermissionTo(['catalog.products.create', 'catalog.products.view', 'catalog.products.update', 'catalog.products.publish',
-            'catalog.images.manage', 'catalog.images.view', 'catalog.variants.manage', 'catalog.inventory.adjust', 'designers.designs.view']);
+            'catalog.images.manage', 'catalog.images.view', 'catalog.variants.view', 'catalog.variants.manage', 'catalog.inventory.adjust', 'designers.designs.view']);
         $designer = User::create(['email' => 'composition-designer@example.test', 'first_name' => 'Test', 'last_name' => 'Designer',
             'password' => bcrypt('test'), 'type' => 'customer', 'is_active' => true]);
         $designer->forceFill(['designer_status' => 'approved'])->save();
@@ -100,5 +100,31 @@ final class ReadyCatalogProductTest extends TestCase
             ->assertJsonPath('discount_percent', 0)->assertJsonPath('variants.0.stock', 1);
         $this->getJson('/api/v1/admin/catalog/products?display_status=published')->assertOk()
             ->assertJsonPath('counts.published', 1)->assertJsonPath('products.data.0.display_stock', 4);
+
+        $prices = "/api/v1/admin/catalog/prices/$raw";
+        $this->getJson("/api/v1/products/$slug")->assertOk()->assertJsonPath('is_purchasable', false);
+        $this->getJson($prices)->assertOk()->assertJsonPath('ready', false)->assertJsonPath('rates.production.0.amount', 1200);
+        $rates = ['factor' => 100, 'rate' => 1000, 'include_print' => false, 'additions' => []];
+        foreach (['production' => 100000, 'design' => 50000, 'platform' => 30000, 'packaging' => 2000] as $name => $amount) {
+            $rates[$name] = [['from' => 1, 'amount' => $amount]];
+        }
+        $this->postJson($prices.'/simulate', ['rates' => $rates, 'quantity' => 1, 'factor' => 100])
+            ->assertOk()->assertJsonPath('new', 200200)->assertJsonPath('affected', 1);
+        $this->putJson($prices, ['revision' => 1, 'rates' => $rates])->assertOk()->assertJsonPath('revision', 2);
+        $this->putJson($prices, ['revision' => 1, 'rates' => $rates])->assertConflict();
+        $product = $this->getJson("/api/v1/products/$slug")->assertOk()->assertJsonPath('final_price', 200200)
+            ->assertJsonPath('is_purchasable', true)->assertJsonPath('variants.0.unit_price', 200200);
+        $item = ['product_id' => $id, 'variant_id' => $product->json('variants.0.id'), 'quantity' => 1];
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$item]])->assertOk()
+            ->assertJsonPath('total', 200200)->assertJsonMissingPath('lines.0.net');
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$item + ['price' => 1]]])->assertUnprocessable();
+        $rates['production'][0]['amount'] = 110000;
+        $this->putJson($prices, ['revision' => 2, 'rates' => $rates])->assertOk();
+        $this->getJson("/api/v1/products/$slug")->assertOk()->assertJsonPath('final_price', 211200);
+        $old = $this->getJson($prices.'/versions/2')->assertOk()->json();
+        $this->putJson($prices, ['revision' => 3, 'rates' => $old])->assertOk()->assertJsonCount(4, 'versions');
+        $this->getJson("/api/v1/products/$slug")->assertOk()->assertJsonPath('final_price', 200200);
+        $rates['design'][] = ['from' => 1, 'amount' => 40000];
+        $this->putJson($prices, ['revision' => 4, 'rates' => $rates])->assertUnprocessable();
     }
 }

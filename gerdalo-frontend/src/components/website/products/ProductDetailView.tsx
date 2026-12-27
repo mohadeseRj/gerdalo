@@ -1,5 +1,7 @@
 "use client";
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { prices, type QuoteLine } from '@/services/priceService';
+import PriceBreakdown from './PriceBreakdown';
 import { Box, Breadcrumbs, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, ToggleButton, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
@@ -18,6 +20,24 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
   const [pickedColor, setPickedColor] = useState<string | null>(null);
   const [broken, setBroken] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Record<number, string>>({});
+  const [lines, setLines] = useState<QuoteLine[]>([]);
+  const [error, setError] = useState(false);
+  const pricing = useTranslations('common.pricing');
+  useEffect(() => {
+    const controller = new AbortController();
+    setLines([]);
+    setError(false);
+    const available = product.variants.filter(v => v.price_ready && v.is_purchasable);
+    const items = available.filter(v => validQuantity(quantities[v.id] ?? '0', v.stock, true) && Number(quantities[v.id]) > 0)
+      .map(v => ({ product_id: product.id, variant_id: v.id, quantity: Number(quantities[v.id]) }));
+    if (!items.length && available[0]) items.push({ product_id: product.id, variant_id: available[0].id, quantity: 1 });
+    if (!items.length) return;
+    const timer = setTimeout(() => {
+      prices.quote(items, controller.signal).then(result => setLines(result.lines))
+        .catch(() => { if (!controller.signal.aborted) setError(true); });
+    }, 250);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [product, quantities]);
   const touch = useRef<number | null>(null);
   const images = product.images;
   const imageBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
@@ -81,7 +101,8 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
         <Stack spacing={1} alignItems="flex-start">
           {product.has_discount && product.original_price !== null && <><Typography component="del" aria-label={list('original')}>{price(product.original_price)}</Typography><Chip label={list('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })} sx={{ bgcolor: 'var(--yellow-500)' }} /></>}
           <Typography variant="h5">{product.final_price === null ? list('unpriced') : price(product.final_price)}</Typography>
-          <Chip label={product.is_purchasable ? t('available') : t('unavailable')} />
+          {product.is_purchasable && <Typography variant="caption">{pricing('estimate')}</Typography>}
+          <Chip label={product.is_purchasable ? t('available') : product.price_incomplete ? pricing('incomplete') : t('unavailable')} />
         </Stack>
         {product.description && (
           <Typography component="div" className="product-description" sx={{
@@ -101,10 +122,11 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
         <TableBody>{product.variants.map(v => {
           const value = quantities[v.id] ?? '0';
           const invalid = !validQuantity(value, v.stock, v.is_purchasable);
+          const line = lines.find(item => item.variant_id === v.id);
           const label = `${t('quantity')} ? ${[v.color,v.size,v.model,v.sku].filter(Boolean).join(' / ')}`;
           return <TableRow key={v.id}>
             <TableCell component="th" scope="row">{v.color || t('unspecified')}</TableCell><TableCell>{v.size || t('unspecified')}</TableCell><TableCell>{v.model || t('unspecified')}</TableCell><TableCell><bdi>{v.sku}</bdi></TableCell>
-            <TableCell>{price(v.unit_price)}</TableCell><TableCell>{v.is_purchasable ? t('inStock', { count: v.stock }) : t('unavailable')}</TableCell>
+            <TableCell>{line ? <PriceBreakdown line={line} /> : price(v.unit_price)}</TableCell><TableCell>{v.is_purchasable ? t('inStock', { count: v.stock }) : t('unavailable')}</TableCell>
             <TableCell><TextField id={`quantity-${v.id}`} label={label} type="number" size="small" value={value} disabled={!v.is_purchasable} error={invalid}
               helperText={invalid ? t('quantityError', { max: v.stock }) : undefined} onChange={e => setQuantities(q => ({ ...q, [v.id]: e.target.value }))}
               slotProps={{ htmlInput: { min: 0, max: v.stock, step: 1, inputMode: 'numeric' } }} sx={{ minWidth: 170 }} /></TableCell>
@@ -112,6 +134,8 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
         })}</TableBody></Table>
     </TableContainer>
     {product.variants.length === 0 && <Typography sx={{ mt: 2 }}>{t('unavailable')}</Typography>}
+    {error && <Typography role="alert">{pricing('error')}</Typography>}
+    {selected > 0 && lines.length > 0 && <Typography>{pricing('total')} · {price(lines.reduce((sum, item) => sum + item.total, 0))}</Typography>}
     <Stack spacing={2} sx={{ mt: 3 }} alignItems="flex-start"><Typography role="status">{t('selected', { count: selected })}</Typography><Button variant="contained" disabled aria-describedby="cart-coming-soon">{t('addToCart')}</Button><Typography id="cart-coming-soon">{t('comingSoon')}</Typography></Stack>
     <TaxonomyLinks collections={product.collections} tags={product.tags} />
     {product.related.length > 0 && <Box component="section" sx={{ mt: 6 }}><Typography component="h2" variant="h5" sx={{ mb: 3 }}>{t('related')}</Typography><Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))' }, gap: 2 }}>{product.related.map(item => <ProductCard key={item.id} product={item} />)}</Box></Box>}

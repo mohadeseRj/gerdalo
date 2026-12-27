@@ -66,7 +66,7 @@ class AdminProductController
         $base = 'COALESCE((SELECT MIN(option_price.price_toman) FROM catalog_variants AS option_price
             WHERE option_price.product_model_id = products.product_model_id
                 AND option_price.is_active = 1 AND option_price.selection_enabled = 1), products.base_price_toman)';
-        $price = ListingPrice::finalSql(ListingPrice::withDesignerShareSql($base));
+        $price = ListingPrice::finalSql(ProductOffer::originalSql($base));
         $query->selectRaw("$statusSql AS display_status")->selectRaw("COALESCE((
             SELECT SUM($stockSql) FROM catalog_variants AS variant WHERE variant.product_model_id = products.product_model_id
                 AND variant.is_active = 1 AND variant.selection_enabled = 1
@@ -159,6 +159,7 @@ class AdminProductController
             $this->attributes->replace($product->id, (int) $model->category_id, $data['attributes'] ?? []);
             $variants = Translations::variantsByModel([$model->id])[$model->id] ?? [];
             Translations::save($request, $product, 'product', $changes, $existing, $variants);
+            app(\Modules\Catalog\Services\PriceTables::class)->refreshProduct($product);
 
             return response()->json($this->presentOwner($this->query()->findOrFail($product->id), $codes), $id ? 200 : 201);
         });

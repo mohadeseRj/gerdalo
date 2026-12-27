@@ -28,6 +28,7 @@ final class SaveDesignerProductRequest extends FormRequest
             'product_type' => [$id ? 'prohibited' : 'required', 'string', Rule::exists('designer_product_types', 'product_type')],
             'design_version_id' => ['present', 'nullable', 'integer', 'min:1'],
             'share_toman' => ['present', 'nullable', 'integer', 'min:0', 'max:'.DesignerProductType::MAX_PRICE],
+            'design_factor' => ['sometimes', 'integer', 'between:0,1000'],
             'model_ids' => ['present', 'array'],
             'model_ids.*' => ['integer', 'min:1', 'distinct'],
         ] + self::taxonomyRules() + CatalogProductAttributes::RULES;

@@ -49,6 +49,7 @@ final class AdminDesignerProductReviewController extends Controller
 
         return $this->panelData($item + [
             'designer' => $this->designer($owner), 'publication_status' => $owner->status,
+            'design_factor' => $owner->design_factor,
             'variants' => ProductOffer::variants($owner->id, new ContentLocale('fa')),
         ]);
     }

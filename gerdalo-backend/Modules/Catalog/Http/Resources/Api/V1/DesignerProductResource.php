@@ -22,6 +22,8 @@ final class DesignerProductResource extends DesignerProductSummaryResource
         return parent::toArray($request) + [
             'design' => $product->designVersion,
             'share_toman' => $product->designer_share_toman,
+            'design_factor' => $product->design_factor,
+            'factor_limit' => (int) (\Illuminate\Support\Facades\DB::table('catalog_factor_approvals')->where('product_id', $product->id)->value('limit') ?? 300),
             'category_id' => $product->productModel?->category_id,
             'attributes' => app(CatalogProductAttributes::class)->present($product->id, $product->productModel?->category_id),
             'model_ids' => $product->selectedModels->modelKeys(),

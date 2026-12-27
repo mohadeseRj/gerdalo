@@ -17,6 +17,32 @@ import {
 } from "@/services/designerWorkflowService";
 import { adminDesignFileEndpoint, reviewEndpoint, type AdminReviewDetail, type AdminReviewSummary } from "@/services/designerAdminService";
 import { PanelFeedback, PanelPagination, PanelTable } from "@/components/panel/PanelList";
+import { prices } from "@/services/priceService";
+
+function FactorApproval({ product }: { product: AdminReviewDetail }) {
+  const [basis, setBasis] = useState('brand');
+  const [limit, setLimit] = useState(product.factor_limit ?? 300);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  return <Stack gap={1.5}>
+    <Typography>مجوز ضریب ویژه · سقف فعلی {product.factor_limit ? product.factor_limit / 100 : 3}</Typography>
+    <TextField select label="مبنای تأیید" value={basis} onChange={event => setBasis(event.target.value)}>
+      <MenuItem value="brand">برند تأییدشده</MenuItem><MenuItem value="limited">نسخهٔ محدود</MenuItem>
+    </TextField>
+    <TextField type="number" label="سقف ضریب" value={limit / 100} onChange={event => setLimit(Math.round(Number(event.target.value) * 100))}
+      slotProps={{ htmlInput: { min: 3.01, max: 10, step: 0.01 } }} />
+    <Button variant="outlined" disabled={busy || limit <= 300 || limit > 1000} onClick={async () => {
+      setBusy(true);
+      try {
+        await prices.approve(product.id, basis, limit);
+        setMessage('مجوز ضریب تا ' + limit / 100 + ' ثبت شد.');
+      } catch {
+        setMessage('ثبت مجوز انجام نشد. احراز هویت طراح و سقف ضریب را بررسی کنید.');
+      } finally { setBusy(false); }
+    }}>تأیید ضریب ویژه</Button>
+    {message && <Typography role="status">{message}</Typography>}
+  </Stack>;
+}
 
 const colors = { draft: "default", pending_review: "info", approved: "success", rejected: "error" } as const;
 type Decision = { scope: "product" | "design"; action: "approve" | "reject" | "reopen" };
@@ -170,9 +196,12 @@ export default function DesignerProductReviews() {
             </Stack>
             {detail.review_reason && <Alert severity="warning">{t("reason")} — {detail.review_reason}</Alert>}
             <Typography>{t("productFields.model_ids")} — {detail.models.map(model => model.name).join("، ") || t("none")}</Typography>
+            <Typography>ضریب طراح · {format.number((detail.design_factor ?? 100) / 100)}</Typography>
+            {hasPermission(user?.permissions, 'designers.products.approve') && <FactorApproval key={detail.id} product={detail} />}
             <Typography>{t("productFields.share_toman")} — {detail.share_toman === null ? t("none") : format.number(detail.share_toman)}</Typography>
             {detail.variants.map(item => <Typography key={item.id}>
-              {t("reviewVariantPrice", { label: item.sku, base: format.number(item.base_price_toman),
+              {item.price_ready ? item.sku + ' · قیمت نمایشی به خریدار ' + format.number(item.unit_price) + ' تومان' :
+                t("reviewVariantPrice", { label: item.sku, base: format.number(item.base_price_toman),
                 share: item.designer_share_toman === null ? t("none") : format.number(item.designer_share_toman),
                 total: format.number(item.unit_price) })}
             </Typography>)}

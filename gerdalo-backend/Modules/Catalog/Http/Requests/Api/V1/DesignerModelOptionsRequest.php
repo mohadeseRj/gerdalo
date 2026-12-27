@@ -14,6 +14,7 @@ final class DesignerModelOptionsRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['product_type' => ['required', 'string', Rule::exists('designer_product_types', 'product_type')]];
+        return ['product_type' => ['required', 'string', Rule::exists('designer_product_types', 'product_type')],
+            'design_factor' => 'sometimes|integer|between:0,1000'];
     }
 }

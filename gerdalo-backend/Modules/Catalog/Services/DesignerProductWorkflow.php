@@ -50,7 +50,15 @@ final class DesignerProductWorkflow
             $changes = AdminTranslationService::prepare('product', $data['translations'], $before);
             $fields = ['name', 'description'];
             $modelChanged = ! $id || $product->selectedModels()->orderBy('product_models.id')->pluck('product_models.id')->all() !== $models->modelKeys();
-            $changed = $modelChanged || $product->designer_share_toman !== $share || $product->design_version_id !== $designId;
+            $factor = (int) ($data['design_factor'] ?? $product->design_factor ?? 100);
+            if ($factor > 300) {
+                $limit = DB::table('catalog_factor_approvals')->where('product_id', $product->id)->value('limit');
+                if ($factor > $limit || \Modules\Users\Support\MarketplaceIdentity::missing($owner)) {
+                    throw ValidationException::withMessages(['design_factor' => 'product.share_range']);
+                }
+            }
+            $changed = $modelChanged || $product->designer_share_toman !== $share || $product->design_version_id !== $designId
+                || $factor !== ($product->design_factor ?? 100);
             foreach ($changes as $code => &$row) {
                 $old = $before[$code] ?? [];
                 foreach ($fields as $field) {
@@ -76,6 +84,7 @@ final class DesignerProductWorkflow
             $product->fill([
                 'name' => $name, 'title' => $name, 'description' => $combined['fa']['description'] ?? null,
                 'design_version_id' => $designId, 'designer_share_toman' => $share,
+                'design_factor' => $factor,
                 'version' => $id ? $product->version + 1 : 1,
             ]);
             $product->save();
@@ -96,6 +105,7 @@ final class DesignerProductWorkflow
             if ($modelChanged) {
                 $this->options->sync($product, $models);
             }
+            app(PriceTables::class)->refreshProduct($product);
             if ($share !== null && Variant::query()->where('product_model_id', $product->product_model_id)
                 ->where('selection_enabled', true)->max('price_toman') > DesignerProductType::MAX_PRICE - $share) {
                 throw ValidationException::withMessages(['share_toman' => 'product.share_range']);
@@ -251,7 +261,9 @@ final class DesignerProductWorkflow
             }
         }
         if ($product->design_version_id === null) $errors['design_version_id'] = 'product.required';
-        if ($product->designer_share_toman === null) $errors['share_toman'] = 'product.required';
+        if ($product->designer_share_toman === null && ($models->isEmpty() || $models->contains(fn ($model) => !$model->price_ready))) {
+            $errors['share_toman'] = 'product.required';
+        }
         if (! $modelIds) $errors['model_ids'] = 'product.required';
         if (! $this->terms->hasAcceptedCurrent($owner)) $errors['terms'] = 'product.terms_required';
         if ($errors) {
