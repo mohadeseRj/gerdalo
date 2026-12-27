@@ -8,9 +8,7 @@ export type HomepageData = {
   posts: Pick<Blog, "id" | "slug" | "title" | "published_at" | "photo">[];
 };
 
-const emptyHomepage: HomepageData = { categories: [], products: [], posts: [] };
-
-export async function getHomepage(locale: string): Promise<HomepageData> {
+export async function getHomepage(locale: string): Promise<HomepageData | null> {
   const base = process.env.PRODUCT_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
   const query = new URLSearchParams({ locale });
   try {
@@ -19,8 +17,8 @@ export async function getHomepage(locale: string): Promise<HomepageData> {
       signal: AbortSignal.timeout(5000),
       headers: { Accept: "application/json" },
     });
-    return response.ok ? await response.json() : emptyHomepage;
+    return response.ok ? await response.json() : null;
   } catch {
-    return emptyHomepage;
+    return null;
   }
 }

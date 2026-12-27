@@ -7,6 +7,7 @@ use Modules\Website\Blog\Models\BlogCategory;
 use Modules\Website\SEO\Models\SeoOverride;
 use Modules\Website\SEO\Models\SeoPattern;
 use Modules\Website\SEO\Models\SeoSetting;
+use Illuminate\Support\Facades\Cache;
 use Modules\Website\SEO\Models\SeoStaticPage;
 
 class SeoService
@@ -189,12 +190,10 @@ class SeoService
      */
     public function getSettings(): array
     {
-        $row = SeoSetting::with('favicon')->first();
-        if (! $row) {
-            return $this->defaultSettingsPayload();
-        }
-
-        return $this->formatSettingsPayload($row);
+        return Cache::remember('seo:public:settings', 60, function () {
+            $row = SeoSetting::with('favicon')->first();
+            return $row ? $this->formatSettingsPayload($row) : $this->defaultSettingsPayload();
+        });
     }
 
     private function defaultSettingsPayload(): array

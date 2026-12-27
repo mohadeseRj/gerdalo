@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import type { SEOPageData } from "@/types/seo";
 import { seoService, type SEOPageKey, NON_INDEXABLE_SEO_PAGES } from "@/services/seoService";
+import { fetchSiteSettings } from "@/lib/site-settings-server";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { resolveFaviconSrc } from "@/lib/branding";
 import { rewriteWordpressMediaUrl } from "@/lib/wordpress-media";
@@ -91,7 +92,7 @@ export async function getSEOMetadata(locale: string, pageKey: SEOPageKey, option
     return metadata;
   }
 
-  const settings = await seoService.getSettings(locale);
+  const settings = await fetchSiteSettings(locale);
   const sitename = settings?.sitename?.trim() || "";
   const description = settings?.site_description?.trim() || undefined;
   const indexable = !NON_INDEXABLE_SEO_PAGES.has(pageKey) && settings?.default_indexable !== false;

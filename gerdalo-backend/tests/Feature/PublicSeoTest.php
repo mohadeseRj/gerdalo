@@ -11,6 +11,26 @@ class PublicSeoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_seo_cache_is_invalidated_after_settings_and_redirect_edits(): void
+    {
+        $settings = \Modules\Website\SEO\Models\SeoSetting::firstOrNew();
+        $settings->fill(['sitename' => 'First'])->save();
+        $this->getJson('/api/fa/v1/seo/settings')->assertOk()->assertJsonPath('data.sitename', 'First');
+        $settings->update(['sitename' => 'Updated']);
+        $this->getJson('/api/fa/v1/seo/settings')->assertOk()->assertJsonPath('data.sitename', 'Updated');
+
+        $url = '/api/fa/v1/seo/redirects';
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data.redirects');
+        $redirect = new \Modules\Website\SEO\Models\SeoRedirect(['old_url' => '/old', 'new_url' => '/first', 'code' => 301]);
+        $redirect->is_active = true;
+        $redirect->save();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.redirects.0.new_url', '/first');
+        $redirect->update(['new_url' => '/updated']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.redirects.0.new_url', '/updated');
+        $redirect->delete();
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data.redirects');
+    }
+
     public function test_unpublished_blog_seo_returns_not_found(): void
     {
         $category = BlogCategory::create([

@@ -9,7 +9,7 @@ import { Link } from "@/i18n/routing";
 import { productsPath } from "@/lib/products-hub";
 
 export function ProductsHubLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Button component={Link} href={href} variant="soft" sx={{ minHeight: 44 }}>{children}</Button>;
+  return <Button component={Link} prefetch={false} href={href} variant="soft" sx={{ minHeight: 44 }}>{children}</Button>;
 }
 
 export default function ProductsHubGallery({ title, children }: { title: string; children: ReactNode }) {

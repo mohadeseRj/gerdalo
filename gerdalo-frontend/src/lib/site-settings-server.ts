@@ -1,12 +1,11 @@
 import { seoService } from "@/services/seoService";
+import { cache } from "react";
 import { pageService } from "@/services/pageService";
 import type { SEOSettings } from "@/types/seo";
 import type { Page } from "@/types/page";
 import { ApiError } from "@/lib/api-client";
 
-export async function fetchSiteSettings(locale: string): Promise<SEOSettings | null> {
-  return seoService.getSettings(locale);
-}
+export const fetchSiteSettings = cache((locale: string): Promise<SEOSettings | null> => seoService.getSettings(locale));
 
 export async function fetchPageBySlug(locale: string, slug: string): Promise<Page | null> {
   try {

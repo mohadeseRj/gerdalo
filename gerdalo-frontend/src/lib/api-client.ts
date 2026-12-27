@@ -17,6 +17,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions extends RequestInit {
+  publicRequest?: boolean;
   requiresAuth?: boolean;
   disable401Redirect?: boolean;
   onHeaders?: (headers: Headers) => void;
@@ -37,19 +38,19 @@ async function getAuthToken(): Promise<string | null> {
 }
 
 export async function apiClient<T = any>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { requiresAuth = false, disable401Redirect = false, headers = {}, body, onHeaders, ...restOptions } = options;
+  const { requiresAuth = false, publicRequest = false, disable401Redirect = false, headers = {}, body, onHeaders, ...restOptions } = options;
 
   const defaultHeaders: Record<string, string> = {
     Accept: 'application/json',
   };
   // Do not set Content-Type for FormData; browser sets multipart/form-data with boundary
-  if (body == null || !(body instanceof FormData)) {
+  if (body != null && !(body instanceof FormData)) {
     defaultHeaders['Content-Type'] = 'application/json';
   }
 
   // Never attach a stale Bearer token to public auth endpoints (login would fail with "Token has expired").
   // Otherwise attach when present so callers that omit requiresAuth still authenticate.
-  const token = await getAuthToken();
+  const token = publicRequest ? null : await getAuthToken();
   if (token && (requiresAuth || !PUBLIC_AUTH_PATH.test(endpoint))) {
     defaultHeaders['Authorization'] = `Bearer ${token}`;
   }

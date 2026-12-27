@@ -51,6 +51,7 @@ export const seoService = {
     try {
       const res = await apiClient<ApiResponse<SEOPageData>>(`${BASE(locale)}?${params.toString()}`, {
         method: "GET",
+        publicRequest: true,
       });
       return res.data;
     } catch {
@@ -63,6 +64,7 @@ export const seoService = {
     try {
       const res = await apiClient<ApiResponse<SEOSettings>>(`${BASE(locale)}/settings`, {
         method: "GET",
+        publicRequest: true,
       });
       return res.data;
     } catch {

@@ -6,6 +6,7 @@ use App\Http\Controllers\BaseApiController;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Modules\Website\SEO\Services\SeoService;
 use Modules\Website\SEO\Models\SeoRedirect;
 
@@ -106,10 +107,11 @@ class PublicSeoController extends BaseApiController
      */
     public function redirects(): JsonResponse
     {
-        $items = SeoRedirect::where('is_active', true)->orderBy('id')->get(['id', 'old_url', 'new_url', 'code']);
+        $items = Cache::remember('seo:public:redirects', 60, static fn () =>
+            SeoRedirect::where('is_active', true)->orderBy('id')->get(['id', 'old_url', 'new_url', 'code'])->toArray());
 
         return $this->successResponse(
-            ['redirects' => $items->toArray()],
+            ['redirects' => $items],
             'SUCCESS',
             'Redirects retrieved successfully.'
         );

@@ -49,7 +49,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   const desktopHeader = useMediaQuery(theme.breakpoints.up("lg"));
   const isRtl = theme.direction === "rtl";
   const openLogin = useMarketplaceLogin();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, loading } = useAuth();
   const { isDarkMode } = useThemeMode();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -287,7 +287,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                 <DarkMode variant="public" />
               </Box>
 
-              {authState === "guest" && <Button sx={{ display: { lg: "none" } }} onClick={openLogin}>{accountText("login")}</Button>}
+              {!loading && authState === "guest" && <Button sx={{ display: { lg: "none" } }} onClick={openLogin}>{accountText("login")}</Button>}
               {isMarketplaceUser && (
                 <>
                   <IconButton
@@ -316,14 +316,14 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               )}
 
               <Box sx={{ display: { xs: "none", lg: "block" }, ms: 0.5 }}>
-                <HeaderAccount
+                {loading ? <Box sx={{ width: 96, height: 36 }} aria-busy="true" /> : <HeaderAccount
                   authState={authState}
                   buyerLabel={t("myAccount")}
                   adminLabel={t("adminPanel")}
                   guestLabel={accountText("login")}
                   menuItems={accountMenu}
                   onLogout={handleLogout}
-                />
+                />}
               </Box>
             </Stack>
           </Stack>
@@ -504,11 +504,11 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
           bgcolor: "var(--paper-0)", borderTop: "1px solid var(--line)", pb: "env(safe-area-inset-bottom)",
           "& a, & button": { flex: 1, minWidth: 0, px: 0, minHeight: 60, fontSize: 11, flexDirection: "column", gap: 0.5 },
         }}>
-          <Button component={Link} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>
+          <Button component={Link} prefetch={false} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>
           <Button onClick={() => setMobileOpen(true)}><GridViewOutlinedIcon />{accountText("categories")}</Button>
-          <Button component={Link} href="/#studio"><BrushOutlinedIcon />{accountText("design")}</Button>
-          <Button component={Link} href={PageUrls.Website.Cart}><ShoppingBagOutlinedIcon />{t("cart")}</Button>
-          <Button onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
+          <Button component={Link} prefetch={false} href="/#studio"><BrushOutlinedIcon />{accountText("design")}</Button>
+          <Button component={Link} prefetch={false} href={PageUrls.Website.Cart}><ShoppingBagOutlinedIcon />{t("cart")}</Button>
+          <Button disabled={loading} onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
             <PersonOutlineIcon />{t("myAccount")}
           </Button>
         </Stack>

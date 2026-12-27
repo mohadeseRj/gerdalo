@@ -53,7 +53,7 @@ export default function AccountNavigation({ fullWidth = false, onSelect }: { ful
         const status = user?.designer_status;
         const selected = pathname === href.replace(/\/$/, "");
         return (
-          <ListItemButton key={href} component={Link} href={href} selected={selected} onNavigate={onSelect}
+          <ListItemButton key={href} component={Link} prefetch={false} href={href} selected={selected} onNavigate={onSelect}
             aria-current={selected ? "page" : undefined} sx={rowSx}>
             <ListItemIcon sx={{ minWidth: 36 }}><Icon fontSize="small" /></ListItemIcon>
             <ListItemText primary={profile && user?.full_name ? user.full_name : t(label)}

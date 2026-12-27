@@ -156,7 +156,7 @@ export default function PanelSidebar({
     <Box className="leftSidebarDark hide-for-horizontal-nav">
       <Box className="left-sidebar-menu" id={sidebarId}>
         <Box className="logo">
-          <Link href={navigation.baseHref} onNavigate={onNavigate}>
+          <Link href={navigation.baseHref} prefetch={false} onNavigate={onNavigate}>
             <SiteLogo imageHeight={40} />
           </Link>
         </Box>
@@ -202,7 +202,7 @@ export default function PanelSidebar({
                       <ul className="sidebar-sub-menu">
                         {accordion.links.map(item => (
                           <li key={item.href} className="sidemenu-item">
-                            <Link href={item.href} onNavigate={onNavigate}
+                            <Link href={item.href} prefetch={false} onNavigate={onNavigate}
                               aria-current={isActive(item.href, true) ? "page" : undefined}
                               className={`sidemenu-link ${isActive(item.href, item.exact) ? "active" : ""}`}>
                               {item.label}
@@ -214,7 +214,7 @@ export default function PanelSidebar({
                   </Accordion>
                 )}
                 {links.map(item => (
-                  <Link key={item.href} href={item.href} onNavigate={onNavigate}
+                  <Link key={item.href} href={item.href} prefetch={false} onNavigate={onNavigate}
                     aria-current={isActive(item.href, true) ? "page" : undefined}
                     className={`sidebar-menu-link ${isActive(item.href, item.exact) ? "active" : ""}`}>
                     {renderIcon(item.icon)}

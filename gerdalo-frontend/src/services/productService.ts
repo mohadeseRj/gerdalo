@@ -13,14 +13,14 @@ export interface ProductPage { data: Product[]; current_page: number; last_page:
 export interface Category { id: number; name: string; slug: string; parent_id?: number | null; image_path?: string | null }
 export const productService = {
   list(params: URLSearchParams, signal: AbortSignal, locale: string) {
-    return apiClient<ProductPage>(productApiPath('products', locale, params), { signal, disable401Redirect: true });
+    return apiClient<ProductPage>(productApiPath('products', locale, params), { signal, publicRequest: true, disable401Redirect: true });
   },
   async categories(signal: AbortSignal, locale: string): Promise<Category[]> {
     const result: Category[] = [];
     let page = 1;
     let last = 1;
     do {
-      const response = await apiClient<{ data: Category[]; last_page: number }>(productApiPath('categories', locale, new URLSearchParams({ page: String(page) })), { signal, disable401Redirect: true });
+      const response = await apiClient<{ data: Category[]; last_page: number }>(productApiPath('categories', locale, new URLSearchParams({ page: String(page) })), { signal, publicRequest: true, disable401Redirect: true });
       result.push(...response.data); last = response.last_page; page++;
     } while (page <= last);
     return result;

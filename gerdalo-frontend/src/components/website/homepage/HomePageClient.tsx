@@ -9,8 +9,13 @@ import CategorySection from "./sections/CategorySection";
 import DesignerInvitation from "@/components/website/designers/DesignerInvitation";
 import { LatestProducts, LatestPosts } from "./sections/HomeContent";
 import type { HomepageData } from "@/lib/homepage-server";
+import { SectionError } from "@/components/common/SectionFeedback";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/routing";
 
-export default function HomePageClient({ data }: { data: HomepageData }) {
+export default function HomePageClient({ data }: { data: HomepageData | null }) {
+  const t = useTranslations("common.products");
+  const router = useRouter();
   return (
     <Box
       sx={{
@@ -21,10 +26,12 @@ export default function HomePageClient({ data }: { data: HomepageData }) {
       }}>
       <HeroSection />
       <StudioComboSection />
-      <CategorySection categories={data.categories} />
-      <LatestProducts products={data.products} />
+      {data ? <>
+        <CategorySection categories={data.categories} />
+        <LatestProducts products={data.products} />
+      </> : <SectionError message={t("error")} retryLabel={t("retry")} retry={() => router.refresh()} />}
       <DesignerInvitation />
-      <LatestPosts posts={data.posts} />
+      {data && <LatestPosts posts={data.posts} />}
       <PopularDesignsSection />
     </Box>
   );

@@ -75,7 +75,7 @@ export default function PanelHeader({
               }}
             >
               <Box className="logos">
-                <Link href={baseHref} className="logo">
+                <Link href={baseHref} prefetch={false} className="logo">
                   <SiteLogo imageHeight={36} />
                 </Link>
               </Box>

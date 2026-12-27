@@ -16,7 +16,7 @@ export default function DesignerInvitation() {
           <Typography component="h2" variant="h5" fontWeight={800} mb={1}>{t("title")}</Typography>
           <Typography>{t("description")}</Typography>
         </Box>
-        <Button component={Link} href={ACCOUNT_BASE} variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("cta")}</Button>
+        <Button component={Link} prefetch={false} href={ACCOUNT_BASE} variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("cta")}</Button>
       </Stack>
     </Section>
   );

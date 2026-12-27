@@ -393,6 +393,7 @@ export default function HeroSection() {
             }}>
             <Button
               component={Link}
+              prefetch={false}
               href={user ? (user.can_sell ? STUDIO_BASE : ACCOUNT_BASE) : "/login/?designer=1"}
               variant="contained"
               sx={{ minHeight: 44, borderRadius: radii.md }}>

@@ -3,6 +3,7 @@
 namespace Modules\Catalog\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductModel;
@@ -40,7 +41,9 @@ final class PriceTables
     {
         if (!$model->price_revision) return null;
         $key = $model->id.':'.$model->price_revision;
-        return $this->loaded[$key] ??= $this->revision($model, $model->price_revision);
+        // Versions are immutable. Reverting creates a new revision instead of replacing a cached one.
+        return $this->loaded[$key] ??= Cache::remember("catalog:price:$key", 60,
+            fn () => $this->revision($model, $model->price_revision));
     }
 
     public function repriceVariant(Variant $variant, User $actor): void

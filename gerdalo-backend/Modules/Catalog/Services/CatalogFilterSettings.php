@@ -3,7 +3,7 @@
 namespace Modules\Catalog\Services;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 final class CatalogFilterSettings
@@ -18,15 +18,10 @@ final class CatalogFilterSettings
         'type' => ['multi_select', 'type_navigation'],
     ];
 
-    private ?bool $hasCutoverSchema = null;
-
     public function activeRevision(bool $lock = false): ?object
     {
-        $this->hasCutoverSchema ??= Schema::hasColumn('catalog_filter_revisions', 'activated_at');
-        if (! $this->hasCutoverSchema) {
-            return null;
-        }
-
+        // The revision table predates the cutover. Older rows lack activated_at,
+        // which the null check below already handles without inspecting the schema.
         $query = DB::table('catalog_filter_revisions')->where('id', 1);
         $revision = ($lock ? $query->lockForUpdate() : $query)->first();
 
@@ -46,9 +41,11 @@ final class CatalogFilterSettings
     public function forSection(string $section): array
     {
         return DB::transaction(function () use ($section) {
-            abort_unless($this->activeRevision(), 503, 'Activate catalog filters before using the filter API.');
-
-            return $this->definitions($section);
+            $revision = $this->activeRevision();
+            abort_unless($revision, 503, 'Activate catalog filters before using the filter API.');
+            // A committed filter change advances the revision in the same transaction.
+            return Cache::remember("catalog:filters:{$revision->version}:$section", 60,
+                fn () => $this->definitions($section));
         });
     }
 

@@ -218,7 +218,10 @@ export async function proxy(request: NextRequest) {
   try {
     const isBlogArticle = /^\/blog\/[^/]+$/.test(normalizedPath);
     const localizedSlug = /^\/(?:products|designers|collections|author|blog\/category)\//.test(pathnameWithoutLocale);
-    const rules = await getSEORedirects(locale, isBlogArticle || localizedSlug);
+    // The Persian rewrite passes through the proxy again with the same path.
+    // Its first pass already looked up the current redirect rules.
+    const internalRewrite = hasLocale && locale === "fa" && request.headers.get("X-NEXT-INTL-LOCALE") === "fa";
+    const rules = await getSEORedirects(locale, !internalRewrite && (isBlogArticle || localizedSlug));
     const sourcePath = (isBlogArticle || localizedSlug) && locale !== defaultLocale ? pathname : pathnameWithoutLocale;
     const match = findSEORedirect(sourcePath, rules, request.url);
     if (match) {
@@ -237,6 +240,11 @@ export async function proxy(request: NextRequest) {
         return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);
       }
       return redirectHome(request, locale);
+    }
+    if (normalizedPath === normalizePath(ACCOUNT_BASE)) {
+      const url = request.nextUrl.clone();
+      url.pathname = localizePath(PageUrls.Website.AccountProfile, locale);
+      return NextResponse.redirect(url);
     }
   }
 

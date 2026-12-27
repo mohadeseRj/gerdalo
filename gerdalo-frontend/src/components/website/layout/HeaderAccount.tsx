@@ -166,6 +166,7 @@ export default function HeaderAccount({
               <Box
                 key={item.id}
                 component={Link}
+                prefetch={false}
                 href={item.href}
                 onClick={() => setOpen(false)}
                 sx={{

@@ -55,7 +55,7 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
     return sum + (validQuantity(value, v.stock, v.is_purchasable) ? Number(value) : 0);
   }, 0);
   return <Box sx={{ bgcolor: 'var(--paper-0)', py: { xs: 3, md: 5 } }}><Section>
-    <Breadcrumbs aria-label={list('breadcrumb')} sx={{ mb: 3 }}><Link href="/products">{list('breadcrumbProducts')}</Link><Typography>{product.title || product.name}</Typography></Breadcrumbs>
+    <Breadcrumbs aria-label={list('breadcrumb')} sx={{ mb: 3 }}><Link href="/products" prefetch={false}>{list('breadcrumbProducts')}</Link><Typography>{product.title || product.name}</Typography></Breadcrumbs>
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) minmax(0,1fr)' }, gap: 4 }}>
       <Paper component="section" aria-label={t('gallery')} sx={{ p: 2, minWidth: 0, border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)' }}>
         <Box tabIndex={0} role="group" aria-label={t('galleryKeys')} onKeyDown={e => {
