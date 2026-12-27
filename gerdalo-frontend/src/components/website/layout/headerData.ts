@@ -208,13 +208,6 @@ export const collectionsMenu: LinksMenuData = {
   },
 };
 
-export const buyerAccountMenu: AccountMenuItem[] = [
-  { id: "account", labelKey: "account", href: PageUrls.Website.Account },
-  { id: "logout", labelKey: "logout", href: "#logout", danger: true },
-];
-
-const studioMenuItem = { id: "studio", labelKey: "studio", href: PageUrls.Website.Studio };
-
 export const adminAccountMenu: AccountMenuItem[] = [
   { id: "panel", labelKey: "panel", href: PageUrls.WebsiteDashboard.Base },
   { id: "logout", labelKey: "logout", href: "#logout", danger: true },
@@ -230,12 +223,11 @@ export function resolveHeaderAuthState(
   return "guest";
 }
 
-export function getAccountMenuForAuthState(authState: HeaderAuthState, canSell = false): AccountMenuItem[] {
+export function getAccountMenuForAuthState(authState: HeaderAuthState): AccountMenuItem[] {
   switch (authState) {
     case "admin":
       return adminAccountMenu;
-    case "buyer":
-      return canSell ? [studioMenuItem, ...buyerAccountMenu] : buyerAccountMenu;
+
     default:
       return [];
   }

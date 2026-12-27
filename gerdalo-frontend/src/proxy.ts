@@ -153,9 +153,9 @@ export async function proxy(request: NextRequest) {
   const pathnameWithoutLocale = hasLocale ? "/" + pathnameSegments.slice(1).join("/") || "/" : pathname;
 
   const normalizedPath = normalizePath(pathnameWithoutLocale);
-  if (normalizedPath === "/wishlist") {
+  if (normalizedPath === "/account/comments" || normalizedPath === "/account/wishlist" || normalizedPath === "/wishlist") {
     const url = request.nextUrl.clone();
-    url.pathname = localizePath(PageUrls.Website.Wishlist, locale);
+    url.pathname = localizePath(normalizedPath === "/account/comments" ? PageUrls.Website.AccountComments : PageUrls.Website.Wishlist, locale);
     return NextResponse.redirect(url, 308);
   }
   const adminPath = canonicalAdminPath(normalizedPath, WEBSITE_DASHBOARD_BASE, hasLocale ? firstSegment : undefined);
@@ -231,7 +231,7 @@ export async function proxy(request: NextRequest) {
     // ignore redirect fetch errors
   }
 
-  if (isAccountRoute(normalizedPath)) {
+  if (isAccountRoute(normalizedPath) || normalizedPath === "/designer-request") {
     if (!isAuthenticated || userTypeFromToken === "admin") {
       if (!isAuthenticated) {
         return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);

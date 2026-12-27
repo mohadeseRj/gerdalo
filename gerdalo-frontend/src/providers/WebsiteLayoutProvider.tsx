@@ -29,6 +29,7 @@ export default function WebsiteLayoutProvider({ children, activeLocales }: Websi
         display: "flex",
         flexDirection: "column",
         minHeight: "100vh",
+        pb: pathname.replace(/\/$/, "") === "/login" ? 0 : { xs: "calc(60px + env(safe-area-inset-bottom))", lg: 0 },
         width: "100%",
         maxWidth: "100%",
         overflowX: "clip",

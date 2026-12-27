@@ -686,6 +686,7 @@ export default function StudioComboSection() {
   return (
     <Box
       component="section"
+      id="studio"
       sx={{
       }}>
       <Section>

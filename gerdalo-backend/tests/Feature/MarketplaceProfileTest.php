@@ -14,6 +14,36 @@ final class MarketplaceProfileTest extends TestCase
 
     private const URL = '/api/fa/v1/account/profile';
 
+    public function test_partial_identity_uniqueness_and_lock(): void
+    {
+        $fixture = ['first_name' => 'First', 'last_name' => 'Last', 'password' => Hash::make('fixture'),
+            'is_active' => true, 'type' => User::TYPE_CUSTOMER];
+        $owner = User::create($fixture);
+        $other = User::create($fixture);
+        $this->actingAs($owner, 'api')->putJson(self::URL, ['display_name' => 'Sample', 'national_id' => '0123456789'])
+            ->assertOk()->assertJsonPath('data.display_name', 'Sample');
+        $this->actingAs($other, 'api')->putJson(self::URL, ['national_id' => '0123456789'])->assertUnprocessable();
+        $this->putJson(self::URL, ['national_id' => '1111111111'])->assertUnprocessable();
+        $owner->forceFill(['designer_application' => ['id' => 'fixture']])->save();
+        $this->actingAs($owner, 'api')->putJson(self::URL, ['first_name' => 'Changed'])->assertUnprocessable();
+        $this->putJson(self::URL, ['national_id' => null])->assertUnprocessable();
+        $this->putJson(self::URL, ['display_name' => 'New'])->assertOk()->assertJsonPath('data.identity_locked', true);
+    }
+
+    public function test_logout_all_revokes_both_tokens(): void
+    {
+        $user = User::create(['first_name' => 'First', 'last_name' => 'Last', 'password' => Hash::make('fixture'),
+            'is_active' => true, 'type' => User::TYPE_CUSTOMER]);
+        $first = auth('api')->login($user);
+        $second = auth('api')->login($user);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($first)->postJson('/api/fa/v1/account/logout-all')->assertOk();
+        foreach ([$first, $second] as $token) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($token)->getJson(self::URL)->assertUnauthorized();
+        }
+    }
+
     public function test_personal_information_can_only_be_read_and_saved_by_its_owner(): void
     {
         $fixture = ['last_name' => 'Fixture', 'password' => Hash::make('Profile-fixture-123'), 'is_active' => true];

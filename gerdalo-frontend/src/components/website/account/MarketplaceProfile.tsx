@@ -26,7 +26,7 @@ export default function MarketplaceProfile() {
   const t = useTranslations("common.marketplaceProfile");
   const loginText = useTranslations("common.auth.modal");
   const locale = useLocale();
-  const { user, loading } = useAuth();
+  const { user, loading, refreshUser } = useAuth();
   const endpoint = `/${locale}/v1/account/seller-application`;
   const [state, setState] = useState<ApplicationState>();
   const [loadError, setLoadError] = useState(false);
@@ -74,6 +74,7 @@ export default function MarketplaceProfile() {
         method: "POST", requiresAuth: true, body: JSON.stringify(answers), disable401Redirect: true,
       });
       setState(data);
+      void refreshUser();
       setOpen(false);
     } catch (error) {
       if (error instanceof ApiError && error.status === 422 && Object.values(error.errors ?? {}).flat().includes("identity_required")) {
@@ -115,6 +116,7 @@ export default function MarketplaceProfile() {
             ) : <Typography>{t("noNotifications")}</Typography>}
           </Stack>
           {state.level === 2 && <Button component={Link} href={PageUrls.Website.Studio} variant="contained" sx={{ alignSelf: "start" }}>{t("studio")}</Button>}
+          {state.required_identity.length > 0 && <Button component={Link} href={PageUrls.Website.AccountProfile}>{t("personalInformation")}</Button>}
           {(state.status === null || state.status === "rejected") && state.required_identity.length > 0 && (
             <Alert severity="warning">{t("identityRequired", { fields: state.required_identity.map((field) => t(`fields.${field}`)).join("، ") })}</Alert>
           )}

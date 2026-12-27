@@ -31,7 +31,17 @@ class UserProfileRepo
                 return $this->errorResponse('UNAUTHENTICATED', 'Unauthenticated.', 401);
             }
 
-            $user->update($request->only($this->allowedFields));
+            $fields = $request->only($this->allowedFields);
+            if (!$user->isAdmin()) {
+                unset($fields['phone']);
+                \Illuminate\Support\Facades\DB::transaction(function () use ($user, $fields) {
+                    $current = User::lockForUpdate()->findOrFail($user->id);
+                    \Modules\Users\Support\MarketplaceIdentity::apply($current, $fields);
+                });
+                $user->refresh();
+            } else {
+                $user->update($fields);
+            }
             $user->load(['avatar:id,path,disk']);
 
             Log::info('User profile updated', ['user_id' => $user->id]);
@@ -41,6 +51,8 @@ class UserProfileRepo
                 'PROFILE_UPDATED',
                 'Profile updated successfully.'
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Profile update failed', [
                 'user_id' => Auth::id(),

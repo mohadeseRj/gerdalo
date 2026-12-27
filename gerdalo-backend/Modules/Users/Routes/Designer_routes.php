@@ -22,9 +22,13 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
     ->prefix('api/{lang}/v1/account')->group(function () {
         Route::get('profile', [MarketplaceProfileController::class, 'show']);
         Route::put('profile', [MarketplaceProfileController::class, 'update']);
+        Route::post('logout-all', [MarketplaceProfileController::class, 'logoutAll']);
         Route::get('address-locations', [MarketplaceAddressController::class, 'locations']);
         Route::get('addresses', [MarketplaceAddressController::class, 'index']);
         Route::post('addresses', [MarketplaceAddressController::class, 'store'])->middleware('throttle:20,1,marketplace-addresses');
+        Route::put('addresses/{address}', [MarketplaceAddressController::class, 'store'])->whereNumber('address');
+        Route::put('addresses/{address}/default', [MarketplaceAddressController::class, 'makeDefault'])->whereNumber('address');
+        Route::delete('addresses/{address}', [MarketplaceAddressController::class, 'destroy'])->whereNumber('address');
         Route::get('orders', [MarketplaceOrderController::class, 'index']);
         Route::get('comments', [MarketplaceCommentController::class, 'index']);
         Route::get('notifications', [MarketplaceNotificationController::class, 'index']);

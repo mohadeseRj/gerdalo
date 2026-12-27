@@ -5,17 +5,20 @@ import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } fro
 import { useLocale, useTranslations } from "next-intl";
 import { JalaliDatePicker } from "@/components/common/JalaliDatePicker";
 import { useAuth } from "@/contexts/AuthContext";
+import { Link } from "@/i18n/routing";
 import { identitySavedEvent } from "@/components/website/account/MarketplaceProfile";
 import apiClient, { ApiError } from "@/lib/api-client";
 
 const identityFields = ["first_name", "last_name", "national_id"] as const;
 const genders = ["female", "male"] as const;
-type Profile = Record<(typeof identityFields)[number] | "birth_date" | "gender" | "contact_email", string | null>;
+type Profile = Record<(typeof identityFields)[number] | "birth_date" | "gender" | "contact_email" | "display_name", string | null>
+  & { identity_locked: boolean };
 
 export default function PersonalInformationForm() {
   const t = useTranslations("common.marketplaceProfile");
   const locale = useLocale();
-  const { user, loading, refreshUser } = useAuth();
+  const { user, loading, refreshUser, logout } = useAuth();
+  const [leaving, setLeaving] = useState(false);
   const userId = user?.id;
   const endpoint = `/${locale}/v1/account/profile`;
   const [profile, setProfile] = useState<Profile>();
@@ -65,6 +68,20 @@ export default function PersonalInformationForm() {
   }
 
   const fieldError = (field: keyof Profile) => errors?.[field]?.length ? t(`fieldErrors.${field}`) : undefined;
+  const missing = profile ? [...identityFields, "birth_date", "gender", "contact_email"] as const : [];
+  const remaining = missing.filter(field => !profile?.[field]).map(field => t("fields." + field));
+
+  async function logoutAll() {
+    if (!window.confirm(t("confirmAll"))) return;
+    setLeaving(true);
+    try {
+      await apiClient(`/${locale}/v1/account/logout-all`, { method: "POST", requiresAuth: true, disable401Redirect: true });
+      await logout();
+    } catch {
+      setStatus("error");
+      setLeaving(false);
+    }
+  }
 
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
@@ -74,15 +91,21 @@ export default function PersonalInformationForm() {
           <Alert severity="error" action={<Button onClick={() => setRetry((count) => count + 1)}>{t("retry")}</Button>}>{t("error")}</Alert>
         ) : profile ? (
           <Stack component="form" onSubmit={save} spacing={2.5}>
+            {!!remaining.length && <Alert severity="info">{t("remaining", { fields: remaining.join(locale === "fa" ? "، " : ", ") })}</Alert>}
+            {profile.identity_locked && <Alert severity="info">{t("locked")}</Alert>}
             {status && <Alert severity={status === "saved" ? "success" : "error"}>{t(status)}</Alert>}
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" } }}>
               {identityFields.map((field) => (
                 <TextField key={field} name={field} label={t(`fields.${field}`)} value={profile[field] ?? ""}
-                  required={field !== "national_id"} disabled={saving} onChange={(event) => change(field, event.target.value)}
+                  disabled={saving || profile.identity_locked} onChange={(event) => change(field, event.target.value)}
                   error={!!fieldError(field)} helperText={fieldError(field)}
                   autoComplete={field === "first_name" ? "given-name" : field === "last_name" ? "family-name" : "off"}
                   slotProps={{ htmlInput: field === "national_id" ? { dir: "ltr", inputMode: "numeric", maxLength: 10 } : { maxLength: 100 } }} />
               ))}
+              <TextField name="display_name" label={t("fields.display_name")} value={profile.display_name ?? ""}
+                placeholder={profile.first_name ?? ""} disabled={saving} onChange={event => change("display_name", event.target.value)}
+                error={!!fieldError("display_name")} helperText={fieldError("display_name")} />
+              <TextField label={t("phone")} value={user?.phone ?? ""} disabled slotProps={{ htmlInput: { dir: "ltr" } }} />
               {locale === "fa" ? (
                 <JalaliDatePicker label={t("fields.birth_date")} value={profile.birth_date ?? ""} size="medium"
                   disabled={saving} onChange={(value) => change("birth_date", value)}
@@ -104,6 +127,8 @@ export default function PersonalInformationForm() {
                 slotProps={{ htmlInput: { dir: "ltr", maxLength: 190 } }} />
             </Box>
             <Button type="submit" variant="contained" loading={saving} sx={{ alignSelf: "flex-start" }}>{t("save")}</Button>
+            <Button component={Link} href="/contact/">{t("contact")}</Button>
+            <Button color="error" loading={leaving} onClick={logoutAll}>{t("logoutAll")}</Button>
           </Stack>
         ) : loading || userId ? <Typography role="status">{t("loading")}</Typography> : null}
       </Stack>

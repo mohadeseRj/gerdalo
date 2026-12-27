@@ -91,7 +91,7 @@ export default function AccountNotifications() {
                       <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", width: "100%" }}>
                         {notice.message ?? t("approvedMessage")}
                       </Typography>
-                      {notice.kind !== "announcement" && <Button component={Link} href={PageUrls.Website.Account}>{t("viewProfile")}</Button>}
+                      {notice.kind !== "announcement" && <Button component={Link} href={PageUrls.Website.AccountProfile}>{t("viewProfile")}</Button>}
                     </Stack>
                   </AccordionDetails>
                 </Accordion>

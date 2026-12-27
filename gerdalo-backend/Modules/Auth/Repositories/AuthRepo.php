@@ -830,6 +830,7 @@ class AuthRepo
             'about' => $user->about,
             'type' => $user->type,
             'can_sell' => DesignerAccess::allowsPanel($user),
+            'designer_status' => $user->designer_status,
             'role_ids' => $roleIds,
             'roles' => $roles,
             'permissions' => $permissions,

@@ -18,6 +18,8 @@ final class MarketplaceProfileController extends Controller
 
         return $this->panelData([
             'first_name' => $user->first_name,
+            'display_name' => $user->display_name,
+            'identity_locked' => (bool) $user->designer_application,
             'last_name' => $user->last_name,
             'national_id' => $user->national_id,
             'birth_date' => $user->birth_date?->format('Y-m-d'),
@@ -36,13 +38,26 @@ final class MarketplaceProfileController extends Controller
         }
         $fields = $request->validate([
             ...MarketplaceIdentity::RULES,
+            'first_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'display_name' => ['nullable', 'string', 'max:100'],
             'national_id' => array_replace(MarketplaceIdentity::RULES['national_id'], ['nullable']),
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'gender' => ['nullable', 'string', Rule::in(self::GENDERS)],
             'contact_email' => ['nullable', 'string', 'email', 'max:190'],
         ]);
-        \Illuminate\Support\Facades\DB::transaction(fn () => $request->user()->forceFill($fields)->save());
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $fields) {
+            $user = \Modules\Users\Models\User::lockForUpdate()->findOrFail($request->user()->id);
+            MarketplaceIdentity::apply($user, $fields);
+            $request->user()->refresh();
+        });
 
         return $this->show($request);
+    }
+
+    public function logoutAll(Request $request): JsonResponse
+    {
+        $request->user()->increment('session_version');
+        return $this->panelData([]);
     }
 }

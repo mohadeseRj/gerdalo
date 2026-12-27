@@ -9,9 +9,10 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { useLocale, useTranslations } from "next-intl";
 import apiClient, { ApiError } from "@/lib/api-client";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   identityFields, locationName, type AddressCity, type AddressCreated,
-  type AddressProvince, type IdentityField, type MapPoint,
+  type AddressProvince, type IdentityField, type MapPoint, type SavedAddress,
 } from "./addressTypes";
 
 const AddressMap = dynamic(() => import("./AddressMap"), {
@@ -29,24 +30,29 @@ const lengths: Record<Field, number> = {
 };
 
 type Props = {
+  address?: SavedAddress;
   locations: AddressProvince[];
   requiredIdentity: IdentityField[];
   onClose: () => void;
   onSaved: (result: AddressCreated) => void;
 };
 
-export default function AddressDialog({ locations, requiredIdentity, onClose, onSaved }: Props) {
+export default function AddressDialog({ locations, requiredIdentity, onClose, onSaved, address }: Props) {
   const t = useTranslations("common.accountAddresses");
+  const { user } = useAuth();
   const locale = useLocale();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
-  const [step, setStep] = useState<"location" | "details">("location");
-  const [province, setProvince] = useState<AddressProvince | null>(null);
-  const [city, setCity] = useState<AddressCity | null>(null);
-  const [point, setPoint] = useState<MapPoint | null>(null);
-  const [missingIdentity, setMissingIdentity] = useState(requiredIdentity);
-  const [details, setDetails] = useState<Partial<Record<Field, string>>>({});
-  const [otherRecipient, setOtherRecipient] = useState(false);
+  const [step, setStep] = useState<"location" | "map" | "details">(address ? "details" : "location");
+  const [noPlate, setNoPlate] = useState(!!address?.no_plate);
+  const [isDefault, setDefault] = useState(!!address?.is_default);
+  const [mapFailed, setMapFailed] = useState(false);
+  const [province, setProvince] = useState<AddressProvince | null>(locations.find(item => item.id === address?.province_id) ?? null);
+  const [city, setCity] = useState<AddressCity | null>(province?.cities.find(item => item.id === address?.city_id) ?? null);
+  const [point, setPoint] = useState<MapPoint | null>(address?.latitude != null && address.longitude != null ? { latitude: address.latitude, longitude: address.longitude } : null);
+  const [missingIdentity, setMissingIdentity] = useState<IdentityField[]>(requiredIdentity.filter(field => field !== "national_id"));
+  const [details, setDetails] = useState<Partial<Record<Field, string>>>({ ...address, plate: address?.plate ?? "", unit: address?.unit ?? "" });
+  const [otherRecipient, setOtherRecipient] = useState(!!address?.recipient_is_other);
   const [errors, setErrors] = useState<Record<string, string[]>>();
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -60,8 +66,13 @@ export default function AddressDialog({ locations, requiredIdentity, onClose, on
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!province || !city || !point || saving) return;
+    if (!province || !city || saving) return;
     if (step === "location") {
+      setStep("map");
+      return;
+    }
+    if (step === "map") {
+      if (!point || mapFailed) return;
       setStep("details");
       return;
     }
@@ -71,9 +82,9 @@ export default function AddressDialog({ locations, requiredIdentity, onClose, on
     setSaving(true);
     const form = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      const { data } = await apiClient<{ data: AddressCreated }>(`/${locale}/v1/account/addresses`, {
-        method: "POST", requiresAuth: true, disable401Redirect: true,
-        body: JSON.stringify({ ...form, province_id: province.id, city_id: city.id, ...point, recipient_is_other: otherRecipient }),
+      const { data } = await apiClient<{ data: AddressCreated }>(`/${locale}/v1/account/addresses${address ? "/" + address.id : ""}`, {
+        method: address ? "PUT" : "POST", requiresAuth: true, disable401Redirect: true,
+        body: JSON.stringify({ ...form, province_id: province.id, city_id: city.id, ...point, no_plate: noPlate, is_default: isDefault, recipient_is_other: otherRecipient }),
       });
       onSaved(data);
     } catch (error) {
@@ -120,7 +131,7 @@ export default function AddressDialog({ locations, requiredIdentity, onClose, on
     <Dialog open fullWidth fullScreen={fullScreen} maxWidth="sm" onClose={() => { if (!saving) onClose(); }}
       aria-labelledby="add-address-title">
       <Box component="form" onSubmit={submit} sx={{ display: "flex", flexDirection: "column", minHeight: 0, height: "100%" }}>
-        <DialogTitle id="add-address-title">{t(step === "location" ? "locationStep" : "detailsStep")}</DialogTitle>
+        <DialogTitle id="add-address-title">{t(step === "location" ? "locationStep" : step === "map" ? "mapStep" : "detailsStep")}</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5}>
             {failed && <Alert severity="error">{t("error")}</Alert>}
@@ -137,29 +148,38 @@ export default function AddressDialog({ locations, requiredIdentity, onClose, on
                     onChange={(_, selected) => { setCity(selected); setPoint(null); setErrors(undefined); }}
                     renderInput={(params) => <TextField {...params} label={t("city")} required />} />
                 </Box>
-                {city && (
-                  <>
-                    <Typography color="text.secondary" role="status">{t(point ? "pointSelected" : "mapInstruction")}</Typography>
-                    <AddressMap key={city.id} city={city} point={point} onSelect={setPoint} />
-                  </>
-                )}
+              </>
+            ) : step === "map" && city ? (
+              <>
+                <Typography color="text.secondary" role="status">{t(point ? "pointSelected" : "mapInstruction")}</Typography>
+                <AddressMap key={city.id} city={city} cities={locations.flatMap(item => item.cities)}
+                  point={point} onSelect={setPoint} onFailure={setMapFailed} />
+                <Button onClick={() => { setPoint(null); setStep("details"); }}>{t("withoutMap")}</Button>
               </>
             ) : (
               <>
-                {!!missingIdentity.length && <Box sx={grid}>{missingIdentity.map(field)}</Box>}
-                <Box sx={grid}>{postalFields.map(field)}</Box>
-                <FormControlLabel control={<Checkbox checked={otherRecipient} disabled={saving}
-                  onChange={(_, checked) => setOtherRecipient(checked)} />} label={t("otherRecipient")} />
+                {province && city && <Typography>{t("location", { province: locationName(province, locale), city: locationName(city, locale) })}</Typography>}
+                <Stack direction="row">
+                  <Button onClick={() => setStep("location")}>{t("changeCity")}</Button>
+                  <Button onClick={() => setStep("map")}>{t("editLocation")}</Button>
+                </Stack>
+                {!otherRecipient && !!missingIdentity.length && <Box sx={grid}>{missingIdentity.map(field)}</Box>}
+                {!otherRecipient && <Typography>{user?.full_name} <bdi>{user?.phone}</bdi></Typography>}
+                <Box sx={grid}>{postalFields.filter(name => name !== "plate" || !noPlate).map(field)}</Box>
+                <FormControlLabel control={<Checkbox checked={noPlate} onChange={(_, checked) => setNoPlate(checked)} />} label={t("noPlate")} />
+                <FormControlLabel control={<Checkbox checked={!otherRecipient} disabled={saving}
+                  onChange={(_, checked) => setOtherRecipient(!checked)} />} label={t("otherRecipient")} />
                 {otherRecipient && <Box sx={grid}>{recipientFields.map(field)}</Box>}
+                <FormControlLabel control={<Checkbox checked={isDefault} disabled={address?.is_default} onChange={(_, checked) => setDefault(checked)} />} label={t("default")} />
               </>
             )}
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button type="button" disabled={saving}
-            onClick={() => step === "details" ? setStep("location") : onClose()}>{t(step === "details" ? "back" : "cancel")}</Button>
-          <Button type="submit" variant="contained" loading={saving} disabled={!province || !city || !point}>
-            {t(step === "location" ? "confirmLocation" : "save")}
+            onClick={() => step === "details" ? setStep("map") : step === "map" ? setStep("location") : onClose()}>{t(step === "location" ? "cancel" : "back")}</Button>
+          <Button type="submit" variant="contained" loading={saving} disabled={!province || !city || (step === "map" && (!point || mapFailed))}>
+            {t(step === "location" ? "continue" : step === "map" ? "confirmLocation" : "save")}
           </Button>
         </DialogActions>
       </Box>

@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "@/i18n/routing";
 import apiClient, { ApiError } from "@/lib/api-client";
-import { isAllowedLoginRedirect, ACCOUNT_BASE, STUDIO_BASE, withLocalePrefix } from "@/lib/redirects";
+import { isAllowedLoginRedirect, STUDIO_BASE, withLocalePrefix } from "@/lib/redirects";
 import { normalizeDigits } from "@/lib/marketplace-format";
 import authService from "@/services/auth.service";
 
@@ -78,7 +78,7 @@ export default function MarketplaceLogin() {
     navigating.current = true;
     sessionStorage.removeItem(storageKey);
     sessionStorage.removeItem(editedKey);
-    const target = designer ? user.can_sell ? STUDIO_BASE : ACCOUNT_BASE : origin;
+    const target = designer ? user.can_sell ? STUDIO_BASE : "/designer-request/" : origin;
     window.location.replace(withLocalePrefix(target, locale));
   }, [loading, user, ready, designer, origin, locale]);
 

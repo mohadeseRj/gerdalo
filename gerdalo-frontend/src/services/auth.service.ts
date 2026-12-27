@@ -60,19 +60,18 @@ class AuthService {
    * Logout user
    */
   async logout(locale: string = "fa"): Promise<void> {
+    const token = this.getToken();
+    this.clearAuth();
     try {
-      // Avoid unnecessary API calls if there's no active session
-      if (this.isAuthenticated()) {
+      if (token) {
         await apiClient(`/${locale}/v1/auth/logout`, {
           method: "POST",
-          requiresAuth: true,
+          headers: { Authorization: "Bearer " + token },
           disable401Redirect: true,
         });
       }
     } catch (error) {
       console.error("Logout error:", error);
-    } finally {
-      this.clearAuth();
     }
   }
 

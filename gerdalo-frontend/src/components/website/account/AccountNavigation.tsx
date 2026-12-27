@@ -1,5 +1,10 @@
 "use client";
 
+import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
+import BrushOutlinedIcon from "@mui/icons-material/BrushOutlined";
+import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
+import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
@@ -13,20 +18,20 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, usePathname } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
+import { accountMenu } from "@/lib/account-menu";
 
-const pages = [
-  { href: PageUrls.Website.Account, label: "marketplaceProfile.personalInformation", icon: PersonOutlineIcon },
-  { href: PageUrls.Website.AccountAddresses, label: "accountAddresses.title", icon: LocationOnOutlinedIcon },
-  { href: PageUrls.Website.Orders, label: "accountOrders.title", icon: ReceiptLongOutlinedIcon },
-  { href: PageUrls.Website.Wishlist, label: "accountWishlist.title", icon: FavoriteBorderIcon },
-  { href: PageUrls.Website.AccountComments, label: "accountComments.title", icon: ChatBubbleOutlineIcon },
-  { href: PageUrls.Website.AccountNotifications, label: "marketplaceNotifications.title", icon: NotificationsNoneIcon },
-] as const;
+const icons = {
+  dashboard: DashboardOutlinedIcon, profile: PersonOutlineIcon, addresses: LocationOnOutlinedIcon,
+  orders: ReceiptLongOutlinedIcon, designs: BrushOutlinedIcon, requests: AssignmentOutlinedIcon,
+  favorites: FavoriteBorderIcon, reviews: ChatBubbleOutlineIcon, notifications: NotificationsNoneIcon,
+  seller: BrushOutlinedIcon,
+};
 
 export default function AccountNavigation({ fullWidth = false, onSelect }: { fullWidth?: boolean; onSelect?: () => void }) {
   const t = useTranslations("common");
   const pathname = usePathname().replace(/\/$/, "");
-  const { isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
+  const { unreadCount } = useMarketplaceNotifications();
   const [leaving, setLeaving] = useState(false);
   const rowSx = fullWidth ? { borderRadius: 0, minHeight: 56, px: 3 } : { borderRadius: 2 };
 
@@ -41,14 +46,21 @@ export default function AccountNavigation({ fullWidth = false, onSelect }: { ful
   }
 
   return (
-    <List component="nav" disablePadding aria-label={t("marketplaceProfile.navigation")}>
-      {pages.map(({ href, label, icon: Icon }) => {
+    <List component="nav" disablePadding aria-label={t("marketplaceProfile.navigation")} sx={{ "&:lang(fa)": { "--account-arrow": "rotate(180deg)" } }}>
+      {accountMenu(!!user?.can_sell).map(({ href, label, id }) => {
+        const Icon = icons[id];
+        const profile = href === PageUrls.Website.AccountProfile;
+        const status = user?.designer_status;
         const selected = pathname === href.replace(/\/$/, "");
         return (
           <ListItemButton key={href} component={Link} href={href} selected={selected} onNavigate={onSelect}
             aria-current={selected ? "page" : undefined} sx={rowSx}>
             <ListItemIcon sx={{ minWidth: 36 }}><Icon fontSize="small" /></ListItemIcon>
-            <ListItemText primary={t(label)} />
+            <ListItemText primary={profile && user?.full_name ? user.full_name : t(label)}
+              secondary={profile && status && !user?.can_sell ? t("marketplaceProfile." + status) : undefined}
+              sx={{ overflowWrap: "anywhere" }} />
+            {profile && <ArrowForwardIosIcon fontSize="small" sx={{ transform: "var(--account-arrow)" }} />}
+            {href === PageUrls.Website.AccountNotifications && unreadCount > 0 && unreadCount}
           </ListItemButton>
         );
       })}

@@ -24,7 +24,7 @@ class OptionalJwtAuth
 
         try {
             $user = JWTAuth::parseToken()->authenticate();
-            if ($user) {
+            if ($user && (int) JWTAuth::getPayload()->get('session_version') === (int) $user->session_version) {
                 Auth::guard('api')->setUser($user);
             }
         } catch (JWTException) {

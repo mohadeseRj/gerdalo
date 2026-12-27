@@ -21,6 +21,10 @@ class EnsureUserIsActive
             ], 401);
         }
 
+        if ($request->bearerToken() && (int) Auth::guard('api')->payload()->get('session_version') !== (int) $user->session_version) {
+            return response()->json(['code' => 'UNAUTHENTICATED'], 401);
+        }
+
         if (! $user->is_active) {
             try {
                 Auth::guard('api')->logout();

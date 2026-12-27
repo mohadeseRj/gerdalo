@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/routing";
-import Avatar from "@mui/material/Avatar";
+import AccountNavigation from "../account/AccountNavigation";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -23,8 +23,6 @@ import type { AccountMenuItemView, HeaderAuthState } from "./headerData";
 
 type HeaderAccountProps = {
   authState: HeaderAuthState;
-  userName: string;
-  avatarUrl: string | null;
   buyerLabel: string;
   adminLabel: string;
   guestLabel: string;
@@ -34,8 +32,6 @@ type HeaderAccountProps = {
 
 export default function HeaderAccount({
   authState,
-  userName,
-  avatarUrl,
   buyerLabel,
   adminLabel,
   guestLabel,
@@ -103,22 +99,7 @@ export default function HeaderAccount({
             bgcolor: "var(--paper-100)",
           },
         }}>
-        <Avatar
-          src={avatarUrl ?? undefined}
-          alt={userName}
-          sx={{
-            width: 30,
-            height: 30,
-            bgcolor: YELLOW,
-            color: ON_ACCENT,
-            fontSize: 13,
-            fontWeight: 800,
-          }}>
-          {userName.slice(0, 1)}
-        </Avatar>
-        <Box component="span" sx={{ fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>
-          {label}
-        </Box>
+        <PersonOutlineIcon aria-label={label} />
         <ExpandMoreIcon
           sx={{
             fontSize: 18,
@@ -134,7 +115,9 @@ export default function HeaderAccount({
           position: "absolute",
           top: "calc(100% + 10px)",
           insetInlineEnd: 0,
-          minWidth: 220,
+          minWidth: 290,
+          maxHeight: "calc(100dvh - 100px)",
+          overflowY: "auto",
           bgcolor: WHITE,
           border: `1px solid ${BORDER}`,
           borderRadius: radii.md,
@@ -147,7 +130,7 @@ export default function HeaderAccount({
           transition: "opacity 0.18s ease, visibility 0.18s ease, transform 0.18s ease",
           zIndex: 1300,
         }}>
-        <Stack>
+        {authState === "buyer" ? <AccountNavigation onSelect={() => setOpen(false)} /> : <Stack>
           {menuItems.map((item) => {
             if (item.danger) {
               return (
@@ -199,7 +182,7 @@ export default function HeaderAccount({
               </Box>
             );
           })}
-        </Stack>
+        </Stack>}
       </Box>
     </Box>
   );

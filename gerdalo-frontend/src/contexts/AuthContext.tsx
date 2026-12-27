@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const userType = nextUser.type ?? response.data.user?.type ?? "";
           const base = getPostLoginPath(userType);
           const redirectPath = options?.designer
-            ? nextUser.can_sell ? PageUrls.Website.Studio : PageUrls.Website.Account
+            ? nextUser.can_sell ? PageUrls.Website.Studio : "/designer-request/"
             : options?.redirect;
           const target = isAllowedLoginRedirect(redirectPath, userType === "admin") ? redirectPath : base;
           if ("otp" in credentials) {
@@ -117,16 +117,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [router, locale],
   );
 
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key === "auth_token" && !event.newValue) window.location.replace(withLocalePrefix("/", locale));
+    }
+    function check(event: PageTransitionEvent) {
+      if (event.persisted && user && !authService.isAuthenticated()) window.location.replace(withLocalePrefix("/", locale));
+    }
+    window.addEventListener("storage", sync);
+    window.addEventListener("pageshow", check);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [locale, user]);
+
   const logout = useCallback(async () => {
     authEpochRef.current += 1;
     try {
       await authService.logout(locale);
       setUser(null);
-      router.push(PageUrls.Website.Home);
+      window.location.replace(withLocalePrefix("/", locale));
     } catch (error) {
       console.error("Logout error:", error);
       setUser(null);
-      router.push(PageUrls.Website.Home);
+      window.location.replace(withLocalePrefix("/", locale));
     }
   }, [locale, router]);
 

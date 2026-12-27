@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/routing";
+import Button from "@mui/material/Button";
 import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Collapse from "@mui/material/Collapse";
@@ -35,6 +36,10 @@ import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
 import HeaderMegaMenuPanel from "./HeaderMegaMenuPanel";
 import HeaderSearch from "./HeaderSearch";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
+import GridViewOutlinedIcon from "@mui/icons-material/GridViewOutlined";
+import BrushOutlinedIcon from "@mui/icons-material/BrushOutlined";
+import AccountNavigation from "../account/AccountNavigation";
 import { getAccountMenuForAuthState, getAccountMenuTranslationKey, HEADER_MAIN_NAV, productsMenu, resolveHeaderAuthState } from "./headerData";
 
 const MEGA_CLOSE_DELAY_MS = 180;
@@ -44,6 +49,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   const notificationText = useTranslations("common.marketplaceNotifications");
   const { unreadCount } = useMarketplaceNotifications();
   const pathname = usePathname();
+  const accountText = useTranslations("common.marketplaceProfile");
   const theme = useTheme();
   const desktopHeader = useMediaQuery(theme.breakpoints.up("lg"));
   const isRtl = theme.direction === "rtl";
@@ -67,7 +73,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   const accountMenu =
     authState === "guest"
       ? []
-      : getAccountMenuForAuthState(authState, user?.can_sell).map((item) => ({
+      : getAccountMenuForAuthState(authState).map((item) => ({
           ...item,
           label: t(`${getAccountMenuTranslationKey(authState)}.${item.labelKey}`),
         }));
@@ -370,6 +376,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                 <DarkMode variant="public" />
               </Box>
 
+              {authState === "guest" && <Button sx={{ display: { lg: "none" } }} onClick={openLogin}>{accountText("login")}</Button>}
               {isMarketplaceUser && (
                 <>
                   <IconButton
@@ -380,7 +387,8 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                     <FavoriteBorderIcon />
                   </IconButton>
 
-                  <IconButton component={Link} prefetch={false} href={PageUrls.Website.Cart} aria-label={t("cart")} sx={iconBtnSx}>
+                  <IconButton component={Link} prefetch={false} href={PageUrls.Website.Cart} aria-label={t("cart")}
+                    sx={{ ...iconBtnSx, display: { xs: "none", lg: "inline-flex" } }}>
                     <ShoppingBagOutlinedIcon />
                   </IconButton>
                   {unreadCount > 0 && (
@@ -399,11 +407,9 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               <Box sx={{ display: { xs: "none", lg: "block" }, ms: 0.5 }}>
                 <HeaderAccount
                   authState={authState}
-                  userName={user?.full_name || user?.email || ""}
-                  avatarUrl={user?.avatar?.url ?? null}
                   buyerLabel={t("myAccount")}
                   adminLabel={t("adminPanel")}
-                  guestLabel={t("signInRegister")}
+                  guestLabel={accountText("login")}
                   menuItems={accountMenu}
                   onLogout={handleLogout}
                 />
@@ -578,21 +584,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                 }}>
                 {t("wishlist")}
               </Box>
-              <Box
-                component={Link} prefetch={false}
-                href={PageUrls.Website.Cart}
-                onClick={() => setMobileOpen(false)}
-                sx={{
-                  color: MUTED,
-                  borderRadius: radii.md,
-                  px: 2,
-                  py: 1.5,
-                  fontWeight: 700,
-                  fontSize: 14,
-                  textDecoration: "none",
-                }}>
-                {t("cart")}
-              </Box>
+
             </>
           )}
 
@@ -623,7 +615,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                 fontFamily: "inherit",
                 width: "100%",
               }}>
-              {t("signInRegister")}
+              {accountText("login")}
             </Box>
           ) : (
             <>
@@ -631,7 +623,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               <Typography sx={{ px: 2, pt: 1, pb: 0.5, color: MUTED, fontSize: 12, fontWeight: 700 }}>
                 {authState === "admin" ? t("adminPanel") : t("myAccount")}
               </Typography>
-              {accountMenu.map((item) =>
+              {isMarketplaceUser ? <AccountNavigation onSelect={() => setMobileOpen(false)} /> : accountMenu.map((item) =>
                 item.danger ? (
                   <Box
                     key={item.id}
@@ -687,6 +679,21 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
           )}
         </Stack>
       </Drawer>
+      {pathname.replace(/\/$/, "") !== "/login" && (
+        <Stack component="nav" direction="row" sx={{
+          position: "fixed", insetInline: 0, bottom: 0, zIndex: 1100, display: { lg: "none" },
+          bgcolor: "var(--paper-0)", borderTop: "1px solid var(--line)", pb: "env(safe-area-inset-bottom)",
+          "& a, & button": { flex: 1, minWidth: 0, px: 0, minHeight: 60, fontSize: 11, flexDirection: "column", gap: 0.5 },
+        }}>
+          <Button component={Link} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>
+          <Button onClick={() => setMobileOpen(true)}><GridViewOutlinedIcon />{accountText("categories")}</Button>
+          <Button component={Link} href="/#studio"><BrushOutlinedIcon />{accountText("design")}</Button>
+          <Button component={Link} href={PageUrls.Website.Cart}><ShoppingBagOutlinedIcon />{t("cart")}</Button>
+          <Button onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
+            <PersonOutlineIcon />{t("myAccount")}
+          </Button>
+        </Stack>
+      )}
       {isMarketplaceUser && (
         <MobileAccountDialog open={mobileAccountOpen && !desktopHeader} onClose={() => setMobileAccountOpen(false)} />
       )}

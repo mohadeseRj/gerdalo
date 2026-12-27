@@ -1,14 +1,6 @@
-import Stack from "@mui/material/Stack";
-import MarketplaceProfile from "@/components/website/account/MarketplaceProfile";
-import PersonalInformationForm from "@/components/website/account/PersonalInformationForm";
+import { redirect } from "next/navigation";
 
-export const metadata = { robots: { index: false, follow: false } };
-
-export default function AccountPage() {
-  return (
-    <Stack spacing={3}>
-      <PersonalInformationForm />
-      <MarketplaceProfile />
-    </Stack>
-  );
+export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  redirect(locale === "en" ? "/en/account/profile/" : "/account/profile/");
 }

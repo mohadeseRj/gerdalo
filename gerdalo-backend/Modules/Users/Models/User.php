@@ -73,6 +73,8 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'password',
         'remember_token',
         'national_id',
+        'national_id_key',
+        'session_version',
         'birth_date',
         'gender',
         'contact_email',
@@ -257,6 +259,7 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         return [
             'type' => $this->type,
             'roles' => $roles,
+            'session_version' => (int) $this->session_version,
         ];
     }
 

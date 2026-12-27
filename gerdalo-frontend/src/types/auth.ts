@@ -19,6 +19,7 @@ export interface User {
   about?: string | null;
   type: 'customer' | 'designer' | 'admin';
   can_sell?: boolean;
+  designer_status?: "pending_review" | "approved" | "rejected" | "disabled" | null;
   role_ids: number[];
   roles?: { id: number; name: string; display_name: string }[];
   permissions?: string[];
