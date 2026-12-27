@@ -3,6 +3,7 @@
 return [
     'local_panel_password' => env('LOCAL_PANEL_PASSWORD'),
     'marketplace_sms' => env('MARKETPLACE_SMS_DRIVER', 'kavenegar'),
+    'notice_preview' => env('NOTICE_PREVIEW', false),
 
     'kavenegar' => [
         'key' => env('KAVENEGAR_API_KEY'),

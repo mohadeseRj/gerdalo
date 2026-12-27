@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { hasPermission, SIDEBAR_PERMISSIONS } from "@/lib/permissions";
+import NoticeManagement from "./NoticeManagement";
 
 interface Recipient {
   id: number;
@@ -99,8 +100,8 @@ export default function AdminMarketplaceNotifications() {
   return (
     <Stack spacing={2.5} sx={{ maxWidth: 760 }}>
       <Typography component="h1" variant="h5" fontWeight={800}>{t("title")}</Typography>
-      {loading ? <Typography role="status">{t("loading")}</Typography> :
-        !canSend ? <Alert severity="error">{t("forbidden")}</Alert> : (
+      {!loading && <NoticeManagement />}
+      {loading ? <Typography role="status">{t("loading")}</Typography> : canSend && (
           <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
             <Stack component="form" spacing={2.5} onSubmit={sendNotice}>
               {error && <Alert severity="error">{t(error)}</Alert>}

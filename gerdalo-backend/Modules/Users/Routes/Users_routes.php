@@ -9,6 +9,13 @@ use Modules\Users\Http\Controllers\Api\V1\UserProfileController;
 require __DIR__.'/Designer_routes.php';
 require __DIR__.'/AdminDesigner_routes.php';
 
+Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'])
+    ->prefix('api/v1/admin/notifications')->controller(\Modules\Users\Http\Controllers\Api\V1\NoticeManagementController::class)->group(function () {
+        Route::get('management', 'index');
+        Route::put('templates/{event}', 'update');
+        Route::post('retry/{id}', 'retry')->whereUuid('id')->middleware('throttle:20,1');
+    });
+
 Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:'.PermissionCatalog::SEND_NOTIFICATIONS])
     ->prefix('api/v1/admin/notifications')->controller(AdminMarketplaceNotificationController::class)->group(function () {
         Route::get('recipients', 'recipients');

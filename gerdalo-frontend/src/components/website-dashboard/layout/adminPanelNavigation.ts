@@ -6,7 +6,7 @@ import type { PanelLink, PanelNavigation } from "@/components/panel/PanelSidebar
 type AdminLink = Omit<PanelLink, "label" | "badge"> & {
   titleKey: string;
   badgeKey?: keyof MenuBadgesData;
-  permission?: string;
+  permission?: string | string[];
 };
 
 const OVERVIEW_LINKS: AdminLink[] = [
@@ -97,7 +97,10 @@ const DESIGNER_LINKS: AdminLink[] = [
 ];
 
 const CONTENT_LINKS: AdminLink[] = [
-  { href: PageUrls.WebsiteDashboard.Notifications, titleKey: "sidebar.notifications", icon: "chat_bubble", permission: SIDEBAR_PERMISSIONS.notifications },
+  { href: PageUrls.WebsiteDashboard.Notifications, titleKey: "sidebar.notifications", icon: "chat_bubble",
+    permission: [SIDEBAR_PERMISSIONS.notifications, "panel.settings.view", "panel.reviews.view", "panel.payments.view",
+      "panel.orders.view", "panel.custom_orders.view", "panel.messages.view", "panel.settlements.view",
+      "panel.designers.view", "panel.inventory.view", "panel.products.view", "panel.content.view"] },
   {
     href: PageUrls.WebsiteDashboard.ContactForms,
     titleKey: "sidebar.contactForms",

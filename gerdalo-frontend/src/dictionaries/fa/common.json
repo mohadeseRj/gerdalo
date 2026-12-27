@@ -435,6 +435,10 @@
     "signIn": "ورود"
   },
   "marketplaceNotifications": {
+    "all": "همه",
+    "studio": "استودیو",
+    "restock": "خبرم کن",
+    "readAll": "خواندن همه",
     "title": "اعلان‌ها",
     "unread": "نخوانده",
     "unreadCount": "{count} اعلان نخوانده",

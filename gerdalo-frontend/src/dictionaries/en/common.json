@@ -435,6 +435,10 @@
     "signIn": "Sign in"
   },
   "marketplaceNotifications": {
+    "all": "All",
+    "studio": "Studio",
+    "restock": "Notify me",
+    "readAll": "Mark all as read",
     "title": "Notifications",
     "unread": "Unread",
     "unreadCount": "{count, plural, one {# unread notification} other {# unread notifications}}",

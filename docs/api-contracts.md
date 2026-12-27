@@ -72,6 +72,10 @@
 
 ### اعلان‌های داخل سایت
 
+- `PUT /api/{lang}/v1/account/notifications/read-all` همهٔ اعلان‌های معتبر حساب را خوانده‌شده می‌کند. فهرست با `filter=studio` یا `filter=restock` محدود می‌شود و عنوان و مسیر مقصد را برمی‌گرداند. مهلت نگهداری ۹۰ روز است.
+- `GET /api/v1/admin/notifications/management` اعلان‌های پنل و خطاهای بخش‌های مجاز را می‌دهد. ویرایش قالب با `PUT .../templates/{event}` و متن‌های `fa` و `en` به مجوز تنظیمات نیاز دارد. `POST .../retry/{id}` به مجوز ویرایش بخش مربوط نیاز دارد.
+- در توسعه و تست، `NOTICE_PREVIEW=true` پیش‌نمایش بله و پیامک را با وضعیت `simulated` در حافظهٔ موقت ثبت می‌کند. بدون سرویس متصل، خطا با وضعیت `failed` باقی می‌ماند.
+
 - `GET /api/{lang}/v1/account/notifications` فهرست صفحه‌بندی‌شدهٔ اعلان‌های صاحب حساب با `id`، `kind`، `message`، `created_at` و `read_at` را برمی‌گرداند. `GET .../notifications/unread` شمارنده را با `{data: {count}}` می‌دهد. `PUT .../notifications/{id}/read` زمان خواندن را ثبت می‌کند. شناسهٔ متعلق به حساب دیگر پاسخ ۴۰۴ دارد.
 - `GET /api/v1/admin/notifications/recipients?q=...` تا ۲۰ کاربر فعال بازار را پیدا می‌کند. `POST /api/v1/admin/notifications` به مجوز `marketplace.notifications.send` نیاز دارد و `request_id` از نوع UUID، `message` تا ۲۰۰۰ کاراکتر، و `audience` با مقدار `all` یا `selected` می‌گیرد. در ارسال انتخابی، `recipient_ids` الزامی است. پاسخ تعداد گیرندگان را در `data.sent_count` برمی‌گرداند. درخواست تکراری با همان شناسه و محتوا دوباره ارسال نمی‌شود و استفادهٔ مجدد از شناسه با محتوای متفاوت پاسخ ۴۰۹ دارد.
 - نتیجهٔ درخواست فروش به صورت `seller_approved` یا `seller_rejected` در حساب متقاضی ثبت می‌شود. متن اعلان رد شامل دلیل ثبت‌شدهٔ ادمین است.

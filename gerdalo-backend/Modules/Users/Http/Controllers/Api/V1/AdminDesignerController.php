@@ -83,9 +83,10 @@ final class AdminDesignerController extends Controller
                 $designer->removeRole(User::TYPE_DESIGNER);
             }
             if ($action === 'approve') {
-                $designer->notify(new MarketplaceNotice(MarketplaceNotice::SELLER_APPROVED));
+                \Modules\Users\Notifications\NoticePublisher::publish($designer, MarketplaceNotice::SELLER_APPROVED);
             } elseif ($action === 'reject') {
-                $designer->notify(new MarketplaceNotice(MarketplaceNotice::SELLER_REJECTED, $designer->designer_rejection_reason));
+                \Modules\Users\Notifications\NoticePublisher::publish($designer, MarketplaceNotice::SELLER_REJECTED,
+                    ['reason' => $designer->designer_rejection_reason]);
             }
             LogService::audit($request->user(), 'user', 'designer.'.$action, [
                 'changes' => $logs->buildChangesMeta($before, $designer->only(array_keys($before))),

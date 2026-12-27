@@ -44,6 +44,7 @@ final class DesignFiles
                     throw new RuntimeException('Unable to write design files.');
                 }
 
+                if ($submitForReview) \Modules\Users\Notifications\NoticePublisher::admins('admin_review');
                 return $design->versions()->create($metadata + [
                     'version' => $version, 'original_path' => $original, 'preview_path' => $thumbnail,
                     'review_status' => $submitForReview ? null : 'draft',

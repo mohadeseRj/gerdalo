@@ -1,0 +1,117 @@
+<?php
+
+namespace Modules\Users\Notifications;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class NoticeCatalog
+{
+    // Audience, panel section, additional channel, destination, titles and bodies.
+    private const EVENTS = [
+        'order_created' => ['account', 'orders', 'bale', '/account/orders/{order}/',
+            'ثبت سفارش', 'Order placed', '{name}، سفارش {order} به مبلغ {amount} تومان ثبت شد.', '{name}, order {order} was placed for {amount} toman.'],
+        'payment_result' => ['account', 'payments', 'bale', '/account/orders/{order}/',
+            'نتیجهٔ پرداخت', 'Payment result', 'پرداخت سفارش {order} به مبلغ {amount} تومان، {status}.', 'Payment for order {order} ({amount} toman) is {status}.'],
+        'order_status' => ['account', 'orders', 'bale', '/account/orders/{order}/',
+            'وضعیت سفارش', 'Order status', 'وضعیت سفارش {order} به «{status}» تغییر کرد.', 'Order {order} is now {status}.'],
+        'revision_required' => ['account', 'orders', 'bale', '/account/orders/{order}/',
+            'اصلاح طرح', 'Design revision', 'طرح سفارش {order} نیاز به اصلاح دارد.', 'The design for order {order} needs a revision.'],
+        'order_cancelled' => ['account', 'orders', 'bale', '/account/orders/{order}/',
+            'لغو سفارش', 'Order cancelled', 'سفارش {order} لغو شد.', 'Order {order} was cancelled.'],
+        'refund' => ['account', 'payments', 'bale', '/account/orders/{order}/',
+            'بازگشت وجه', 'Refund', 'بازگشت {amount} تومان برای سفارش {order}، {status}.', 'Refund of {amount} toman for order {order}: {status}.'],
+        'custom_stage' => ['account', 'custom_orders', 'bale', '/account/design-requests/{order}/',
+            'طراحی اختصاصی', 'Custom design', 'مرحلهٔ طراحی سفارش {order} به «{status}» تغییر کرد.', 'The design request for order {order} is now {status}.'],
+        'seller_approved' => ['account', 'designers', 'bale', '/designer-request/',
+            'درخواست طراح شدن تأیید شد', 'Designer application approved', '{name}، درخواست شما تأیید شد.', '{name}, your application was approved.'],
+        'seller_rejected' => ['account', 'designers', 'bale', '/designer-request/',
+            'درخواست طراح شدن رد شد', 'Designer application rejected', '{reason}', '{reason}'],
+        'restock' => ['account', 'inventory', 'sms', '/products/{product}/?color={color}&size={size}',
+            'محصول موجود شد', 'Back in stock', '{name}، محصول {product} در رنگ {color} و سایز {size} موجود شد.', '{name}, {product} in {color}, size {size}, is back in stock.'],
+        'question_answer' => ['account', 'messages', 'site', '/account/reviews/',
+            'پاسخ پرسش', 'Question answered', 'به پرسش شما پاسخ داده شد.', 'Your question has been answered.'],
+        'comment_result' => ['account', 'reviews', 'site', '/account/reviews/',
+            'بررسی دیدگاه', 'Review decision', 'نتیجهٔ بررسی دیدگاه شما، {status}.', 'Your review is {status}.'],
+        'draft_expiring' => ['account', 'products', 'site', '/account/designs/{draft}/',
+            'مهلت طرح نیمه‌تمام', 'Draft expiring', 'مهلت نگهداری طرح {draft} رو به پایان است.', 'Draft {draft} will expire soon.'],
+        'design_review' => ['studio', 'reviews', 'bale', '/studio/products/',
+            'بررسی طرح', 'Design review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],
+        'collection_review' => ['studio', 'reviews', 'bale', '/studio/products/',
+            'بررسی کالکشن', 'Collection review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],
+        'profile_review' => ['studio', 'reviews', 'bale', '/studio/settings/',
+            'بررسی پروفایل', 'Profile review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],
+        'product_review' => ['studio', 'reviews', 'bale', '/studio/products/',
+            'بررسی محصول', 'Product review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],
+        'custom_new' => ['studio', 'custom_orders', 'bale', '/studio/orders/{order}/',
+            'کار اختصاصی تازه', 'New custom work', 'سفارش {order} به شما ارجاع شد.', 'Order {order} was assigned to you.'],
+        'custom_change' => ['studio', 'custom_orders', 'bale', '/studio/orders/{order}/',
+            'درخواست تغییر', 'Change requested', 'برای سفارش {order} تغییر خواسته شده است.', 'Changes were requested for order {order}.'],
+        'custom_deadline' => ['studio', 'custom_orders', 'bale', '/studio/orders/{order}/',
+            'یادآوری مهلت', 'Deadline reminder', 'مهلت سفارش {order} رو به پایان است.', 'The deadline for order {order} is near.'],
+        'settlement' => ['studio', 'settlements', 'bale', '/studio/earnings/',
+            'نتیجهٔ تسویه', 'Settlement', 'تسویهٔ {amount} تومان، {status}.', 'Settlement of {amount} toman: {status}.'],
+        'daily_sales' => ['studio', 'orders', 'site', '/studio/orders/',
+            'خلاصهٔ فروش', 'Daily sales', 'امروز {count} فروش به مبلغ {amount} تومان داشتید.', 'Today you made {count} sales for {amount} toman.'],
+        'rules' => ['studio', 'content', 'site', '/studio/terms/',
+            'قوانین تازه', 'New rules', 'قوانین استودیو به‌روز شد.', 'Studio rules were updated.'],
+        'training' => ['studio', 'content', 'site', '/studio/',
+            'آموزش تازه', 'New training', 'آموزش تازه در استودیو منتشر شد.', 'New training is available in the studio.'],
+        'admin_paid' => ['admin', 'orders', 'bale', '/grdl-pnl/notifications/',
+            'سفارش پرداخت‌شده', 'Paid order', 'سفارش پرداخت‌شده برای بررسی ثبت شد.', 'Paid order requires attention.'],
+        'admin_gateway_error' => ['admin', 'payments', 'bale', '/grdl-pnl/notifications/',
+            'خطای پیاپی درگاه', 'Repeated gateway errors', 'خطای پیاپی درگاه برای بررسی ثبت شد.', 'Repeated gateway errors requires attention.'],
+        'admin_sms_error' => ['admin', 'messages', 'bale', '/grdl-pnl/notifications/',
+            'خطای پیاپی پیامک', 'Repeated SMS errors', 'خطای پیاپی پیامک برای بررسی ثبت شد.', 'Repeated SMS errors requires attention.'],
+        'admin_late_payment' => ['admin', 'payments', 'bale', '/grdl-pnl/notifications/',
+            'پرداخت دیرهنگام بدون موجودی', 'Late payment without stock', 'پرداخت دیرهنگام بدون موجودی برای بررسی ثبت شد.', 'Late payment without stock requires attention.'],
+        'admin_custom_overdue' => ['admin', 'custom_orders', 'bale', '/grdl-pnl/notifications/',
+            'کار اختصاصی بی‌پاسخ یا دیرشده', 'Overdue custom order', 'کار اختصاصی بی‌پاسخ یا دیرشده برای بررسی ثبت شد.', 'Overdue custom order requires attention.'],
+        'admin_hold' => ['admin', 'settlements', 'bale', '/grdl-pnl/notifications/',
+            'توقف نظارتی', 'Review hold', 'توقف نظارتی برای بررسی ثبت شد.', 'Review hold requires attention.'],
+        'admin_review' => ['admin', 'reviews', 'site', '/grdl-pnl/notifications/',
+            'بررسی تازه', 'New review', 'بررسی تازه برای بررسی ثبت شد.', 'New review requires attention.'],
+        'admin_message' => ['admin', 'messages', 'site', '/grdl-pnl/notifications/',
+            'پیام تازه', 'New message', 'پیام تازه برای بررسی ثبت شد.', 'New message requires attention.'],
+        'admin_question' => ['admin', 'messages', 'site', '/grdl-pnl/notifications/',
+            'پرسش تازه', 'New question', 'پرسش تازه برای بررسی ثبت شد.', 'New question requires attention.'],
+        'admin_low_stock' => ['admin', 'inventory', 'site', '/grdl-pnl/notifications/',
+            'موجودی کم', 'Low stock', 'موجودی کم برای بررسی ثبت شد.', 'Low stock requires attention.'],
+        'admin_delivery' => ['admin', 'orders', 'site', '/grdl-pnl/notifications/',
+            'تحویل بی‌پاسخ', 'Delivery awaiting response', 'تحویل بی‌پاسخ برای بررسی ثبت شد.', 'Delivery awaiting response requires attention.'],
+        'admin_payout' => ['admin', 'settlements', 'site', '/grdl-pnl/notifications/',
+            'درخواست تسویه', 'Payout request', 'درخواست تسویه برای بررسی ثبت شد.', 'Payout request requires attention.'],
+    ];
+
+    public static function templates(): array
+    {
+        $saved = DB::table('notice_templates')->pluck('body', 'event');
+        $result = [];
+        foreach (self::EVENTS as $event => [$group, $section, $channel, $path, $fa, $en, $text, $english]) {
+            $result[$event] = compact('group', 'section', 'channel', 'path') + [
+                'title' => ['fa' => $fa, 'en' => $en],
+                'body' => isset($saved[$event]) ? json_decode($saved[$event], true) : ['fa' => $text, 'en' => $english],
+            ];
+        }
+        return $result;
+    }
+
+    public static function placeholders(string $text): array
+    {
+        preg_match_all('/\{[a-z_]+\}/', $text, $tokens);
+        $keys = array_unique($tokens[0]);
+        sort($keys);
+        return $keys;
+    }
+
+    public static function update(string $event, array $body): void
+    {
+        $definition = self::EVENTS[$event] ?? abort(404);
+        foreach (['fa', 'en'] as $index => $lang) {
+            if (self::placeholders($body[$lang]) !== self::placeholders($definition[6 + $index])) {
+                throw ValidationException::withMessages([$lang => 'placeholders']);
+            }
+        }
+        DB::table('notice_templates')->updateOrInsert(['event' => $event], ['body' => json_encode($body, JSON_THROW_ON_ERROR)]);
+    }
+}

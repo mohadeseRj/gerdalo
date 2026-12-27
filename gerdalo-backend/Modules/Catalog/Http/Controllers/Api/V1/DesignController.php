@@ -69,6 +69,7 @@ final class DesignController extends Controller
             $version = $design->versions()->lockForUpdate()->findOrFail($request->route('version'));
             abort_unless($version->review_status === 'draft', 409);
             $version->update(['review_status' => null]);
+            \Modules\Users\Notifications\NoticePublisher::admins('admin_review');
 
             return $version;
         });
@@ -101,6 +102,9 @@ final class DesignController extends Controller
                 $settings->save($version, $policy, $data);
             }
             $version->fill(['review_status' => $status, 'review_reason' => $data['reason'] ?? null])->save();
+            if (in_array($action, ['approve', 'reject'], true)) {
+                \Modules\Users\Notifications\NoticePublisher::review($design->designer, 'design_review', $status);
+            }
             LogService::audit($request->user(), 'catalog', 'design_version.'.($action === 'settings' ? 'settings' : $status), [
                 'before' => $before, 'after' => $status, 'reason' => $version->review_reason,
                 ...array_intersect_key($data, array_flip(['model_ids', 'share_toman'])),

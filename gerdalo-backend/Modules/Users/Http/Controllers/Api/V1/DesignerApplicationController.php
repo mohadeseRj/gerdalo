@@ -45,6 +45,7 @@ final class DesignerApplicationController extends Controller
             $user->designer_status = DesignerAccess::PENDING;
             $user->designer_rejection_reason = null;
             $user->save();
+            \Modules\Users\Notifications\NoticePublisher::admins('admin_review');
 
             return $user;
         }, 3);

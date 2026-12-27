@@ -30,6 +30,21 @@ class UsersServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('local', 'testing') && config('services.notice_preview')) {
+            foreach (['bale', 'sms'] as $channel) {
+                $this->app->bind("notice.channel.$channel", fn () => new \Modules\Users\Notifications\LocalNoticeChannel($channel));
+            }
+        }
+
+        Event::listen(\Modules\Catalog\Events\DesignerProductReviewChanged::class, function ($event) {
+            if ($event->after === 'pending_review') {
+                \Modules\Users\Notifications\NoticePublisher::admins('admin_review');
+                return;
+            }
+            $owner = Product::find($event->productId)?->designer;
+            if ($owner) \Modules\Users\Notifications\NoticePublisher::review($owner, 'product_review', $event->after);
+        });
+
         // Load routes
         $this->loadRoutesFrom(__DIR__ . '/../Routes/Users_routes.php');
 

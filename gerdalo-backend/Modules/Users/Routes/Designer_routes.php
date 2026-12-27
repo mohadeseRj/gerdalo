@@ -33,6 +33,7 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
         Route::get('comments', [MarketplaceCommentController::class, 'index']);
         Route::get('notifications', [MarketplaceNotificationController::class, 'index']);
         Route::get('notifications/unread', [MarketplaceNotificationController::class, 'unread']);
+        Route::put('notifications/read-all', [MarketplaceNotificationController::class, 'readAll']);
         Route::put('notifications/{notification}/read', [MarketplaceNotificationController::class, 'markRead'])->whereUuid('notification');
         Route::get('wishlist', [MarketplaceWishlistController::class, 'index']);
         Route::get('wishlist/ids', [MarketplaceWishlistController::class, 'ids']);
