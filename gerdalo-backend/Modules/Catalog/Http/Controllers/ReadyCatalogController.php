@@ -18,6 +18,7 @@ use Modules\Catalog\Services\AdminTranslationService as Texts;
 use Modules\Catalog\Services\CatalogProductAttributes;
 use Modules\Catalog\Services\CatalogVariantOptions;
 use Modules\Catalog\Services\DesignFiles;
+use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\ListingPrice;
 use Modules\Catalog\Services\RawCatalogMedia;
 use Modules\Catalog\Services\ReadyCatalogComposition;
@@ -206,6 +207,8 @@ final class ReadyCatalogController
                 $product->save();
                 $product->selectedModels()->sync([$source->id]);
                 $this->composition->syncVariants($product, $rows);
+                \Modules\Catalog\Services\DiscountRules::lock();
+                \Modules\Catalog\Services\DiscountRules::assertCompatible($product);
                 app(\Modules\Catalog\Services\PriceTables::class)->refreshProduct($product);
                 $variants = Texts::variantsByModel([$anchor->id])[$anchor->id] ?? [];
                 foreach ($texts as $code => &$text) {
@@ -231,13 +234,17 @@ final class ReadyCatalogController
             throw $failure;
         }
 
-        $unit = DB::table('catalog_price_cards')->where('product_id', $product->id)->min('unit')
-            ?? $product->base_price_toman + $product->designer_share_toman;
+        $offer = DB::table('products')
+            ->leftJoin('catalog_variants as displayed', fn ($join) => $join->whereRaw('displayed.id = '.ProductOffer::displayVariantSql(false)))
+            ->where('products.id', $product->id)
+            ->selectRaw(ProductOffer::unitSql('displayed').' AS original_price')
+            ->selectRaw(ListingPrice::discountPercentSql('displayed').' AS rate')
+            ->first();
+        $unit = $offer->original_price ?? $product->base_price_toman + $product->designer_share_toman;
         return response()->json([
             'id' => $product->id, 'version' => $product->version, 'status' => $product->status,
             'original_price' => $unit,
-            'final_price' => ListingPrice::finalToman($unit, 0,
-                $product->discount_starts_at?->lte(now()) && $product->discount_ends_at?->gt(now()) ? $product->discount_percent : 0),
+            'final_price' => ListingPrice::finalToman($unit, 0, $offer->rate),
         ], $id ? 200 : 201);
     }
 

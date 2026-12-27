@@ -30,6 +30,22 @@ final class RawCatalogInventory
         }, 3);
     }
 
+    public function adjustBulk(ProductModel $model, Variant $variant, int $stock, User $actor): void
+    {
+        $before = $variant->stock;
+        $variant->stock = $stock;
+        $variant->version++;
+        $variant->save();
+        DB::table('inventory_changes')->insert([
+            'variant_id' => $variant->id, 'actor_id' => $actor->id, 'before' => $before, 'after' => $stock,
+            'delta' => $stock - $before, 'reason' => 'ویرایش گروهی موجودی', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        if ($model->raw_status === 'published' && $variant->is_active && $variant->raw_combination_key
+            && $before <= $variant->reserved_stock && $stock > $variant->reserved_stock) {
+            RestockRequests::notify($model, $variant, $this->coordinates($model->raw_settings)[$variant->raw_combination_key]);
+        }
+    }
+
     public function coordinates(array $settings): array
     {
         $colors = $settings['color_keys'] ?: [null];

@@ -50,33 +50,52 @@ class ProductOffer {
         return $query->whereNotNull('pt.id');
     }
 
-    public static function originalSql(string $base): string
+    public static function unitSql(string $variant): string
     {
-        $legacy = ListingPrice::withDesignerShareSql($base);
-        return "COALESCE((SELECT MIN(card.unit) FROM catalog_price_cards AS card
-            JOIN catalog_variants AS option_price ON option_price.id = card.variant_id
-            WHERE card.product_id = products.id AND option_price.is_active = 1 AND option_price.selection_enabled = 1), $legacy)";
+        return "COALESCE((SELECT card.unit FROM catalog_price_cards card
+            WHERE card.product_id = products.id AND card.variant_id = $variant.id), ".
+            ListingPrice::withDesignerShareSql("$variant.price_toman").')';
     }
 
-    public static function query(\App\Services\ContentLocale $locale) {
-        $prices = DB::table('catalog_variants')->select('product_model_id')
-            ->selectRaw('MIN(price_toman) AS base_price_toman')->where('is_active', true)
-            ->where('selection_enabled', true)->groupBy('product_model_id');
-        $original = self::originalSql('prices.base_price_toman');
-        $final = ListingPrice::finalSql($original);
+    public static function displayVariantSql(bool $deals): string
+    {
+        $default = "CASE WHEN choice.color_key = JSON_UNQUOTE(JSON_EXTRACT(products.ready_configuration, '$.cover_color')) THEN 0 ELSE 1 END";
+        if (DB::getDriverName() === 'sqlite') {
+            $default = "CASE WHEN choice.color_key = json_extract(products.ready_configuration, '$.cover_color') THEN 0 ELSE 1 END";
+        }
+        $order = "$default, choice.id";
+        $filter = '';
+        if ($deals) {
+            $rate = ListingPrice::discountPercentSql('choice');
+            $price = self::unitSql('choice');
+            $order = ListingPrice::displayedPercentSql($price, $rate)." DESC, $order";
+            $filter = ' AND '.self::purchasableSql('choice').' AND '.ListingPrice::discountSql($price, $rate).' > 0';
+        }
+        return "(SELECT choice.id FROM catalog_variants choice WHERE choice.product_model_id = products.product_model_id
+            AND choice.is_active = 1 AND choice.selection_enabled = 1 $filter ORDER BY $order LIMIT 1)";
+    }
+
+    public static function query(\App\Services\ContentLocale $locale, bool $deals = false) {
+        $original = self::unitSql('displayed');
+        $rate = ListingPrice::discountPercentSql('displayed');
+        $final = ListingPrice::finalSql($original, $rate);
         $query = self::visibleIn($locale)
             ->leftJoin('product_models as models', 'models.id', '=', 'products.product_model_id')
             ->leftJoin('catalog_categories as categories', function ($join) {
                 $join->on('categories.id', '=', 'models.category_id');
                 Category::constrainPublic($join, 'categories');
             })
-            ->leftJoinSub($prices, 'prices', 'prices.product_model_id', '=', 'models.id')
+            ->leftJoin('catalog_variants as displayed', fn ($join) => $join->whereRaw('displayed.id = '.self::displayVariantSql($deals)))
             ->select(['products.id', 'products.product_model_id',
-                'models.category_id as related_category_id', 'models.product_type', 'prices.base_price_toman',
+                'models.category_id as related_category_id', 'models.product_type', 'displayed.price_toman as base_price_toman',
+                'displayed.id as variant_id', 'displayed.color_key as color_key',
                 'products.designer_share_toman'])
             ->selectRaw("$original AS original_price")
-            ->selectRaw(ListingPrice::discountPercentSql().' AS discount_percent')
-            ->selectRaw("COALESCE(NULLIF(products.main_image_url, ''), (
+            ->selectRaw(ListingPrice::displayedPercentSql($original, $rate).' AS discount_percent')
+            ->selectRaw("COALESCE((SELECT color_image.url FROM product_images color_image
+                WHERE color_image.product_id = products.id AND color_image.color_key = displayed.color_key
+                ORDER BY color_image.is_primary DESC, color_image.position, color_image.id LIMIT 1),
+                NULLIF(products.main_image_url, ''), (
                 SELECT images.url FROM product_images AS images WHERE images.product_id = products.id
                 ORDER BY images.is_primary DESC, images.position, images.id LIMIT 1
             )) AS main_image_url")
@@ -99,6 +118,7 @@ class ProductOffer {
         foreach (['original_price', 'final_price', 'base_price_toman', 'designer_share_toman'] as $key) $row->$key = $row->$key === null ? null : (int) $row->$key;
         $row->price = $row->final_price;
         $row->discount_amount = $row->original_price === null ? null : $row->original_price - $row->final_price;
+        $row->discount_percent = ListingPrice::displayedPercent($row->original_price ?? 0, $row->final_price ?? 0);
         $row->has_discount = $row->discount_amount !== null && $row->discount_amount > 0;
         $row->is_purchasable = (bool) $row->is_purchasable;
         $row->price_incomplete = (bool) $row->price_incomplete;
@@ -130,6 +150,7 @@ class ProductOffer {
 
     public static function variants(int $productId, \App\Services\ContentLocale $locale) {
         $original = 'COALESCE(card.unit, '.ListingPrice::withDesignerShareSql('v.price_toman').')';
+        $rate = ListingPrice::discountPercentSql('v');
         $query = DB::table('catalog_variants as v')->join('products', 'products.product_model_id', '=', 'v.product_model_id')
             ->leftJoin('catalog_price_cards as card', fn ($join) => $join->on('card.variant_id', 'v.id')->on('card.product_id', 'products.id'))
             ->where('products.id', $productId)->where('v.selection_enabled', true)
@@ -137,7 +158,7 @@ class ProductOffer {
             ->selectRaw(self::stockSql('v').' AS stock')
             ->selectRaw("$original AS original_price")
             ->selectRaw('CASE WHEN card.unit IS NOT NULL THEN 1 ELSE 0 END AS price_ready')
-            ->selectRaw(ListingPrice::finalSql($original).' AS unit_price')
+            ->selectRaw(ListingPrice::finalSql($original, $rate).' AS unit_price')
             ->selectRaw('CASE WHEN '.self::purchasableSql('v').' THEN 1 ELSE 0 END AS is_purchasable')
             ->orderBy('v.id');
         $locale->join($query, 'variant', 'v.id', 'vt');
@@ -147,6 +168,8 @@ class ProductOffer {
                 foreach (['stock','original_price','unit_price','base_price_toman'] as $key) $v->$key = (int) $v->$key;
                 $v->designer_share_toman = $v->designer_share_toman === null ? null : (int) $v->designer_share_toman;
                 $v->price_ready = (bool) $v->price_ready;
+                $v->discount_amount = $v->original_price - $v->unit_price;
+                $v->discount_percent = ListingPrice::displayedPercent($v->original_price, $v->unit_price);
                 return $locale->present($v);
             });
     }

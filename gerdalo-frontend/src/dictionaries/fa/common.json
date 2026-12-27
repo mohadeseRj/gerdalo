@@ -815,6 +815,8 @@
       "catalogProducts": "محصولات آماده",
       "catalogRawProducts": "کالاهای خام",
       "catalogPrices": "جدول‌های قیمت",
+      "catalogBulk": "قیمت و موجودی گروهی",
+      "catalogDiscounts": "تخفیف محصول",
       "catalogDesigns": "طرح‌ها",
       "catalogSettings": "تنظیمات کاتالوگ",
       "catalogFilters": "مدیریت فیلترها",
@@ -2873,6 +2875,7 @@
     "next": "صفحهٔ بعد"
   },
   "pricing": {
+    "original": "قیمت پیش از تخفیف",
     "estimate": "قیمت برآوردی",
     "production": "تولید و آماده‌سازی", "design": "سهم طراح", "platform": "سهم پلتفرم",
     "toman": "تومان", "total": "جمع", "discount": "تخفیف", "saving": "{percent}٪ صرفه‌جویی نسبت به خرید تکی",

@@ -54,6 +54,7 @@ export default function RawCatalogList() {
   return <Stack gap={2.5}>
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} justifyContent="space-between" alignItems={{ sm: 'center' }}>
       <Typography variant="h4" component="h1">کالاهای خام</Typography>
+      {hasPermission(user?.permissions, 'catalog.variants.view') && <Button component={Link} href={PageUrls.WebsiteDashboard.CatalogBulk}>قیمت و موجودی گروهی</Button>}
       {canCreate && (total > 0 || !firstItem) && <Button component={Link} href={base + 'new/'} variant="contained" startIcon={<AddIcon />}>کالای خام جدید</Button>}
     </Stack>
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>

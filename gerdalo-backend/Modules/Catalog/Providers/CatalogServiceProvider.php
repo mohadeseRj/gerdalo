@@ -29,6 +29,20 @@ class CatalogServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::prefix('discounts')->controller(\Modules\Catalog\Http\Controllers\DiscountController::class)
+                ->middleware('permission:catalog.products.update')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('preview', 'preview');
+                    Route::post('', 'apply');
+                });
+            Route::prefix('bulk')->controller(\Modules\Catalog\Http\Controllers\CatalogBulkController::class)
+                ->middleware('permission:catalog.variants.view')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('export', 'export');
+                    Route::get('{id}', 'show')->whereNumber('id');
+                    Route::post('preview', 'preview');
+                    Route::post('apply', 'apply');
+                });
             Route::prefix('prices')->controller(PriceTableController::class)->group(function () {
                 Route::middleware('permission:catalog.variants.view')->group(function () {
                     Route::get('', 'index');

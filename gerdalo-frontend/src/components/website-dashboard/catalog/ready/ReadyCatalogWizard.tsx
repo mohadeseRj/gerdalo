@@ -329,6 +329,10 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
           <TextField fullWidth type="datetime-local" label="پایان تخفیف" slotProps={{ inputLabel: { shrink: true } }} disabled={disabled}
             value={draft.discount_ends_at} onChange={event => set({ discount_ends_at: event.target.value })} {...hint('discount_ends_at')} />
         </Stack>}
+        {prices && draft.discount_percent > 0 && <>
+          <Typography>قیمت پیش از تخفیف · {number.format(prices.original)} تومان</Typography>
+          <Typography>مبلغ تخفیف · {number.format(prices.original - prices.final)} تومان</Typography>
+        </>}
         {prices && <Typography variant="h6">
           {draft.discount_percent ? 'قیمت نهایی در زمان تخفیف' : 'قیمت نهایی'} · {number.format(prices.final)} تومان
         </Typography>}

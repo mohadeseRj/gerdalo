@@ -237,6 +237,10 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
    } finally { setReviewing(null); }
  };
  return <Stack spacing={2}>
+  <Stack direction={{xs:'column',sm:'row'}} gap={1}>
+    {canUpdate && <Button component={Link} href={PageUrls.WebsiteDashboard.CatalogDiscounts}>تخفیف محصول</Button>}
+    {canViewVariants && <Button component={Link} href={PageUrls.WebsiteDashboard.CatalogBulk}>قیمت و موجودی گروهی</Button>}
+  </Stack>
   <Paper sx={{p:2,borderRadius:2}}><Stack direction={{xs:'column',md:'row'}} gap={2}>
     <TextField size="small" label={t('search')} value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
     <TextField select size="small" label={t('category')} value={categoryFilter} sx={{ minWidth: 160 }}

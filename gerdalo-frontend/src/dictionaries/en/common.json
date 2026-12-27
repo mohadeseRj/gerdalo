@@ -822,6 +822,8 @@
       "catalogProducts": "Ready products",
       "catalogRawProducts": "Raw products",
       "catalogPrices": "Price tables",
+      "catalogBulk": "Bulk prices and stock",
+      "catalogDiscounts": "Product discounts",
       "openWebsite": "Open Website",
       "overview": "Overview",
       "dashboard": "Dashboard",
@@ -2846,6 +2848,7 @@
     "next": "Next page"
   },
   "pricing": {
+    "original": "Price before discount",
     "estimate": "Estimated price",
     "production": "Production and preparation", "design": "Designer share", "platform": "Platform share",
     "toman": "Toman", "total": "Total", "discount": "Discount", "saving": "{percent}% savings compared with a single item",

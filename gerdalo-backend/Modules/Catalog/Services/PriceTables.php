@@ -106,6 +106,21 @@ final class PriceTables
     public function apply(ProductModel $model, array $rates, User $actor): void
     {
         $this->validate($rates, $actor);
+        $this->storeRates($model, $rates, $actor, true);
+    }
+
+    public function applyBulk(ProductModel $model, array $rates, User $actor): void
+    {
+        if ($model->price_ready) {
+            $this->apply($model, $rates, $actor);
+            return;
+        }
+        // A migrated first tier can be edited without marking an incomplete table as purchasable.
+        $this->storeRates($model, $rates, $actor, false);
+    }
+
+    private function storeRates(ProductModel $model, array $rates, User $actor, bool $ready): void
+    {
         $keys = $model->variants->map($this->key(...))->all();
         if (array_diff(array_keys($rates['additions']), $keys)) {
             throw ValidationException::withMessages(['additions' => 'ترکیب انتخاب‌شده به این مدل تعلق ندارد.']);
@@ -121,8 +136,8 @@ final class PriceTables
                 $variant->save();
             }
         }
-        $this->store($model, $rates, trim($actor->first_name.' '.$actor->last_name) ?: 'مدیر '.$actor->id, true);
-        $this->refreshModel($model);
+        $this->store($model, $rates, trim($actor->first_name.' '.$actor->last_name) ?: 'مدیر '.$actor->id, $ready);
+        if ($ready) $this->refreshModel($model);
     }
 
     private function store(ProductModel $model, array $rates, string $editor, bool $ready): void

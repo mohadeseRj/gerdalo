@@ -126,5 +126,51 @@ final class ReadyCatalogProductTest extends TestCase
         $this->getJson("/api/v1/products/$slug")->assertOk()->assertJsonPath('final_price', 200200);
         $rates['design'][] = ['from' => 1, 'amount' => 40000];
         $this->putJson($prices, ['revision' => 4, 'rates' => $rates])->assertUnprocessable();
+
+        $this->freezeTime();
+        $discounts = '/api/v1/admin/catalog/discounts';
+        $rule = ['scope' => 'color', 'targets' => ['blue'], 'percent' => 25,
+            'starts_at' => now()->addMinute()->toIso8601String(), 'ends_at' => now()->addMinutes(2)->toIso8601String()];
+        $this->postJson($discounts.'/preview', $rule)->assertOk()->assertJsonPath('rows.0.final', 150150);
+        $this->assertDatabaseCount('catalog_discount_rules', 0);
+        $this->postJson($discounts, $rule)->assertOk();
+        $this->postJson($discounts, ['scope' => 'product', 'targets' => [(string) $id]] + $rule)->assertUnprocessable();
+        $this->postJson($discounts, ['scope' => 'category', 'targets' => [(string) $category->id]] + $rule)->assertUnprocessable();
+        $this->getJson('/api/v1/products?discounted=1')->assertJsonPath('total', 0);
+        $this->travel(60)->seconds();
+        $this->getJson('/api/v1/products?discounted=1')->assertOk()->assertJsonPath('data.0.final_price', 150150)
+            ->assertJsonPath('data.0.color_key', 'blue')->assertJsonPath('data.0.discount_percent', 25);
+        $this->getJson("/api/v1/products/$slug")->assertJsonPath('final_price', 200200);
+        $this->getJson("/api/v1/products/$slug?deal=1")->assertJsonPath('final_price', 150150);
+        $blueItem = ['variant_id' => $product->json('variants.1.id')] + $item;
+        $this->postJson('/api/v1/catalog/quote', ['items' => [$blueItem]])->assertOk()
+            ->assertJsonPath('total', 150150)->assertJsonPath('lines.0.discount', 50050);
+        $this->postJson($prices.'/simulate', ['rates' => $old, 'quantity' => 1, 'factor' => 100])
+            ->assertJsonPath('quote.lines.0.net.design', 50000);
+        $this->travel(60)->seconds();
+        $this->getJson("/api/v1/products/$slug?deal=1")->assertJsonPath('final_price', 200200);
+        $this->getJson('/api/v1/products?discounted=1')->assertJsonPath('total', 0);
+
+        $bulk = '/api/v1/admin/catalog/bulk';
+        $rows = $this->getJson("$bulk/$raw")->assertOk()->json();
+        DB::table('catalog_variants')->where('id', $rows[0]['variant_id'])->update(['reserved_stock' => 1]);
+        $change = fn ($row, $amount) => ['amount' => $amount] + array_intersect_key($row, array_flip(['kind','model_id','variant_id','tier','version']));
+        $price = $change($rows[2], 110000);
+        $stock = $change($rows[0], 5);
+        $workbook = new \Modules\Catalog\Services\CatalogWorkbook;
+        foreach ([$change($rows[2], -1), $change($rows[0], 0), ['tier' => 9] + $price] as $invalid) {
+            $file = $workbook->export([$invalid['kind'] === 'stock' ? $price : $stock, $invalid]);
+            $this->post("$bulk/preview", ['file' => new UploadedFile($file, 'catalog.xlsx', null, null, true)], ['Accept' => 'application/json'])
+                ->assertOk()->assertJsonCount(1, 'errors')->assertJsonCount(1, 'changes');
+            $this->post("$bulk/apply", ['file' => new UploadedFile($file, 'catalog.xlsx', null, null, true)], ['Accept' => 'application/json'])
+                ->assertUnprocessable();
+            unlink($file);
+            $this->assertDatabaseHas('catalog_variants', ['id' => $rows[0]['variant_id'], 'stock' => 1]);
+            $this->assertDatabaseHas('product_models', ['id' => $raw, 'price_revision' => 4]);
+        }
+        $this->postJson("$bulk/apply", ['rows' => [$stock, $price]])->assertOk()->assertJsonCount(2, 'changes');
+        $this->assertDatabaseHas('inventory_changes', ['variant_id' => $stock['variant_id'], 'after' => 5]);
+        $this->getJson("/api/v1/products/$slug")->assertJsonPath('final_price', 211200);
+        $this->postJson("$bulk/apply", ['rows' => [$stock, $price]])->assertUnprocessable();
     }
 }

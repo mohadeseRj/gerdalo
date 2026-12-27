@@ -2,12 +2,16 @@ import { notFound } from 'next/navigation';
 import PanelBreadcrumb from '@/components/panel/PanelBreadcrumb';
 import RawCatalogForm from '@/components/website-dashboard/catalog/raw/RawCatalogForm';
 import PriceTables from '@/components/website-dashboard/catalog/prices/PriceTables';
+import CatalogBulk from '@/components/website-dashboard/catalog/bulk/CatalogBulk';
+import CatalogDiscounts from '@/components/website-dashboard/catalog/bulk/CatalogDiscounts';
 import { PageUrls } from '@/lib/pages';
 
 export const metadata = { title: 'کالای خام' };
 
 export default async function Page({ params }: { params: Promise<{ item: string }> }) {
   const { item } = await params;
+  if (item === 'bulk') return <><PanelBreadcrumb title="قیمت و موجودی گروهی" /><CatalogBulk /></>;
+  if (item === 'discounts') return <><PanelBreadcrumb title="تخفیف محصول" /><CatalogDiscounts /></>;
   if (item === 'prices') return <><PanelBreadcrumb title="جدول‌های قیمت" /><PriceTables /></>;
   const id = item === 'new' ? null : Number(item);
   if (id !== null && (!/^\d+$/.test(item) || !Number.isSafeInteger(id) || id < 1)) notFound();

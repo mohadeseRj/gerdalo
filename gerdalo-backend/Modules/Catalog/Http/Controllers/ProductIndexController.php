@@ -24,7 +24,8 @@ class ProductIndexController
             'category_filters' => ['sometimes', 'boolean'],
         ] + ($request->boolean('category_filters') ? ['filters' => ['sometimes', 'array', 'max:100']] : CatalogFilters::INPUT));
         $locale = \App\Services\ContentLocale::fromRequest($request);
-        $query = ProductOffer::query($locale);
+        $deals = $request->boolean('discounted');
+        $query = ProductOffer::query($locale, $deals);
         if (isset($data['q'])) {
             CatalogNameSearch::apply($query, $data['q'], 'pt.name', 'pt.title');
         }
@@ -36,9 +37,7 @@ class ProductIndexController
             });
         }
         if ($request->boolean('discounted')) {
-            $price = ProductOffer::originalSql('prices.base_price_toman');
-            $query->where('products.discount_percent', '>', 0)
-                ->whereRaw($price.' > '.\Modules\Catalog\Services\ListingPrice::finalSql($price));
+            $query->whereNotNull('displayed.id');
         }
         $facets = null;
         $category = isset($data['category_id']) ? (int) $data['category_id'] : null;
@@ -52,13 +51,16 @@ class ProductIndexController
         }
         $sort = $data['sort'] ?? 'newest';
         if (str_starts_with($sort, 'price_')) {
-            $query->orderByRaw('prices.base_price_toman IS NULL')->orderBy('final_price', $sort === 'price_asc' ? 'asc' : 'desc');
+            $query->orderByRaw('displayed.price_toman IS NULL')->orderBy('final_price', $sort === 'price_asc' ? 'asc' : 'desc');
         } elseif ($sort === 'discount') {
             $query->orderByDesc('discount_percent');
         }
         $page = $query->orderByDesc('products.published_at')->orderByDesc('products.id')
             ->paginate($data['per_page'] ?? 24)->withQueryString();
         $page->setCollection(ProductOffer::presentCards($page->getCollection(), $locale));
+        if ($deals) {
+            $page->getCollection()->each(fn ($product) => $product->deal = $product->has_discount);
+        }
         return response()->json($facets === null ? $page : $page->toArray() + ['facets' => $facets]);
     }
 }

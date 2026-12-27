@@ -32,7 +32,7 @@ final class PriceQuoteController
         $sources = Variant::with('productModel')->whereKey($variants->pluck('source_variant_id')->filter()->all())
             ->where('is_active', true)->where('selection_enabled', true)->get()->keyBy('id');
         $products = ProductOffer::visibleProducts()->whereIn('id', $items->pluck('product_id')->filter())
-            ->select('products.*')->selectRaw(ListingPrice::discountPercentSql().' AS active_discount')->get()->keyBy('id');
+            ->select('products.*')->get()->keyBy('id');
         $rates = $rows = $discounts = $stock = [];
         foreach ($items as $item) {
             $variant = $variants[$item['variant_id']] ?? null;
@@ -48,10 +48,11 @@ final class PriceQuoteController
             abort_if($stock[$source->id] > $source->stock - $source->reserved_stock, 409);
             $product = $products[$item['product_id'] ?? 0] ?? null;
             if (isset($item['product_id'])) {
-                abort_unless($product && $product->product_model_id == $variant->product_model_id
-                    && ProductOffer::visibleProducts()->where('products.id', $product->id)
+                $activeDiscount = ProductOffer::visibleProducts()->where('products.id', $product?->id)
                         ->join('catalog_variants as v', 'v.product_model_id', 'products.product_model_id')
-                        ->where('v.id', $variant->id)->whereRaw(ProductOffer::purchasableSql('v'))->exists(), 422);
+                        ->where('v.id', $variant->id)->whereRaw(ProductOffer::purchasableSql('v'))
+                        ->selectRaw(ListingPrice::discountPercentSql('v').' AS active_discount')->first();
+                abort_unless($activeDiscount, 422);
             } else {
                 abort_unless(!$variant->source_variant_id && $model->raw_status === 'published', 422);
             }
@@ -75,7 +76,8 @@ final class PriceQuoteController
                 $row['designs'][$id] = ['factor' => $art->design_factor];
             }
             $rows[] = $row;
-            $discounts[] = (int) ($product?->active_discount ?? 0);
+            $discounts[] = (int) ($activeDiscount->active_discount ?? 0);
+            unset($activeDiscount);
         }
         $quote = $engine->quote($rows);
         $lines = [];
@@ -87,7 +89,8 @@ final class PriceQuoteController
             $reference = $engine->quote([$single])['total'];
             $lines[] = [
                 'variant_id' => $items[$i]['variant_id'], 'unit' => $unit, 'total' => $total,
-                'display' => $line['display'], 'discount' => $line['total'] - $total,
+                'display' => $line['display'], 'discount' => $line['unit'] - $unit,
+                'discount_amount' => $line['total'] - $total, 'original_unit' => $line['unit'],
                 'saving_percent' => $reference ? round(100 * ($reference - $line['unit']) / $reference, 1) : 0,
             ];
         }

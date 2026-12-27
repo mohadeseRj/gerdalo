@@ -63,10 +63,9 @@ class AdminProductController
             $query->whereRaw("($statusSql) = ?", [$data['display_status']]);
         }
         $stockSql = ProductOffer::stockSql('variant');
-        $base = 'COALESCE((SELECT MIN(option_price.price_toman) FROM catalog_variants AS option_price
-            WHERE option_price.product_model_id = products.product_model_id
-                AND option_price.is_active = 1 AND option_price.selection_enabled = 1), products.base_price_toman)';
-        $price = ListingPrice::finalSql(ProductOffer::originalSql($base));
+        $query->leftJoin('catalog_variants as displayed', fn ($join) => $join->whereRaw('displayed.id = '.ProductOffer::displayVariantSql(false)));
+        $original = 'COALESCE('.ProductOffer::unitSql('displayed').', '.ListingPrice::withDesignerShareSql('products.base_price_toman').')';
+        $price = ListingPrice::finalSql($original, ListingPrice::discountPercentSql('displayed'));
         $query->selectRaw("$statusSql AS display_status")->selectRaw("COALESCE((
             SELECT SUM($stockSql) FROM catalog_variants AS variant WHERE variant.product_model_id = products.product_model_id
                 AND variant.is_active = 1 AND variant.selection_enabled = 1
@@ -157,6 +156,8 @@ class AdminProductController
                 'version' => $id ? $product->version + 1 : 1,
             ])->save();
             $this->attributes->replace($product->id, (int) $model->category_id, $data['attributes'] ?? []);
+            \Modules\Catalog\Services\DiscountRules::lock();
+            \Modules\Catalog\Services\DiscountRules::assertCompatible($product);
             $variants = Translations::variantsByModel([$model->id])[$model->id] ?? [];
             Translations::save($request, $product, 'product', $changes, $existing, $variants);
             app(\Modules\Catalog\Services\PriceTables::class)->refreshProduct($product);

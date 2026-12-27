@@ -7,6 +7,7 @@ export interface Product {
   original_price: number | null; final_price: number | null; has_discount: boolean; discount_percent: number;
   is_purchasable?: boolean;
   price_incomplete?: boolean;
+  deal?: boolean; variant_id?: number | null; color_key?: string | null; discount_amount?: number | null;
   colors?: { label: string; swatch: string }[];
 }
 export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number; facets?: PublicFilter[] }
@@ -28,6 +29,7 @@ export const productService = {
 };
 
 export interface ProductVariant {
+  discount_amount: number; discount_percent: number;
   price_ready?: boolean;
   id: number; sku: string; color: string | null; color_key?: string | null; size: string | null; model: string | null;
   original_price: number; unit_price: number; stock: number; is_active: boolean; is_purchasable: boolean;

@@ -17,7 +17,10 @@ export default function PriceBreakdown({ line }: { line: QuoteLine }) {
     {open && <>
       {(['production', 'design', 'platform'] as const).map(key =>
         <Typography key={key} variant="body2">{t(key)} · {amount(line.display[key])}</Typography>)}
-      {line.discount > 0 && <Typography variant="body2">{t('discount')} · {amount(line.discount)}</Typography>}
+      {line.discount > 0 && <>
+        <Typography variant="body2">{t('original')} · {amount(line.original_unit)}</Typography>
+        <Typography variant="body2">{t('discount')} · {amount(line.discount)}</Typography>
+      </>}
       <Typography variant="body2">{t('total')} · {amount(line.total)}</Typography>
       <Typography variant="caption">{t('notice')}</Typography>
     </>}

@@ -20,15 +20,25 @@ class HomepageController
     {
         $locale = ContentLocale::fromRequest($request);
         $generation = Cache::get('homepage:generation', 'initial');
-        $data = Cache::remember("homepage:v1:$generation:{$locale->locale}", self::CACHE_TTL, function () use ($locale) {
+        $key = "homepage:v2:$generation:{$locale->locale}";
+        $data = Cache::get($key);
+        if ($data === null) {
+            $now = now();
+            $boundary = $now->copy()->addSeconds(self::CACHE_TTL);
             $products = ProductOffer::query($locale)
+                ->addSelect('products.discount_starts_at', 'products.discount_ends_at')
+                ->selectSub(DB::table('catalog_discount_rules')->selectRaw('MIN(starts_at)')->where('starts_at', '>', $now), 'next_start')
+                ->selectSub(DB::table('catalog_discount_rules')->selectRaw('MIN(ends_at)')->where('ends_at', '>', $now), 'next_end')
                 ->orderByDesc('products.published_at')->orderByDesc('products.id')
                 ->limit($this->productCount())->get();
 
-            return [
+            $data = [
                 'categories' => Category::publicQuery($locale)->orderBy('c.position')->orderBy('c.id')->get(['c.id', 'ct.name', 'ct.slug']),
                 'products' => ProductOffer::presentCards($products, $locale)->map(fn ($product) => [
                     'id' => $product->id,
+                    'variant_id' => $product->variant_id,
+                    'color_key' => $product->color_key,
+                    'discount_amount' => $product->discount_amount,
                     'slug' => $product->slug,
                     'name' => $product->name,
                     'main_image_url' => $product->main_image_url,
@@ -50,7 +60,15 @@ class HomepageController
                         'photo' => $post->getPhotoForApi(),
                     ]),
             ];
-        });
+            foreach ($products as $product) {
+                foreach (['discount_starts_at', 'discount_ends_at', 'next_start', 'next_end'] as $field) {
+                    if (!$product->$field) continue;
+                    $next = \Illuminate\Support\Carbon::parse($product->$field);
+                    if ($next->gt($now) && $next->lt($boundary)) $boundary = $next;
+                }
+            }
+            Cache::put($key, $data, $boundary);
+        }
 
         return response()->json($data)->header('Cache-Control', 'no-store');
     }

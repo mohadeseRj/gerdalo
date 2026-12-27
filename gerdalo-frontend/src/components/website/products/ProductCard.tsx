@@ -15,7 +15,7 @@ export default function ProductCard({ product, heading = "h2" }: { product: Prod
   const locale = useLocale();
   const [brokenImage, setBrokenImage] = useState<string>();
   const image = productImageUrl(product.main_image_url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
-  const href = `/products/${product.slug}`;
+  const href = `/products/${product.slug}${product.deal ? '?deal=1' : ''}`;
   const unavailable = product.is_purchasable === false;
   const pricing = useTranslations('common.pricing');
   const price = (n: number) => `${formatProductPrice(n, locale)} ${t('toman')}`;

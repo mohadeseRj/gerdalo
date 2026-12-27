@@ -16,7 +16,10 @@ class ProductShowController {
 
     public function __invoke(\Illuminate\Http\Request $request, string $slug) {
         $locale = \App\Services\ContentLocale::fromRequest($request);
-        $product = ProductOffer::query($locale)->addSelect('products.ready_configuration')->where('pt.slug', $slug)->first();
+        $product = ProductOffer::query($locale, $request->boolean('deal'))->addSelect('products.ready_configuration')->where('pt.slug', $slug)->first();
+        if ($product && !$product->variant_id && $request->boolean('deal')) {
+            $product = ProductOffer::query($locale)->addSelect('products.ready_configuration')->where('pt.slug', $slug)->first();
+        }
         abort_unless($product, 404);
         $relatedCategoryId = $product->related_category_id;
         $product->description = CatalogHtmlSanitizer::forDisplay($product->description);

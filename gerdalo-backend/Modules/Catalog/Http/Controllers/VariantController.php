@@ -39,6 +39,8 @@ class VariantController
                 'color' => $default['color'] ?? null, 'size' => $default['size'] ?? null, 'model' => $default['model'] ?? null,
             ]);
             $this->saveTranslations($variant->id, $translations);
+            \Modules\Catalog\Services\DiscountRules::lock();
+            \Modules\Catalog\Services\DiscountRules::assertCompatible();
             app(\Modules\Catalog\Services\PriceTables::class)->repriceVariant($variant, $request->user());
             $this->audit($variant->id, $request->user()->id, 0, (int) $data['stock'], $data['reason']);
 
@@ -69,6 +71,8 @@ class VariantController
             $updated = DB::table('catalog_variants')->where('id', $id)->where('version', $data['version'])->update($changes);
             abort_if($updated !== 1, 409, 'Variant changed; reload before editing.');
             $this->saveTranslations($id, $translations);
+            \Modules\Catalog\Services\DiscountRules::lock();
+            \Modules\Catalog\Services\DiscountRules::assertCompatible();
             if ($basePrice !== $variant->price_toman) {
                 app(\Modules\Catalog\Services\PriceTables::class)->repriceVariant($variant->refresh(), $request->user());
             }

@@ -106,6 +106,8 @@ final class DesignerProductWorkflow
                 $this->options->sync($product, $models);
             }
             app(PriceTables::class)->refreshProduct($product);
+            DiscountRules::lock();
+            DiscountRules::assertCompatible($product);
             if ($share !== null && Variant::query()->where('product_model_id', $product->product_model_id)
                 ->where('selection_enabled', true)->max('price_toman') > DesignerProductType::MAX_PRICE - $share) {
                 throw ValidationException::withMessages(['share_toman' => 'product.share_range']);

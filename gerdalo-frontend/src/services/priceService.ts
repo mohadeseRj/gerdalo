@@ -11,7 +11,7 @@ export type PriceInfo = {
   versions: { revision: number; editor: string; created_at: string }[];
 };
 export type Display = { production: number; design: number; platform: number };
-export type QuoteLine = { variant_id: number; unit: number; total: number; display: Display; discount: number; saving_percent: number };
+export type QuoteLine = { variant_id: number; unit: number; total: number; display: Display; discount: number; original_unit: number; discount_amount: number; saving_percent: number };
 export type Simulation = {
   old: number | null; new: number; affected: number;
   quote: { total: number; lines: { unit: number; display: Display; net: Display & { packaging: number; variable: number } }[] };

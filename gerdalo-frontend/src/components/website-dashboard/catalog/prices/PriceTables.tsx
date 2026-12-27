@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { hasPermission } from '@/lib/permissions';
+import { Link } from '@/i18n/routing';
+import { PageUrls } from '@/lib/pages';
 import { prices, type PriceInfo, type PriceRates } from '@/services/priceService';
 import { ApiError } from '@/lib/api-client';
 import PriceEditor, { editRates } from './PriceEditor';
@@ -61,6 +63,7 @@ export default function PriceTables() {
   if (!canView) return <Alert severity="warning">دسترسی به جدول‌های قیمت ندارید.</Alert>;
   return <Stack gap={2}>
     <Typography variant="h4" component="h1">جدول‌های قیمت</Typography>
+    <Button component={Link} href={PageUrls.WebsiteDashboard.CatalogBulk} sx={{ alignSelf: 'start' }}>قیمت و موجودی گروهی</Button>
     {error && <Alert severity="error">{error}</Alert>}
     {message && <Alert severity="success">{message}</Alert>}
     {!error && (!models || (!!id && !table)) && <LinearProgress />}
