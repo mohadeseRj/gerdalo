@@ -158,6 +158,13 @@ export async function proxy(request: NextRequest) {
     url.pathname = localizePath(normalizedPath === "/account/comments" ? PageUrls.Website.AccountComments : PageUrls.Website.Wishlist, locale);
     return NextResponse.redirect(url, 308);
   }
+  // The old design gallery is the design list now.
+  if (normalizedPath === "/designs") {
+    const url = request.nextUrl.clone();
+    url.pathname = localizePath(PageUrls.Website.Products, locale);
+    url.searchParams.set("type", "design");
+    return NextResponse.redirect(url, 308);
+  }
   // Raw models moved to the shared product address.
   const rawPath = /^\/raw-products(?:\/([^/]+))?$/.exec(normalizedPath);
   if (rawPath) {
@@ -272,7 +279,8 @@ export async function proxy(request: NextRequest) {
     || normalizedPath === "/" || normalizedPath === "/designer-request" || footerPaths.some(path => normalizePath(path) === normalizedPath)
     || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
-    || normalizedPath === designersPath || normalizedPath.startsWith(designersPath + "/");
+    || normalizedPath === designersPath || normalizedPath.startsWith(designersPath + "/")
+    || normalizedPath.startsWith("/designs/");
   if (locale === "fa" && usesPersianRewrite && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
     // Let an internal Persian rewrite resolve the route instead of canonicalizing it a second time.
     return servePersianRoute(request, normalizedPath, hasLocale);

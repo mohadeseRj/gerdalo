@@ -172,6 +172,12 @@ export default function RawProductView({ item, content, choice, preferred }: {
     ...item.category_path.map(entry => ({ href: `${listing}&category=${encodeURIComponent(entry.slug)}`, label: entry.name })),
   ];
   const benefits = content.raw_benefits ?? content.benefits;
+  const picked = variant ? `${item.slug}:${variant.id}` : item.slug;
+  const designs = item.designs.length > 0 && <ProductsHubRow<Product> id="row-designs" cacheKey={`raw-${item.id}-designs-${locale}-${picked}`}
+    title={t('designs')} href={`/products?type=design&model=${encodeURIComponent(item.slug)}${variant ? `&variant=${variant.id}` : ''}`}
+    initial={item.designs} load={async () => item.designs} errorMessage={detail('rowError')}
+    render={design => <ProductCard product={design} heading="h3" oneLine
+      designQuery={'?' + new URLSearchParams({ products: picked, from: item.slug })} />} />;
   const row = (name: 'samples' | 'similar', title: string, items: Product[], href?: string) => items.length > 0 &&
     <ProductsHubRow<Product> id={`row-${name}`} cacheKey={`raw-${item.id}-${name}-${locale}`} title={title} href={href}
       initial={items} load={async () => items} errorMessage={detail('rowError')}
@@ -262,6 +268,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
       {benefits.length > 0 && <Box component="ul" aria-label={detail('benefits')} sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(auto-fit,minmax(200px,1fr))' } }}>
         {benefits.map(text => <Paper component="li" key={text} variant="outlined" sx={{ p: 2, textAlign: 'center', fontWeight: 700 }}>{text}</Paper>)}
       </Box>}
+      {designs}
       {row('samples', t('samples'), item.samples)}
       {item.description && <Box component="section" id="introduction" sx={{ scrollMarginTop: 140 }}>
         <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{detail('introduction')}</Typography>

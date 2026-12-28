@@ -5,6 +5,7 @@ namespace Modules\Catalog\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Users\Models\User;
 
 final class StudioWork extends Model
@@ -14,6 +15,16 @@ final class StudioWork extends Model
     protected $guarded = ['id'];
     protected $casts = ['draft' => 'array', 'approved' => 'array', 'partners' => 'array', 'issues' => 'array',
         'revision' => 'integer', 'factor_limit' => 'integer', 'submitted_at' => 'datetime', 'opened_at' => 'datetime'];
+
+    /** The public address is set once, at the first approval, and never changes. */
+    protected static function booted(): void
+    {
+        static::saving(function (self $work) {
+            if ($work->slug || !$work->approved || !$work->id) return;
+            $title = Str::slug($work->approved['english'] ?? '') ?: trim(preg_replace('/[^\p{L}\p{N}]+/u', '-', mb_strtolower($work->name)), '-');
+            $work->slug = ltrim(mb_substr($title, 0, 150).'-'.$work->id, '-');
+        });
+    }
 
     public function designer()
     {

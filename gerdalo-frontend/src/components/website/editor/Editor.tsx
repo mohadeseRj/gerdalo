@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, IconButton, LinearProgress, Stack, Typography } from '@mui/material';
-import { Close, Undo, Redo, LayersOutlined, TextFields, CloudUploadOutlined, ImageOutlined, GridView, Checkroom, Add, PanToolOutlined, Fullscreen, GridOn, DeleteOutline } from '@mui/icons-material';
+import { Close, Undo, Redo, LayersOutlined, TextFields, CloudUploadOutlined, ImageOutlined, GridView, Checkroom, Add, PanToolOutlined, Fullscreen, GridOn, DeleteOutline, Collections } from '@mui/icons-material';
 import { useLocale, useTranslations } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import apiClient from '@/lib/api-client';
-import { layer, photo, type Catalog, type Design, type Layer, type Model } from '@/lib/editor';
+import { designIds, layer, photo, type Catalog, type Design, type Layer, type Model } from '@/lib/editor';
 import { prices, type QuoteLine } from '@/services/priceService';
 import PriceBreakdown from '../products/PriceBreakdown';
 import { builtins, studio, studioSet } from './library';
@@ -26,9 +26,12 @@ import { Preview, type Output } from './Preview';
 import Surface from './Surface';
 import { rememberChoice, takeFile } from './handoff';
 import { withLocalePrefix } from '@/lib/redirects';
+import { artLayer, DesignGallery, useModelDesigns } from './DesignGallery';
+import { editorDesigns } from '@/services/designService';
+import { parseChoices } from '@/lib/design-selection';
 
-type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean };
-const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
+type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean; design?: string; products?: string };
+const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, gallery: Collections, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
 type Panel = keyof typeof icons | 'more' | 'edit';
 const panels = Object.keys(icons) as (keyof typeof icons)[];
 const options = { publicRequest: true, cache: 'no-store' } as const;
@@ -45,6 +48,7 @@ export default function Editor(props: Props) {
   const [uncommitted, setUncommitted] = useState(false);
   const [missingProject, setMissingProject] = useState(false);
   const [start, setStart] = useState(false);
+  const [notice, setNotice] = useState('');
   const [catalog, setCatalog] = useState<Catalog>();
   const [design, setDesign] = useState<Design>();
   const [error, setError] = useState(false);
@@ -89,6 +93,31 @@ export default function Editor(props: Props) {
         setDesign(restored.designs[restored.current]);
         return;
       }
+      // "Start designing" on a design page: every chosen product with the designer's suggested layout.
+      if (props.design && props.products) {
+        const choices = parseChoices(props.products);
+        const made = await Promise.all(choices.map(async choice => {
+          try {
+            const model = await load(choice.slug);
+            const found = (await editorDesigns(choice.slug, locale, controller.signal)).find(item => item.slug === props.design);
+            const variant = model.variants.find(v => v.id === choice.variant && v.stock > 0) ?? model.variants.find(v => v.stock > 0);
+            if (!found || !variant) return undefined;
+            const pages: Layer[][] = model.areas.map(() => []);
+            pages[0] = [await artLayer(found)];
+            return { model, variant, pages } as Design;
+          } catch (reason) {
+            if (reason instanceof ApiError && reason.status === 404) return undefined;
+            throw reason;
+          }
+        }));
+        const designs = made.filter((item): item is Design => !!item);
+        if (cancelled) return;
+        if (!designs.length) { setNotice('designGone'); return; }
+        if (designs.length < choices.length) setNotice('removedProducts');
+        setDraft({ designs, current: 0, area: 0, files: [] });
+        setDesign(designs[0]);
+        return;
+      }
       if (props.sample && props.art) {
         const example = await studio(await studioSet(locale, key => studioText(key)), props.sample, props.art);
         if (cancelled) return;
@@ -124,18 +153,13 @@ export default function Editor(props: Props) {
           return;
         }
         if (props.source) {
-          const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
-          const response = await fetch(api + '/v1/studio-gallery/' + props.source, { signal: controller.signal, cache: 'no-store' });
-          if (!response.ok) throw new Error();
-          const image = new Image();
-          image.src = URL.createObjectURL(await response.blob());
-          await image.decode();
-          pages[0].push({ ...layer('image', model.name, model.areas[0], image.naturalWidth / image.naturalHeight),
-            src: image.src, pixelWidth: image.naturalWidth, pixelHeight: image.naturalHeight });
+          const found = (await editorDesigns(props.initial, locale, controller.signal)).find(item => item.id === props.source);
+          if (found) pages[0].push(await artLayer(found));
+          else if (!cancelled) setNotice('designGone');
         }
         if (!cancelled) {
           if (page) setDraft({ designs: [{ model, variant, pages }], current: 0, area: page, files: [] });
-          setDesign({ model, variant, pages, source: props.source });
+          setDesign({ model, variant, pages });
         }
       }
     }
@@ -148,7 +172,7 @@ export default function Editor(props: Props) {
       }
     }).finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; controller.abort(); };
-  }, [locale, props.initial, props.models, props.variantId, props.sample, props.art, props.project, props.resume, props.source, retry, load, studioText, t, loading, owner, start]);
+  }, [locale, props.initial, props.models, props.variantId, props.sample, props.art, props.project, props.resume, props.source, props.design, props.products, retry, load, studioText, t, loading, owner, start]);
   async function pick(slug: string) {
     setBusy(true);
     setError(false);
@@ -160,9 +184,10 @@ export default function Editor(props: Props) {
   }
   if (missingProject) notFound();
   if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} draft={draft}
-    project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} fromProduct={props.fromProduct} />;
+    project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} fromProduct={props.fromProduct} notice={notice} />;
   return <Stack gap={2} sx={{ maxWidth: 520, mx: 'auto', p: 3 }}>
     <Button component={Link} href="/">{t('close')}</Button>
+    {notice && <Alert severity="warning">{t(notice)}</Alert>}
     {busy ? <LinearProgress /> : <>
       {error && <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>}
       {owner && !start && !!projects.length && <>
@@ -174,14 +199,15 @@ export default function Editor(props: Props) {
   </Stack>;
 }
 
-function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects, fromProduct }: {
+function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects, fromProduct, notice }: {
   initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean;
-  draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[]; fromProduct?: boolean;
+  draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[]; fromProduct?: boolean; notice: string;
 }) {
   const t = useTranslations('common.editor');
   const pricing = useTranslations('common.pricing');
   const [panel, setPanel] = useState<Panel | undefined>(upload ? 'upload' : 'product');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(notice ? t(notice) : '');
+  const [dropping, setDropping] = useState<number>();
   const [missing, setMissing] = useState(false);
   const [swap, setSwap] = useState(false);
   const [exit, setExit] = useState(false);
@@ -219,6 +245,10 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     if (fromProduct && model.slug) rememberChoice(model.slug, variant.id);
   }, [fromProduct, model.slug, variant.id]);
   const src = photo(model, variant, area);
+  const gallery = useModelDesigns(model.slug ?? '');
+  const used = designIds(design).join();
+  // A design whose permission ended stays visible in the draft but cannot be ordered.
+  const lost = gallery.designs ? designIds(design).filter(id => !gallery.designs!.some(item => item.id === id)) : [];
   const areas = design.pages.flatMap((page, i) => page.length ? [i] : []).join(',');
   const changed = work.changed || initial.pages.some(p => p.length) || !!project;
   const edit = (id?: string) => {
@@ -236,17 +266,25 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     current: index, area: work.page, files: uploads.images }), [items, index, design, work.page, uploads.images]);
   const saved = useSave(state, owner, project, resume);
   const dirty = changed && (!owner || saved.status !== 'saved');
-  function chooseItem(i: number) {
-    setItems(state.designs);
+  function chooseItem(i: number, list = state.designs) {
+    setItems(list);
     setIndex(i);
-    work.restore(state.designs[i]);
+    work.restore(list[i]);
     setPreview(false);
     setOutputs(undefined);
+  }
+  function removeItem(i: number) {
+    const list = state.designs.filter((_, position) => position !== i);
+    const next = i < index ? index - 1 : Math.min(index, list.length - 1);
+    setDropping(undefined);
+    if (i === index) chooseItem(next, list);
+    else { setItems(list); setIndex(next); }
   }
   async function register() {
     if (!area.width_mm) { setMessage(t('noArea')); return; }
     if (!variant.stock) { setMessage(t('stock')); setPanel('product'); return; }
     if (!variant.ready) { setMessage(pricing('incomplete')); return; }
+    if (lost.length) { setMessage(t('designLost')); return; }
     setPrinting(true);
     setMessage('');
     try {
@@ -277,11 +315,12 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     if (!variant.ready || !variant.stock || !online) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      prices.quote([{ variant_id: variant.id, quantity: 1, areas: areas ? areas.split(',').map(Number) : [], design_ids: design.source ? [design.source] : [] }], controller.signal)
+      // The same artwork on two sides is one design fee.
+      prices.quote([{ variant_id: variant.id, quantity: 1, areas: areas ? areas.split(',').map(Number) : [], design_ids: used ? used.split(',').map(Number) : [] }], controller.signal)
         .then(r => setPrice(r.lines[0])).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [areas, online, variant, design.source]);
+  }, [areas, online, variant, used]);
   useEffect(() => {
     setReady(!src);
     if (!src) return;
@@ -316,22 +355,24 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     setPanel(panel === key ? undefined : key);
   }
   const tool = (key: keyof typeof icons) => {
+    if (key === 'gallery' && !model.slug) return null;
     const Icon = icons[key];
     return <Button key={key} disabled={!ready || (key === 'upload' && !online)} variant={panel === key ? 'soft' : 'text'}
-      onClick={() => open(key)} sx={{ flexDirection: 'column', minWidth: 64, fontSize: 12, flexShrink: 0 }}>
+      onClick={() => open(key)} sx={{ flexDirection: 'column', minWidth: { xs: 0, md: 64 }, width: { xs: '100%', md: 'auto' }, px: { xs: .5, md: 1 }, fontSize: 12, flexShrink: 0 }}>
       <Icon />{t(key)}
     </Button>;
   };
   const nav = <Stack sx={{ gridArea: 'nav', bgcolor: 'var(--paper-0)', overflow: 'auto', flexDirection: { xs: 'row', md: 'column' },
     display: { xs: active && panel === 'edit' ? 'none' : 'flex', md: 'flex' } }}>
-    {panels.map(key => <Box key={key} sx={{ display: ['product', 'upload', 'text'].includes(key) ? 'block' : { xs: 'none', md: 'block' } }}>{tool(key)}</Box>)}
-    <Button onClick={() => open('more')} sx={{ display: { md: 'none' } }}><Add />{t('more')}</Button>
+    {panels.map(key => <Box key={key} sx={{ flex: { xs: '1 1 0', md: 'none' }, display: ['product', 'upload', 'text', 'gallery'].includes(key) ? 'block' : { xs: 'none', md: 'block' } }}>{tool(key)}</Box>)}
+    <Button onClick={() => open('more')} sx={{ display: { md: 'none' }, flex: '1 1 0', minWidth: 0, px: .5 }}><Add />{t('more')}</Button>
     <Button onClick={() => setHelp(true)} sx={{ mt: 'auto', display: { xs: 'none', md: 'flex' } }}>{t('help')}</Button>
   </Stack>;
   const panelContent = panel === 'product' ? <ProductPanel work={work} swap={() => setSwap(true)} />
     : panel === 'upload' ? uploads.panel
     : panel === 'layers' ? <LayerPanel work={work} catalog={catalog} edit={edit} />
-    : panel === 'more' ? <Stack direction="row" flexWrap="wrap">{panels.slice(3).map(tool)}
+    : panel === 'gallery' ? <DesignGallery designs={gallery.designs} reload={gallery.reload} add={item => add([item])} />
+    : panel === 'more' ? <Stack direction="row" flexWrap="wrap">{panels.slice(4).map(tool)}
       <Button onClick={() => setHelp(true)}>{t('help')}</Button></Stack>
     : panel === 'edit' && active ? <Stack gap={1}>
       <Quality work={work} layer={active} catalog={catalog} />
@@ -340,6 +381,8 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
         <Button onClick={() => work.copy(active)}>{t('copy')}</Button>
         <IconButton disabled={active.locked} onClick={() => work.remove(active)} aria-label={t('remove')}><DeleteOutline /></IconButton>
       </Stack>
+      {!active.locked && gallery.designs?.some(item => item.id === active.design) && <Button variant="outlined"
+        onClick={() => work.update({ ...active, ...gallery.designs!.find(item => item.id === active.design)!.layout, angle: 0 })}>{t('suggested')}</Button>}
       {!active.locked && <Controls key={active.id} layer={active} area={area} change={patch => work.update({ ...active, ...patch })}
         tools={catalog.tools} missing={missing} />}
     </Stack>
@@ -385,9 +428,15 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
       setPreview(false);
       setOutputs(undefined);
     }} confirm={() => {
-      work.restore({ ...design, approved: true }, work.page);
-      setPreview(false);
-      setOutputs(undefined);
+      // Products are confirmed one by one; the next unconfirmed one opens.
+      const list = state.designs.map((item, i) => i === index ? { ...design, approved: true } : item);
+      const next = list.findIndex(item => !item.approved);
+      if (next >= 0) chooseItem(next, list);
+      else {
+        work.restore(list[index], work.page);
+        setPreview(false);
+        setOutputs(undefined);
+      }
       setMessage(t('confirmed'));
     }} /> : <Stack sx={{ gridArea: 'work', minHeight: 0, minWidth: 0 }}>
       <Stack direction="row" sx={{ overflowX: 'auto', flexShrink: 0, justifyContent: 'safe center' }}>
@@ -399,6 +448,11 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
       </Stack>
       {!area.width_mm && <Typography variant="caption" textAlign="center">{t('noArea')}</Typography>}
       {!online && <Alert severity="warning">{t('offline')}</Alert>}
+      {lost.length > 0 && <Alert severity="warning" action={<Button onClick={() => {
+        work.commit({ ...design, pages: design.pages.map(page => page.filter(item => !item.design || !lost.includes(item.design))) });
+        work.select(undefined);
+        setPanel('gallery');
+      }}>{t('replaceDesign')}</Button>}>{t('designLost')}</Alert>}
       {message && <Alert severity="warning" onClose={() => setMessage('')}>{message}</Alert>}
       {!ready && <LinearProgress />}
       {all ? <Box sx={{ flex: 1, overflow: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
@@ -427,15 +481,25 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ gridArea: 'bottom', bgcolor: 'var(--paper-0)', px: 2, minHeight: 48, flexWrap: 'wrap' }}>
       {price ? <PriceBreakdown line={price} /> : <Typography variant="body2">{!model.slug ? '' : !variant.stock ? t('stock') :
         !variant.ready ? pricing('incomplete') : failed ? pricing('error') : '…'}</Typography>}
-      {items.length > 1 && state.designs.map((item, i) => <Button key={i} disabled={i > index && !design.approved}
-        onClick={() => chooseItem(i)} sx={{ gap: 1 }}>
-        <Box component="img" src={photo(item.model, item.variant, item.model.areas[0])} alt="" sx={{ width: 40, height: 40, objectFit: 'contain' }} />
-        {item.model.name}{item.approved ? ' ✓' : ''}
-      </Button>)}
+      {items.length > 1 && <Stack direction="row" sx={{ overflowX: 'auto', maxWidth: '100%' }}>
+        {state.designs.map((item, i) => <Stack key={item.model.slug ?? i} direction="row" alignItems="center" sx={{ flexShrink: 0 }}>
+          <Button variant={i === index ? 'soft' : 'text'} disabled={i > index && !design.approved && !item.approved}
+            onClick={() => chooseItem(i)} sx={{ gap: 1 }}>
+            <Box component="img" src={photo(item.model, item.variant, item.model.areas[0])} alt="" sx={{ width: 40, height: 40, objectFit: 'contain' }} />
+            {item.model.name}{item.approved ? ' ✓' : ''}
+          </Button>
+          <IconButton size="small" aria-label={t('removeProduct', { name: item.model.name })} onClick={() => setDropping(i)}><Close fontSize="small" /></IconButton>
+        </Stack>)}
+      </Stack>}
       {!preview && <Button onClick={() => open('layers')}>{t('layers')} · {layers.length}/20</Button>}
       {!outputs && <Button variant="contained" disabled={printing || !online || !design.pages.some(p => p.length)}
         onClick={() => void register()}>{t(printing ? 'busy' : 'register')}</Button>}
     </Stack>
+    <Dialog open={dropping !== undefined} onClose={() => setDropping(undefined)}>
+      <DialogTitle>{dropping !== undefined && t('removeProduct', { name: state.designs[dropping]?.model.name ?? '' })}</DialogTitle>
+      <DialogActions><Button onClick={() => setDropping(undefined)}>{t('cancel')}</Button>
+        <Button variant="contained" onClick={() => removeItem(dropping!)}>{t('remove')}</Button></DialogActions>
+    </Dialog>
     {swap && <Swap catalog={catalog} work={work} load={load} close={() => setSwap(false)} />}
     <Dialog open={help} onClose={() => setHelp(false)}>
       <DialogTitle>{t('help')}</DialogTitle>

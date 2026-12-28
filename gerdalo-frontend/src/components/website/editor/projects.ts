@@ -1,4 +1,4 @@
-import type { Design, Layer, Model } from '@/lib/editor';
+import { designIds, type Design, type Layer, type Model } from '@/lib/editor';
 import apiClient, { ApiError } from '@/lib/api-client';
 import { authService } from '@/services/auth.service';
 import { api } from './library';
@@ -111,7 +111,7 @@ export async function serialize(draft: Draft): Promise<Snapshot> {
       pages.push(page);
     }
     items.push({ slug: design.model.slug || undefined, sample: design.model.sample, variant: design.variant.id,
-      pages, approved: !!design.approved, source: design.source });
+      pages, approved: !!design.approved, source: designIds(design)[0] });
   }
   const files = [];
   for (const file of draft.files) files.push({ name: file.name, asset: await asset(file, 0) });
@@ -139,7 +139,12 @@ export async function restore(project: Project, load: (slug: string, sample?: st
     const pages = await Promise.all(item.pages.map(page => Promise.all(page.map(async l => ({
       ...l, src: l.kind === 'text' ? undefined : await fileUrl(project.id, l.asset),
     })))));
-    return { model, variant, pages, approved: item.approved, source: item.source };
+    // Drafts made before layers carried their design name it only on the item.
+    if (item.source && !pages.some(page => page.some(l => l.design))) {
+      const art = pages.flat().find(l => l.kind === 'image');
+      if (art) art.design = item.source;
+    }
+    return { model, variant, pages: pages as Layer[][], approved: item.approved };
   }));
   const files = await Promise.all(snapshot.files.map(async f => {
     const src = await fileUrl(project.id, f.asset);

@@ -50,7 +50,7 @@ final class FeaturedDesigns
 
     public function cards(array $ids, ContentLocale $locale): array
     {
-        $works = StudioWork::whereKey($ids)->get(['id', 'name', 'designer_id'])->keyBy('id');
+        $works = StudioWork::whereKey($ids)->get(['id', 'name', 'slug', 'designer_id'])->keyBy('id');
         $links = $this->links($works->keys()->all());
         $active = $this->activeDesigners($works->pluck('designer_id')->all());
         $topics = DB::table('studio_topics')->get()->keyBy('id');
@@ -58,9 +58,8 @@ final class FeaturedDesigns
             ->where('status', 'published')->whereNotNull('name')->get(['designer_id', 'locale', 'name', 'slug'])->groupBy('designer_id');
         $names = DB::table('content_translations')->whereIn('product_id', $links->flatten(1)->pluck('id'))
             ->where('locale', $locale->locale)->where('status', 'published')->pluck('name', 'product_id');
-        $models = DB::table('product_models')->whereIn('id', $links->flatten(1)->pluck('product_model_id'))->pluck('slug', 'id');
 
-        return collect($ids)->map(function ($id) use ($works, $links, $active, $topics, $designers, $names, $models, $locale) {
+        return collect($ids)->map(function ($id) use ($works, $links, $active, $topics, $designers, $names, $locale) {
             $work = $works->get($id);
             $rows = $links->get($id, collect());
             $source = $rows->first(fn ($row) => (bool) $row->customizable);
@@ -74,10 +73,9 @@ final class FeaturedDesigns
             $translations = $designers->get($work->designer_id, collect());
             $designer = $translations->firstWhere('locale', $locale->locale) ?? $translations->first();
 
-            return ['id' => $work->id,
+            return ['id' => $work->id, 'slug' => $work->slug,
                 'title' => $locale->locale === 'en' ? ($snapshot['english'] ?? $snapshot['name'] ?? $work->name) : ($snapshot['name'] ?? $work->name),
                 'image' => '/api/v1/studio-gallery/'.$source->design_version_id,
-                'model' => $models[$source->product_model_id] ?? '', 'source' => (int) $source->design_version_id,
                 'style' => $topic('style'), 'topic' => $topic('topic'),
                 'designer' => $designer ? ['name' => $designer->name, 'slug' => $designer->slug] : null,
                 'products' => $rows->take(self::MINIMUM_PRODUCTS)->map(fn ($row) => [

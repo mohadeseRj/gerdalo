@@ -59,6 +59,7 @@ final class RawProductPage
             'print_description' => DB::table('catalog_raw_model_translations')->where('product_model_id', $model->id)
                 ->where('locale', $locale->locale)->value('print_description'),
             'upload' => array_intersect_key(EditorToolsController::settings(), array_flip(['formats', 'maxKb', 'minimum', 'warning'])),
+            'designs' => $this->designs($model, $locale),
             'samples' => $this->samples($model, $locale),
             'similar' => $this->similar($model, $settings, $locale),
         ];
@@ -79,6 +80,17 @@ final class RawProductPage
                 'color' => $photo['color_key'], 'url' => $files[$photo['media_id']]->url,
                 'side' => str_starts_with($photo['side'], 'sample') ? 'sample' : $photo['side'],
             ]))->values()->all();
+    }
+
+    /** Designs allowed on this model, newest first until sales data exists; three per designer. */
+    private function designs(ProductModel $model, ContentLocale $locale): array
+    {
+        return DesignPages::perDesigner($this->listing->cards($locale, 'design', $this->prices, $model->slug)->values())
+            ->take(self::ROW_LIMIT)->map(function ($card) {
+                $card->kind = 'design';
+
+                return $card;
+            })->values()->all();
     }
 
     /** Ready products of this model. Newest first until sales data exists. */

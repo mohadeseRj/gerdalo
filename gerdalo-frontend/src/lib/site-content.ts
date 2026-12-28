@@ -15,7 +15,7 @@ export type FooterContent = {
   badges: Record<"enamad" | "samandehi", string | null>;
 };
 export type FeaturedDesign = {
-  id: number; title: string; image: string; model: string; source: number; style: string | null; topic: string | null;
+  id: number; slug: string; title: string; image: string; style: string | null; topic: string | null;
   designer: { name: string; slug: string } | null;
   products: { slug: string; name: string; image: string | null }[];
 };

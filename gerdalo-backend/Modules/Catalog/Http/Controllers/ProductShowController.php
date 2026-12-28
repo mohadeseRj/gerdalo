@@ -44,7 +44,8 @@ class ProductShowController {
         if ($product->ready_configuration !== null) {
             $product->customization = \Modules\Catalog\Services\StudioPublishing::gallery()
                 ->join('product_models as raw', 'raw.id', 'swp.product_model_id')->where('products.id', $product->id)
-                ->first(['raw.slug as model', 'products.design_version_id as source']);
+                ->join('studio_works as work', 'work.id', 'swp.studio_work_id')
+                ->first(['raw.slug as model', 'products.design_version_id as source', 'work.slug as design']);
             $product->color_choices = collect(\Modules\Catalog\Services\CatalogVariantOptions::choices('color'))
                 ->whereIn('key', $product->variants->pluck('color_key')->filter()->unique()->all())->values()
                 ->map(fn (array $color) => [

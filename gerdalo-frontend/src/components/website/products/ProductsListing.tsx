@@ -18,6 +18,17 @@ const grid = {
   gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', sm: 'repeat(3,minmax(0,1fr))', xl: 'repeat(4,minmax(0,1fr))' },
 };
 
+// A list filtered by raw product or category carries that choice to the design page.
+function designQuery(query: URLSearchParams) {
+  const model = query.get('model');
+  if (model) {
+    const variant = query.get('variant');
+    return '?' + new URLSearchParams({ products: variant ? `${model}:${variant}` : model, from: model });
+  }
+  const category = query.get('printable_on')?.split(',')[0];
+  return category ? '?' + new URLSearchParams({ category }) : '';
+}
+
 export default function ProductsListing() {
   const locale = useLocale();
   const t = useTranslations('common.products');
@@ -168,7 +179,7 @@ export default function ProductsListing() {
                 : active.length > 0 && <Button onClick={clear}>{t('clearFilters')}</Button>}
             </Paper> : <>
               <Box sx={{ ...grid, opacity: loading ? 0.5 : 1 }} data-testid="product-grid">
-                {data.data.map(product => <ProductCard key={product.id} product={{ ...product, kind: loadedType }} />)}
+                {data.data.map(product => <ProductCard key={product.id} product={{ ...product, kind: loadedType }} designQuery={designQuery(query)} />)}
               </Box>
               {data.last_page > 1 && <Stack alignItems="center" sx={{ mt: 3 }}>
                 <Box sx={{ display: { xs: 'none', sm: 'block' } }}>

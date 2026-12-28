@@ -2,7 +2,7 @@
 
 import { Link } from '@/i18n/routing';
 import { useState } from 'react';
-import { Box, Button, Card, Chip, Dialog, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Box, Card, Chip, IconButton, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@/services/productService';
@@ -10,25 +10,18 @@ import { formatProductPrice, productImageUrl, swatchColor } from '@/lib/product-
 import ProductFavoriteButton from './ProductFavoriteButton';
 import type { FavoriteType } from '@/services/favoriteService';
 
-export default function ProductCard({ product, heading = "h2", oneLine = false, onFavorite }: {
+export default function ProductCard({ product, heading = "h2", oneLine = false, onFavorite, designQuery: chosen }: {
   product: Product; heading?: "h2" | "h3"; oneLine?: boolean; onFavorite?: (removing: boolean) => void;
+  /** Products already chosen, for a design card outside the listing. */
+  designQuery?: string;
 }) {
   const t = useTranslations('common.products');
     const locale = useLocale();
   const [brokenImage, setBrokenImage] = useState<string>();
   const image = productImageUrl(product.main_image_url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
-  const [chooseModel, setChooseModel] = useState(false);
   const listing = !!product.kind;
-  const pickModel = product.kind === 'design' && (product.models?.length ?? 0) > 1;
-  const designPath = (model: string) => '/editor/?model=' + encodeURIComponent(model) + '&source=' + product.design_version_id;
-  const select = (event: React.MouseEvent) => {
-    if (pickModel) {
-      event.preventDefault();
-      setChooseModel(true);
-    }
-  };
   const href = product.kind === 'design'
-    ? designPath(product.model ?? '')
+    ? '/designs/' + encodeURIComponent(product.slug) + (chosen ?? '')
     : product.kind === 'raw' ? '/products/' + encodeURIComponent(product.slug) + '?variant=' + product.variant_id
     : '/products/' + encodeURIComponent(product.slug) + (listing && product.variant_id ? '?variant=' + product.variant_id : product.deal ? '?deal=1' : '');
   const unavailable = product.is_purchasable === false;
@@ -82,9 +75,9 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
         fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: 1.4,
         overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: listing || oneLine ? 1 : 2, overflow: 'hidden',
       }}>
-        <Link href={href} onClick={select} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>
+        <Link href={href} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>
       </Typography>
-      {listing && <Box component={Link} href={href} onClick={select} prefetch={false} aria-label={product.name}
+      {listing && <Box component={Link} href={href} prefetch={false} aria-label={product.name}
         sx={{ position: 'absolute', inset: 0, '&:focus-visible': { outline: '2px solid var(--ink-900)', outlineOffset: -3 } }} />}
       {product.kind === 'design' && product.designer_name && <Typography variant="caption" sx={{ position: 'relative' }}>
         {product.designer_slug ? <Link href={'/designers/' + encodeURIComponent(product.designer_slug)}>{product.designer_name}</Link> : product.designer_name}
@@ -104,7 +97,7 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
           </Typography>
           {product.price_incomplete && <Typography variant="caption">{pricing('incomplete')}</Typography>}
         </Box>
-        <IconButton onClick={select} component={Link} href={href} prefetch={false}
+        <IconButton component={Link} href={href} prefetch={false}
           aria-label={t('openProduct', { name: product.name })}
           sx={{
             flexShrink: 0, width: 40, height: 40, borderRadius: 'var(--radius-pill)',
@@ -118,16 +111,5 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
     </Card>
   );
 
-  if (pickModel) return <>
-    {card}
-    <Dialog open={chooseModel} onClose={() => setChooseModel(false)} fullWidth maxWidth="xs">
-      <DialogTitle>{product.name}</DialogTitle>
-      <DialogContent>
-        <Typography>{t('printable_on')}</Typography>
-        {product.models?.map(model => <Button key={model.slug} component={Link} href={designPath(model.slug)}
-          fullWidth onClick={() => setChooseModel(false)}>{model.name}</Button>)}
-      </DialogContent>
-    </Dialog>
-  </>;
   return card;
 }

@@ -28,6 +28,13 @@ export function listingQuery(input: URLSearchParams) {
     params.delete('min_price');
     params.delete('max_price');
   }
+  // "View all" designs of one raw product, keeping its color and size.
+  const model = input.get('model');
+  if (design && model && model.length <= 150) {
+    params.set('model', model);
+    const variant = input.get('variant') ?? '';
+    if (/^\d{1,16}$/.test(variant)) params.set('variant', variant);
+  }
   if (ready && input.get('discount') === '1') params.set('discount', '1');
   if (!design && input.get('in_stock') === '1') params.set('in_stock', '1');
   const sort = input.get('sort');

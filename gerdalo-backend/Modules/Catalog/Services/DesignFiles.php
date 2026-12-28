@@ -60,6 +60,26 @@ final class DesignFiles
         }
     }
 
+    /** The small, marked copy shown to the public. The stored files stay as they are. */
+    public function publicPreview(DesignVersion $version): string
+    {
+        $disk = Storage::disk(self::DISK);
+        $path = "public-preview/$version->id.webp";
+        if (!$disk->exists($path)) {
+            $source = $disk->get($version->preview_path);
+            abort_unless($source && ($image = @imagecreatefromstring($source)), 404);
+            $scale = min(1, 900 / max(imagesx($image), imagesy($image)));
+            if ($scale < 1) $image = imagescale($image, max(1, (int) round(imagesx($image) * $scale)));
+            imagepalettetotruecolor($image);
+            Watermark::apply($image);
+            ob_start();
+            imagewebp($image, null, 80);
+            $disk->put($path, ob_get_clean());
+        }
+
+        return $path;
+    }
+
     private function prepare(UploadedFile $file, DesignerProductType $policy): array
     {
         $path = $file->getRealPath();

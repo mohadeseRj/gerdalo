@@ -5,7 +5,6 @@ import { Box, Card, CardActionArea, Typography } from "@mui/material";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { featuredDesigns, type FeaturedDesignId } from "@/lib/featured-designs";
 import { categoryProductsPath } from "@/lib/products-hub";
 import { productImageUrl } from "@/lib/product-format";
 import type { Category } from "@/services/productService";
@@ -58,23 +57,6 @@ export function HubCategoryCard({ category }: { category: Category }) {
           <Typography component="span" display="block" variant="caption">{t('models', { count: category.raw_count ?? 0 })}</Typography>
         </Typography>
       </CardActionArea>
-    </Card>
-  );
-}
-
-export function HubDesignCard({ id }: { id: FeaturedDesignId }) {
-  const t = useTranslations("common.website.home.popularDesigns");
-  return (
-    <Card component="article" id={`design-${id}`} variant="outlined" sx={cardStyle}>
-      <Box sx={{ ...mediaStyle, aspectRatio: "1 / 1" }}>
-        <Image src={featuredDesigns[id]} alt={t(`items.${id}.imageAlt`)} fill sizes="240px" style={{ objectFit: "cover" }} />
-      </Box>
-      <Box sx={{ px: 1.25, py: 1 }}>
-        <Typography component="h3" fontWeight={800}>{t(`items.${id}.title`)}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {t("artistCredit", { name: t(`items.${id}.artist`) })}
-        </Typography>
-      </Box>
     </Card>
   );
 }

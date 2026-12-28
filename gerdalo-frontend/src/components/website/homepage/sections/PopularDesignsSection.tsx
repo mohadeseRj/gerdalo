@@ -63,7 +63,7 @@ function DesignCard({
   index: number;
 }) {
   const t = useTranslations("common.website.home.popularDesigns");
-  const designHref = "/editor/?model=" + encodeURIComponent(item.model) + "&source=" + item.source;
+  const designHref = "/designs/" + encodeURIComponent(item.slug);
   const tag = [item.style, item.topic].filter(Boolean).join(" / ");
   return (
     <Box
@@ -100,6 +100,8 @@ function DesignCard({
           overflow: "hidden",
           aspectRatio: "1 / 1",
           bgcolor: "var(--paper-100)",
+          // Clicks on the picture reach the stretched card link under it.
+          pointerEvents: "none",
         }}>
         <Box component="img" src={pictureUrl(item.image)} alt={item.title} loading="lazy"
           sx={{ width: "100%", height: "100%", objectFit: "cover" }} />

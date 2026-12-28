@@ -358,10 +358,10 @@ final class StudioWorkController
         $source = $item['source'] ?? null;
         if ($source) abort_unless(StudioPublishing::gallery()->where('products.design_version_id', $source)
             ->where('swp.product_model_id', $model->id)->exists(), 422);
-        $pages = (new \Modules\Catalog\Services\PrintComposer)->render($row, $index);
+        $pages = (new \Modules\Catalog\Services\PrintComposer)->render($row, $index, false);
         abort_unless(count($pages) === 1, 422);
         $disk = \Modules\Catalog\Services\EditorProjects::disk();
-        $path = $disk->path("projects/$project/print/$row->revision/$index-".$pages[0]['page'].'.png');
+        $path = $disk->path("projects/$project/print/$row->revision/import/$index-".$pages[0]['page'].'.png');
         $file = new \Illuminate\Http\UploadedFile($path, 'design.png', 'image/png', UPLOAD_ERR_OK, true);
         $version = app(DesignFiles::class)->upload($owner, $policy, $file, null, false);
         return response()->json(['file' => $version->id, 'name' => $row->name, 'source' => $source]);
@@ -377,8 +377,8 @@ final class StudioWorkController
     public function galleryImage(int $id)
     {
         abort_unless(StudioPublishing::gallery()->where('products.design_version_id', $id)->exists(), 404);
-        $file = DesignVersion::findOrFail($id);
-        return Storage::disk(DesignFiles::DISK)->response($file->preview_path, 'preview.webp', [
+        $path = app(DesignFiles::class)->publicPreview(DesignVersion::findOrFail($id));
+        return Storage::disk(DesignFiles::DISK)->response($path, 'preview.webp', [
             'Cache-Control' => 'no-store', 'Content-Type' => 'image/webp', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }

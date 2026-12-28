@@ -4,11 +4,24 @@ namespace Modules\Catalog\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Models\ProductModel;
 
 final class EditorSnapshot
 {
-    public static function validated(array $data, string $project): array
+    /** Gallery designs already placed in a snapshot. */
+    public static function designs(array $snapshot): array
+    {
+        $ids = array_column($snapshot['items'] ?? [], 'source');
+        foreach ($snapshot['items'] ?? [] as $item) {
+            foreach ($item['pages'] as $page) $ids = array_merge($ids, array_column($page, 'design'));
+        }
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    /** A design that lost its permission stays in a saved draft but cannot be added again. */
+    public static function validated(array $data, string $project, array $known = []): array
     {
         $rules = [
             'current' => 'required|integer|between:0,4',
@@ -22,14 +35,14 @@ final class EditorSnapshot
             'items.*.approved' => 'sometimes|boolean',
             'items.*.pages' => 'required|array|list|min:1|max:20',
             'items.*.pages.*' => 'array|list|max:20',
-            'items.*.pages.*.*' => 'array:id,kind,name,asset,x,y,width,height,angle,locked,text,font,color,arc,spacing,weight,flipX,flipY,crop',
+            'items.*.pages.*.*' => 'array:id,kind,name,design,asset,x,y,width,height,angle,locked,text,font,color,arc,spacing,weight,flipX,flipY,crop',
             'files' => 'present|array|list|max:100',
             'files.*' => 'array:asset,name',
             'files.*.asset' => 'required|regex:/^[a-f0-9]{64}$/',
             'files.*.name' => 'required|string|max:255',
         ];
         foreach ([
-            'id' => 'required|uuid', 'kind' => 'required|in:text,graphic,image',
+            'id' => 'required|uuid', 'kind' => 'required|in:text,graphic,image', 'design' => 'nullable|integer',
             'name' => 'nullable|string|max:255', 'asset' => 'required|regex:/^[a-f0-9]{64}$/',
             'x' => 'required|numeric|between:-10,10', 'y' => 'required|numeric|between:-10,10',
             'width' => 'required|numeric|between:0.0001,3', 'height' => 'required|numeric|between:0.0001,3',
@@ -48,12 +61,12 @@ final class EditorSnapshot
         $folder = EditorProjects::folder($project);
         $files = [];
         foreach ($snapshot['items'] as &$item) {
+            $model = null;
             if ($item['slug'] ?? null) {
                 $model = ProductModel::publishedRaw()->where('slug', $item['slug'])->first();
                 abort_unless($model && $model->variants()->whereKey($item['variant'])->exists(), 422);
-                if (isset($item['source'])) {
-                    abort_unless(StudioPublishing::gallery()->where('products.design_version_id', $item['source'])
-                        ->where('swp.product_model_id', $model->id)->exists(), 422);
+                if (isset($item['source']) && !in_array($item['source'], $known)) {
+                    abort_unless(DesignPages::allowed($item['source'], $model->id), 422, 'design');
                 }
                 $areas = DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->orderBy('position')
                     ->get(['name', 'width_mm', 'height_mm', 'pixel_width', 'pixel_height'])->all();
@@ -76,6 +89,13 @@ final class EditorSnapshot
                         $files[$hash] = [$size[0], $size[1]];
                     }
                     [$layer['pixelWidth'], $layer['pixelHeight']] = $files[$hash];
+                    if ($design = $layer['design'] ?? null) {
+                        // Gallery art keeps its own colors and frame; its quality is that of the original.
+                        abort_unless(isset($model) && $layer['kind'] === 'image' && empty($layer['crop']) && empty($layer['color']), 422);
+                        abort_unless(in_array($design, $known) || DesignPages::allowed($design, $model->id), 422, 'design');
+                        $version = DesignVersion::findOrFail($design);
+                        [$layer['pixelWidth'], $layer['pixelHeight']] = [$version->width, $version->height];
+                    }
                 }
                 unset($layer);
             }

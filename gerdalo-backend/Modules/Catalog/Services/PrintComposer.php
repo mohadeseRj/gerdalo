@@ -4,6 +4,8 @@ namespace Modules\Catalog\Services;
 
 use GdImage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Models\ProductModel;
 
 final class PrintComposer
@@ -18,11 +20,20 @@ final class PrintComposer
         return $im;
     }
 
-    private function draw(GdImage $out, array $layer, string $folder, array $area): void
+    private function draw(GdImage $out, array $layer, string $folder, array $area, int $model, bool $originals): void
     {
         $w = imagesx($out);
         $h = imagesy($out);
-        $source = imagecreatefromstring(EditorProjects::disk()->get("$folder/assets/".$layer['asset']));
+        $art = null;
+        if ($layer['design'] ?? null) {
+            // Gallery art is read from the designer's files; the browser only ever holds the public copy.
+            abort_unless(DesignPages::allowed($layer['design'], $model), 422, 'design');
+            $art = DesignVersion::findOrFail($layer['design']);
+            $bytes = Storage::disk(DesignFiles::DISK)->get($originals ? $art->original_path : $art->preview_path);
+        } else {
+            $bytes = EditorProjects::disk()->get("$folder/assets/".$layer['asset']);
+        }
+        $source = $bytes ? imagecreatefromstring($bytes) : false;
         abort_unless($source, 422);
         $crop = $layer['crop'] ?? ['left' => 0, 'right' => 0, 'top' => 0, 'bottom' => 0];
         $sw = imagesx($source);
@@ -31,7 +42,8 @@ final class PrintComposer
         $ch = (int) round($sh * (1 - $crop['top'] - $crop['bottom']));
         abort_if(!$cw || !$ch, 422);
         if ($layer['kind'] === 'image') {
-            $ppi = min(25.4 * $cw / ($layer['width'] * $area['width_mm']), 25.4 * $ch / ($layer['height'] * $area['height_mm']));
+            $ppi = min(25.4 * ($art?->width ?? $cw) / ($layer['width'] * $area['width_mm']),
+                25.4 * ($art?->height ?? $ch) / ($layer['height'] * $area['height_mm']));
             abort_if($ppi < 72, 422, 'ppi');
         }
         $dw = max(1, (int) round($w * $layer['width']));
@@ -74,11 +86,24 @@ final class PrintComposer
         return $offset !== false ? substr_replace($png, $data, $offset - 4, 21) : substr_replace($png, $data, 33, 0);
     }
 
-    public function render(object $project, ?int $index = null): array
+    /** What the buyer sees of a page with gallery art: small and marked, unlike the print file. */
+    private function proof(GdImage $print): string
+    {
+        $scale = min(1, 1000 / max(imagesx($print), imagesy($print)));
+        $small = $this->canvas(max(1, (int) round(imagesx($print) * $scale)), max(1, (int) round(imagesy($print) * $scale)));
+        imagecopyresampled($small, $print, 0, 0, 0, 0, imagesx($small), imagesy($small), imagesx($print), imagesy($print));
+        Watermark::apply($small);
+        ob_start();
+        imagepng($small);
+
+        return ob_get_clean();
+    }
+
+    public function render(object $project, ?int $index = null, bool $originals = true): array
     {
         $snapshot = json_decode($project->snapshot, true, flags: JSON_THROW_ON_ERROR);
         $folder = EditorProjects::folder($project->id);
-        $destination = "$folder/print/$project->revision";
+        $destination = "$folder/print/$project->revision".($originals ? '' : '/import');
         $disk = EditorProjects::disk();
         $brief = [];
         foreach ($snapshot['items'] as $i => $item) {
@@ -91,8 +116,11 @@ final class PrintComposer
                 if (!$layers) continue;
                 $area = $item['areas'][$j];
                 $out = $this->canvas($area['pixel_width'], $area['pixel_height']);
-                foreach ($layers as $layer) $this->draw($out, $layer, $folder, $area);
+                foreach ($layers as $layer) $this->draw($out, $layer, $folder, $area, $model->id, $originals);
                 $disk->put("$destination/$i-$j.png", $this->png($out, $area));
+                if ($originals && array_filter(array_column($layers, 'design'))) {
+                    $disk->put("$destination/$i-$j.proof.png", $this->proof($out));
+                }
                 $brief[] = ['item' => $i, 'page' => $j, 'name' => $area['name'],
                     'width_cm' => $area['width_mm'] / 10, 'height_cm' => $area['height_mm'] / 10,
                     'layers' => array_map(fn ($layer) => [

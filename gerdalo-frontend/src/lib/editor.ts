@@ -19,13 +19,18 @@ export type Catalog = {
 };
 export type Layer = {
   asset?: string;
+  /** Set on gallery art: the approved design version it shows. */
+  design?: number;
   id: string; kind: 'text' | 'image' | 'graphic'; name: string; src?: string;
   x: number; y: number; width: number; height: number; angle: number; locked?: boolean;
   text?: string; font?: string; color?: string; arc?: number; spacing?: number; weight?: number;
   pixelWidth?: number; pixelHeight?: number; flipX?: boolean; flipY?: boolean;
   crop?: { left: number; right: number; top: number; bottom: number };
 };
-export type Design = { model: Model; variant: Variant; pages: Layer[][]; approved?: boolean; source?: number };
+export type Design = { model: Model; variant: Variant; pages: Layer[][]; approved?: boolean };
+/** The gallery designs on a product; each is charged once however often it appears. */
+export const designIds = (design: Pick<Design, 'pages'>) =>
+  [...new Set(design.pages.flatMap(page => page.flatMap(item => item.design ? [item.design] : [])))];
 export const limit = 20;
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const ratio = (a: Area) => a.width_mm && a.height_mm ? a.width_mm / a.height_mm : 1;

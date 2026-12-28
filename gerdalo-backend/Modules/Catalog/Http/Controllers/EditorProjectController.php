@@ -137,18 +137,19 @@ final class EditorProjectController
         return DB::transaction(function () use ($request, $id) {
             $p = $this->project($request, $id, true);
             $this->checkRevision($request, $p);
-            $snapshot = EditorSnapshot::validated($request->input('snapshot', []), $id);
             $old = json_decode($p->snapshot ?? '[]', true);
+            $snapshot = EditorSnapshot::validated($request->input('snapshot', []), $id, EditorSnapshot::designs($old));
             $same = $p->print_revision !== null;
-            foreach ($snapshot['items'] as $i => &$item) {
-                $previous = $old['items'][$i] ?? [];
-                unset($previous['approved']);
-                $compare = $item;
-                unset($compare['approved']);
-                if (json_encode($compare) !== json_encode($previous)) {
+            // Items are matched by content, so removing one product keeps the approval of the others.
+            $content = fn (array $item) => json_encode(array_diff_key($item, ['approved' => true]));
+            $previous = [];
+            foreach ($old['items'] ?? [] as $item) $previous[$content($item)] = (bool) ($item['approved'] ?? false);
+            foreach ($snapshot['items'] as &$item) {
+                $approved = $previous[$content($item)] ?? null;
+                if ($approved === null) {
                     $same = false;
                     $item['approved'] = false;
-                } elseif (($item['approved'] ?? false) && !($old['items'][$i]['approved'] ?? false)) {
+                } elseif (($item['approved'] ?? false) && !$approved) {
                     abort_unless($p->print_revision !== null, 422);
                 }
             }
@@ -219,6 +220,8 @@ final class EditorProjectController
     {
         $p = $this->project($request, $id);
         abort_unless($p->print_revision !== null, 404);
-        return $this->file(Projects::folder($id)."/print/$p->print_revision/$item-$page.png");
+        $path = Projects::folder($id)."/print/$p->print_revision/$item-$page";
+
+        return $this->file(Projects::disk()->exists("$path.proof.png") ? "$path.proof.png" : "$path.png");
     }
 }

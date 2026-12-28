@@ -54,7 +54,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
   const price = (value: number) => `${formatProductPrice(value, locale)} ${list('toman')}`;
   const title = product.title || product.name;
   const remix = product.customization
-    ? '/editor/?model=' + encodeURIComponent(product.customization.model) + '&source=' + product.customization.source : undefined;
+    ? '/designs/' + encodeURIComponent(product.customization.design) + '#models' : undefined;
 
   const ownImages = product.images.filter(image => !!variant?.color && image.color_key === variant.color);
   const anyColored = product.images.some(image => image.color_key);

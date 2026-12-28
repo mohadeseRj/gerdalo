@@ -12,10 +12,12 @@ type Image = { url: string; alt?: string; label?: string };
 type Frame = { x: number; y: number; width: number; height: number };
 const THUMBNAILS = 5;
 
-export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame }: {
+export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame, surface }: {
   images: Image[]; name: string; caption?: string; actions: ReactNode;
   /** The page may drive the shown image and lay the printable frame over it. */
   position?: number; onPosition?: (index: number) => void; frame?: Frame | null;
+  /** Ground behind the first image, so see-through parts of a design can be judged. */
+  surface?: string;
 }) {
   const t = useTranslations('common.productDetail');
   const list = useTranslations('common.products');
@@ -80,7 +82,7 @@ export default function ProductGallery({ images, name, caption, actions, positio
       onPointerLeave={() => setZoom(null)}
       sx={{
         position: 'relative', aspectRatio: '1', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-lg)', touchAction: 'pan-y', cursor: usable ? 'zoom-in' : 'default',
+        bgcolor: index === 0 && surface ? surface : 'var(--paper-100)', borderRadius: 'var(--radius-lg)', touchAction: 'pan-y', cursor: usable ? 'zoom-in' : 'default',
         '&:focus-visible': { outline: '3px solid var(--ink-900)', outlineOffset: 3 },
       }}>
       {picture({ position: 'absolute', inset: 0, objectFit: 'contain', transform: zoom ? 'scale(2)' : 'none', transformOrigin: zoom ?? 'center' },
@@ -121,7 +123,7 @@ export default function ProductGallery({ images, name, caption, actions, positio
           <Typography>{t('imagePosition', { current: index + 1, total: sources.length })}</Typography>
           <IconButton autoFocus aria-label={t('close')} onClick={() => setFull(false)}><CloseIcon /></IconButton>
         </Stack>
-        <Box {...swipe} sx={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', touchAction: 'pan-y pinch-zoom' }}>
+        <Box {...swipe} sx={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', touchAction: 'pan-y pinch-zoom', bgcolor: index === 0 ? surface : undefined }}>
           {picture({ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' })}
         </Box>
         {sources.length > 1 && <Stack direction="row" justifyContent="center" gap={3} sx={{ p: 1 }}>

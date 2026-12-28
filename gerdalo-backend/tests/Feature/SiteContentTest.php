@@ -56,7 +56,7 @@ class SiteContentTest extends TestCase
         $designer = User::create(['email' => 'artist@example.test', 'first_name' => 'A', 'last_name' => 'B',
             'type' => 'customer', 'user_type' => User::USER_TYPE_BASIC, 'password' => bcrypt('test'), 'is_active' => true]);
         $designer->forceFill(['designer_status' => 'approved'])->save();
-        $work = DB::table('studio_works')->insertGetId(['designer_id' => $designer->id, 'name' => 'گل', 'status' => 'published',
+        $work = DB::table('studio_works')->insertGetId(['designer_id' => $designer->id, 'name' => 'گل', 'slug' => 'gol-1', 'status' => 'published',
             'draft' => '{}', 'approved' => '{}', 'created_at' => now(), 'updated_at' => now()]);
         $this->link($work, $designer->id, 1);
         $this->link($work, $designer->id, 2);
@@ -70,7 +70,7 @@ class SiteContentTest extends TestCase
         $this->putJson(self::ADMIN, ['version' => 1, 'content' => $content])->assertOk();
         $this->getJson('/api/v1/home-designs?locale=fa')->assertExactJson([]);
         $this->postJson(self::ADMIN.'/publish', ['version' => 2])->assertOk();
-        $this->getJson('/api/v1/home-designs?locale=fa')->assertJsonPath('0.id', $work)->assertJsonCount(3, '0.products');
+        $this->getJson('/api/v1/home-designs?locale=fa')->assertJsonPath('0.id', $work)->assertJsonPath('0.slug', 'gol-1')->assertJsonCount(3, '0.products');
 
         DB::table('products')->where('id', $third)->update(['status' => 'draft']);
         $this->getJson('/api/v1/home-designs?locale=fa')->assertExactJson([]);

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { transfer, type Catalog, type Model, type Variant } from '@/lib/editor';
 import { productImageUrl } from '@/lib/product-format';
 import { api } from './library';
 import type { Workspace } from './useDesign';
+import { editorDesigns, type EditorDesign } from '@/services/designService';
 
 export function Picker({ catalog, pick }: { catalog: Catalog; pick: (slug: string) => void }) {
   const t = useTranslations('common.editor');
@@ -55,6 +56,13 @@ export function Swap({ work, catalog, load, close }: {
   work: Workspace; catalog: Catalog; load: (slug: string) => Promise<Model>; close: () => void;
 }) {
   const t = useTranslations('common.editor');
+  const locale = useLocale();
+  // Gallery art may move only where the same design is allowed; it takes that product's version.
+  const [art, setArt] = useState<{ from: EditorDesign[]; to: EditorDesign[] }>({ from: [], to: [] });
+  const moved = (design: number) => {
+    const slug = art.from.find(item => item.id === design)?.slug;
+    return art.to.find(item => item.slug === slug)?.id;
+  };
   const [next, setNext] = useState<Model>();
   const [dest, setDest] = useState<Record<string, number>>({});
   const [error, setError] = useState(false);
@@ -68,19 +76,22 @@ export function Swap({ work, catalog, load, close }: {
       {!next ? <Picker catalog={catalog} pick={slug => {
         if (busy) return;
         setBusy(true);
-        load(slug).then(setNext).catch(() => setError(true)).finally(() => setBusy(false));
+        Promise.all([load(slug), editorDesigns(slug, locale), editorDesigns(work.design.model.slug ?? '', locale).catch(() => [])])
+          .then(([model, to, from]) => { setArt({ from, to }); setNext(model); })
+          .catch(() => setError(true)).finally(() => setBusy(false));
       }} /> : <Stack gap={2}>
         <Typography>{next.name}</Typography>
         {!variant && <Typography>{t('stock')}</Typography>}
         {items.map(({ l, area }) => <Stack key={l.id} direction="row" alignItems="center" gap={1}>
-          <Checkbox checked={(dest[l.id] ?? -1) >= 0} slotProps={{ input: { 'aria-label': l.name } }}
+          <Checkbox disabled={!!l.design && !moved(l.design)} checked={(dest[l.id] ?? -1) >= 0} slotProps={{ input: { 'aria-label': l.name } }}
             onChange={e => setDest({ ...dest, [l.id]: e.target.checked ? 0 : -1 })} />
           <Typography sx={{ flex: 1, overflowWrap: 'anywhere' }}>{area.name} · {l.name}</Typography>
-          <TextField select size="small" value={dest[l.id] ?? -1} onChange={e => setDest({ ...dest, [l.id]: Number(e.target.value) })}>
+          <TextField select size="small" disabled={!!l.design && !moved(l.design)} value={dest[l.id] ?? -1} onChange={e => setDest({ ...dest, [l.id]: Number(e.target.value) })}>
             <MenuItem value={-1}>—</MenuItem>
             {next.areas.map((a, i) => <MenuItem key={i} value={i}>{a.name}</MenuItem>)}
           </TextField>
         </Stack>)}
+        {items.some(({ l }) => l.design && !moved(l.design)) && <Typography role="status">{t('designNotHere')}</Typography>}
         {full && <Typography role="alert">{t('limit')}</Typography>}
       </Stack>}
       {error && <Typography role="alert">{t('error')}</Typography>}
@@ -88,7 +99,8 @@ export function Swap({ work, catalog, load, close }: {
     <DialogActions><Button onClick={close}>{t('cancel')}</Button>
       <Button variant="contained" disabled={!next || !variant || full} onClick={() => {
         if (next && variant) {
-          const pages = next.areas.map((a, i) => items.filter(({ l }) => dest[l.id] === i).map(({ l, area }) => transfer(l, area, a)));
+          const pages = next.areas.map((a, i) => items.filter(({ l }) => dest[l.id] === i)
+            .map(({ l, area }) => ({ ...transfer(l, area, a), ...(l.design && { design: moved(l.design) }) })));
           work.commit({ model: next, variant, pages });
           work.changePage(0);
           close();

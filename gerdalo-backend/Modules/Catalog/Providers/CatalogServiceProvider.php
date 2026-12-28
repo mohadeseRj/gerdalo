@@ -169,6 +169,10 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('{id}/print', 'print')->whereUuid('id');
                 Route::get('{id}/print/{item}/{page}', 'output')->whereUuid('id')->whereNumber(['item', 'page']);
             });
+        Route::middleware('api')->controller(\Modules\Catalog\Http\Controllers\DesignPageController::class)->group(function () {
+            Route::get('/api/v1/design-pages/{slug}', 'show');
+            Route::get('/api/v1/editor/{slug}/designs', 'editor');
+        });
         Route::middleware('api')->get('/api/v1/editor/{slug}/model3d', [RawCatalogController::class, 'editorMockup']);
         Route::middleware('api')->get('/api/v1/editor-assets/{id}', [\Modules\Catalog\Http\Controllers\EditorToolsController::class, 'asset'])->whereNumber('id');
         Route::middleware(['api', 'throttle:120,1'])->post('/api/v1/catalog/quote', PriceQuoteController::class);

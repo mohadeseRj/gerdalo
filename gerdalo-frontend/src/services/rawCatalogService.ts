@@ -147,6 +147,6 @@ export type RawProductPage = PublicRawItem & {
   preparation_days: number | null;
   print_description: string | null;
   upload: { formats: string[]; maxKb: number; minimum: number; warning: number };
-  samples: Product[];
+  designs: Product[]; samples: Product[];
   similar: Product[];
 };

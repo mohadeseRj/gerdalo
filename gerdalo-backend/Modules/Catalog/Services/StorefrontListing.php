@@ -38,9 +38,9 @@ final class StorefrontListing
     }
 
     /** The public card of every listed item of one type, keyed by the listing id. */
-    public function cards(ContentLocale $locale, string $type, PriceTables $prices): Collection
+    public function cards(ContentLocale $locale, string $type, PriceTables $prices, ?string $model = null): Collection
     {
-        return $this->build(new Request(['type' => $type]), $prices, $locale)->keyBy('id');
+        return $this->build(new Request(['type' => $type, 'model' => $model]), $prices, $locale)->keyBy('id');
     }
 
     private function build(Request $request, PriceTables $prices, ContentLocale $locale): Collection
@@ -74,6 +74,11 @@ final class StorefrontListing
         }
 
         $rows = $this->type === 'raw' ? $this->raw($prices) : $this->products($locale, $term);
+        // "View all" of one raw product keeps only the designs allowed on it.
+        $model = $request->query('model');
+        if ($this->type === 'design' && is_string($model) && $model !== '') {
+            $rows = $rows->where('model', $model)->values();
+        }
         foreach ($this->options as $field => $options) {
             $value = $request->query($field);
             if (is_string($value)) {
@@ -238,10 +243,11 @@ final class StorefrontListing
                 ->where('file.review_status', 'approved')->where('swp.customizable', true)->where('swp.stopped', false)
                 ->whereIn('swp.product_model_id', ProductModel::publishedRaw()->select('id'))
                 ->join('product_models as raw', 'raw.id', 'swp.product_model_id')
+                ->join('studio_works as work', 'work.id', 'swp.studio_work_id')->whereNull('work.deleted_at')
                 ->join('catalog_raw_model_translations as raw_text', 'raw_text.product_model_id', 'raw.id')
                 ->where('raw_text.locale', $this->locale)
                 ->addSelect('raw_text.name as model_name', 'raw.slug as model', 'swp.snapshot',
-                    'swp.studio_work_id', 'products.design_version_id');
+                    'swp.studio_work_id', 'products.design_version_id', 'work.slug as design_slug');
             foreach (DB::table('studio_topics')->whereNull('merged_into')->orderBy('id')->get() as $topic) {
                 $this->option($topic->kind, $topic->id, $topic->{$this->locale} ?: $topic->fa);
             }
@@ -259,6 +265,8 @@ final class StorefrontListing
             if ($this->type === 'design') {
                 $snapshot = json_decode($row->snapshot, true);
                 $row->id = $row->studio_work_id;
+                $row->slug = $row->design_slug;
+                unset($row->design_slug);
                 $row->name = $this->locale === 'en' ? ($snapshot['english'] ?? $row->name) : ($snapshot['name'] ?? $row->name);
                 $row->main_image_url = '/api/v1/studio-gallery/'.$row->design_version_id;
                 $row->values += ['printable_on' => $category, 'style' => [$snapshot['style'] ?? null], 'topic' => [$snapshot['topic'] ?? null]];

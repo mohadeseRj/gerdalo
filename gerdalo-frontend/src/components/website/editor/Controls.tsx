@@ -77,8 +77,8 @@ export function Controls({ layer: l, area, change, tools, missing }: {
         <Button onClick={() => change({ flipX: !l.flipX })}>{t('flipX')}</Button>
         <Button onClick={() => change({ flipY: !l.flipY })}>{t('flipY')}</Button>
       </Stack>
-      <Typography>{t('crop')}</Typography>
-      {(['left', 'right', 'top', 'bottom'] as const).map(edge => <Range key={edge} label={t(edge)} value={crop[edge] * 100}
+      {!l.design && <Typography>{t('crop')}</Typography>}
+      {!l.design && (['left', 'right', 'top', 'bottom'] as const).map(edge => <Range key={edge} label={t(edge)} value={crop[edge] * 100}
         min={0} max={45} set={value => {
           const next = { ...crop, [edge]: value / 100 };
           change({ crop: next, width: fullW * (1 - next.left - next.right), height: fullH * (1 - next.top - next.bottom) });

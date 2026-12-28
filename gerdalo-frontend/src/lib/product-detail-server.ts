@@ -3,6 +3,7 @@ import { productApiPath } from '@/lib/product-locale';
 import { cache } from 'react';
 import type { ProductDetail, ProductExtras, ProductPageContent } from '@/services/productService';
 import type { RawProductPage } from '@/services/rawCatalogService';
+import type { DesignPage } from '@/services/designService';
 
 function request(path: string) {
   const base = process.env.PRODUCT_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
@@ -44,3 +45,17 @@ export async function getProductPageContent(locale: string): Promise<ProductPage
   }
   return { benefits: [], shipping: [] };
 }
+
+/** The gallery design page; a design that is unpublished or whose designer is stopped does not exist. */
+export const getDesignPage = cache(async (slug: string, locale: string,
+  query: { products?: string; from?: string; category?: string }): Promise<DesignPage | null> => {
+  let name: string;
+  try { name = decodeURIComponent(slug); }
+  catch { return null; }
+  const params = new URLSearchParams(Object.entries({ products: query.products, from: query.from, category: query.category })
+    .flatMap(([key, value]) => typeof value === 'string' ? [[key, value]] : []));
+  const response = await request(productApiPath(`design-pages/${encodeURIComponent(name)}`, locale, params));
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('Design request failed');
+  return response.json();
+});
