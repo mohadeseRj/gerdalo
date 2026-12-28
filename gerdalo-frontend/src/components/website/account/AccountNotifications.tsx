@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
+import AccountRestockList from "@/components/website/account/AccountRestockList";
 
 import { marketplaceNotificationService, type MarketplaceNotice, type MarketplaceNoticePage } from "@/services/marketplaceNotificationService";
 
@@ -30,7 +31,7 @@ export default function AccountNotifications() {
     setFailed(false);
 
     setReadFailed(undefined);
-    if (loading || !userId) return;
+    if (loading || !userId || filter === "restock") return;
     const abort = new AbortController();
     marketplaceNotificationService.list(locale, page, abort.signal, filter).then((notices) => {
       if (!abort.signal.aborted) setResult(notices);
@@ -81,10 +82,10 @@ export default function AccountNotifications() {
             <Button key={key} variant={filter === key ? "contained" : "text"} aria-pressed={filter === key}
               onClick={() => { setPage(1); setFilter(key); }}>{t(key)}</Button>
           ))}
-          <Button loading={busy} disabled={!unreadCount && !result?.data.some(item => !item.read_at)} onClick={readAll}>{t("readAll")}</Button>
+          {filter !== "restock" && <Button loading={busy} disabled={!unreadCount && !result?.data.some(item => !item.read_at)} onClick={readAll}>{t("readAll")}</Button>}
         </Stack>
         {readFailed && <Alert severity="error">{t("readError")}</Alert>}
-        {failed || (!loading && !userId) ? (
+        {filter === "restock" && userId ? <AccountRestockList /> : failed || (!loading && !userId) ? (
           <Alert severity="error" action={userId && <Button onClick={() => setRetry((count) => count + 1)}>{t("retry")}</Button>}>
             {t("error")}
           </Alert>

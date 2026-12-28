@@ -25,7 +25,7 @@ final class RawCatalogInventory
             $source->save();
             if ($delta < 0 && $source->stock === $next - $delta && $source->raw_combination_key) {
                 $model = ProductModel::publishedRaw()->find($source->product_model_id);
-                if ($model) RestockRequests::notify($model, $source, $this->coordinates($model->raw_settings)[$source->raw_combination_key]);
+                if ($model) RestockRequests::dispatch([$source->id]);
             }
         }, 3);
     }
@@ -42,7 +42,7 @@ final class RawCatalogInventory
         ]);
         if ($model->raw_status === 'published' && $variant->is_active && $variant->raw_combination_key
             && $before <= $variant->reserved_stock && $stock > $variant->reserved_stock) {
-            RestockRequests::notify($model, $variant, $this->coordinates($model->raw_settings)[$variant->raw_combination_key]);
+            RestockRequests::dispatch([$variant->id]);
         }
     }
 
@@ -159,7 +159,7 @@ final class RawCatalogInventory
             }
             $variant->save();
             if ($before <= $variant->reserved_stock && $variant->stock > $variant->reserved_stock && $variant->is_active && $model->raw_status === 'published') {
-                \Modules\Catalog\Services\RestockRequests::notify($model, $variant, $combination);
+                RestockRequests::dispatch([$variant->id]);
             }
             $translations = [];
             foreach ($texts as $locale => $text) {

@@ -31,7 +31,7 @@ export default function CatalogCategoriesAdmin() {
   const canPublish = hasPermission(user?.permissions, 'catalog.categories.publish');
   const canCreateFilter = hasPermission(user?.permissions, 'catalog.filters.manage');
   const [items, setItems] = useState<AdminCategory[]>([]);
-  const [picker, setPicker] = useState<'photo' | 'mockup'>();
+  const [picker, setPicker] = useState<'photo' | 'mockup' | 'sizes'>();
   const dragging = useRef<number | null>(null);
   const [languages, setLanguages] = useState<AdminLanguage[]>([]);
   const [page, setPage] = useState(0);
@@ -256,6 +256,7 @@ export default function CatalogCategoriesAdmin() {
           <Stack direction="row" gap={1}>
             <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('photo')}>تصویر دسته {form.model_defaults?.image_id}</Button>
             <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('mockup')}>فایل آموزش چاپ {form.model_defaults?.guide_id}</Button>
+            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('sizes')}>تصویر اندازه‌گیری {form.model_defaults?.size_image_id}</Button>
           </Stack>
         </Stack>
         </Box>
@@ -274,9 +275,9 @@ export default function CatalogCategoriesAdmin() {
         <Button variant="contained" onClick={() => runSubmit(submit)} disabled={saving}>{saving ? 'در حال ذخیره…' : t('save')}</Button>
       </DialogActions>
     </Dialog>
-    {picker && <RawMediaPicker kind={picker} title={picker === 'photo' ? 'تصویر دسته' : 'فایل آموزش چاپ'} printLimit={20480}
+    {picker && <RawMediaPicker kind={picker === 'mockup' ? 'mockup' : 'photo'} title={picker === 'photo' ? 'تصویر دسته' : picker === 'sizes' ? 'تصویر اندازه‌گیری' : 'فایل آموزش چاپ'} printLimit={20480}
       onClose={() => setPicker(undefined)} onPick={file => {
-        setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, [picker === 'photo' ? 'image_id' : 'guide_id']: file.id } }));
+        setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, [picker === 'photo' ? 'image_id' : picker === 'sizes' ? 'size_image_id' : 'guide_id']: file.id } }));
         setPicker(undefined);
       }} />}
     <Snackbar open={!!status} autoHideDuration={3500} onClose={() => setStatus('')}><Alert severity="success">{status}</Alert></Snackbar>

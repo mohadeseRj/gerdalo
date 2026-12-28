@@ -10,6 +10,10 @@ Schedule::call([\Modules\Users\Services\SellerRequests::class, 'expire'])
 Schedule::call([\Modules\Catalog\Services\EditorProjects::class, 'expire'])
     ->name('editor-project-expiration')->everyMinute()->withoutOverlapping();
 
+// Catches stock that became orderable through publication, category activation or released reservations.
+Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
+    ->name('restock-notices')->everyMinute()->withoutOverlapping();
+
 Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('notifications')
         ->where('type', \Modules\Users\Notifications\MarketplaceNotice::TYPE)

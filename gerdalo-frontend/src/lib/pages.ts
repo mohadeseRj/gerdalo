@@ -35,6 +35,8 @@ export const PageUrls = {
     CatalogBulk: "/grdl-pnl/catalog/raw-products/bulk/",
     EditorTools: "/grdl-pnl/catalog/raw-products/editor-tools/",
     CatalogDiscounts: "/grdl-pnl/catalog/raw-products/discounts/",
+    CatalogRestockDemand: "/grdl-pnl/catalog/raw-products/demand/",
+    CatalogProductPages: "/grdl-pnl/catalog/raw-products/pages/",
     CatalogDesigns: "/grdl-pnl/catalog/designs/",
     CatalogTaxonomies: "/grdl-pnl/catalog/taxonomies/",
     CatalogFilters: "/grdl-pnl/catalog/filters/",

@@ -77,6 +77,8 @@ class VariantController
                 app(\Modules\Catalog\Services\PriceTables::class)->repriceVariant($variant->refresh(), $request->user());
             }
 
+            \Modules\Catalog\Services\RestockRequests::dispatch([$id]);
+
             return response()->json($this->present($variant->refresh(), AdminTranslationService::map('variant', [$id])[$id] ?? []));
         });
     }
@@ -97,6 +99,7 @@ class VariantController
             if ((int) $data['stock'] !== $variant->stock) {
                 $this->audit($id, $request->user()->id, $variant->stock, (int) $data['stock'], $data['reason']);
             }
+            \Modules\Catalog\Services\RestockRequests::dispatch([$id]);
 
             return response()->json($this->present($variant->refresh(), AdminTranslationService::map('variant', [$id])[$id] ?? []));
         });

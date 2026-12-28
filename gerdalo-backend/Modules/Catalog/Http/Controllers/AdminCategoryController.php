@@ -80,7 +80,8 @@ class AdminCategoryController
             'is_active' => ['sometimes', 'boolean'],
             'position' => ['sometimes', 'integer', 'min:0', 'max:2147483647'],
             'parent_id' => ['nullable', 'integer', 'exists:catalog_categories,id'],
-            'model_defaults' => 'sometimes|array:image_id,guide_id,days,notes,specs,sizes',
+            'model_defaults' => 'sometimes|array:image_id,guide_id,days,notes,specs,sizes,size_image_id',
+            'model_defaults.size_image_id' => 'nullable|integer|min:1',
             'model_defaults.image_id' => 'nullable|integer|min:1',
             'model_defaults.guide_id' => 'nullable|integer|min:1',
             'model_defaults.days' => 'nullable|integer|min:0|max:365',
@@ -119,7 +120,7 @@ class AdminCategoryController
             }
             if (isset($data['model_defaults'])) {
                 $files = new \Modules\Catalog\Services\RawCatalogMedia;
-                foreach (['image_id' => 'photo', 'guide_id' => 'mockup'] as $field => $kind) {
+                foreach (['image_id' => 'photo', 'guide_id' => 'mockup', 'size_image_id' => 'photo'] as $field => $kind) {
                     $file = $data['model_defaults'][$field] ?? null;
                     if ($file != ($category->model_defaults[$field] ?? null)) abort_unless($request->user()->can('catalog.images.manage'), 403);
                     if ($file) abort_unless($files->eligible($kind)->whereKey($file)->exists(), 422);

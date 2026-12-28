@@ -31,7 +31,7 @@ final class NoticeCatalog
             'اصلاح درخواست طراح شدن', 'Application needs changes', '{reason}', '{reason}'],
         'seller_blocked' => ['account', 'designers', 'site', '/designer-request/?form=1',
             'درخواست مسدود شد', 'Application blocked', 'برای پیگیری با پشتیبانی تماس بگیرید.', 'Contact support for assistance.'],
-        'restock' => ['account', 'inventory', 'sms', '/products/{product}/?color={color}&size={size}',
+        'restock' => ['account', 'inventory', 'sms', '/products/{slug}/?color={color_key}&size={size_key}',
             'محصول موجود شد', 'Back in stock', '{name}، محصول {product} در رنگ {color} و سایز {size} موجود شد.', '{name}, {product} in {color}, size {size}, is back in stock.'],
         'question_answer' => ['account', 'messages', 'site', '/account/reviews/',
             'پاسخ پرسش', 'Question answered', 'به پرسش شما پاسخ داده شد.', 'Your question has been answered.'],

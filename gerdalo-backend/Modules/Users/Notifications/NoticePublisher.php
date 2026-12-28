@@ -48,21 +48,32 @@ final class NoticePublisher
             $values += ['name' => $user->first_name ?? ''];
             $body = $template['body'];
             $path = $template['path'];
-            if ($event === 'restock' && ($values['raw'] ?? false)) {
-                $path = str_replace('/products/', '/raw-products/', $path);
+            if ($event === 'restock') {
+                // Callers that only know the display values still get a working link.
+                $values += ['slug' => $values['product'] ?? null, 'color_key' => $values['color'] ?? null, 'size_key' => $values['size'] ?? null];
+                if ($values['raw'] ?? false) {
+                    $path = str_replace('/products/', '/raw-products/', $path);
+                    if (isset($values['variant'])) $path .= '&variant='.(int) $values['variant'];
+                }
+                // Products without sizes and buyers without a name must not leave gaps in the sentence.
+                if (blank(is_array($values['size'] ?? null) ? $values['size']['fa'] : ($values['size'] ?? null))) {
+                    $body = ['fa' => str_replace(' و سایز {size}', '', $body['fa']), 'en' => str_replace(', size {size},', ',', $body['en'])];
+                    $path = str_replace('&size={size_key}', '', $path);
+                }
+                if (blank($values['name'])) $body = preg_replace('/^\{name\}[،,]\s*/u', '', $body);
             }
+            $paths = ['fa' => $path, 'en' => $path];
             foreach (NoticeCatalog::placeholders($body['fa'].' '.$path) as $token) {
                 $key = trim($token, '{}');
                 if (!isset($values[$key])) throw new \InvalidArgumentException("Missing $key");
                 foreach (['fa', 'en'] as $lang) {
-                    $value = is_array($values[$key]) ? $values[$key][$lang] : $values[$key];
-                    $body[$lang] = str_replace($token, (string) $value, $body[$lang]);
-                }
-                if (str_contains($path, $token)) {
-                    $path = str_replace($token, rawurlencode((string) $values[$key]), $path);
+                    $value = (string) (is_array($values[$key]) ? $values[$key][$lang] : $values[$key]);
+                    $body[$lang] = str_replace($token, $value, $body[$lang]);
+                    $paths[$lang] = str_replace($token, rawurlencode($value), $paths[$lang]);
                 }
             }
-            $data = ['kind' => $event, 'title' => $template['title'], 'body' => $body, 'message' => $body['fa'], 'path' => $path];
+            $data = ['kind' => $event, 'title' => $template['title'], 'body' => $body, 'message' => $body['fa'], 'path' => $paths['fa']];
+            if ($paths['en'] !== $paths['fa']) $data['paths'] = $paths;
             if ($day) $data['totals'] = $values;
             if ($existing) {
                 $existing->update(['data' => $data, 'read_at' => null]);

@@ -51,3 +51,20 @@ export interface ProductDetail extends Product {
   variants: ProductVariant[]; related: Product[];
   collections?: TaxonomyLink[]; tags?: TaxonomyLink[];
 }
+
+/** Options and descriptive data of the ready product page. */
+export interface ProductExtras {
+  variant_keys: Record<string, { color: string | null; size: string | null }>;
+  slugs: Record<string, string>;
+  color_choices: { key: string; label: string; swatch: string }[];
+  sizes: { key: string; label: string }[];
+  designer: { name: string; slug: string | null } | null;
+  design_name: string | null;
+  category_path: { name: string; slug: string }[];
+  intro: string[];
+  specifications: { name: string; value: string }[];
+  size_guide: { text: string; image: string | null } | null;
+  preparation_days: number | null;
+}
+export interface ProductRows { same_design: Product[]; similar: Product[]; designer: Product[]; companions: Product[] }
+export interface ProductPageContent { benefits: string[]; shipping: string[] }

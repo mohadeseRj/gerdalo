@@ -14,6 +14,7 @@ final class StorefrontListing
 {
     private array $options = [];
     private array $selected = [];
+    private array $facets = [];
     private string $type;
     private string $locale;
     private Collection $categories;
@@ -22,6 +23,29 @@ final class StorefrontListing
     public function __invoke(Request $request, PriceTables $prices)
     {
         $locale = ContentLocale::fromRequest($request);
+        $list = $this->build($request, $prices, $locale);
+        $last = max(1, (int) ceil($list->count() / 24));
+        $page = max(1, min($last, $this->number($request->query('page')) ?? 1));
+        $items = $list->forPage($page, 24)->values();
+        if ($this->type === 'ready') {
+            $items = ProductOffer::presentCards($items, $locale);
+        }
+
+        return response()->json([
+            'data' => $items, 'total' => $list->count(), 'current_page' => $page, 'last_page' => $last,
+            'options' => $this->facets, 'selected' => array_map('array_keys', $this->selected),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /** The public card of every listed item of one type, keyed by the listing id. */
+    public function cards(ContentLocale $locale, string $type, PriceTables $prices): Collection
+    {
+        return $this->build(new Request(['type' => $type]), $prices, $locale)->keyBy('id');
+    }
+
+    private function build(Request $request, PriceTables $prices, ContentLocale $locale): Collection
+    {
+        $this->options = $this->selected = $this->aliases = $this->facets = [];
         $this->locale = $locale->locale;
         $term = $request->query('q');
         $term = is_string($term) && mb_strlen($term) <= 200 ? trim($term) : '';
@@ -139,26 +163,17 @@ final class StorefrontListing
                 return $this->type !== 'design' || ($perDesigner[$card->designer_id] = ($perDesigner[$card->designer_id] ?? 0) + 1) <= 3;
             })->take(12)->values();
         }
-        $last = max(1, (int) ceil($list->count() / 24));
-        $page = max(1, min($last, $this->number($request->query('page')) ?? 1));
-        $items = $list->forPage($page, 24)->values();
-        if ($this->type === 'ready') {
-            $items = ProductOffer::presentCards($items, $locale);
-        }
-        $facets = [];
         foreach ($this->options as $field => $options) {
             $visible = array_filter($options, fn ($option) => $option['count'] || isset($this->selected[$field][$option['value']]));
             if ($visible || !empty($available[$field]) || $field === 'category') {
                 if (!in_array($field, ['category', 'printable_on'])) {
                     $options = array_intersect_key($options, $available[$field] ?? []) + ($this->selected[$field] ?? []);
                 }
-                if ($options) $facets[$field] = array_values($options);
+                if ($options) $this->facets[$field] = array_values($options);
             }
         }
-        return response()->json([
-            'data' => $items, 'total' => $list->count(), 'current_page' => $page, 'last_page' => $last,
-            'options' => $facets, 'selected' => array_map('array_keys', $this->selected),
-        ])->header('Cache-Control', 'no-store');
+
+        return $list;
     }
 
     private function sizeKey(?string $label): ?string

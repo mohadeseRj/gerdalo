@@ -64,6 +64,7 @@ class SiteContentController
             $content['studio'] = ($content['studio'] ?? []) + ['designs' => [], 'products' => []];
             $this->assertEligible(array_diff($content['featured'], $current['draft']['featured'] ?? []));
         }
+        if ($key === 'product') $content += ['benefits' => [], 'shipping' => []];
         $saved = DB::table('site_contents')->where('key', $key)->where('version', $data['version'])->update([
             'draft' => json_encode($this->ordered($content, $current['draft']), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             'version' => $data['version'] + 1,

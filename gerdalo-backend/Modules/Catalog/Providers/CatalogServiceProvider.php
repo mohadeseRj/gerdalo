@@ -71,6 +71,11 @@ class CatalogServiceProvider extends ServiceProvider
                         ->middleware("permission:designers.designs.$permission")->name("admin.designs.catalog.$action");
                 }
             });
+            Route::controller(\Modules\Catalog\Http\Controllers\ProductPageAdminController::class)->group(function () {
+                Route::get('products/{id}/page', 'show')->whereNumber('id')->middleware('permission:catalog.products.view');
+                Route::put('products/{id}/page', 'save')->whereNumber('id')->middleware('permission:catalog.products.update');
+                Route::get('restock-requests', 'restock')->middleware('permission:catalog.variants.view');
+            });
             Route::prefix('ready-products')->group(function () {
                 Route::get('form', [ReadyCatalogController::class, 'form'])->middleware('permission:catalog.products.create');
                 Route::get('{id}', [ReadyCatalogController::class, 'form'])->whereNumber('id')->middleware('permission:catalog.products.view');
@@ -142,6 +147,8 @@ class CatalogServiceProvider extends ServiceProvider
             ->orderBy('languages.position')->orderBy('languages.code')->get()->map(function ($language) {
                 $language->is_active=(bool)$language->is_active; $language->is_default=(bool)$language->is_default; return $language;
             })));
+        Route::middleware('api')->get('/api/v1/products/{id}/details', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'details'])->whereNumber('id');
+        Route::middleware('api')->get('/api/v1/products/{id}/rows', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'rows'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
         Route::middleware('api')->get('/api/v1/editor', [RawCatalogController::class, 'editor']);

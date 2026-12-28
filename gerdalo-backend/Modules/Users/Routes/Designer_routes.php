@@ -39,6 +39,17 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
         Route::get('wishlist/ids', [MarketplaceWishlistController::class, 'ids']);
         Route::put('wishlist/{product}', [MarketplaceWishlistController::class, 'store'])->whereNumber('product');
         Route::delete('wishlist/{product}', [MarketplaceWishlistController::class, 'destroy'])->whereNumber('product');
+        Route::controller(\Modules\Users\Http\Controllers\Api\V1\MarketplaceFavoriteController::class)->group(function () {
+            Route::get('favorites', 'index');
+            Route::get('favorites/ids', 'ids');
+            Route::put('favorites/{type}/{id}', 'store')->whereIn('type', ['ready', 'raw', 'design'])->whereNumber('id');
+            Route::delete('favorites/{type}/{id}', 'destroy')->whereIn('type', ['ready', 'raw', 'design'])->whereNumber('id');
+        });
+        Route::controller(\Modules\Users\Http\Controllers\Api\V1\MarketplaceRestockController::class)->group(function () {
+            Route::get('restock', 'index');
+            Route::put('restock/{variant}', 'store')->whereNumber('variant')->middleware('throttle:30,1,restock');
+            Route::delete('restock/{variant}', 'destroy')->whereNumber('variant');
+        });
         Route::get('seller-application', [DesignerApplicationController::class, 'show']);
         Route::prefix('seller-application')->controller(\Modules\Users\Http\Controllers\Api\V1\SellerRequestController::class)->group(function () {
             Route::get('form', 'show');

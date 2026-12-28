@@ -23,7 +23,8 @@ type Props<T extends { id: number }> = {
   id: string;
   cacheKey: string;
   title: string;
-  href: string;
+  /** Without a destination the row has no "view all" link. */
+  href?: string;
   load: (signal: AbortSignal) => Promise<T[]>;
   initial?: T[] | null;
   render: (item: T) => ReactNode;
@@ -100,12 +101,12 @@ export default function ProductsHubRow<T extends { id: number }>({
     }}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
         <Typography id={heading} component="h2" fontWeight={800} sx={{ fontSize: { xs: "1.1rem", md: "1.4rem" } }}>
-          <Link href={href} prefetch={false} style={{ color: "inherit", textDecoration: "none" }}>{title}</Link>
+          {href ? <Link href={href} prefetch={false} style={{ color: "inherit", textDecoration: "none" }}>{title}</Link> : title}
         </Typography>
-        <Button component={Link} href={href} prefetch={false} aria-label={t("viewSection", { section: title })}
+        {href && <Button component={Link} href={href} prefetch={false} aria-label={t("viewSection", { section: title })}
           variant="soft" sx={{ minHeight: 44, whiteSpace: "nowrap", px: { xs: 1, sm: 1.75 } }}>
           {t("viewAll")}
-        </Button>
+        </Button>}
       </Stack>
       {filters}
       <Box id={rail}

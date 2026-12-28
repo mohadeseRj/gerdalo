@@ -2,17 +2,19 @@
 
 import { Link } from '@/i18n/routing';
 import { useState } from 'react';
-import { Box, Button, Card, Chip, Dialog, DialogContent, DialogTitle, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Card, Chip, Dialog, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@/services/productService';
 import { formatProductPrice, productImageUrl, swatchColor } from '@/lib/product-format';
 import ProductFavoriteButton from './ProductFavoriteButton';
+import type { FavoriteType } from '@/services/favoriteService';
 
-export default function ProductCard({ product, heading = "h2", oneLine = false }: { product: Product; heading?: "h2" | "h3"; oneLine?: boolean }) {
+export default function ProductCard({ product, heading = "h2", oneLine = false, onFavorite }: {
+  product: Product; heading?: "h2" | "h3"; oneLine?: boolean; onFavorite?: (removing: boolean) => void;
+}) {
   const t = useTranslations('common.products');
-  const detail = useTranslations('common.productDetail');
-  const locale = useLocale();
+    const locale = useLocale();
   const [brokenImage, setBrokenImage] = useState<string>();
   const image = productImageUrl(product.main_image_url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
   const [chooseModel, setChooseModel] = useState(false);
@@ -58,8 +60,8 @@ export default function ProductCard({ product, heading = "h2", oneLine = false }
               borderRadius: 'var(--radius-pill)', bgcolor: 'var(--yellow-500)', color: 'common.black', fontWeight: 700,
             }} />
         )}
-        {listing && unavailable && <Chip label={t('unavailable')} size="small" sx={{ position: 'absolute', bottom: 4, insetInlineStart: 4 }} />}
-        {(!listing || product.kind === 'ready') && <ProductFavoriteButton product={product} sx={{ position: 'absolute', zIndex: 1, insetInlineEnd: 4, insetBlockStart: 4 }} />}
+        {unavailable && <Chip label={t('unavailable')} size="small" sx={{ position: 'absolute', bottom: 4, insetInlineStart: 4 }} />}
+        <ProductFavoriteButton product={product} type={(product.kind as FavoriteType | undefined) ?? 'ready'} onToggle={onFavorite} sx={{ position: 'absolute', zIndex: 1, insetInlineEnd: 4, insetBlockStart: 4 }} />
       </Box>
 
       {!!product.colors?.length && (
@@ -80,9 +82,7 @@ export default function ProductCard({ product, heading = "h2", oneLine = false }
         fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: 1.4,
         overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: listing || oneLine ? 1 : 2, overflow: 'hidden',
       }}>
-        {unavailable && !listing ? product.name : (
-          <Link href={href} onClick={select} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>
-        )}
+        <Link href={href} onClick={select} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>
       </Typography>
       {listing && <Box component={Link} href={href} onClick={select} prefetch={false} aria-label={product.name}
         sx={{ position: 'absolute', inset: 0, '&:focus-visible': { outline: '2px solid var(--ink-900)', outlineOffset: -3 } }} />}
@@ -104,13 +104,11 @@ export default function ProductCard({ product, heading = "h2", oneLine = false }
           </Typography>
           {product.price_incomplete && <Typography variant="caption">{pricing('incomplete')}</Typography>}
         </Box>
-        <IconButton onClick={select} component={unavailable && !listing ? 'button' : Link}
-          {...(unavailable && !listing ? { disabled: true } : { href, prefetch: false })}
+        <IconButton onClick={select} component={Link} href={href} prefetch={false}
           aria-label={t('openProduct', { name: product.name })}
           sx={{
             flexShrink: 0, width: 40, height: 40, borderRadius: 'var(--radius-pill)',
             bgcolor: 'var(--yellow-500)', color: 'common.black',
-            '&.Mui-disabled': { bgcolor: 'var(--line)', color: 'var(--ink-700)' },
             '&:hover': { bgcolor: 'var(--yellow-400)' },
             '&.Mui-focusVisible': { outline: '2px solid var(--ink-900)', outlineOffset: '-3px' },
           }}>
@@ -131,10 +129,5 @@ export default function ProductCard({ product, heading = "h2", oneLine = false }
       </DialogContent>
     </Dialog>
   </>;
-  return unavailable && !listing ? (
-    <Tooltip describeChild title={detail('unavailable')} followCursor disableFocusListener disableTouchListener
-      slotProps={{ tooltip: { sx: { bgcolor: 'var(--ink-900)', color: 'var(--paper-0)', borderRadius: 'var(--radius-pill)' } } }}>
-      {card}
-    </Tooltip>
-  ) : card;
+  return card;
 }

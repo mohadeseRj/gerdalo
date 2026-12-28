@@ -19,6 +19,8 @@ import {
   publicationDate, publicationErrors, translationEdits,
 } from '@/lib/catalog-publication-form';
 import CatalogTranslationsForm from './CatalogTranslationsForm';
+import ProductPageDialog from './ProductPageDialog';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import CatalogPublicationList, {
   addLanguageFilter, catalogApiMessage, emptyLanguageFilter, PublicationCheckbox,
   translationApiErrors, type LanguageFilter, type Selection,
@@ -100,6 +102,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
  const [reviewing, setReviewing] = useState<number | null>(null);
  const [rejecting, setRejecting] = useState<AdminProduct | null>(null);
  const [rejectReason, setRejectReason] = useState('');
+ const [pageProduct, setPageProduct] = useState<{ id: number; name: string } | null>(null);
  const canCreate=hasPermission(user?.permissions,'catalog.products.create'),canUpdate=hasPermission(user?.permissions,'catalog.products.update'),canVariant=hasPermission(user?.permissions,'catalog.variants.manage'),canInventory=hasPermission(user?.permissions,'catalog.inventory.adjust'),canViewVariants=hasPermission(user?.permissions,'catalog.variants.view'),canViewImages=hasPermission(user?.permissions,'catalog.images.view'),canManageImages=hasPermission(user?.permissions,'catalog.images.manage');const defaultCode=languages.find(l=>l.is_default)?.code||'fa';
  const load = async () => {
    const sequence = ++loadSequence.current;
@@ -306,6 +309,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
             {product.is_composed
               ? <IconButton component={Link} href={readyBase + product.id + '/'} aria-label={t('edit')}><EditOutlined /></IconButton>
               : <IconButton aria-label={t('edit')} onClick={() => void start(product)} disabled={!canUpdate}><EditOutlined /></IconButton>}
+            <IconButton aria-label="صفحهٔ فروشگاه" title="صفحهٔ فروشگاه" onClick={() => setPageProduct({ id: product.id, name: adminName(product.translations) })}><StorefrontOutlined /></IconButton>
           </TableCell>
         </TableRow>)}
         {!loading && !items.length && <TableRow><TableCell colSpan={canPublish ? 8 : 7} align="center">
@@ -319,6 +323,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
     </Table>
     <TablePagination component="div" count={total} page={page} onPageChange={(_, value) => setPage(value)} rowsPerPage={20} rowsPerPageOptions={[20]} />
   </TableContainer>
+  {pageProduct && <ProductPageDialog product={pageProduct} canUpdate={canUpdate} onClose={() => setPageProduct(null)} />}
   <Dialog open={Boolean(rejecting)} onClose={() => reviewing === null && setRejecting(null)} fullWidth maxWidth="xs">
     <DialogTitle>رد محصول</DialogTitle>
     <DialogContent><TextField fullWidth multiline minRows={2} label="دلیل رد" value={rejectReason}

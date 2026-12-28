@@ -14,6 +14,16 @@ class ProductShowController {
         return response()->json(['slug' => $slug]);
     }
 
+    public function rows(\Illuminate\Http\Request $request, int $id, \Modules\Catalog\Services\ProductPage $page)
+    {
+        return response()->json($page->rows($id, \App\Services\ContentLocale::fromRequest($request)))->header('Cache-Control', 'no-store');
+    }
+
+    public function details(\Illuminate\Http\Request $request, int $id, \Modules\Catalog\Services\ProductPage $page)
+    {
+        return response()->json($page->details($id, \App\Services\ContentLocale::fromRequest($request)))->header('Cache-Control', 'no-store');
+    }
+
     public function __invoke(\Illuminate\Http\Request $request, string $slug) {
         $locale = \App\Services\ContentLocale::fromRequest($request);
         $product = ProductOffer::query($locale, $request->boolean('deal'), variantId: max(0, $request->integer('variant')))->addSelect('products.ready_configuration')->where('pt.slug', $slug)->first();

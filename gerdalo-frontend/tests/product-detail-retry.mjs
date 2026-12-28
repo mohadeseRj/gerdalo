@@ -22,6 +22,6 @@ console.log('PASS genuine API connection failure renders retry');
 for(let attempt=0;attempt<120;attempt++){try{if((await fetch('http://localhost:8111/api/v1/products')).ok)break;}catch{} await new Promise(resolve=>setTimeout(resolve,500));}
 assert.equal((await fetch('http://localhost:8111/api/v1/products')).status,200);
 await click('[role=alert] button');
-await until('document.querySelectorAll("tbody tr").length>0');
+await until('document.querySelector("h1") && document.querySelector("aside")');
 console.log('PASS retry recovers with actual API');
 ws.close(); await fetch(`http://localhost:9223/json/close/${tab.id}`);

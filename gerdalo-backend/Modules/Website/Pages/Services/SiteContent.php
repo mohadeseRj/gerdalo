@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 /** Draft/published content of the home page and the footer. Blank translations fall back to the default language. */
 final class SiteContent
 {
-    public const KEYS = ['home', 'footer'];
+    public const KEYS = ['home', 'footer', 'product'];
     public const MEDIA = '#^(/images/homepage/[^/\\\\]+\.webp|/api/v1/site-media/[a-f0-9-]{36}\.webp)$#D';
 
     public static function row(string $key): array
@@ -51,6 +51,15 @@ final class SiteContent
             return $rules;
         }
 
+        if ($key === 'product') {
+            foreach (['benefits', 'shipping'] as $list) {
+                $rules["content.$list"] = 'present|array|max:8';
+                $text("content.$list.*", 120);
+            }
+
+            return $rules;
+        }
+
         foreach (['eyebrow', 'titleLine1', 'titleAccent', 'speechBubble', 'imageAlt'] as $field) $text("content.hero.$field");
         $rules['content.hero.slides'] = 'required|array|min:1|max:12';
         $rules['content.hero.slides.*'] = array_merge(['required'], $media);
@@ -86,6 +95,10 @@ final class SiteContent
                 'social' => ['instagram' => 'https://www.instagram.com/gerdalo', 'facebook' => 'https://www.facebook.com/gerdalo',
                     'linkedin' => 'https://www.linkedin.com/company/gerdalo', 'x' => 'https://x.com/gerdalo'],
                 'badges' => ['enamad' => null, 'samandehi' => null]];
+        }
+        if ($key === 'product') {
+            return ['benefits' => [$t('مخصوص تو چاپ می‌شه', 'Printed just for you'), $t('حمایت از هنرمند', 'Supports the artist')],
+                'shipping' => [$t('پست', 'Post'), $t('پیک', 'Courier')]];
         }
         $image = fn (string $name) => "/images/homepage/$name.webp";
 

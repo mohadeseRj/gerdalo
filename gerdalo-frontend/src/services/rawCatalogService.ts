@@ -5,7 +5,7 @@ import type { AdminLanguage, VariantChoices } from './catalogAdminService';
 import type { AttributeValue } from './catalogAttributesService';
 
 export type RawStatus = 'draft' | 'published' | 'inactive';
-export type CategoryDefaults = { image_id?: number | null; guide_id?: number | null; days?: number | null; notes?: string; specs?: string[]; sizes?: string };
+export type CategoryDefaults = { image_id?: number | null; guide_id?: number | null; size_image_id?: number | null; days?: number | null; notes?: string; specs?: string[]; sizes?: string };
 export type RawCategory = { id: number; name: string; model_defaults?: CategoryDefaults };
 export type RawFile = { id: number; name: string; url: string | null; size: number };
 export type RawMedia = {

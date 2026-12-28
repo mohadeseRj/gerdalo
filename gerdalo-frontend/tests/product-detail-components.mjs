@@ -21,23 +21,42 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   const title=locale==='en'?'English browser product title':'عنوان محصول مرورگر';
   const description=locale==='en'?'English integration fixture description.':'توضیح واقعی محصول برای آزمون مرورگر.';
   const sideAlt=locale==='en'?'English side image':'تصویر جانبی فارسی';
-  await send('Page.navigate',{url:`${origin}/${locale}/products/${localizedSlug}/`});
-  await until('document.querySelectorAll("tbody tr").length===4');
-  await new Promise(resolve => setTimeout(resolve, 1200)); // SSR table exists before hydration attaches event handlers.
+  const address=`${origin}/${locale}/products/${localizedSlug}/`;
+  // Size labels are translated; the address keys are the same in both languages.
+  const sizes=locale==='en'?{s:'S',m:'M',l:'L',xl:'XL'}:{s:'کوچک',m:'متوسط',l:'بزرگ',xl:'خیلی بزرگ'};
+  const unavailable=locale==='en'?'Out of stock':'ناموجود';
+  const button=key=>`document.querySelector('button[value="${key}"]')`;
+  const pressed=key=>`${button(key)}?.getAttribute('aria-pressed')==='true'`;
+  const hydrated=`Object.keys(${button('m')}??{}).some(key=>key.startsWith('__reactProps'))`;
+  const aside='document.querySelector("aside").textContent';
+  const open=async query=>{ await send('Page.navigate',{url:address+query}); await until(hydrated); };
+  await open('');
   assert.equal(await evaluate(`document.title.includes(${JSON.stringify(title)})`),true);
   assert.equal(await evaluate('document.querySelector("meta[name=description]").content'), description);
   assert.equal(await evaluate('document.querySelector("meta[name=catalog-product-locales]").content'),'fa,en');
-  assert.equal(await evaluate('document.querySelectorAll("thead th[scope=col]").length'),7);
-  assert.equal(await evaluate('document.querySelectorAll("tbody input:disabled").length'),2);
-  const selectors=await evaluate('[...document.querySelectorAll("tbody input")].map(el=>"#"+el.id)');
-  await input(selectors[0],'4'); await input(selectors[1],'2');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("tbody input")].slice(0,2).map(el=>el.value)'),['4','2']);
-  await input(selectors[0],'7');
-  await until('document.querySelector("tbody input").getAttribute("aria-invalid")==="true"');
-  assert.equal(await evaluate('(()=>{const e=document.querySelector("tbody input");return !!document.getElementById(e.getAttribute("aria-describedby"));})()'),true);
-  await input(selectors[0],'4');
-  assert.equal(await evaluate('document.querySelector("button[aria-describedby=cart-coming-soon]").disabled'),true);
-  assert.ok(await evaluate('document.querySelector("tbody label").textContent.length>0'));
+  assert.equal(await evaluate('new URL(document.querySelector("link[rel=canonical]").href).search'),'');
+  assert.equal(await evaluate(pressed('m')),true,'Default combination');
+  for (const [key,label] of Object.entries(sizes)) {
+    const sold=key==='s'||key==='xl';
+    assert.equal(await evaluate(`${button(key)}.textContent`),label);
+    assert.equal(await evaluate(`${button(key)}.disabled`),false,'Sold out sizes stay selectable');
+    assert.equal(await evaluate(`${button(key)}.getAttribute('aria-label').includes(${JSON.stringify(unavailable)})`),sold);
+    assert.equal(await evaluate(`getComputedStyle(${button(key)}).textDecorationLine`),sold?'line-through':'none');
+  }
+  assert.equal(await evaluate('document.querySelector("aside button[aria-describedby=cart-coming-soon]").disabled'),true);
+  const firstPrice=await evaluate('document.querySelector("aside p.MuiTypography-h5").textContent');
+  await evaluate(`${button('l')}.click()`);
+  await until(pressed('l'));
+  assert.equal(await evaluate('new URL(location.href).searchParams.get("size")'),'l');
+  assert.notEqual(await evaluate('document.querySelector("aside p.MuiTypography-h5").textContent'),firstPrice);
+  await until(`${aside}.includes(${JSON.stringify(locale==='en'?'Only 3 left':'فقط ۳ عدد مانده')})`);
+  await evaluate(`${button('xl')}.click()`);
+  await until(`${aside}.includes(${JSON.stringify(locale==='en'?'Notify me':'خبرم کن')})`);
+  assert.equal(await evaluate('!!document.querySelector("aside button[aria-describedby=cart-coming-soon]")'),false);
+  await open('?color=blue&size=l');
+  assert.equal(await evaluate(pressed('l')),true,'The shared address opens its combination');
+  await open('?color=nothing&size=none');
+  assert.equal(await evaluate(pressed('m')),true,'Invalid values fall back to the default');
   const gallery='[role=group][tabindex="0"]';
   const imageIsContained = `(() => {
     const frame = document.querySelector('${gallery}');
@@ -59,10 +78,17 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(title)}`);
   await evaluate(`(()=>{const el=document.querySelector('${gallery}');const point=new Touch({identifier:1,target:el,clientX:250,clientY:100});el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[point]}));el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[new Touch({identifier:1,target:el,clientX:50,clientY:100})]}));})()`);
   await until(`document.querySelector("[role=group] img")?.alt===${JSON.stringify(sideAlt)}`);
+  const centre=await evaluate(`(()=>{const el=document.querySelector('${gallery}');el.scrollIntoView({block:'center'});const box=el.getBoundingClientRect();return {x:box.x+box.width/2,y:box.y+box.height/2};})()`);
+  for (const type of ['mousePressed','mouseReleased']) await send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...centre});
+  await until('document.querySelector("[role=dialog] img")');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await until('!document.querySelector("[role=dialog]")');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'),true,'No page overflow');
+  // Suggestion rows are requested when they come near the screen.
+  await evaluate('window.scrollTo(0,document.body.scrollHeight)');
   const relatedSlug=locale==='en'?'en-detail-browser-fixture-related':'detail-browser-fixture-related';
-  assert.equal(await evaluate(`document.querySelector('article a').getAttribute('href').includes(${JSON.stringify(relatedSlug)})`),true);
-  console.log(`PASS ${locale} ${width}: metadata, table, quantities, stock, errors, keyboard, swipe, related, mobile overflow`);
+  await until(`[...document.querySelectorAll('#row-similar article a')].some(a=>a.getAttribute('href').includes(${JSON.stringify(relatedSlug)}))`);
+  console.log(`PASS ${locale} ${width}: metadata, choices, address, price, stock, gallery, keyboard, swipe, rows, overflow`);
   await send('Page.navigate',{url:`${origin}/${locale}/products/no-such-product-fixture/`});
   await until(`document.querySelector('h1')?.textContent.includes(${JSON.stringify(locale==='fa'?'محصول پیدا نشد':'Product not found')})`);
   console.log(`PASS ${locale}: product not found`);

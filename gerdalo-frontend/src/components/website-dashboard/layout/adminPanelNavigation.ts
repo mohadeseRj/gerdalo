@@ -84,6 +84,8 @@ const CATALOG_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogBulk, titleKey: "sidebar.catalogBulk", icon: "inventory_2", permission: "catalog.variants.view" },
   { href: PageUrls.WebsiteDashboard.EditorTools, titleKey: "sidebar.editorTools", icon: "draw", permission: "catalog.products.update" },
   { href: PageUrls.WebsiteDashboard.CatalogDiscounts, titleKey: "sidebar.catalogDiscounts", icon: "sell", permission: "catalog.products.update" },
+  { href: PageUrls.WebsiteDashboard.CatalogRestockDemand, titleKey: "sidebar.catalogRestockDemand", icon: "inventory_2", permission: "catalog.variants.view" },
+  { href: PageUrls.WebsiteDashboard.CatalogProductPages, titleKey: "sidebar.catalogProductPages", icon: "inventory_2", permission: "catalog.products.view" },
   { href: PageUrls.WebsiteDashboard.CatalogDesigns, badgeKey: "designs", titleKey: "sidebar.catalogDesigns", icon: "palette", permission: SIDEBAR_PERMISSIONS.catalogDesigns },
   { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },
 ];
@@ -153,7 +155,7 @@ export function adminPanelNavigation(
         ...BLOG_LINKS.filter(item => item.badgeKey), CATALOG_LINKS[1], DESIGNER_LINKS[2],
       ]) },
       { label: t("sidebar.catalog"), links: links([
-        CATALOG_LINKS[0], CATALOG_LINKS[2], ...CATALOG_SETTINGS_LINKS, DESIGNER_LINKS[1],
+        CATALOG_LINKS[0], CATALOG_LINKS[2], CATALOG_LINKS[5], CATALOG_LINKS[6], ...CATALOG_SETTINGS_LINKS, DESIGNER_LINKS[1],
       ]) },
       { label: t("sidebar.users"), links: links([DESIGNER_LINKS[0]]) },
       { label: t("sidebar.content"), links: links([CONTENT_LINKS[0], ...BLOG_LINKS.filter(item => !item.badgeKey)]) },
