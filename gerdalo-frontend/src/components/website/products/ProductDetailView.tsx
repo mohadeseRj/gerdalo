@@ -12,6 +12,7 @@ import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
 import { Link } from '@/i18n/routing';
 import { formatProductPrice, productImageUrl } from '@/lib/product-format';
 import { changeChoice, initialVariant, type Selection } from '@/lib/variant-choice';
+import ProductCartControl, { useCartLine } from '@/components/website/cart/ProductCartControl';
 import { prices, type QuoteLine } from '@/services/priceService';
 import type { ProductDetail, ProductExtras, ProductPageContent } from '@/services/productService';
 import PriceBreakdown from './PriceBreakdown';
@@ -48,7 +49,9 @@ export default function ProductDetailView({ product, extras, content, choice }: 
   const color = colors.find(item => item.key === variant?.color);
   const size = sizes.find(item => item.key === variant?.size);
   const combination = [color?.label, size?.label, variant?.model].filter(Boolean).join('، ');
-  const soldOut = !variant || !variant.is_active || variant.stock <= 0;
+  // A buyer who holds the last pieces keeps their quantity control instead of "sold out".
+  const inCart = useCartLine(product.id, variant?.id);
+  const soldOut = !inCart && (!variant || !variant.is_active || variant.stock <= 0);
   const nothingLeft = variants.every(item => !item.is_active || item.stock <= 0);
   const rows = useProductRows(product.id, nothingLeft);
   const price = (value: number) => `${formatProductPrice(value, locale)} ${list('toman')}`;
@@ -117,9 +120,6 @@ export default function ProductDetailView({ product, extras, content, choice }: 
     {!!line?.saving_percent && <Typography variant="body2">{pricing('saving', { percent: line.saving_percent })}</Typography>}
   </Stack>;
 
-  // The cart arrives with its own step; until then the button states why it is closed.
-  const cartButton = <Button variant="contained" size="large" disabled aria-describedby="cart-coming-soon">{t('addToCart')}</Button>;
-
   const sections = [
     extras.intro.length > 0 && { id: 'introduction', label: t('introduction') },
     extras.specifications.length > 0 && { id: 'specifications', label: t('specifications') },
@@ -170,15 +170,15 @@ export default function ProductDetailView({ product, extras, content, choice }: 
       <Paper component="aside" aria-label={t('cartBar')} sx={{ ...panel, p: 2.5, minWidth: 0, gridColumn: { md: 2, lg: 'auto' }, position: { lg: 'sticky' }, top: { lg: 96 } }}>
         <Stack spacing={1.5}>
           {combination && <Typography variant="body2">{t('selection')}: <strong>{combination}</strong></Typography>}
-          {soldOut ? <>
+          {soldOut || !variant ? <>
             <Typography variant="h5" component="p" fontWeight={800}>{t('unavailable')}</Typography>
             {variant && <RestockButton variantId={variant.id} productId={product.id} size="large" />}
           </> : <>
             {amounts}
-            {!variant.is_purchasable && <Alert severity="info">{product.price_incomplete || !variant.price_ready ? pricing('incomplete') : t('unavailable')}</Alert>}
+            {!inCart && (!variant.is_purchasable || !variant.price_ready) && <Alert severity="info">{product.price_incomplete || !variant.price_ready ? pricing('incomplete') : t('unavailable')}</Alert>}
             {variant.is_purchasable && variant.stock <= 5 && <Typography color="error.main" fontWeight={700}>{t('lowStock', { count: variant.stock })}</Typography>}
-            {cartButton}
-            <Typography id="cart-coming-soon" variant="caption" color="text.secondary">{t('comingSoon')}</Typography>
+            <ProductCartControl key={variant.id} productId={product.id} variantId={variant.id} price={variant.unit_price}
+              disabled={!variant.is_purchasable || !variant.price_ready} />
             {line && <PriceBreakdown line={line} label={t('priceDetails')} />}
             {quoteFailed && <Alert severity="error" action={<Button onClick={() => setQuoteRetry(value => value + 1)}>{t('retry')}</Button>}>{pricing('error')}</Alert>}
           </>}
@@ -227,7 +227,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
     {/* Keeps the end of the footer clear of the fixed bar. */}
     <GlobalStyles styles={{ '@media (max-width: 899.95px)': { body: { paddingBottom: 72 } } }} />
     <Paper square elevation={8} sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', insetInline: 0, bottom: 'calc(61px + env(safe-area-inset-bottom))', zIndex: 1050, px: 2, py: 1, gap: 2, alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--paper-0)' }}>
-      {soldOut ? <>
+      {soldOut || !variant ? <>
         <Typography fontWeight={800}>{t('unavailable')}</Typography>
         {variant && <RestockButton variantId={variant.id} productId={product.id} />}
       </> : <>
@@ -235,7 +235,8 @@ export default function ProductDetailView({ product, extras, content, choice }: 
           {variant.discount_amount > 0 && <Typography component="del" variant="caption" color="text.secondary">{price(variant.original_price)}</Typography>}
           <Typography fontWeight={800}>{price(variant.unit_price)}</Typography>
         </Box>
-        <Button variant="contained" disabled aria-describedby="cart-coming-soon">{t('addToCart')}</Button>
+        <ProductCartControl key={variant.id} compact productId={product.id} variantId={variant.id} price={variant.unit_price}
+          disabled={!variant.is_purchasable || !variant.price_ready} />
       </>}
     </Paper>
 

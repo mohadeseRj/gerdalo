@@ -8,12 +8,12 @@ use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\Variant;
 use Modules\Catalog\Services\ListingPrice;
 use Modules\Catalog\Services\PriceEngine;
-use Modules\Catalog\Services\PriceTables;
+use Modules\Catalog\Services\OrderRows;
 use Modules\Catalog\Services\ProductOffer;
 
 final class PriceQuoteController
 {
-    public function __invoke(Request $request, PriceTables $tables, PriceEngine $engine)
+    public function __invoke(Request $request, OrderRows $orders, PriceEngine $engine)
     {
         $input = $request->validate([
             'items' => 'required|array|list|max:100',
@@ -33,7 +33,11 @@ final class PriceQuoteController
             ->where('is_active', true)->where('selection_enabled', true)->get()->keyBy('id');
         $products = ProductOffer::visibleProducts()->whereIn('id', $items->pluck('product_id')->filter())
             ->select('products.*')->get()->keyBy('id');
-        $rates = $rows = $discounts = $stock = [];
+        $rows = $discounts = $stock = [];
+        // Pieces the buyer already holds for their own order still count for them.
+        $user = $request->user('api');
+        $held = $user ? DB::table('cart_lines')->where('user_id', $user->id)->whereNull('removed_at')->where('held', '>', 0)
+            ->groupBy('held_variant_id')->selectRaw('held_variant_id, SUM(held) AS total')->pluck('total', 'held_variant_id') : collect();
         foreach ($items as $item) {
             $variant = $variants[$item['variant_id']] ?? null;
             abort_unless($variant, 422);
@@ -45,45 +49,19 @@ final class PriceQuoteController
                     ->where('id', $model->category_id)->where('is_active', true)->exists(), 409);
             }
             $stock[$source->id] = ($stock[$source->id] ?? 0) + $item['quantity'];
-            abort_if($stock[$source->id] > $source->stock - $source->reserved_stock, 409);
+            abort_if($stock[$source->id] > $source->stock - $source->reserved_stock + (int) ($held[$source->id] ?? 0), 409);
             $product = $products[$item['product_id'] ?? 0] ?? null;
+            $discount = 0;
             if (isset($item['product_id'])) {
-                $activeDiscount = ProductOffer::visibleProducts()->where('products.id', $product?->id)
-                        ->join('catalog_variants as v', 'v.product_model_id', 'products.product_model_id')
-                        ->where('v.id', $variant->id)->whereRaw(ProductOffer::purchasableSql('v'))
-                        ->selectRaw(ListingPrice::discountPercentSql('v').' AS active_discount')->first();
-                abort_unless($activeDiscount, 422);
+                $discount = $product ? OrderRows::discount($product->id, $variant->id) : null;
+                abort_unless($discount !== null, 422);
             } else {
                 abort_unless(!$variant->source_variant_id && $model->raw_status === 'published', 422);
             }
-            $rates[$model->id] ??= $tables->current($model);
-            $row = $tables->row($model, $source, $rates[$model->id], $item['quantity'],
-                $product?->design_version_id ? $product->design_factor : null, $product?->design_version_id);
-            if ($product?->design_version_id) {
-                $row['designs'][$product->design_version_id]['partners'] = \Modules\Catalog\Services\StudioPublishing::productShares($product->id);
-            }
-            if (isset($item['areas'])) {
-                $row['print'] = [];
-                foreach (array_unique($item['areas']) as $area) {
-                    $detail = $model->raw_settings['area_details'][$area] ?? null;
-                    abort_unless($detail !== null, 422);
-                    $row['print'][$area] = $detail['fee_toman'] ?? 0;
-                }
-            }
-            foreach (array_unique($item['design_ids'] ?? []) as $id) {
-                if (isset($row['designs'][$id])) continue;
-                $art = ProductOffer::visibleProducts()->where('design_version_id', $id)
-                    ->whereExists(fn ($q) => $q->selectRaw('1')->from('designer_product_models')
-                        ->whereColumn('product_id', 'products.id')->where('product_model_id', $model->id))->first();
-                abort_unless($art, 422);
-                $studio = DB::table('studio_work_products')->where('product_id', $art->id)->first();
-                abort_if($studio && !$studio->customizable, 422);
-                $row['designs'][$id] = ['factor' => $art->design_factor,
-                    'partners' => \Modules\Catalog\Services\StudioPublishing::productShares($art->id)];
-            }
+            $row = $orders->row($model, $source, $product, $item['quantity'], $item['areas'] ?? null, $item['design_ids'] ?? []);
+            abort_unless($row, 422);
             $rows[] = $row;
-            $discounts[] = (int) ($activeDiscount->active_discount ?? 0);
-            unset($activeDiscount);
+            $discounts[] = $discount;
         }
         $quote = $engine->quote($rows);
         $lines = [];

@@ -28,6 +28,22 @@ class CatalogServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
+        Route::middleware(['api', 'throttle:240,1,cart'])->prefix('api/v1/cart')
+            ->controller(\Modules\Catalog\Http\Controllers\CartController::class)->group(function () {
+                Route::get('/', 'show');
+                Route::post('/', 'add');
+                Route::delete('/', 'remove');
+                Route::post('merge', 'merge');
+                Route::post('reserve', 'reserve');
+                Route::post('restore', 'restore');
+                Route::post('designs', 'addDesigns');
+                Route::put('{line}', 'quantity')->whereUuid('line');
+                Route::delete('{line}', 'remove')->whereUuid('line');
+                Route::post('{line}/restore', 'restore')->whereUuid('line');
+                Route::delete('{line}/notice', 'dismiss')->whereUuid('line');
+                Route::put('{line}/design', 'updateDesign')->whereUuid('line');
+                Route::get('{line}/preview/{page}', 'preview')->whereUuid('line')->whereNumber('page');
+            });
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
             Route::middleware('permission:catalog.products.update')->controller(\Modules\Catalog\Http\Controllers\EditorToolsController::class)->group(function () {
                 Route::get('editor-tools', 'index');

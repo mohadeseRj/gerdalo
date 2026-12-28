@@ -20,7 +20,7 @@ class ProductOffer {
     }
 
     // Shared by listing, detail and future cart validation. Never persist this snapshot as inventory truth.
-    public static function purchasableSql(string $variant): string {
+    public static function purchasableSql(string $variant, bool $inStock = true): string {
         $designer = "products.designer_id IS NULL OR EXISTS (
             SELECT 1 FROM users AS owner WHERE owner.id = products.designer_id AND owner.type IN ('customer', 'designer')
                 AND owner.designer_status = 'approved' AND owner.is_active = 1 AND owner.deleted_at IS NULL
@@ -34,7 +34,7 @@ class ProductOffer {
             WHERE actual.id = COALESCE($variant.source_variant_id, $variant.id)
             AND (base_model.price_revision = 0 OR EXISTS (SELECT 1 FROM catalog_price_cards AS card
                 WHERE card.product_id = products.id AND card.variant_id = $variant.id)))";
-        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND products.deleted_at IS NULL AND (products.review_status IS NULL OR products.review_status = '$approved') AND ($designer) AND $variant.is_active = 1 AND $variant.selection_enabled = 1 AND $stock > 0 AND $priced";
+        return "products.status = 'published' AND products.is_visible = 1 AND products.published_at IS NOT NULL AND products.published_at <= CURRENT_TIMESTAMP AND products.discount_percent BETWEEN 0 AND 100 AND products.deleted_at IS NULL AND (products.review_status IS NULL OR products.review_status = '$approved') AND ($designer) AND $variant.is_active = 1 AND $variant.selection_enabled = 1".($inStock ? " AND $stock > 0" : '')." AND $priced";
     }
 
     public static function stockSql(string $variant): string

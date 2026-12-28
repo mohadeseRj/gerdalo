@@ -21,7 +21,6 @@ import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
-import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import { useTranslations } from "next-intl";
 import { useTheme } from "@mui/material/styles";
 import { PageUrls } from "@/lib/pages";
@@ -35,6 +34,7 @@ import { useMarketplaceLogin } from "@/components/website/auth/useMarketplaceLog
 import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
 import { useThemeMode } from "@/contexts/ThemeContext";
 import HeaderAccount from "./HeaderAccount";
+import HeaderCart, { CartIcon } from "@/components/website/cart/HeaderCart";
 import HeaderSearch from "./HeaderSearch";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import GridViewOutlinedIcon from "@mui/icons-material/GridViewOutlined";
@@ -319,6 +319,8 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                 <DarkMode variant="public" />
               </Box>
 
+              {authState !== "admin" && <HeaderCart sx={iconBtnSx} />}
+
               {!loading && authState === "guest" && <Button sx={{ display: { lg: "none" } }} onClick={openLogin}>{accountText("login")}</Button>}
               {isMarketplaceUser && (
                 <>
@@ -330,10 +332,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
                     <FavoriteBorderIcon />
                   </IconButton>
 
-                  <IconButton component={Link} prefetch={false} href={PageUrls.Website.Cart} aria-label={t("cart")}
-                    sx={{ ...iconBtnSx, display: { xs: "none", lg: "inline-flex" } }}>
-                    <ShoppingBagOutlinedIcon />
-                  </IconButton>
                   {unreadCount > 0 && (
                     <IconButton component={Link} prefetch={false} href={PageUrls.Website.AccountNotifications}
                       aria-label={notificationText("unreadCount", { count: unreadCount })} sx={iconBtnSx}>
@@ -555,7 +553,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
           <Button component={Link} prefetch={false} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>
           <Button onClick={() => setMobileOpen(true)}><GridViewOutlinedIcon />{accountText("categories")}</Button>
           <Button component={Link} prefetch={false} href="/editor"><BrushOutlinedIcon />{accountText("design")}</Button>
-          <Button component={Link} prefetch={false} href={PageUrls.Website.Cart}><ShoppingBagOutlinedIcon />{t("cart")}</Button>
+          <Button component={Link} prefetch={false} href={PageUrls.Website.Cart}><CartIcon />{t("cart")}</Button>
           <Button disabled={loading} onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
             <PersonOutlineIcon />{t("myAccount")}
           </Button>

@@ -11,7 +11,7 @@ export type Snapshot = {
   files: { asset: string; name: string }[];
 };
 export type Project = {
-  id: string; name: string; revision: number; guest: boolean; updated: string; expires: string; snapshot?: Snapshot; printed: boolean;
+  id: string; name: string; revision: number; guest: boolean; updated: string; expires: string; kept: boolean; snapshot?: Snapshot; printed: boolean;
 };
 export type Draft = { designs: Design[]; current: number; area: number; files: Layer[] };
 export type Brief = { item: number; page: number; name: string; width_cm: number; height_cm: number }[];
@@ -82,9 +82,15 @@ async function raster(l: Layer, width: number) {
   return asBlob(canvas);
 }
 
+function identify(l: Layer, width: number) {
+  return l.kind === 'text' ? JSON.stringify([l.text, l.font, l.weight, l.color, l.arc, l.spacing, width]) : l.src + ':' + l.color;
+}
+
+const rasterWidth = (model: Model, page: number, l: Layer) => Math.round((model.areas[page].pixel_width || 1800) * l.width);
+
 async function asset(l: Layer, width: number) {
   if (l.asset && l.kind === 'image' && cache.has(l.asset)) return l.asset;
-  const identity = l.kind === 'text' ? JSON.stringify([l.text, l.font, l.weight, l.color, l.arc, l.spacing, width]) : l.src + ':' + l.color;
+  const identity = identify(l, width);
   if (!prepared.has(identity)) prepared.set(identity, (async () => {
     const blob = await raster(l, width);
     if (assetKeys.has(blob)) return assetKeys.get(blob)!;
@@ -105,7 +111,7 @@ export async function serialize(draft: Draft): Promise<Snapshot> {
       const page = [];
       for (const l of layers) {
         const { src, pixelWidth, pixelHeight, ...rest } = l;
-        const hash = await asset(l, Math.round((design.model.areas[index].pixel_width || 1800) * l.width));
+        const hash = await asset(l, rasterWidth(design.model, index, l));
         page.push({ ...rest, asset: hash });
       }
       pages.push(page);
@@ -136,9 +142,16 @@ export async function restore(project: Project, load: (slug: string, sample?: st
     const model = await load(item.slug ?? '', item.sample);
     const variant = model.variants.find(v => v.id === item.variant);
     if (!variant) throw new Error('variant');
-    const pages = await Promise.all(item.pages.map(page => Promise.all(page.map(async l => ({
-      ...l, src: l.kind === 'text' ? undefined : await fileUrl(project.id, l.asset),
-    })))));
+    const pages = await Promise.all(item.pages.map((page, index) => Promise.all(page.map(async l => {
+      if (l.kind !== 'text') return { ...l, src: await fileUrl(project.id, l.asset) };
+      // Drawing the same text again can give other bytes, which the server reads as a changed design and
+      // drops its confirmation. Unchanged text keeps the picture that was saved.
+      if (l.asset) {
+        if (!cache.has(l.asset)) await fileUrl(project.id, l.asset);
+        prepared.set(identify(l, rasterWidth(model, index, l)), Promise.resolve(l.asset));
+      }
+      return { ...l, src: undefined };
+    }))));
     // Drafts made before layers carried their design name it only on the item.
     if (item.source && !pages.some(page => page.some(l => l.design))) {
       const art = pages.flat().find(l => l.kind === 'image');

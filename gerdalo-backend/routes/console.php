@@ -10,6 +10,10 @@ Schedule::call([\Modules\Users\Services\SellerRequests::class, 'expire'])
 Schedule::call([\Modules\Catalog\Services\EditorProjects::class, 'expire'])
     ->name('editor-project-expiration')->everyMinute()->withoutOverlapping();
 
+// Frees the stock of ended reservations even when nobody opens a cart.
+Schedule::call(fn () => app(\Modules\Catalog\Services\Cart::class)->sweep())
+    ->name('cart-expiration')->everyMinute()->withoutOverlapping();
+
 // Catches stock that became orderable through publication, category activation or released reservations.
 Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
     ->name('restock-notices')->everyMinute()->withoutOverlapping();

@@ -7,8 +7,9 @@ import Mockup from './Mockup';
 import type { Brief } from './projects';
 
 export type Output = Brief[number] & { src: string };
-export function Preview({ design, catalog, outputs, correct, confirm }: {
-  design: Design; catalog: Catalog; outputs?: Output[]; correct: (page: number, layer?: string) => void; confirm: () => void;
+export function Preview({ design, catalog, outputs, correct, confirm, order }: {
+  design: Design; catalog: Catalog; outputs?: Output[]; correct: (page: number, layer?: string) => void; confirm?: () => void;
+  order?: { label: string; busy: boolean; run: () => void };
 }) {
   const t = useTranslations('common.editor');
   const [view, setView] = useState(0);
@@ -54,7 +55,8 @@ export function Preview({ design, catalog, outputs, correct, confirm }: {
     {outputs && <Stack gap={1}>
       {outputs.map(p => <Typography key={p.page}>{p.name} · {p.width_cm} × {p.height_cm} cm</Typography>)}
       <FormControlLabel control={<Checkbox checked={allowed} onChange={e => setAllowed(e.target.checked)} />} label={t('rights')} />
-      <Button variant="contained" disabled={!allowed || warnings.some(w => ['blocked', 'outside'].includes(w.key))} onClick={confirm}>{t('confirm')}</Button>
+      {order && <Button variant="contained" loading={order.busy} disabled={!allowed || warnings.some(w => ['blocked', 'outside'].includes(w.key))} onClick={order.run}>{order.label}</Button>}
+      {confirm && <Button variant={order ? 'outlined' : 'contained'} disabled={!allowed || warnings.some(w => ['blocked', 'outside'].includes(w.key))} onClick={confirm}>{t('confirm')}</Button>}
     </Stack>}
   </Stack>;
 }

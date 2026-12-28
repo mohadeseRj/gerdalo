@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Services;
 
+use App\Exceptions\CodedError;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Modules\Users\Models\User;
@@ -22,15 +23,16 @@ final class EditorProjects
     public static function capacity(User $user): void
     {
         User::lockForUpdate()->findOrFail($user->id);
-        abort_if(DB::table('editor_projects')->where('user_id', $user->id)
-            ->where('expires_at', '>', now())->count() >= 5, 409, 'capacity');
+        // Kept designs have no deadline, so they never take one of the draft places.
+        throw_if(DB::table('editor_projects')->where('user_id', $user->id)
+            ->where('expires_at', '>', now())->count() >= 5, CodedError::class, 'capacity');
     }
 
     public static function renew(object $project, array $values): void
     {
         self::cancelNotice($project);
         DB::table('editor_projects')->where('id', $project->id)->update($values + [
-            'expires_at' => now()->addDays(5), 'updated_at' => now(), 'notice_id' => null,
+            'expires_at' => $project->kept_at ? null : now()->addDays(5), 'updated_at' => now(), 'notice_id' => null,
         ]);
     }
 

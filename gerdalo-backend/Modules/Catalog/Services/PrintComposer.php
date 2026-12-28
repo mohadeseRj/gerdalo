@@ -99,7 +99,7 @@ final class PrintComposer
         return ob_get_clean();
     }
 
-    public function render(object $project, ?int $index = null, bool $originals = true): array
+    public function render(object $project, ?int $index = null, bool $originals = true, bool $checkStock = true): array
     {
         $snapshot = json_decode($project->snapshot, true, flags: JSON_THROW_ON_ERROR);
         $folder = EditorProjects::folder($project->id);
@@ -111,7 +111,7 @@ final class PrintComposer
             $model = ProductModel::publishedRaw()->where('slug', $item['slug'] ?? null)->first();
             abort_unless($model && $model->raw_version === $item['version'] && $item['areas'], 422, 'model');
             $variant = $model->variants()->where('is_active', true)->where('selection_enabled', true)->find($item['variant']);
-            abort_unless($variant && $variant->stock > $variant->reserved_stock, 409, 'stock');
+            abort_unless($variant && (!$checkStock || $variant->stock > $variant->reserved_stock), 409, 'stock');
             foreach ($item['pages'] as $j => $layers) {
                 if (!$layers) continue;
                 $area = $item['areas'][$j];

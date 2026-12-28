@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
+use App\Exceptions\CodedError;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,7 +24,8 @@ final class EditorProjectController
 
     private function project(Request $request, string $id, bool $lock = false): object
     {
-        $p = DB::table('editor_projects')->where('expires_at', '>', now())->lockForUpdate($lock)->find($id);
+        $p = DB::table('editor_projects')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->lockForUpdate($lock)->find($id);
         abort_unless($p, 404);
         if ($p->user_id) {
             abort_unless((int) $p->user_id === $this->owner($request)?->id, 404);
@@ -37,7 +39,7 @@ final class EditorProjectController
     {
         return [
             'id' => $p->id, 'name' => $p->name, 'revision' => $p->revision,
-            'guest' => !$p->user_id, 'updated' => $p->updated_at, 'expires' => $p->expires_at,
+            'guest' => !$p->user_id, 'updated' => $p->updated_at, 'expires' => $p->expires_at, 'kept' => (bool) $p->kept_at,
             'snapshot' => json_decode($p->snapshot ?? 'null', true, flags: JSON_THROW_ON_ERROR),
             'printed' => $p->print_revision !== null,
         ];
@@ -46,8 +48,12 @@ final class EditorProjectController
     public function index(Request $request)
     {
         $owner = $this->owner($request);
-        return response()->json(DB::table('editor_projects')->where('user_id', $owner->id)
-            ->where('expires_at', '>', now())->orderByDesc('updated_at')->get()->map(fn ($p) => $this->present($p)))
+        $query = DB::table('editor_projects')->where('user_id', $owner->id);
+        // "kept" lists the designs that moved to the cart; without it, the drafts.
+        if ($request->boolean('kept')) $query->whereNotNull('kept_at');
+        else $query->where('expires_at', '>', now());
+
+        return response()->json($query->orderByDesc('updated_at')->get()->map(fn ($p) => $this->present($p)))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -129,7 +135,7 @@ final class EditorProjectController
     private function checkRevision(Request $request, object $p): void
     {
         $revision = $request->validate(['revision' => 'required|integer|min:0'])['revision'];
-        abort_if($p->revision !== (int) $revision, 409, 'conflict');
+        throw_if($p->revision !== (int) $revision, CodedError::class, 'conflict');
     }
 
     public function save(Request $request, string $id)
@@ -158,7 +164,7 @@ final class EditorProjectController
             $json = json_encode($snapshot, JSON_THROW_ON_ERROR);
             if ($json !== $p->snapshot) {
                 Projects::renew($p, ['snapshot' => $json, 'revision' => $p->revision + 1,
-                    'print_revision' => $same ? $p->print_revision : null]);
+                    'print_revision' => $same ? $p->print_revision : null, 'design_key' => null]);
             }
             return $this->present(DB::table('editor_projects')->find($id));
         });
@@ -198,6 +204,8 @@ final class EditorProjectController
         DB::transaction(function () use ($request, $id) {
             $p = $this->project($request, $id, true);
             $this->checkRevision($request, $p);
+            throw_if(DB::table('cart_lines')->where('project_id', $p->id)->whereNull('removed_at')->exists(), CodedError::class, 'in_cart');
+            DB::table('cart_lines')->where('project_id', $p->id)->delete();
             Projects::remove($p);
         });
         return response()->noContent();
@@ -210,7 +218,8 @@ final class EditorProjectController
             $this->checkRevision($request, $p);
             abort_unless($p->snapshot, 422);
             $item = $request->validate(['item' => 'sometimes|integer|between:0,4'])['item'] ?? null;
-            $brief = (new PrintComposer())->render($p, $item);
+            // A design already in the cart may hold the last unit itself; the cart checks stock for it.
+            $brief = (new PrintComposer())->render($p, $item, checkStock: !$p->kept_at);
             DB::table('editor_projects')->where('id', $id)->update(['print_revision' => $p->revision]);
             return $brief;
         });

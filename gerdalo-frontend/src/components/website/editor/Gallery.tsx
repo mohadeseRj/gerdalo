@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { DeleteOutline } from '@mui/icons-material';
 import { useLocale, useTranslations } from 'next-intl';
-import { Link } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
+import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { fileUrl, request, type Project } from './projects';
 import { studioSet } from './library';
@@ -108,11 +109,84 @@ export default function Gallery({ projects, setProjects, embedded = false }: {
   </Stack>;
 }
 
+/** Designs that went to the cart stay here; a change starts a new copy. */
+function KeptDesigns() {
+  const t = useTranslations('common.shoppingCart');
+  const editor = useTranslations('common.editor');
+  const router = useRouter();
+  const [designs, setDesigns] = useState<Project[]>();
+  const [target, setTarget] = useState<Project>();
+  const [busy, setBusy] = useState(false);
+  /** `id` names the design the message is about, so it shows beside the pressed button. */
+  const [problem, setProblem] = useState<{ key: string; id?: string }>();
+  const load = useCallback(() => {
+    setProblem(undefined);
+    request<Project[]>('?kept=1').then(setDesigns).catch(() => setProblem({ key: 'loadDesigns' }));
+  }, []);
+  useEffect(load, [load]);
+
+  async function copy(project: Project) {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      const made = await request<Project>('/' + project.id + '/copy', 'POST');
+      router.push('/editor/?project=' + made.id);
+    } catch (error) {
+      setProblem({ id: project.id, key: error instanceof ApiError && error.code === 'capacity' ? 'capacity' : 'saveError' });
+      setBusy(false);
+    }
+  }
+  async function remove(project: Project) {
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await request('/' + project.id, 'DELETE', { revision: project.revision });
+      setDesigns(designs?.filter(item => item.id !== project.id));
+    } catch (error) {
+      setProblem({ id: project.id, key: error instanceof ApiError && error.code === 'in_cart' ? 'inCartDesign' : 'saveError' });
+    } finally {
+      setTarget(undefined);
+      setBusy(false);
+    }
+  }
+
+  return <Stack gap={2}>
+    <Typography variant="h5">{t('myDesigns')}</Typography>
+    {problem?.key === 'loadDesigns' && <Alert severity="error" action={<Button variant="text" onClick={load}>{t('retry')}</Button>}>{t(problem.key)}</Alert>}
+    {!designs && !problem && <LinearProgress />}
+    {designs?.length === 0 && <Typography variant="body2">{t('noDesigns')}</Typography>}
+    {designs?.map(p => <Stack key={p.id} gap={1} sx={{ border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', p: 2 }}>
+      <Stack direction="row" gap={1.5} alignItems="center">
+        <Thumbnail project={p} />
+        <Stack sx={{ minWidth: 0, flex: 1 }}>
+          <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{p.name}</Typography>
+          <Typography variant="body2">{p.snapshot?.items.map(item => item.name).join(' · ')}</Typography>
+        </Stack>
+      </Stack>
+      {problem?.id === p.id && <Alert severity={problem.key === 'saveError' ? 'error' : 'warning'} onClose={() => setProblem(undefined)}>{t(problem.key)}</Alert>}
+      <Stack direction="row" flexWrap="wrap" gap={1}>
+        <Button variant="outlined" disabled={busy} onClick={() => void copy(p)}>{t('newCopy')}</Button>
+        <IconButton aria-label={editor('remove')} onClick={() => setTarget(p)}><DeleteOutline /></IconButton>
+      </Stack>
+    </Stack>)}
+    <Dialog open={!!target} onClose={() => setTarget(undefined)}>
+      <DialogTitle>{t('deleteDesign')}</DialogTitle>
+      <DialogActions>
+        <Button variant="text" onClick={() => setTarget(undefined)}>{t('cancel')}</Button>
+        <Button variant="contained" disabled={busy} onClick={() => void remove(target!)}>{editor('apply')}</Button>
+      </DialogActions>
+    </Dialog>
+  </Stack>;
+}
+
 export function AccountGallery() {
   const t = useTranslations('common.editor');
   const [projects, setProjects] = useState<Project[]>();
   const [failed, setFailed] = useState(false);
   useEffect(() => { request<Project[]>().then(setProjects).catch(() => setFailed(true)); }, []);
-  if (failed) return <Alert severity="error">{t('error')}</Alert>;
-  return projects ? <Gallery projects={projects} setProjects={setProjects} /> : <LinearProgress />;
+  return <Stack gap={4}>
+    {failed ? <Alert severity="error">{t('error')}</Alert>
+      : projects ? <Gallery projects={projects} setProjects={setProjects} /> : <LinearProgress />}
+    <KeptDesigns />
+  </Stack>;
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\CodedError;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -73,6 +74,14 @@ return Application::configure(basePath: dirname(__DIR__))
                         'code' => 'FORBIDDEN',
                         'message' => 'به این بخش دسترسی نداری',
                     ], 403);
+                }
+
+                if ($exception instanceof CodedError) {
+                    return response()->json([
+                        'status' => false,
+                        'code' => $exception->reason,
+                        'message' => $exception->reason,
+                    ], $exception->status);
                 }
 
                 // Handle validation errors (422)

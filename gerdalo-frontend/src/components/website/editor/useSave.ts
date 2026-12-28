@@ -16,9 +16,12 @@ export function useSave(draft: Draft, owner: boolean, initial?: Project, resume 
   const [copy, setCopy] = useState(false);
   const [permission, setPermission] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const stopped = useRef(false);
+  const stop = () => { stopped.current = true; };
   function save(forLogin = false, forceCopy = false) {
     const job = queue.current.then(async () => {
       const current = latest.current;
+      if (stopped.current) return project.current;
       if (!forceCopy && last.current === current && project.current && !forLogin) return project.current;
       setStatus('saving');
       setDismissed(false);
@@ -42,15 +45,17 @@ export function useSave(draft: Draft, owner: boolean, initial?: Project, resume 
         if (owner) {
           await clearPending();
           const url = new URL(location.href);
-          url.search = '?project=' + saved.id;
+          // The cart line being edited stays in the address.
+          const line = url.searchParams.get('line');
+          url.search = '?project=' + saved.id + (line ? '&line=' + encodeURIComponent(line) : '');
           history.replaceState(history.state, '', url);
         }
         setStatus(latest.current === current ? 'saved' : 'dirty');
         return saved;
       } catch (error) {
         const reason = error instanceof ApiError ? error : undefined;
-        setStatus(reason?.status === 401 || (owner && reason?.status === 404 && !project.current?.guest) ? 'session' : reason?.message === 'capacity' ? 'capacity' :
-          reason?.message === 'conflict' ? 'conflict' : 'failed');
+        setStatus(reason?.status === 401 || (owner && reason?.status === 404 && !project.current?.guest) ? 'session' : reason?.code === 'capacity' ? 'capacity' :
+          reason?.code === 'conflict' ? 'conflict' : 'failed');
         return undefined;
       }
     });
@@ -59,7 +64,7 @@ export function useSave(draft: Draft, owner: boolean, initial?: Project, resume 
   }
   useEffect(() => {
     if (last.current !== draft && status === 'saved') setStatus('dirty');
-    if (!owner || last.current === draft || status === 'conflict' || status === 'capacity') return;
+    if (stopped.current || !owner || last.current === draft || status === 'conflict' || status === 'capacity') return;
     if (!draft.designs.some(d => d.pages.some(page => page.length)) && !project.current) return;
     const run = () => {
       if (navigator.onLine) void save();
@@ -79,12 +84,14 @@ export function useSave(draft: Draft, owner: boolean, initial?: Project, resume 
   }
   function continueLogin() {
     const from = new URLSearchParams(location.search).get('from') === 'product' ? '&from=product' : '';
-    const target = '/editor/?resume=1' + (project.current ? '&project=' + project.current.id : '') + from;
+    const line = new URLSearchParams(location.search).get('line');
+    const target = '/editor/?resume=1' + (project.current ? '&project=' + project.current.id : '') + from
+      + (line ? '&line=' + encodeURIComponent(line) : '');
     location.assign(withLocalePrefix(buildSignInUrl(target), locale));
   }
   function newCopy() {
     setCopy(true);
     void save(false, true).finally(() => setCopy(false));
   }
-  return { status, save, login, continueLogin, permission, copy, newCopy, project: project.current, dismissed, setDismissed };
+  return { status, stop, save, login, continueLogin, permission, copy, newCopy, project: project.current, dismissed, setDismissed };
 }
