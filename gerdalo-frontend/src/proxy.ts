@@ -234,7 +234,7 @@ export async function proxy(request: NextRequest) {
     // ignore redirect fetch errors
   }
 
-  if (isAccountRoute(normalizedPath) || normalizedPath === "/designer-request") {
+  if (isAccountRoute(normalizedPath) || (normalizedPath === "/designer-request" && request.nextUrl.searchParams.has("form"))) {
     if (!isAuthenticated || userTypeFromToken === "admin") {
       if (!isAuthenticated) {
         return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);
@@ -266,7 +266,7 @@ export async function proxy(request: NextRequest) {
   const designersPath = normalizePath(PageUrls.Website.Designers);
   const footerPaths = [PageUrls.Website.About, PageUrls.Website.Contact, PageUrls.Website.PrivacyPolicy, PageUrls.Website.Terms];
   const usesPersianRewrite = isAuthRoute || isAccountRoute(normalizedPath) || normalizedPath === MARKETPLACE_SIGN_IN_PATH
-    || normalizedPath === "/" || footerPaths.some(path => normalizePath(path) === normalizedPath)
+    || normalizedPath === "/" || normalizedPath === "/designer-request" || footerPaths.some(path => normalizePath(path) === normalizedPath)
     || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
     || normalizedPath.startsWith(rawProductsPath + "/")

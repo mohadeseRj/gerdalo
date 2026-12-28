@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Alert } from "@mui/material";
+import apiClient from "@/lib/api-client";
+import { auth, sellerEndpoint } from "@/services/sellerService";
 import PanelAccountMenu from "@/components/panel/PanelAccountMenu";
 import PanelMuiTheme from "@/components/panel/PanelMuiTheme";
 import PanelShell from "@/components/panel/PanelShell";
@@ -15,6 +18,15 @@ export default function StudioShell({ children, settings }: { children: ReactNod
   const t = useTranslations("designer");
   const taxonomy = useTranslations("taxonomyPanel");
   const [logoutBusy, setLogoutBusy] = useState(false);
+  const seller = useTranslations("common.seller");
+  const locale = useLocale();
+  const [welcome, setWelcome] = useState(false);
+
+  useEffect(() => {
+    void apiClient<{ show: boolean }>(sellerEndpoint(locale) + "/welcome", { ...auth, method: "POST" })
+      .then(result => { if (result.show) setWelcome(true); })
+      .catch(() => undefined);
+  }, [locale]);
 
   async function logout() {
     setLogoutBusy(true);
@@ -41,6 +53,7 @@ export default function StudioShell({ children, settings }: { children: ReactNod
                 ],
               }],
             }} account={<PanelAccountMenu logout={{ run: logout, busy: logoutBusy }} logoutLabel={t("logout")} />}>
+              {welcome && <Alert severity="success" onClose={() => setWelcome(false)}>{seller("welcome")}</Alert>}
               {children}
             </PanelShell>
           </PanelMuiTheme>

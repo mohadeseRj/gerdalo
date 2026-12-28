@@ -40,8 +40,15 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
         Route::put('wishlist/{product}', [MarketplaceWishlistController::class, 'store'])->whereNumber('product');
         Route::delete('wishlist/{product}', [MarketplaceWishlistController::class, 'destroy'])->whereNumber('product');
         Route::get('seller-application', [DesignerApplicationController::class, 'show']);
-        Route::post('seller-application', [DesignerApplicationController::class, 'store'])
-            ->middleware('throttle:10,1,seller-application');
+        Route::prefix('seller-application')->controller(\Modules\Users\Http\Controllers\Api\V1\SellerRequestController::class)->group(function () {
+            Route::get('form', 'show');
+            Route::put('draft', 'draft');
+            Route::post('submit', 'submit')->middleware('throttle:10,1,seller-application');
+            Route::post('files', 'upload')->middleware('throttle:30,1,seller-files');
+            Route::get('files/{file}', 'ownFile')->whereUuid('file');
+            Route::post('welcome', 'welcome');
+            Route::post('name', 'checkName')->middleware('throttle:60,1,seller-name');
+        });
     });
 
 Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->group(function () {

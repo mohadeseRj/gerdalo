@@ -13,6 +13,7 @@ use Tests\TestCase;
 class MarketplaceNotificationTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\SellerApplicationFixtures;
 
     private const ADMIN = '/api/v1/admin/notifications';
     private const INBOX = '/api/fa/v1/account/notifications';
@@ -151,9 +152,9 @@ class MarketplaceNotificationTest extends TestCase
         $admin->givePermissionTo('designers.reject');
         $buyer = $this->user();
         $other = $this->user();
-        $application = $this->actingAs($buyer, 'api')->postJson('/api/fa/v1/account/seller-application', [
-            'experience' => 'Illustration and print design', 'plans' => 'Sell my original patterns',
-        ])->assertCreated()->json('data.application.id');
+        $buyer->forceFill(['national_id' => null, 'phone' => '09123456789'])->save();
+        $this->postJson('/api/fa/v1/account/seller-application/submit', $this->sellerSubmission($buyer))->assertCreated();
+        $application = $buyer->fresh()->designer_application['id'];
         $reason = 'لطفاً لینک نمونه‌کار را اصلاح کنید.';
         $reject = '/api/v1/admin/designers/'.$buyer->id.'/reject';
         $this->actingAs($admin, 'api')->postJson($reject, ['application_id' => $application, 'reason' => $reason])->assertOk();

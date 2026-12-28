@@ -17,6 +17,8 @@ import {
   designerStatuses, type DesignerDetail, type DesignerSummary,
 } from "@/services/designerService";
 import { adminDesignersEndpoint as endpoint, designerTransitions } from "@/services/designerAdminService";
+import SellerGuideAdmin from "./SellerGuideAdmin";
+import SellerReview from "./SellerReview";
 
 type DesignerPage = { data: DesignerSummary[]; current_page: number; last_page: number };
 type Action = (typeof designerTransitions)[keyof typeof designerTransitions][number];
@@ -34,6 +36,7 @@ export default function DesignerAdmin() {
   const [selected, setSelected] = useState<number>();
   const [detail, setDetail] = useState<DesignerDetail>();
   const [expanded, setExpanded] = useState(false);
+  const [decision, setDecision] = useState<Action>('reject');
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileDirty, setProfileDirty] = useState(false);
   const [reason, setReason] = useState("");
@@ -92,15 +95,20 @@ export default function DesignerAdmin() {
     setError("");
     setReasonError(false);
     try {
-      await apiClient(`${endpoint}/${detail.id}/${action}`, {
+      const result = await apiClient<{ data: { next_id?: number } }>(`${endpoint}/${detail.id}/${action}`, {
         method: "POST", requiresAuth: true, body: JSON.stringify({
           application_id: detail.application?.id,
-          ...(action === "reject" ? { reason } : {}),
+          ...(["reject", "block", "repair"].includes(action) ? { reason } : {}),
         }),
       });
       setReason("");
       setExpanded(false);
       setQuery({ ...query });
+      if (result.data.next_id && !["enable", "disable"].includes(action)) {
+        setDetail(undefined);
+        setSelected(result.data.next_id);
+        return;
+      }
       const { data } = await apiClient<{ data: DesignerDetail }>(`${endpoint}/${detail.id}`, { requiresAuth: true });
       setDetail(data);
       setSaved(true);
@@ -117,6 +125,7 @@ export default function DesignerAdmin() {
   return (
     <Stack spacing={2}>
       <Typography variant="h5" component="h1">{t("adminTitle")}</Typography>
+      <SellerGuideAdmin />
       <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={2} onSubmit={search}>
         <TextField name="q" id="designer-search" label={t("search")} defaultValue={initialQuery} />
         <TextField select name="status" id="designer-status" label={t("status")} defaultValue="" sx={{ minWidth: 180 }}>
@@ -138,7 +147,7 @@ export default function DesignerAdmin() {
                 <TableRow key={designer.id}>
                   <TableCell component="th" scope="row">{designer.name}</TableCell>
                   <TableCell><bdi>{designer.email}</bdi></TableCell>
-                  <TableCell>{t(`states.${designer.status}`)}</TableCell>
+                  <TableCell>{t(`states.${designer.status}`)}{designer.reviewer && <Typography variant="caption" display="block">در حال بررسی توسط {designer.reviewer}</Typography>}</TableCell>
                   <TableCell><Button aria-label={`${t("details")} ${designer.name}`} onClick={() => setSelected(designer.id)}>{t("details")}</Button></TableCell>
                 </TableRow>
               ))}</TableBody>
@@ -170,7 +179,9 @@ export default function DesignerAdmin() {
                     </Stack>
                   ))}
                 </Stack>
-                {detail.application && (
+                {detail.reviewer && <Typography>در حال بررسی توسط {detail.reviewer}</Typography>}
+                {detail.has_form && <SellerReview key={detail.id} id={detail.id} />}
+                {detail.application && !detail.has_form && (
                   <Stack component="dl" spacing={1} m={0}>
                     <Typography component="dt" fontWeight={700}>{account("apply")}</Typography>
                     <Typography component="dd">{date(detail.application.submitted_at)}</Typography>
@@ -203,11 +214,15 @@ export default function DesignerAdmin() {
                     onSaved={profile => setDetail(current => current ? { ...current, profile } : current)} />
                 )}
                 {expanded && (
-                  <Stack component="form" spacing={2} onSubmit={(event) => { event.preventDefault(); void transition("reject"); }}>
+                  <Stack component="form" spacing={2} onSubmit={(event) => { event.preventDefault(); void transition(decision); }}>
+                    <Stack direction="row" flexWrap="wrap">
+                      {['تصویر مدرک خوانا نیست', 'اطلاعات بانکی با هویت متقاضی مطابقت ندارد', 'نشانی ناقص است'].map(text =>
+                        <Button key={text} onClick={() => setReason(text)}>{text}</Button>)}
+                    </Stack>
                     <TextField id="designer-reason" value={reason} onChange={(event) => setReason(event.target.value)}
                       label={t("reason")} multiline required disabled={busy} error={reasonError}
                       helperText={reasonError ? t("invalidField") : undefined} slotProps={{ htmlInput: { maxLength: 2000 } }} />
-                    <Button type="submit" variant="contained" color="error" loading={busy}>{t("actions.reject")}</Button>
+                    <Button type="submit" variant="contained" color="error" loading={busy}>{t("actions." + decision)}</Button>
                   </Stack>
                 )}
               </>
@@ -217,7 +232,10 @@ export default function DesignerAdmin() {
         <DialogActions>
           <Button onClick={close} disabled={busy}>{t("close")}</Button>
           {detail && !expanded && !editingProfile && designerTransitions[detail.status].filter(action => hasPermission(permissions, `designers.${action}`)).map(action => (
-            <Button key={action} disabled={busy} onClick={() => action === "reject" ? setExpanded(true) : void transition(action)}>
+            <Button key={action} disabled={busy} onClick={() => {
+              if (["reject", "repair", "block"].includes(action)) { setDecision(action); setExpanded(true); }
+              else void transition(action);
+            }}>
               {t(`actions.${action}`)}
             </Button>
           ))}

@@ -4,6 +4,9 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
+Schedule::call([\Modules\Users\Services\SellerRequests::class, 'expire'])
+    ->name('seller-draft-expiration')->hourly()->withoutOverlapping();
+
 Schedule::call([\Modules\Catalog\Services\EditorProjects::class, 'expire'])
     ->name('editor-project-expiration')->everyMinute()->withoutOverlapping();
 

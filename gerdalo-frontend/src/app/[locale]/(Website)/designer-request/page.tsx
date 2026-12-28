@@ -1,7 +1,8 @@
-import MarketplaceProfile from "@/components/website/account/MarketplaceProfile";
+import SellerPage from "@/components/website/designers/SellerPage";
+import { Suspense } from "react";
 
 export const metadata = { robots: { index: false, follow: false } };
 
 export default function DesignerRequest() {
-  return <MarketplaceProfile />;
+  return <Suspense><SellerPage /></Suspense>;
 }

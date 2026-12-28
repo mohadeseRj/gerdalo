@@ -64,11 +64,13 @@ final class DesignerProfileController extends Controller
         $locale = ContentLocale::fromRequest($request);
         $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
         $query = PublicDesignerProfile::query($locale);
-        $profile = $query->where('dt.slug', $slug)->first(['users.id', 'users.avatar_id', 'dt.name', 'dt.slug', 'dt.description']);
+        $profile = $query->where('dt.slug', $slug)->first(['users.id', 'users.avatar_id', 'users.artist_links', 'dt.name', 'dt.slug', 'dt.description']);
         abort_unless($profile, 404);
         $avatar = (new User(['avatar_id' => $profile->avatar_id]))->getAvatarForApi();
         $profile->avatar = $avatar ? ['url' => $avatar['url']] : null;
         unset($profile->avatar_id);
+        $profile->links = json_decode($profile->artist_links ?? '[]', true);
+        unset($profile->artist_links);
         $profile->description = CatalogHtmlSanitizer::forDisplay($profile->description);
 
         $alternates = DB::table('content_translations as dt')->join('languages', 'languages.code', '=', 'dt.locale')

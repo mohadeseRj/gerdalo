@@ -58,6 +58,7 @@ export default async function Page({ params, searchParams }: Props) {
             <Avatar alt={profile.name} src={profile.avatar?.url ?? undefined} sx={{ width: 96, height: 96 }} />
             <Box>
               <Typography component="h1" variant="h4">{profile.name}</Typography>
+              {profile.links?.map(link => <Button key={link} href={link} rel="noopener noreferrer" target="_blank">{link}</Button>)}
               {profile.description && <Box className="rich-editor-prose" sx={{ mt: 1 }} dangerouslySetInnerHTML={{ __html: profile.description }} />}
             </Box>
           </Stack>

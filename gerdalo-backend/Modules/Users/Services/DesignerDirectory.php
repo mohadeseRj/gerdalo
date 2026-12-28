@@ -35,7 +35,12 @@ final class DesignerDirectory
         return Cache::remember($key, 30, fn () => $this->load($request, $locale, $page, $search, $sort));
     }
 
-    private function load(Request $request, ContentLocale $locale, int $page, string $search, string $sort): array
+    public function guide(Request $request, ContentLocale $locale): array
+    {
+        return $this->load($request, $locale, 1, '', 'newest', true)['data'];
+    }
+
+    private function load(Request $request, ContentLocale $locale, int $page, string $search, string $sort, bool $guide = false): array
     {
         $counts = ProductOffer::visibleIn($locale)->whereNotNull('products.designer_id')
             ->select('products.designer_id')
@@ -58,6 +63,11 @@ final class DesignerDirectory
             'alphabetical' => $query->orderBy('dt.name'),
             default => $query->orderByDesc('users.created_at'),
         };
+        if ($guide) {
+            $query->where('users.is_active', true)->where('users.guide_consent', true)
+                ->where('users.designer_status', 'approved')->addSelect('users.artist_specialties');
+            return ['data' => PublicDesignerCardResource::collection($query->limit(8)->get())->resolve($request)];
+        }
         $paginator = $query->orderByDesc('users.id')->paginate(24, page: $page);
 
         return [

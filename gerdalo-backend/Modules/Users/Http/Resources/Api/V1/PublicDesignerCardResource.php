@@ -26,6 +26,7 @@ final class PublicDesignerCardResource extends JsonResource
             'avatar_url' => $avatar?->url,
             'bio_summary' => $summary !== '' ? Str::limit($summary, 140, '…') : null,
             'products_count' => (int) $this->products_count,
+            'specialties' => $this->when(isset($this->artist_specialties), fn () => json_decode($this->artist_specialties, true)),
         ];
     }
 }

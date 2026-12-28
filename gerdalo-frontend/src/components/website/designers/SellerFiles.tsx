@@ -1,0 +1,65 @@
+import { useState, useEffect } from 'react';
+import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
+import { useTranslations } from 'next-intl';
+import { picture, uploadPicture } from '@/services/sellerService';
+
+export function PrivatePicture({ path }: { path: string }) {
+  const [src, setSrc] = useState('');
+  const [broken, setBroken] = useState(false);
+  const t = useTranslations('common.seller');
+  useEffect(() => {
+    let cancelled = false;
+    let url = '';
+    picture(path).then(value => {
+      url = value;
+      if (cancelled) URL.revokeObjectURL(url);
+      else setSrc(value);
+    }).catch(() => { if (!cancelled) setBroken(true); });
+    return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+  }, [path]);
+  if (broken) return <Typography>{t('file_invalid')}</Typography>;
+  return src ? <Box component="img" src={src} alt="" sx={{ maxWidth: '100%', maxHeight: 300, objectFit: 'contain' }} /> : <LinearProgress />;
+}
+
+export default function SellerFiles({ endpoint, kind, ids, limit, change, setBusy, busy, error }: {
+  endpoint: string; kind: 'identity' | 'sample' | 'avatar'; ids: string[]; limit: number;
+  change: (ids: string[]) => void; setBusy: (busy: boolean) => void; busy: boolean; error?: string;
+}) {
+  const t = useTranslations('common.seller');
+  const [progress, setProgress] = useState(0);
+  const [failure, setFailure] = useState<File>();
+  const label = kind === 'identity' ? 'identity_file' : kind === 'avatar' ? 'avatar' : 'sample_files';
+  const max = kind === 'avatar' ? 2 : 5;
+  async function upload(file?: File) {
+    if (!file || busy || ids.length >= limit) return;
+    setFailure(undefined);
+    if (file.size > max * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setFailure(file);
+      return;
+    }
+    setBusy(true);
+    setProgress(0);
+    try {
+      const id = await uploadPicture(endpoint, kind, file, setProgress);
+      change([...ids, id]);
+    } catch { setFailure(file); }
+    finally { setBusy(false); setProgress(0); }
+  }
+  const input = (camera: boolean) => <Button variant="outlined" component="label" disabled={busy || ids.length >= limit}>
+    {t(camera ? 'camera' : 'upload')}
+    <input hidden type="file" accept="image/png,image/jpeg,image/webp" capture={camera ? 'environment' : undefined}
+      onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+  </Button>;
+  return <Stack gap={1} id={label} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void upload(e.dataTransfer.files[0]); }}>
+    <Typography fontWeight={600}>{t(label)} · {ids.length}/{limit}</Typography>
+    <Typography variant="caption">JPG / PNG / WebP · {max} MB</Typography>
+    <Stack direction="row" gap={1} flexWrap="wrap">{input(false)}<Box sx={{ display: { md: 'none' } }}>{input(true)}</Box></Stack>
+    {busy && <LinearProgress variant="determinate" value={progress} />}
+    {(failure || error) && <Alert severity="error">{failure ? t('file_invalid') : error}
+      {failure && <Button onClick={() => void upload(failure)}>{t('retry')}</Button>}</Alert>}
+    {ids.map(id => <Stack key={id} gap={1} alignItems="start">
+      <PrivatePicture path={endpoint + '/files/' + id} />
+      <Button disabled={busy} onClick={() => change(ids.filter(value => value !== id))}>{t('remove')}</Button>
+    </Stack>)}
+  </Stack>;
+}

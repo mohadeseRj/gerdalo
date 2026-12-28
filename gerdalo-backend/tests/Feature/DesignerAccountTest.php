@@ -18,6 +18,7 @@ use Tests\TestCase;
 class DesignerAccountTest extends TestCase
 {
     use PublishesCatalogFixtures, RefreshDatabase;
+    use \Tests\SellerApplicationFixtures;
 
     private const API = '/api/fa/v1/designer';
     private const ADMIN = '/api/v1/admin/designers';
@@ -189,29 +190,32 @@ class DesignerAccountTest extends TestCase
             'last_name' => 'Fixture',
             'type' => User::TYPE_CUSTOMER,
         ]);
-        $admin = $this->admin(['designers.view', 'designers.approve', 'designers.reject', 'designers.disable']);
-        $answers = ['experience' => 'Textile illustration', 'plans' => 'Original patterns'];
+        $admin = $this->admin(['designers.view', 'designers.approve', 'designers.reject', 'designers.disable', 'panel.identity.view', 'panel.iban.view']);
         $review = self::ADMIN.'/'.$buyer->id;
 
         $this->getJson(self::APPLICATION)->assertUnauthorized();
         $this->actingAs($buyer, 'api')->getJson(self::API.'/terms')->assertForbidden();
-        $this->postJson(self::APPLICATION, $answers + ['portfolio' => 'file:///local'])->assertUnprocessable();
+        $body = $this->sellerSubmission($buyer);
+        $this->postJson(self::APPLICATION.'/submit', ['fields' => ['samples' => ['file:///local']] + $body['fields']] + $body)
+            ->assertUnprocessable()->assertJsonValidationErrors('samples.0');
         $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.required_identity', ['national_id']);
-        $this->postJson(self::APPLICATION, $answers)->assertUnprocessable()->assertJsonValidationErrors('national_id');
+        $this->postJson(self::APPLICATION.'/submit', ['fields' => ['national_id' => null] + $body['fields']] + $body)->assertUnprocessable()->assertJsonValidationErrors('national_id');
         $this->assertNull($buyer->fresh()->designer_status);
-        $buyer->forceFill(['national_id' => '0012345678'])->save();
-        $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.required_identity', []);
-        $firstId = $this->postJson(self::APPLICATION, $answers + ['status' => 'approved'])->assertCreated()
-            ->assertJsonPath('data.level', 1)->assertJsonPath('data.status', DesignerAccess::PENDING)->json('data.application.id');
-        $this->postJson(self::APPLICATION, $answers)->assertConflict();
+        $this->postJson(self::APPLICATION.'/submit', $body + ['status' => 'approved'])->assertCreated();
+        $this->actingAs($buyer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.required_identity', [])
+            ->assertJsonPath('data.level', 1)->assertJsonPath('data.status', DesignerAccess::PENDING);
+        $firstId = $buyer->fresh()->designer_application['id'];
+        $this->postJson(self::APPLICATION.'/submit', $body)->assertConflict();
         $this->postJson($review.'/approve', ['application_id' => $firstId])->assertForbidden();
 
-        $this->actingAs($admin, 'api')->getJson($review)->assertOk()->assertJsonPath('data.application.plans', 'Original patterns');
+        $this->actingAs($admin, 'api')->getJson($review)->assertOk()->assertJsonPath('data.application.artist', $body['fields']['artist']);
         $this->postJson($review.'/reject', ['application_id' => $firstId])->assertUnprocessable();
         $this->postJson($review.'/reject', ['application_id' => $firstId, 'reason' => 'Add a sample'])->assertOk();
         $this->actingAs($buyer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.reason', 'Add a sample');
-        $secondId = $this->postJson(self::APPLICATION, $answers + ['portfolio' => 'https://example.test/work'])
-            ->assertCreated()->assertJsonPath('data.reason', null)->json('data.application.id');
+        $body['revision'] = $this->getJson(self::APPLICATION.'/form')->assertOk()->json('revision');
+        $body['fields']['samples'] = ['https://example.test/work'];
+        $this->postJson(self::APPLICATION.'/submit', $body)->assertCreated()->assertJsonPath('reason', null);
+        $secondId = $buyer->fresh()->designer_application['id'];
 
         $this->actingAs($admin, 'api')->postJson($review.'/approve', ['application_id' => $firstId])->assertConflict();
         $this->postJson($review.'/approve', ['application_id' => $secondId])->assertOk();

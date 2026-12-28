@@ -15,7 +15,9 @@ final class DesignerAccess
     public const APPROVED = 'approved';
     public const REJECTED = 'rejected';
     public const DISABLED = 'disabled';
-    public const STATUSES = [self::PENDING, self::APPROVED, self::REJECTED, self::DISABLED];
+    public const REPAIR = 'needs_correction';
+    public const BLOCKED = 'blocked';
+    public const STATUSES = [self::PENDING, self::APPROVED, self::REJECTED, self::DISABLED, self::REPAIR, self::BLOCKED];
 
     public const PANEL = 'designer.panel.access';
     public const TERMS = 'designer.terms.accept';

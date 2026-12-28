@@ -831,6 +831,9 @@ class AuthRepo
             'type' => $user->type,
             'can_sell' => DesignerAccess::allowsPanel($user),
             'designer_status' => $user->designer_status,
+            'seller_draft' => $user->isCustomer() && !$user->designer_status
+                && \Illuminate\Support\Facades\DB::table('seller_requests')->where('user_id', $user->id)
+                    ->where('expires_at', '>', now())->exists(),
             'role_ids' => $roleIds,
             'roles' => $roles,
             'permissions' => $permissions,

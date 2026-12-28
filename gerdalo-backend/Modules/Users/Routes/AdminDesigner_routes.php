@@ -11,13 +11,24 @@ use Modules\Users\Http\Controllers\Api\V1\DesignerProfileController;
 Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'])
     ->prefix('api/v1/admin/designers')->group(function () {
         Route::get('/', [AdminDesignerController::class, 'index'])->middleware('permission:designers.view');
+        Route::get('locations', [\Modules\Users\Http\Controllers\Api\V1\MarketplaceAddressController::class, 'locations'])->middleware('permission:designers.view');
         Route::get('{id}', [AdminDesignerController::class, 'show'])->whereNumber('id')->middleware('permission:designers.view');
         Route::put('{id}/profile', [DesignerProfileController::class, 'updateByAdmin'])
             ->whereNumber('id')->middleware('permission:designers.profile.update');
-        foreach (['approve', 'reject', 'disable', 'enable'] as $action) {
+        Route::get('{id}/application', [\Modules\Users\Http\Controllers\Api\V1\SellerRequestController::class, 'review'])
+            ->whereNumber('id')->middleware('permission:designers.view');
+        Route::get('{id}/application/{file}', [\Modules\Users\Http\Controllers\Api\V1\SellerRequestController::class, 'reviewFile'])
+            ->whereNumber('id')->whereUuid('file')->middleware('permission:designers.view');
+        foreach (['approve', 'reject', 'disable', 'enable', 'repair', 'block'] as $action) {
             Route::post("{id}/$action", [AdminDesignerController::class, 'transition'])
-                ->whereNumber('id')->defaults('action', $action)->middleware("permission:designers.$action");
+                ->whereNumber('id')->defaults('action', $action)->middleware('permission:designers.'.(in_array($action, ['repair', 'block']) ? 'reject' : $action));
         }
+        Route::middleware('permission:panel.content.update')->controller(\Modules\Users\Http\Controllers\Api\V1\SellerGuideController::class)->group(function () {
+            Route::get('guide', 'admin');
+            Route::post('guide', 'save');
+        });
+        Route::put('registration-fee', [\Modules\Users\Http\Controllers\Api\V1\SellerGuideController::class, 'fee'])
+            ->middleware('permission:panel.prices.update');
     });
 
 require __DIR__.'/PublicDesigner_routes.php';

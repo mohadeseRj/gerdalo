@@ -78,6 +78,8 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'birth_date',
         'gender',
         'contact_email',
+        'artist_key',
+        'designer_application',
     ];
 
 
@@ -87,6 +89,9 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'is_active'                => 'boolean',
         'designer_profile_version' => 'integer',
         'designer_application'     => 'array',
+        'artist_links'             => 'array',
+        'artist_specialties'       => 'array',
+        'guide_consent'            => 'boolean',
         'national_id'               => 'encrypted',
         'birth_date'                => 'date:Y-m-d',
         'role_ids'                 => 'array',

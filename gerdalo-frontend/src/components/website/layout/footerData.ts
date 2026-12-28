@@ -7,6 +7,7 @@ export type FooterNavLink = {
     | "products"
     | "collections"
     | "designers"
+    | "designerGuide"
     | "blogs"
     | "about"
     | "contact"
@@ -36,6 +37,7 @@ export const FOOTER_ACCESS_LINKS: FooterNavLink[] = [
   { id: "products", labelKey: "products", href: PageUrls.Website.Products },
   { id: "collections", labelKey: "collections", href: PageUrls.Website.Collections },
   { id: "designers", labelKey: "designers", href: PageUrls.Website.Designers },
+  { id: "designerGuide", labelKey: "designerGuide", href: "/designer-request/" },
   { id: "blogs", labelKey: "blogs", href: PageUrls.Website.BlogList },
 ];
 
