@@ -16,6 +16,7 @@ export type RawMedia = {
   file?: RawFile | null;
 };
 export type RawArea = {
+  side?: 'front' | 'back' | 'detail';
   frame?: { x: number; y: number; width: number; height: number };
   fee_toman?: number;
   name: string;
@@ -79,6 +80,7 @@ export type RawList = {
   total: number;
 };
 export type PublicRawItem = {
+  slug: string;
   variants?: { id: number; color_key: string | null; label: string; stock: number; price: number; ready: boolean }[];
   specifications?: Record<string, string>;
   category_defaults?: CategoryDefaults;

@@ -19,6 +19,26 @@ final class RawCatalogModelTest extends TestCase
 
     private const API = '/api/v1/admin/catalog/raw-products';
 
+    public function test_editor_tools_require_permission_and_only_published_items_are_visible(): void
+    {
+        $url = '/api/v1/admin/catalog/editor-tools';
+        $this->getJson($url)->assertUnauthorized();
+        $this->admin();
+        $this->postJson($url, ['kind' => 'font', 'fa' => 'فونت', 'published' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors(['license', 'commercial', 'file']);
+        $id = $this->postJson($url, ['kind' => 'text', 'fa' => 'سلام', 'en' => 'Hello', 'arc' => 80, 'published' => false])
+            ->assertCreated()->json('id');
+        $this->getJson('/api/v1/editor?locale=fa')->assertOk()->assertJsonCount(0, 'tools');
+        $this->postJson("$url/$id/publish")->assertOk();
+        $this->getJson('/api/v1/editor?locale=fa')->assertOk()->assertJsonPath('tools.0.fa', 'سلام')
+            ->assertJsonPath('tools.0.arc', 80)->assertJsonPath('minimum', 72)->assertJsonPath('warning', 150)
+            ->assertJsonPath('maxKb', 20480);
+        $this->putJson("$url/settings", ['maxKb' => 20481, 'formats' => ['png']])->assertUnprocessable();
+        $this->putJson("$url/settings", ['maxKb' => 10240, 'formats' => ['png', 'svg']])->assertOk();
+        $this->getJson('/api/v1/editor?locale=fa')->assertOk()->assertJsonCount(1, 'tools')
+            ->assertJsonPath('formats', ['png', 'svg'])->assertJsonPath('maxKb', 10240);
+    }
+
     public function test_incomplete_draft_is_private_and_does_not_change_inventory(): void
     {
         $this->admin();
@@ -119,6 +139,10 @@ final class RawCatalogModelTest extends TestCase
         $this->getJson("$public?locale=fa")->assertOk()->assertJsonPath('name', 'تی‌شرت خام')->assertJsonPath('photo', $cover['url'])
             ->assertJsonPath('colors.0.photo', $red['url'])->assertJsonPath('colors.1.photo', null)->assertJsonMissingPath('print_areas');
         $this->getJson("$public?locale=en")->assertNotFound();
+        $editor = '/api/v1/editor/'.rawurlencode($result->json('slug'));
+        $this->getJson("$editor?locale=fa")->assertOk()->assertJsonPath('areas.0.pixel_width', 2400)
+            ->assertJsonPath('areas.0.side', 'front')->assertJsonMissingPath('areas.0.guide_media_id');
+        $this->getJson("$editor?locale=en")->assertNotFound();
         $this->getJson(self::API.'?q=تی‌شرت&category_id='.$category->id)->assertOk()->assertJsonPath('total', 1)
             ->assertJsonPath('counts.published', 1)->assertJsonPath('items.0.stock', 6)->assertJsonPath('items.0.price_toman', 120000);
         $this->getJson(self::API.'/'.$legacy->id)->assertNotFound();

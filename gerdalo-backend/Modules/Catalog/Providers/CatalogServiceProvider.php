@@ -29,6 +29,13 @@ class CatalogServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Databases/Migrations');
         $admin = ['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'];
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
+            Route::middleware('permission:catalog.products.update')->controller(\Modules\Catalog\Http\Controllers\EditorToolsController::class)->group(function () {
+                Route::get('editor-tools', 'index');
+                Route::get('editor-tools/settings', 'settings');
+                Route::put('editor-tools/settings', 'updateSettings');
+                Route::post('editor-tools', 'save');
+                Route::post('editor-tools/{id}/publish', 'publish')->whereNumber('id');
+            });
             Route::prefix('discounts')->controller(\Modules\Catalog\Http\Controllers\DiscountController::class)
                 ->middleware('permission:catalog.products.update')->group(function () {
                     Route::get('', 'index');
@@ -137,6 +144,9 @@ class CatalogServiceProvider extends ServiceProvider
             })));
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
+        Route::middleware('api')->get('/api/v1/editor', [RawCatalogController::class, 'editor']);
+        Route::middleware('api')->get('/api/v1/editor/{slug}', [RawCatalogController::class, 'editorModel']);
+        Route::middleware('api')->get('/api/v1/editor-assets/{id}', [\Modules\Catalog\Http\Controllers\EditorToolsController::class, 'asset'])->whereNumber('id');
         Route::middleware(['api', 'throttle:120,1'])->post('/api/v1/catalog/quote', PriceQuoteController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}/guide/{id}', [RawCatalogController::class, 'publicGuide'])->whereNumber('id');
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1'])

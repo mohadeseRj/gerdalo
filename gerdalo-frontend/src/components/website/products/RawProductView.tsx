@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Link } from '@/i18n/routing';
 import { MenuItem, TextField } from '@mui/material';
 import { prices, type QuoteLine } from '@/services/priceService';
 import PriceBreakdown from './PriceBreakdown';
@@ -14,6 +15,7 @@ export default function RawProductView({ item, locale }: { item: PublicRawItem; 
   const [selected, setSelected] = useState<string | null>(null);
   const t = useTranslations('common.rawCatalog');
   const pricing = useTranslations('common.pricing');
+  const editor = useTranslations('common.editor');
   const [variantId, setVariantId] = useState(0);
   const [count, setCount] = useState(1);
   const [line, setLine] = useState<QuoteLine>();
@@ -72,6 +74,10 @@ export default function RawProductView({ item, locale }: { item: PublicRawItem; 
           {line ? <PriceBreakdown line={line} /> : <Typography>{variant.price.toLocaleString(locale)} {pricing('toman')}</Typography>}
           {!variant.ready && <Typography>{pricing('incomplete')}</Typography>}
           {failed && <Typography role="alert">{pricing('error')}</Typography>}
+        </Stack>}
+        {variant && <Stack direction="row" gap={1} flexWrap="wrap">
+          <Button component={Link} variant="contained" href={'/editor/?model=' + encodeURIComponent(item.slug) + '&variant=' + variant.id}>{editor('start')}</Button>
+          <Button component={Link} variant="outlined" href={'/editor/?model=' + encodeURIComponent(item.slug) + '&variant=' + variant.id + '&upload=1'}>{editor('readyFile')}</Button>
         </Stack>}
         {Object.entries(item.specifications ?? {}).map(([field, value]) => <Typography key={field}>{field} · {value}</Typography>)}
         {item.category_defaults?.days != null && <Typography>{t('days', { days: item.category_defaults.days })}</Typography>}

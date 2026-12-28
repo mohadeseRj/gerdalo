@@ -82,6 +82,7 @@ const CATALOG_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogRawProducts, titleKey: "sidebar.catalogRawProducts", icon: "checkroom", permission: SIDEBAR_PERMISSIONS.catalogProducts },
   { href: PageUrls.WebsiteDashboard.CatalogPrices, titleKey: "sidebar.catalogPrices", icon: "checkroom", permission: "catalog.variants.view" },
   { href: PageUrls.WebsiteDashboard.CatalogBulk, titleKey: "sidebar.catalogBulk", icon: "inventory_2", permission: "catalog.variants.view" },
+  { href: PageUrls.WebsiteDashboard.EditorTools, titleKey: "sidebar.editorTools", icon: "draw", permission: "catalog.products.update" },
   { href: PageUrls.WebsiteDashboard.CatalogDiscounts, titleKey: "sidebar.catalogDiscounts", icon: "sell", permission: "catalog.products.update" },
   { href: PageUrls.WebsiteDashboard.CatalogDesigns, badgeKey: "designs", titleKey: "sidebar.catalogDesigns", icon: "palette", permission: SIDEBAR_PERMISSIONS.catalogDesigns },
   { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },

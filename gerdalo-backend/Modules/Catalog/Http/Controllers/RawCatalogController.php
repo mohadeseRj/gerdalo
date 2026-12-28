@@ -149,7 +149,7 @@ final class RawCatalogController
                 (int) $input['category_id'], $input['attributes'] ?? [], $model->raw_settings['attributes'] ?? [],
             );
             [$media, $areas] = $this->validateFiles($input, $settings['color_keys']);
-            $settings['area_details'] = array_map(fn ($area) => array_intersect_key($area, array_flip(['frame', 'fee_toman'])), $input['print_areas']);
+            $settings['area_details'] = array_map(fn ($area) => array_intersect_key($area, array_flip(['frame', 'fee_toman', 'side'])), $input['print_areas']);
             foreach (['extra_photos', 'model_3d_id'] as $field) {
                 if (($settings[$field] ?? null) != ($model->raw_settings[$field] ?? null)) {
                     abort_unless($actor->can('catalog.images.manage'), 403);
@@ -255,6 +255,46 @@ final class RawCatalogController
         ]);
     }
 
+    public function editor(Request $request)
+    {
+        $locale = ContentLocale::fromRequest($request)->locale;
+        $models = $this->models()->publishedRaw()
+            ->join('catalog_raw_model_translations as text', 'text.product_model_id', 'product_models.id')
+            ->where('text.locale', $locale)->where('text.name', '<>', '')->where('text.description', '<>', '')
+            ->orderBy('text.name')->get(['product_models.id', 'product_models.slug', 'product_models.product_type', 'text.name']);
+        $photos = $this->photoRows($models->pluck('id')->all())->groupBy('product_model_id');
+        return response()->json([
+            'models' => $models->map(fn ($model) => [
+                'slug' => $model->slug, 'name' => $model->name, 'type' => $model->product_type,
+                'photo' => $this->defaultPhoto($photos->get($model->id, collect()))?->url,
+            ])->filter(fn ($row) => $row['photo'])->values(),
+            'tools' => EditorToolsController::published(),
+        ] + EditorToolsController::settings())->header('Cache-Control', 'no-store');
+    }
+
+    public function editorModel(Request $request, string $slug)
+    {
+        $item = $this->publicItem($request, $slug)->getData(true);
+        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
+        $settings = $model->raw_settings;
+        $photos = $settings['extra_photos'] ?? [];
+        $files = $this->media->eligible('photo')->whereKey(array_column($photos, 'media_id'))->get()->keyBy('id');
+        $item['views'] = collect($photos)->filter(fn ($photo) => isset($files[$photo['media_id']]))
+            ->map(fn ($photo) => ['color' => $photo['color_key'], 'side' => $photo['side'], 'url' => $files[$photo['media_id']]->url])->values();
+        $item['areas'] = DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)
+            ->orderBy('position')->get(['name', 'width_mm', 'height_mm', 'pixel_width', 'pixel_height', 'safe_margin_mm'])
+            ->map(fn ($area, $i) => (array) $area + ($settings['area_details'][$i] ?? []) + ['side' => 'front']);
+        $colors = collect(CatalogVariantOptions::choices('color'));
+        $variants = $model->variants()->get(['id', 'color'])->keyBy('id');
+        foreach ($item['variants'] as &$variant) {
+            $variant['color_key'] ??= $colors->first(fn ($color) => in_array($variants[$variant['id']]->color, $color['labels'], true))['key'] ?? null;
+        }
+        unset($variant);
+        $item['slug'] = $slug;
+        $item['guide'] = $this->translations($model->id)[ContentLocale::fromRequest($request)->locale]['print_description'] ?? null;
+        return response()->json($item)->header('Cache-Control', 'no-store');
+    }
+
     public function publicItem(Request $request, string $slug)
     {
         $locale = ContentLocale::fromRequest($request)->locale;
@@ -274,7 +314,7 @@ final class RawCatalogController
         $defaults = \Modules\Catalog\Models\Category::findOrFail($model->category_id)->model_defaults ?? [];
         $guidePath = '/v1/raw-products/'.rawurlencode($model->slug).'/guide/';
         return response()->json([
-            'name' => $translation['name'], 'description' => $translation['description'],
+            'slug' => $slug, 'name' => $translation['name'], 'description' => $translation['description'],
             'seo_title' => $translation['seo_title'], 'seo_description' => $translation['seo_description'],
             'photo' => $default->url, 'colors' => $colors,
             'variants' => $model->variants()->where('is_active', true)->where('selection_enabled', true)->get()->map(fn ($variant) => [

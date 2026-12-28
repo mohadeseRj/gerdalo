@@ -506,7 +506,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
         }}>
           <Button component={Link} prefetch={false} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>
           <Button onClick={() => setMobileOpen(true)}><GridViewOutlinedIcon />{accountText("categories")}</Button>
-          <Button component={Link} prefetch={false} href="/#studio"><BrushOutlinedIcon />{accountText("design")}</Button>
+          <Button component={Link} prefetch={false} href="/editor"><BrushOutlinedIcon />{accountText("design")}</Button>
           <Button component={Link} prefetch={false} href={PageUrls.Website.Cart}><ShoppingBagOutlinedIcon />{t("cart")}</Button>
           <Button disabled={loading} onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
             <PersonOutlineIcon />{t("myAccount")}

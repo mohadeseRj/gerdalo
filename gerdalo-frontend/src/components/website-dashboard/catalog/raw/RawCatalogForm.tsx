@@ -476,7 +476,13 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
           <Typography>{area.width_mm / 10} × {area.height_mm / 10} سانتی‌متر</Typography>
           <TextField label="تعرفهٔ چاپ (تومان)" type="number" value={area.fee_toman ?? 0} disabled={disabled}
             onChange={event => changeArea(index, { fee_toman: Number(event.target.value) })} />
-          <PrintFrame photo={draft.media.find(item => item.is_default)?.file?.url} frame={area.frame}
+          <TextField select label="نمای محصول" value={area.side ?? 'front'} disabled={disabled}
+            onChange={event => changeArea(index, { side: event.target.value as RawArea['side'] })}>
+            <MenuItem value="front">جلو</MenuItem><MenuItem value="back">پشت</MenuItem><MenuItem value="detail">جزئیات</MenuItem>
+          </TextField>
+          <PrintFrame photo={area.side && area.side !== 'front'
+            ? draft.extra_photos?.find(item => item.side === area.side)?.file?.url
+            : draft.media.find(item => item.is_default)?.file?.url} frame={area.frame}
             disabled={disabled} onChange={frame => changeArea(index, { frame })} />
           <FileSlot title="فایل راهنما (اختیاری)" file={area.guide} disabled={disabled || !canMedia} onDownload={canDownload ? download : undefined}
             error={feedback(`print_areas.${index}.guide_media_id`)}
