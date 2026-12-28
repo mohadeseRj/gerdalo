@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, IconButton, LinearProgress, Stack, Typography } from '@mui/material';
 import { Close, Undo, Redo, LayersOutlined, TextFields, CloudUploadOutlined, ImageOutlined, GridView, Checkroom, Add, PanToolOutlined, Fullscreen, GridOn, DeleteOutline } from '@mui/icons-material';
 import { useLocale, useTranslations } from 'next-intl';
+import { notFound } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import apiClient from '@/lib/api-client';
 import { layer, photo, type Catalog, type Design, type Layer, type Model } from '@/lib/editor';
@@ -16,9 +17,15 @@ import { LayerPanel, Quality } from './LayerPanel';
 import { LibraryPanel } from './LibraryPanel';
 import { useUploads } from './Uploads';
 import { useDesign } from './useDesign';
+import { useAuth } from '@/contexts/AuthContext';
+import { ApiError } from '@/lib/api-client';
+import { makePrint, pending, request, restore, type Project, type Draft } from './projects';
+import { useSave } from './useSave';
+import Gallery from './Gallery';
+import { Preview, type Output } from './Preview';
 import Surface from './Surface';
 
-type Props = { initial: string; variantId: number; upload: boolean; sample?: string; art?: string };
+type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean };
 const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
 type Panel = keyof typeof icons | 'more' | 'edit';
 const panels = Object.keys(icons) as (keyof typeof icons)[];
@@ -28,24 +35,59 @@ export default function Editor(props: Props) {
   const t = useTranslations('common.editor');
   const studioText = useTranslations('common.website.home.studio');
   const locale = useLocale();
+  const { user, loading } = useAuth();
+  const owner = user?.type === 'customer' || user?.type === 'designer';
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [project, setProject] = useState<Project>();
+  const [draft, setDraft] = useState<Draft>();
+  const [uncommitted, setUncommitted] = useState(false);
+  const [missingProject, setMissingProject] = useState(false);
+  const [start, setStart] = useState(false);
   const [catalog, setCatalog] = useState<Catalog>();
   const [design, setDesign] = useState<Design>();
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(true);
   const [retry, setRetry] = useState(0);
-  const load = useCallback(async (slug: string) => {
+  const load = useCallback(async (slug: string, sample?: string) => {
+    if (sample) {
+      const model = studio(sample, 'peony')!.model;
+      model.name = studioText('products.' + sample);
+      model.areas = [{ name: t('front'), width_mm: 0, height_mm: 0, pixel_width: 0, pixel_height: 0 }];
+      return model;
+    }
     const model = await apiClient<Model>('/v1/editor/' + encodeURIComponent(slug) + '?locale=' + locale, options);
     if (!model.variants.length) throw new Error();
     if (!model.areas.length) model.areas = [{ name: t('front'), width_mm: 0, height_mm: 0, pixel_width: 0, pixel_height: 0 }];
     return model;
-  }, [locale, t]);
+  }, [locale, t, studioText]);
   useEffect(() => {
+    if (loading) return;
     let cancelled = false;
     const controller = new AbortController();
     async function init() {
       const data = await apiClient<Catalog>('/v1/editor?locale=' + locale, { ...options, signal: controller.signal });
       if (cancelled) return;
       setCatalog({ ...data, tools: [...data.tools, ...builtins] });
+      if (owner) {
+        const list = await request<Project[]>();
+        if (cancelled) return;
+        setProjects(list);
+        if (!props.project && !props.resume && list.length && !start) return;
+      }
+      if (props.project || props.resume) {
+        const local = props.resume || owner ? await pending() : undefined;
+        const saved = props.project ? await request<Project>('/' + props.project) : undefined;
+        const useLocal = !!local && (local.project?.id === props.project || (props.resume && !local.project));
+        const snapshot = useLocal ? local.snapshot : saved?.snapshot;
+        if (!snapshot) throw new ApiError(404, 'project');
+        const restored = await restore({ ...saved!, snapshot }, load);
+        if (cancelled) return;
+        setProject(useLocal && local.project ? { ...saved!, revision: local.project.revision } : saved);
+        setUncommitted(useLocal);
+        setDraft(restored);
+        setDesign(restored.designs[restored.current]);
+        return;
+      }
       const example = studio(props.sample, props.art);
       if (example) {
         const model = example.model;
@@ -54,6 +96,17 @@ export default function Editor(props: Props) {
         const art = layer('graphic', studioText('designs.' + props.art), model.areas[0]);
         setDesign({ model, variant: model.variants[0], pages: [[{ ...art, src: example.src, x: example.x, y: example.y,
           width: example.size, height: example.size }]] });
+      } else if (props.models?.length) {
+        const slugs = [...new Set(props.models)];
+        if (slugs.length > 5) throw new Error();
+        const designs = await Promise.all(slugs.map(async slug => {
+          const model = await load(slug);
+          return { model, variant: model.variants.find(v => v.stock > 0) ?? model.variants[0], pages: model.areas.map(() => []) };
+        }));
+        if (!cancelled) {
+          setDraft({ designs, current: 0, area: 0, files: [] });
+          setDesign(designs[0]);
+        }
       } else if (props.initial) {
         const model = await load(props.initial);
         if (!cancelled) setDesign({ model, variant: model.variants.find(v => v.id === props.variantId) ?? model.variants.find(v => v.stock > 0) ?? model.variants[0],
@@ -62,9 +115,14 @@ export default function Editor(props: Props) {
     }
     setBusy(true);
     setError(false);
-    init().catch(() => { if (!cancelled) setError(true); }).finally(() => { if (!cancelled) setBusy(false); });
+    init().catch(reason => {
+      if (!cancelled) {
+        setMissingProject(reason instanceof ApiError && reason.status === 404);
+        setError(true);
+      }
+    }).finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; controller.abort(); };
-  }, [locale, props.initial, props.variantId, props.sample, props.art, retry, load, studioText, t]);
+  }, [locale, props.initial, props.models, props.variantId, props.sample, props.art, props.project, props.resume, retry, load, studioText, t, loading, owner, start]);
   async function pick(slug: string) {
     setBusy(true);
     setError(false);
@@ -74,17 +132,26 @@ export default function Editor(props: Props) {
     } catch { setError(true); }
     finally { setBusy(false); }
   }
-  if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} />;
+  if (missingProject) notFound();
+  if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} draft={draft}
+    project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} />;
   return <Stack gap={2} sx={{ maxWidth: 520, mx: 'auto', p: 3 }}>
     <Button component={Link} href="/">{t('close')}</Button>
     {busy ? <LinearProgress /> : <>
       {error && <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>}
-      {catalog && <Picker catalog={catalog} pick={pick} />}
+      {owner && !start && !!projects.length && <>
+        <Gallery projects={projects} setProjects={setProjects} embedded />
+        <Button variant="contained" disabled={projects.length >= 5} onClick={() => setStart(true)}>{t('new')}</Button>
+      </>}
+      {catalog && (!owner || start || !projects.length) && <Picker catalog={catalog} pick={pick} />}
     </>}
   </Stack>;
 }
 
-function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean }) {
+function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects }: {
+  initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean;
+  draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[];
+}) {
   const t = useTranslations('common.editor');
   const pricing = useTranslations('common.pricing');
   const [panel, setPanel] = useState<Panel | undefined>(upload ? 'upload' : 'product');
@@ -103,7 +170,12 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const work = useDesign(initial, () => setMessage(t('limit')));
+  const work = useDesign(initial, () => setMessage(t('limit')), draft?.area);
+  const [items, setItems] = useState(draft?.designs ?? [initial]);
+  const [index, setIndex] = useState(draft?.current ?? 0);
+  const [preview, setPreview] = useState(false);
+  const [outputs, setOutputs] = useState<Output[]>();
+  const [printing, setPrinting] = useState(false);
   const { design, active, selected, area, layers } = work;
   const { model, variant } = design;
   const current = useRef(work);
@@ -117,7 +189,7 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
   }, []);
   const src = photo(model, variant, area);
   const areas = design.pages.flatMap((page, i) => page.length ? [i] : []).join(',');
-  const changed = work.changed || initial.pages.some(p => p.length);
+  const changed = work.changed || initial.pages.some(p => p.length) || !!project;
   const edit = (id?: string) => {
     work.select(id);
     setMissing(false);
@@ -128,7 +200,33 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
     setMessage('');
     if (work.add(items)) { setPanel('edit'); setMissing(false); setAll(false); }
   }
-  const uploads = useUploads(work, catalog, online, add);
+  const uploads = useUploads(work, catalog, online, add, draft?.files, projects.filter(p => p.id !== project?.id));
+  const state = useMemo(() => ({ designs: items.map((item, i) => i === index ? design : item),
+    current: index, area: work.page, files: uploads.images }), [items, index, design, work.page, uploads.images]);
+  const saved = useSave(state, owner, project, resume);
+  const dirty = changed && (!owner || saved.status !== 'saved');
+  function chooseItem(i: number) {
+    setItems(state.designs);
+    setIndex(i);
+    work.restore(state.designs[i]);
+    setPreview(false);
+    setOutputs(undefined);
+  }
+  async function register() {
+    if (!area.width_mm) { setMessage(t('noArea')); return; }
+    if (!variant.stock) { setMessage(t('stock')); setPanel('product'); return; }
+    if (!variant.ready) { setMessage(pricing('incomplete')); return; }
+    setPrinting(true);
+    setMessage('');
+    try {
+      const p = await saved.save();
+      if (!p) return;
+    const files = await makePrint(p, index);
+      setOutputs(files.filter(file => file.item === index));
+      setPreview(true);
+    } catch { setMessage(t('printFailed')); }
+    finally { setPrinting(false); }
+  }
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
     sync();
@@ -137,11 +235,11 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
     return () => { window.removeEventListener('online', sync); window.removeEventListener('offline', sync); };
   }, []);
   useEffect(() => {
-    if (!changed) return;
+    if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [changed]);
+  }, [dirty]);
   useEffect(() => {
     setPrice(undefined);
     setFailed(false);
@@ -163,7 +261,7 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
   }, [src]);
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
-      if (swap || exit || (e.target as HTMLElement).closest('input,textarea,[contenteditable=true]')) return;
+      if (swap || exit || preview || printing || (e.target as HTMLElement).closest('input,textarea,[contenteditable=true]')) return;
       if ((e.ctrlKey || e.metaKey) && ['z', 'y'].includes(e.key.toLowerCase())) {
         e.preventDefault();
         work.undo(e.shiftKey || e.key.toLowerCase() === 'y');
@@ -179,7 +277,7 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
     }
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
-  }, [active, work, area, swap, exit]);
+  }, [active, work, area, swap, exit, preview, printing]);
   function open(key: Panel) {
     work.select(undefined);
     setAll(false);
@@ -217,13 +315,13 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
     : panel && panel !== 'edit' ? <LibraryPanel key={panel} kind={panel} tools={catalog.tools} work={work} onAdd={add} /> : null;
   return <Box ref={root} sx={{
     height: '100dvh', display: 'grid', overflow: 'hidden', bgcolor: 'var(--paper-100)',
-    gridTemplateColumns: { xs: 'minmax(0,1fr)', md: '86px ' + (panelContent ? '340px ' : '') + 'minmax(0,1fr)' },
-    gridTemplateRows: { xs: 'auto minmax(0,1fr) auto auto auto', md: 'auto minmax(0,1fr) auto' },
-    gridTemplateAreas: { xs: '"top" "work" "tools" "nav" "bottom"', md: panelContent
+    gridTemplateColumns: { xs: 'minmax(0,1fr)', md: preview ? 'minmax(0,1fr)' : '86px ' + (panelContent ? '340px ' : '') + 'minmax(0,1fr)' },
+    gridTemplateRows: preview ? 'auto minmax(0,1fr) auto' : { xs: 'auto minmax(0,1fr) auto auto auto', md: 'auto minmax(0,1fr) auto' },
+    gridTemplateAreas: preview ? '"top" "work" "bottom"' : { xs: '"top" "work" "tools" "nav" "bottom"', md: panelContent
       ? '"top top top" "nav tools work" "bottom bottom bottom"' : '"top top" "nav work" "bottom bottom"' },
     '& button': { minHeight: 44 },
   }} onDragOver={e => e.preventDefault()} onDrop={e => {
-    if (!e.dataTransfer.files.length) return;
+    if (!e.dataTransfer.files.length || preview || printing) return;
     e.preventDefault();
     if (!online || !ready) return;
     setPanel('upload');
@@ -232,20 +330,35 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
     <FontStyles tools={catalog.tools} />
     <Stack direction="row" alignItems="center" sx={{ gridArea: 'top', px: 1.5, py: .5, bgcolor: 'var(--paper-0)', gap: 1 }}>
       <Typography noWrap fontWeight={700} sx={{ flex: 1 }}>{model.name}</Typography>
-      {changed && <Typography variant="caption" sx={{ display: { xs: 'none', md: 'block' } }}>{t('dirty')}</Typography>}
+      {changed && <Button size="small" onClick={() => owner ? void saved.save() : void saved.login()}
+        sx={{ fontSize: { xs: 11, md: 14 }, minWidth: 0 }}>{t(owner ? saved.status : 'loginSave')}</Button>}
+      <Button disabled={!design.pages.some(p => p.length)} onClick={() => { setOutputs(undefined); setPreview(!preview); }}>
+        {t(preview ? 'design' : 'preview')}
+      </Button>
       <IconButton aria-label={t('undo')} disabled={!work.canUndo} onClick={() => work.undo()}><Undo /></IconButton>
       <IconButton aria-label={t('redo')} disabled={!work.canRedo} onClick={() => work.undo(true)}><Redo /></IconButton>
       <IconButton aria-label={t('close')} onClick={() => setExit(true)}><Close /></IconButton>
     </Stack>
-    {nav}
-    {panelContent && <Stack sx={{ gridArea: 'tools', bgcolor: 'var(--paper-0)', p: 1.5, overflow: 'auto', minHeight: 0, maxHeight: { xs: '35dvh', md: 'none' } }}>
+    {!preview && nav}
+    {!preview && panelContent && <Stack sx={{ gridArea: 'tools', bgcolor: 'var(--paper-0)', p: 1.5, overflow: 'auto', minHeight: 0, maxHeight: { xs: '35dvh', md: 'none' } }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between">
         <Typography fontWeight={700}>{t(panel!)}</Typography>
         <IconButton aria-label={t('close')} onClick={() => edit()}><Close /></IconButton>
       </Stack>
       {panelContent}
     </Stack>}
-    <Stack sx={{ gridArea: 'work', minHeight: 0, minWidth: 0 }}>
+    {preview ? <Preview design={design} catalog={catalog} outputs={outputs} correct={(page, id) => {
+      work.changePage(page);
+      work.select(id);
+      setPanel(id ? 'edit' : 'product');
+      setPreview(false);
+      setOutputs(undefined);
+    }} confirm={() => {
+      work.restore({ ...design, approved: true }, work.page);
+      setPreview(false);
+      setOutputs(undefined);
+      setMessage(t('confirmed'));
+    }} /> : <Stack sx={{ gridArea: 'work', minHeight: 0, minWidth: 0 }}>
       <Stack direction="row" sx={{ overflowX: 'auto', flexShrink: 0, justifyContent: 'safe center' }}>
         {model.areas.map((a, i) => <Button key={i} sx={{ flexShrink: 0 }} variant={!all && work.page === i ? 'soft' : 'text'}
           onClick={() => { work.changePage(i); setAll(false); setPanel('product'); setZoom(1); }}>
@@ -279,11 +392,18 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
           else void root.current?.requestFullscreen?.();
         }}><Fullscreen /></IconButton>
       </Stack>
-    </Stack>
-    <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ gridArea: 'bottom', bgcolor: 'var(--paper-0)', px: 2, minHeight: 48 }}>
+    </Stack>}
+    <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ gridArea: 'bottom', bgcolor: 'var(--paper-0)', px: 2, minHeight: 48, flexWrap: 'wrap' }}>
       {price ? <PriceBreakdown line={price} /> : <Typography variant="body2">{!model.slug ? '' : !variant.stock ? t('stock') :
         !variant.ready ? pricing('incomplete') : failed ? pricing('error') : '…'}</Typography>}
-      <Button onClick={() => open('layers')}>{t('layers')} · {layers.length}/20</Button>
+      {items.length > 1 && state.designs.map((item, i) => <Button key={i} disabled={i > index && !design.approved}
+        onClick={() => chooseItem(i)} sx={{ gap: 1 }}>
+        <Box component="img" src={photo(item.model, item.variant, item.model.areas[0])} alt="" sx={{ width: 40, height: 40, objectFit: 'contain' }} />
+        {item.model.name}{item.approved ? ' ✓' : ''}
+      </Button>)}
+      {!preview && <Button onClick={() => open('layers')}>{t('layers')} · {layers.length}/20</Button>}
+      {!outputs && <Button variant="contained" disabled={printing || !online || !design.pages.some(p => p.length)}
+        onClick={() => void register()}>{t(printing ? 'busy' : 'register')}</Button>}
     </Stack>
     {swap && <Swap catalog={catalog} work={work} load={load} close={() => setSwap(false)} />}
     <Dialog open={help} onClose={() => setHelp(false)}>
@@ -292,9 +412,27 @@ function Canvas({ initial, catalog, load, upload }: { initial: Design; catalog: 
       <DialogActions><Button onClick={() => setHelp(false)}>{t('close')}</Button></DialogActions>
     </Dialog>
     <Dialog open={exit} onClose={() => setExit(false)}>
-      <DialogTitle>{t(changed ? 'unsaved' : 'close')}</DialogTitle>
+      <DialogTitle>{t(dirty ? 'unsaved' : 'close')}</DialogTitle>
       <DialogActions><Button onClick={() => setExit(false)}>{t('cancel')}</Button>
-        <Button component={Link} href="/" variant="contained">{t('exit')}</Button></DialogActions>
+        {dirty && !owner && <Button onClick={() => void saved.login()}>{t('loginSave')}</Button>}
+        <Button onClick={() => {
+          if (document.referrer && new URL(document.referrer).origin === location.origin && !document.referrer.includes('/login/')) history.back();
+          else location.assign(owner ? '/account/designs/' : '/');
+        }} variant="contained">{t('exit')}</Button></DialogActions>
+    </Dialog>
+    <Dialog open={!saved.dismissed && (saved.status === 'conflict' || saved.status === 'capacity' || saved.status === 'session' || saved.permission)}
+      onClose={() => saved.setDismissed(true)}>
+      <DialogTitle>{t(saved.status === 'conflict' || saved.status === 'capacity' || saved.status === 'session' ? saved.status : 'failed')}</DialogTitle>
+      <DialogActions>
+        <Button onClick={() => saved.setDismissed(true)}>{t('cancel')}</Button>
+        {saved.status === 'conflict' && <>
+          <Button onClick={() => location.reload()}>{t('latest')}</Button>
+          <Button disabled={saved.copy} onClick={saved.newCopy}>{t('copy')}</Button>
+        </>}
+        {saved.status === 'capacity' && <Button component={Link} href="/account/designs/" target="_blank">{t('drafts')}</Button>}
+        {saved.status === 'session' || saved.permission ?
+          <Button onClick={saved.continueLogin}>{t('loginSave')}</Button> : <Button onClick={() => void saved.save()}>{t('retry')}</Button>}
+      </DialogActions>
     </Dialog>
   </Box>;
 }

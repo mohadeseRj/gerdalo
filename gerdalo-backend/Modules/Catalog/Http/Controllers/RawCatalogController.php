@@ -290,9 +290,19 @@ final class RawCatalogController
             $variant['color_key'] ??= $colors->first(fn ($color) => in_array($variants[$variant['id']]->color, $color['labels'], true))['key'] ?? null;
         }
         unset($variant);
+        $item['model3d'] = !empty($settings['model_3d_id']) ? '/v1/editor/'.rawurlencode($slug).'/model3d' : null;
         $item['slug'] = $slug;
         $item['guide'] = $this->translations($model->id)[ContentLocale::fromRequest($request)->locale]['print_description'] ?? null;
         return response()->json($item)->header('Cache-Control', 'no-store');
+    }
+
+    public function editorMockup(string $slug)
+    {
+        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
+        $file = $this->media->eligible('model3d')->findOrFail($model->raw_settings['model_3d_id'] ?? 0);
+        return Storage::disk($file->disk)->response($file->path, null, [
+            'Content-Type' => 'model/gltf-binary', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function publicItem(Request $request, string $slug)

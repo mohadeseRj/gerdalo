@@ -37,7 +37,7 @@ export function studio(sample?: string, art?: string, name = '') {
   };
   const [x, y, size] = placement[sample];
   const model: Model = {
-    slug: '', name, description: '', seo_title: null, seo_description: null, photo, colors: [], views: [],
+    slug: '', sample, name, description: '', seo_title: null, seo_description: null, photo, colors: [], views: [],
     areas: [], variants: [{ id: 0, color_key: null, label: '', stock: 0, ready: false, price: 0 }],
   };
   return { model, src, x, y, size };

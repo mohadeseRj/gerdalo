@@ -146,6 +146,22 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
         Route::middleware('api')->get('/api/v1/editor', [RawCatalogController::class, 'editor']);
         Route::middleware('api')->get('/api/v1/editor/{slug}', [RawCatalogController::class, 'editorModel']);
+        Route::middleware(['api', 'throttle:180,1'])->prefix('api/v1/editor-projects')
+            ->controller(\Modules\Catalog\Http\Controllers\EditorProjectController::class)->group(function () {
+                Route::get('', 'index');
+                Route::post('', 'create');
+                Route::get('{id}', 'show')->whereUuid('id');
+                Route::put('{id}', 'save')->whereUuid('id');
+                Route::delete('{id}', 'remove')->whereUuid('id');
+                Route::post('{id}/claim', 'claim')->whereUuid('id');
+                Route::post('{id}/copy', 'copy')->whereUuid('id');
+                Route::patch('{id}', 'rename')->whereUuid('id');
+                Route::put('{id}/assets/{hash}', 'upload')->whereUuid('id')->where('hash', '[0-9a-f]{64}');
+                Route::get('{id}/assets/{hash}', 'asset')->whereUuid('id')->where('hash', '[0-9a-f]{64}');
+                Route::post('{id}/print', 'print')->whereUuid('id');
+                Route::get('{id}/print/{item}/{page}', 'output')->whereUuid('id')->whereNumber(['item', 'page']);
+            });
+        Route::middleware('api')->get('/api/v1/editor/{slug}/model3d', [RawCatalogController::class, 'editorMockup']);
         Route::middleware('api')->get('/api/v1/editor-assets/{id}', [\Modules\Catalog\Http\Controllers\EditorToolsController::class, 'asset'])->whereNumber('id');
         Route::middleware(['api', 'throttle:120,1'])->post('/api/v1/catalog/quote', PriceQuoteController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}/guide/{id}', [RawCatalogController::class, 'publicGuide'])->whereNumber('id');

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { id, limit, moveOrder, transfer, type Design, type Layer } from '@/lib/editor';
 
 type History = { past: Design[]; present: Design; future: Design[] };
-export function useDesign(initial: Design, onLimit: () => void) {
+export function useDesign(initial: Design, onLimit: () => void, initialPage = 0) {
   const [history, setHistory] = useState<History>({ past: [], present: initial, future: [] });
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(initialPage);
   const [selected, setSelected] = useState<string>();
   const { present: design, past, future } = history;
   const layers = design.pages[page] ?? [];
@@ -13,7 +13,7 @@ export function useDesign(initial: Design, onLimit: () => void) {
   function commit(next: Design, start = true) {
     setHistory(h => ({
       past: start ? [...h.past.slice(-79), h.present] : h.past,
-      present: next, future: [],
+      present: { ...next, approved: false }, future: [],
     }));
   }
   function changePage(index: number) {
@@ -58,7 +58,11 @@ export function useDesign(initial: Design, onLimit: () => void) {
   function order(from: number, to: number) {
     if (from !== to && to >= 0 && to < layers.length && !layers[from].locked) write(moveOrder(layers, from, to));
   }
-  return { design, area, page, layers, active, selected, select, changePage, update, remove, copy, order, add, commit, undo,
+  function restore(next: Design, index = 0) {
+    setHistory({ past: [], present: next, future: [] });
+    changePage(index);
+  }
+  return { design, area, page, layers, active, selected, select, changePage, update, remove, copy, order, add, commit, undo, restore,
     canUndo: !!past.length, canRedo: !!future.length, changed: design !== initial };
 }
 

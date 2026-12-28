@@ -28,15 +28,15 @@ final class NoticePublisher
         }
     }
 
-    public static function publish(User $user, string $event, array $values = []): void
+    public static function publish(User $user, string $event, array $values = []): ?string
     {
         $template = NoticeCatalog::templates()[$event];
         $section = $template['section'];
         $group = $template['group'];
         if (!$user->is_active || $user->isAdmin() !== ($group === 'admin')
-            || ($group === 'admin' && !$user->can("panel.$section.view"))) return;
+            || ($group === 'admin' && !$user->can("panel.$section.view"))) return null;
 
-        DB::transaction(function () use ($user, $event, $values, $template, $section, $group) {
+        return DB::transaction(function () use ($user, $event, $values, $template, $section, $group) {
             $day = $event === 'daily_sales' ? now('Asia/Tehran')->toDateString() : null;
             $existing = null;
             if ($day) {
@@ -73,12 +73,13 @@ final class NoticePublisher
             DB::table('notifications')->where('id', $id)->update([
                 'notice_group' => $group, 'notice_section' => $section, 'sales_day' => $day,
             ]);
-            if ($template['channel'] === 'site') return;
+            if ($template['channel'] === 'site') return $id;
             DB::table('notice_deliveries')->insert([
                 'notice_id' => $id, 'section' => $section, 'channel' => $template['channel'],
                 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::afterCommit(fn () => NoticeDelivery::attempt($id));
+            return $id;
         }, 3);
     }
 }

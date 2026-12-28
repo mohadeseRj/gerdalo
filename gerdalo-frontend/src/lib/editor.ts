@@ -3,6 +3,8 @@ import type { PublicRawItem, RawArea } from '../services/rawCatalogService';
 export type Variant = NonNullable<PublicRawItem['variants']>[number];
 export type Area = Pick<RawArea, 'name' | 'width_mm' | 'height_mm' | 'frame' | 'pixel_width' | 'pixel_height' | 'side'>;
 export type Model = PublicRawItem & {
+  model3d?: string;
+  sample?: string;
   areas: Area[]; variants: Variant[]; guide?: string;
   views: { color: string; side: string; url: string }[];
 };
@@ -16,13 +18,14 @@ export type Catalog = {
   tools: Tool[]; maxKb: number; formats: string[]; minimum: number; warning: number;
 };
 export type Layer = {
+  asset?: string;
   id: string; kind: 'text' | 'image' | 'graphic'; name: string; src?: string;
   x: number; y: number; width: number; height: number; angle: number; locked?: boolean;
   text?: string; font?: string; color?: string; arc?: number; spacing?: number; weight?: number;
   pixelWidth?: number; pixelHeight?: number; flipX?: boolean; flipY?: boolean;
   crop?: { left: number; right: number; top: number; bottom: number };
 };
-export type Design = { model: Model; variant: Variant; pages: Layer[][] };
+export type Design = { model: Model; variant: Variant; pages: Layer[][]; approved?: boolean };
 export const limit = 20;
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const ratio = (a: Area) => a.width_mm && a.height_mm ? a.width_mm / a.height_mm : 1;

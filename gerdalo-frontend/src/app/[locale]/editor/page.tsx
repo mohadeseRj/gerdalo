@@ -6,8 +6,10 @@ export async function generateMetadata() {
   return { title: t('title'), robots: { index: false, follow: false } };
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { model, variant, upload, sample, art } = await searchParams;
-  return <Editor initial={typeof model === 'string' ? model : ''} variantId={Number(variant)} upload={upload === '1'}
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { model, variant, upload, sample, art, project, resume } = await searchParams;
+  return <Editor initial={typeof model === 'string' ? model : ''} models={Array.isArray(model) ? model : undefined}
+    variantId={Number(variant)} upload={upload === '1'}
+    project={typeof project === 'string' ? project : undefined} resume={resume === '1'}
     sample={typeof sample === 'string' ? sample : undefined} art={typeof art === 'string' ? art : undefined} />;
 }

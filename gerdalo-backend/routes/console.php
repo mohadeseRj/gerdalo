@@ -4,6 +4,9 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
+Schedule::call([\Modules\Catalog\Services\EditorProjects::class, 'expire'])
+    ->name('editor-project-expiration')->everyMinute()->withoutOverlapping();
+
 Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('notifications')
         ->where('type', \Modules\Users\Notifications\MarketplaceNotice::TYPE)

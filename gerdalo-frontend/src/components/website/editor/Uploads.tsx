@@ -4,14 +4,32 @@ import { useTranslations } from 'next-intl';
 import { layer, type Catalog, type Layer } from '@/lib/editor';
 import type { Workspace } from './useDesign';
 import { decode } from './decode';
+import { fileUrl, type Project } from './projects';
 
-export function useUploads(work: Workspace, catalog: Catalog, online: boolean, add: (items: Layer[]) => void) {
+export function useUploads(work: Workspace, catalog: Catalog, online: boolean, add: (items: Layer[]) => void, initial: Layer[] = [], projects: Project[] = []) {
   const t = useTranslations('common.editor');
-  const [images, setImages] = useState<(Layer & { aspect: number })[]>([]);
+  const [images, setImages] = useState<(Layer & { aspect: number })[]>(() => initial.map(l => ({ ...l, aspect: l.pixelWidth! / l.pixelHeight! })));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ file: File; key: string }>();
   const urls = useRef<string[]>([]);
   const target = useRef({ work, add });
+  const [libraryError, setLibraryError] = useState(false);
+  const previous = projects.flatMap(p => (p.snapshot?.files ?? []).map(f => ({ ...f, project: p.id })))
+    .filter((f, index, list) => list.findIndex(item => item.asset === f.asset) === index && !images.some(item => item.asset === f.asset));
+  async function reuse(file: typeof previous[number]) {
+    try {
+      const src = await fileUrl(file.project, file.asset);
+      urls.current.push(src);
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const aspect = image.naturalWidth / image.naturalHeight;
+      const item = { ...layer('image', file.name, work.area, aspect), src, asset: file.asset, aspect,
+        pixelWidth: image.naturalWidth, pixelHeight: image.naturalHeight };
+      setImages(old => [...old, item]);
+      insert(item);
+    } catch { setLibraryError(true); }
+  }
   target.current = { work, add };
   useEffect(() => () => { urls.current.forEach(url => URL.revokeObjectURL(url)); }, []);
   const insert = (item: Layer & { aspect: number }) => target.current.add([{ ...layer('image', item.name, target.current.work.area, item.aspect),
@@ -54,6 +72,9 @@ export function useUploads(work: Workspace, catalog: Catalog, online: boolean, a
       </Button>
       <Button onClick={() => setImages(old => old.filter(im => im.id !== item.id))}>{t('remove')}</Button>
     </Stack>)}
+    {!!previous.length && <Typography>{t('accountFiles')}</Typography>}
+    {previous.map(file => <Button key={file.asset} disabled={!online} onClick={() => void reuse(file)}>{file.name}</Button>)}
+    {libraryError && <Alert severity="error">{t('error')}</Alert>}
   </Stack>;
-  return { upload, panel, busy };
+  return { upload, panel, busy, images };
 }

@@ -1,0 +1,108 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
+import { DeleteOutline } from '@mui/icons-material';
+import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
+import { fileUrl, request, type Project } from './projects';
+
+function Thumbnail({ project }: { project: Project }) {
+  const [url, setUrl] = useState('');
+  const hash = project.snapshot?.items.flatMap(item => item.pages.flat())[0]?.asset;
+  useEffect(() => {
+    if (!hash) return;
+    let active = true;
+    let src = '';
+    fileUrl(project.id, hash).then(value => {
+      src = value;
+      if (active) setUrl(value);
+      else URL.revokeObjectURL(value);
+    }).catch(() => setUrl(''));
+    return () => { active = false; if (src) URL.revokeObjectURL(src); };
+  }, [project.id, hash]);
+  return <Box sx={{ width: 92, height: 92, flexShrink: 0, bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-sm)' }}>
+    {url && <Box component="img" src={url} alt="" sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
+  </Box>;
+}
+
+export default function Gallery({ projects, setProjects, embedded = false }: {
+  projects: Project[]; setProjects: (projects: Project[]) => void; embedded?: boolean;
+}) {
+  const t = useTranslations('common.editor');
+  const locale = useLocale();
+  const studio = useTranslations('common.website.home.studio');
+  const [target, setTarget] = useState<Project>();
+  const [rename, setRename] = useState<Project>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(clock);
+  }, []);
+  const date = (value: string) => new Date(value.replace(' ', 'T') + 'Z');
+  async function change(p: Project, action: 'rename' | 'copy' | 'delete') {
+    setFailed(false);
+    setBusy(true);
+    try {
+      const path = '/' + p.id;
+      if (action === 'delete') {
+        await request(path, 'DELETE', { revision: p.revision });
+        setProjects(projects.filter(item => item.id !== p.id));
+      } else if (action === 'copy') {
+        const copy = await request<Project>(path + '/copy', 'POST');
+        setProjects([copy, ...projects]);
+      } else {
+        const renamed = await request<Project>(path, 'PATCH', { name: p.name, revision: p.revision });
+        setProjects(projects.map(item => item.id === p.id ? renamed : item));
+      }
+      setRename(undefined);
+      setTarget(undefined);
+    } catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
+  return <Stack gap={2}>
+    <Typography variant="h5">{t('drafts')} · {projects.length}/5</Typography>
+    {failed && <Alert severity="error">{t('error')}</Alert>}
+    {projects.length >= 5 && <Alert severity="warning">{t('capacity')}</Alert>}
+    {!embedded && <Button component={Link} href="/editor/" variant="contained" disabled={projects.length >= 5}>{t('new')}</Button>}
+    {projects.map(p => <Stack key={p.id} gap={1} sx={{ border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', p: 2 }}>
+      <Stack direction="row" gap={1.5} alignItems="center">
+        <Thumbnail project={p} />
+        <Stack sx={{ minWidth: 0, flex: 1 }}>
+          <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{p.name}</Typography>
+          <Typography variant="body2">{p.snapshot?.items.map(i => i.sample ? studio('products.' + i.sample) : i.name).join(' · ')}</Typography>
+          <Typography variant="caption">{date(p.updated).toLocaleString(locale)}</Typography>
+          <Typography variant="caption">{t('remaining', { hours: Math.max(0, Math.ceil((date(p.expires).getTime() - now) / 3600000)) })}</Typography>
+        </Stack>
+      </Stack>
+      <Stack direction="row" flexWrap="wrap" gap={1}>
+        <Button component={Link} href={'/editor/?project=' + p.id} variant="contained">{t('continue')}</Button>
+        <Button disabled={busy || projects.length >= 5} onClick={() => change(p, 'copy')}>{t('copy')}</Button>
+        <Button onClick={() => setRename(p)}>{t('rename')}</Button>
+        <IconButton aria-label={t('remove')} onClick={() => setTarget(p)}><DeleteOutline /></IconButton>
+      </Stack>
+    </Stack>)}
+    <Dialog open={!!target || !!rename} onClose={() => { setTarget(undefined); setRename(undefined); }}>
+      <DialogTitle>{t(target ? 'deleteDraft' : 'rename')}</DialogTitle>
+      {rename && <Box sx={{ px: 3 }}><TextField value={rename.name} onChange={e => setRename({ ...rename, name: e.target.value })} /></Box>}
+      <DialogActions>
+        <Button onClick={() => { setTarget(undefined); setRename(undefined); }}>{t('cancel')}</Button>
+        <Button disabled={busy || !!rename && !rename.name.trim()} onClick={() => {
+          if (target) void change(target, 'delete');
+          else if (rename) void change(rename, 'rename');
+        }}>{t('apply')}</Button>
+      </DialogActions>
+    </Dialog>
+  </Stack>;
+}
+
+export function AccountGallery() {
+  const t = useTranslations('common.editor');
+  const [projects, setProjects] = useState<Project[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { request<Project[]>().then(setProjects).catch(() => setFailed(true)); }, []);
+  if (failed) return <Alert severity="error">{t('error')}</Alert>;
+  return projects ? <Gallery projects={projects} setProjects={setProjects} /> : <LinearProgress />;
+}

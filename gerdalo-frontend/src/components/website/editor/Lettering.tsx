@@ -8,14 +8,22 @@ export function Lettering({ layer, onMissing }: { layer: Layer; onMissing?: (mis
     const canvas = ref.current;
     if (!canvas) return;
     let cancelled = false;
+    void drawLettering(canvas, layer, onMissing, () => cancelled);
+    return () => { cancelled = true; };
+  }, [text, font, weight, color, spacing, arc, onMissing]);
+  return <canvas ref={ref} aria-label={text} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', fontFamily: fontFamily(font) }} />;
+}
+
+export async function drawLettering(canvas: HTMLCanvasElement, layer: Layer, onMissing?: (missing: boolean) => void,
+  isCancelled = () => false, size = 180) {
+    const { text = '', font, weight, color, spacing, arc = 0 } = layer;
     const source = document.createElement('canvas');
     const ink = source.getContext('2d')!;
-    const size = 180;
-    const family = getComputedStyle(canvas).fontFamily;
+    const family = fontFamily(font)?.replace(/var\(([^)]+)\)/, (_, key) => getComputedStyle(document.body).getPropertyValue(key)) || 'sans-serif';
     let face = (weight ?? 700) + ' ' + size + 'px ' + family;
     const draw = async () => {
       await document.fonts.load(face, text).catch(() => []);
-      if (cancelled) return;
+      if (isCancelled()) return;
       if (font?.startsWith('editorFont')) {
         const check = document.createElement('canvas').getContext('2d')!;
         check.font = face + ', monospace';
@@ -26,7 +34,7 @@ export function Lettering({ layer, onMissing }: { layer: Layer; onMissing?: (mis
         if (missing && arabic.test(text)) {
           face = (weight ?? 700) + ' ' + size + 'px ' + getComputedStyle(canvas).getPropertyValue('--font-vazirmatn');
           await document.fonts.load(face, text).catch(() => []);
-          if (cancelled) return;
+          if (isCancelled()) return;
         }
       }
       const configure = () => {
@@ -34,7 +42,7 @@ export function Lettering({ layer, onMissing }: { layer: Layer; onMissing?: (mis
         ink.textBaseline = 'alphabetic';
         ink.direction = /^\s*\p{Script=Arabic}/u.test(text) ? 'rtl' : 'ltr';
         ink.textAlign = 'left';
-        ink.letterSpacing = (arabic.test(text) ? 0 : spacing ?? 0) + 'px';
+        ink.letterSpacing = (arabic.test(text) ? 0 : (spacing ?? 0) * size / 180) + 'px';
         ink.fillStyle = color ?? 'currentColor';
       };
       configure();
@@ -64,8 +72,5 @@ export function Lettering({ layer, onMissing }: { layer: Layer; onMissing?: (mis
         }
       }
     };
-    void draw();
-    return () => { cancelled = true; };
-  }, [text, font, weight, color, spacing, arc, onMissing]);
-  return <canvas ref={ref} aria-label={text} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', fontFamily: fontFamily(font) }} />;
+    await draw();
 }
