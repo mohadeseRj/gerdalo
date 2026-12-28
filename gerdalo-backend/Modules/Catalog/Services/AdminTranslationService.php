@@ -274,6 +274,11 @@ class AdminTranslationService
 
     public static function slugOwner(string $type, string $code, string $slug, ?int $except): bool
     {
+        // Ready products and raw models share the /products/{slug} address.
+        if ($type === 'product' && DB::table('product_models')->whereNotNull('raw_status')->where('slug', $slug)->exists()) {
+            return true;
+        }
+
         return DB::table('content_translations')->where('entity_type', $type)->where('locale', $code)->where('slug', $slug)
             ->when($except, fn ($query) => $query->where($type.'_id', '!=', $except))->exists();
     }

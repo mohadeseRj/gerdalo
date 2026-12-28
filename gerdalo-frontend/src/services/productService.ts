@@ -67,4 +67,4 @@ export interface ProductExtras {
   preparation_days: number | null;
 }
 export interface ProductRows { same_design: Product[]; similar: Product[]; designer: Product[]; companions: Product[] }
-export interface ProductPageContent { benefits: string[]; shipping: string[] }
+export interface ProductPageContent { benefits: string[]; shipping: string[]; print_guide?: string; raw_benefits?: string[] }

@@ -59,7 +59,7 @@ export const PageUrls = {
     Products: "/products/",
     RawProducts: "/raw-products/",
     Editor: "/editor/",
-    RawProduct: (slug: string) => `/raw-products/${encodeURIComponent(slug)}/`,
+    RawProduct: (slug: string) => `/products/${encodeURIComponent(slug)}/`,
     ProductCategory: (slug: string) => `/products?type=raw&category=${encodeURIComponent(slug)}`,
     Designers: "/designers/",
     DesignerSearch: "/designers/#designer-directory-search",

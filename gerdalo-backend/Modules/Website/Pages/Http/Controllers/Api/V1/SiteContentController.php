@@ -41,6 +41,9 @@ class SiteContentController
         $content = SiteContent::row($key)[$version];
         $featured = $content['featured'] ?? [];
         unset($content['featured']);
+        if ($key === 'product') {
+            $content['raw_benefits'] = array_values(array_filter($content['benefits'] ?? [], fn ($benefit) => empty($benefit['ready_only'])));
+        }
         $content = SiteContent::localize($content, $locale->locale, \App\Models\Language::defaultCode());
         if ($key === 'home' && $version === 'draft') $content['featured'] = $this->designs->cards($featured, $locale);
 
@@ -64,7 +67,7 @@ class SiteContentController
             $content['studio'] = ($content['studio'] ?? []) + ['designs' => [], 'products' => []];
             $this->assertEligible(array_diff($content['featured'], $current['draft']['featured'] ?? []));
         }
-        if ($key === 'product') $content += ['benefits' => [], 'shipping' => []];
+        if ($key === 'product') $content += ['benefits' => [], 'shipping' => [], 'print_guide' => ['fa' => '', 'en' => '']];
         $saved = DB::table('site_contents')->where('key', $key)->where('version', $data['version'])->update([
             'draft' => json_encode($this->ordered($content, $current['draft']), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             'version' => $data['version'] + 1,

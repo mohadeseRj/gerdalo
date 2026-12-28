@@ -24,8 +24,10 @@ import { useSave } from './useSave';
 import Gallery from './Gallery';
 import { Preview, type Output } from './Preview';
 import Surface from './Surface';
+import { rememberChoice, takeFile } from './handoff';
+import { withLocalePrefix } from '@/lib/redirects';
 
-type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number };
+type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean };
 const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
 type Panel = keyof typeof icons | 'more' | 'edit';
 const panels = Object.keys(icons) as (keyof typeof icons)[];
@@ -109,6 +111,18 @@ export default function Editor(props: Props) {
       } else if (props.initial) {
         const model = await load(props.initial);
         const pages: Layer[][] = model.areas.map(() => []);
+        const variant = model.variants.find(v => v.id === props.variantId) ?? model.variants.find(v => v.stock > 0) ?? model.variants[0];
+        const page = Math.min(props.area ?? 0, model.areas.length - 1);
+        const ready = props.file ? takeFile(props.initial) : undefined;
+        if (ready) {
+          pages[page] = [ready.layer];
+          const first: Design = { model, variant, pages };
+          if (!cancelled) {
+            setDraft({ designs: [first], current: 0, area: page, files: [ready.layer] });
+            setDesign(first);
+          }
+          return;
+        }
         if (props.source) {
           const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
           const response = await fetch(api + '/v1/studio-gallery/' + props.source, { signal: controller.signal, cache: 'no-store' });
@@ -119,8 +133,10 @@ export default function Editor(props: Props) {
           pages[0].push({ ...layer('image', model.name, model.areas[0], image.naturalWidth / image.naturalHeight),
             src: image.src, pixelWidth: image.naturalWidth, pixelHeight: image.naturalHeight });
         }
-        if (!cancelled) setDesign({ model, variant: model.variants.find(v => v.id === props.variantId) ?? model.variants.find(v => v.stock > 0) ?? model.variants[0],
-          pages, source: props.source });
+        if (!cancelled) {
+          if (page) setDraft({ designs: [{ model, variant, pages }], current: 0, area: page, files: [] });
+          setDesign({ model, variant, pages, source: props.source });
+        }
       }
     }
     setBusy(true);
@@ -144,7 +160,7 @@ export default function Editor(props: Props) {
   }
   if (missingProject) notFound();
   if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} draft={draft}
-    project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} />;
+    project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} fromProduct={props.fromProduct} />;
   return <Stack gap={2} sx={{ maxWidth: 520, mx: 'auto', p: 3 }}>
     <Button component={Link} href="/">{t('close')}</Button>
     {busy ? <LinearProgress /> : <>
@@ -158,9 +174,9 @@ export default function Editor(props: Props) {
   </Stack>;
 }
 
-function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects }: {
+function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects, fromProduct }: {
   initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean;
-  draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[];
+  draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[]; fromProduct?: boolean;
 }) {
   const t = useTranslations('common.editor');
   const pricing = useTranslations('common.pricing');
@@ -180,6 +196,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const locale = useLocale();
   const work = useDesign(initial, () => setMessage(t('limit')), draft?.area);
   const [items, setItems] = useState(draft?.designs ?? [initial]);
   const [index, setIndex] = useState(draft?.current ?? 0);
@@ -197,6 +214,10 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
       update({ ...active, font: 'vazir' }, false);
     }
   }, []);
+  // The product page opens again with the last colour and size chosen here.
+  useEffect(() => {
+    if (fromProduct && model.slug) rememberChoice(model.slug, variant.id);
+  }, [fromProduct, model.slug, variant.id]);
   const src = photo(model, variant, area);
   const areas = design.pages.flatMap((page, i) => page.length ? [i] : []).join(',');
   const changed = work.changed || initial.pages.some(p => p.length) || !!project;
@@ -426,7 +447,8 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
       <DialogActions><Button onClick={() => setExit(false)}>{t('cancel')}</Button>
         {dirty && !owner && <Button onClick={() => void saved.login()}>{t('loginSave')}</Button>}
         <Button onClick={() => {
-          if (document.referrer && new URL(document.referrer).origin === location.origin && !document.referrer.includes('/login/')) history.back();
+          if (fromProduct && model.slug) location.assign(withLocalePrefix('/products/' + encodeURIComponent(model.slug) + '/', locale));
+          else if (document.referrer && new URL(document.referrer).origin === location.origin && !document.referrer.includes('/login/')) history.back();
           else location.assign(owner ? '/account/designs/' : '/');
         }} variant="contained">{t('exit')}</Button></DialogActions>
     </Dialog>

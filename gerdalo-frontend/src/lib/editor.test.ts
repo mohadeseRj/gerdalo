@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bounds, fontFor, layer, position, quality, resize, transfer } from './editor.ts';
+import { bounds, fontFor, layer, placed, position, printableScale, quality, resize, transfer, verdict } from './editor.ts';
 
 const area = { name: 'front', width_mm: 254, height_mm: 254, pixel_width: 3000, pixel_height: 3000 };
 
@@ -23,4 +23,14 @@ test('moving between print areas preserves ratio and snaps near centers', () => 
   assert.equal(position({ ...l, x: .49 }, area, [], .02).x, .5);
   assert.equal(bounds({ ...copied, angle: 90 }, target).w, .5);
   assert.equal(fontFor('سلام ۱۲ Hello', 'quick'), 'vazir');
+});
+
+test('a 60 PPI file must shrink, 100 PPI only warns, vectors always pass', () => {
+  const at = (pixels: number, scale = 1) => quality(placed('art', area, pixels, pixels, false, scale), area);
+  assert.equal(verdict(at(600), 72, 150), 'blocked');
+  const scale = printableScale(placed('art', area, 600, 600, false), area, 72);
+  assert.equal(verdict(at(600, scale), 72, 150), 'low');
+  assert.equal(verdict(at(1000), 72, 150), 'low');
+  assert.equal(verdict(at(3000), 72, 150), 'good');
+  assert.equal(verdict(quality(placed('art', area, 10, 10, true), area), 72, 150), 'good');
 });

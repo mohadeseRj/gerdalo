@@ -158,6 +158,14 @@ export async function proxy(request: NextRequest) {
     url.pathname = localizePath(normalizedPath === "/account/comments" ? PageUrls.Website.AccountComments : PageUrls.Website.Wishlist, locale);
     return NextResponse.redirect(url, 308);
   }
+  // Raw models moved to the shared product address.
+  const rawPath = /^\/raw-products(?:\/([^/]+))?$/.exec(normalizedPath);
+  if (rawPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = localizePath(rawPath[1] ? `${PageUrls.Website.Products}${rawPath[1]}` : PageUrls.Website.Products, locale);
+    if (!rawPath[1]) url.searchParams.set("type", "raw");
+    return NextResponse.redirect(url, 308);
+  }
   const adminPath = canonicalAdminPath(normalizedPath, WEBSITE_DASHBOARD_BASE, hasLocale ? firstSegment : undefined);
   if (adminPath) {
     const url = request.nextUrl.clone();
@@ -257,7 +265,6 @@ export async function proxy(request: NextRequest) {
   }
 
   const productsPath = normalizePath(PageUrls.Website.Products);
-  const rawProductsPath = normalizePath(PageUrls.Website.RawProducts);
   const blogPath = normalizePath(PageUrls.Website.BlogList);
   const designersPath = normalizePath(PageUrls.Website.Designers);
   const footerPaths = [PageUrls.Website.About, PageUrls.Website.Contact, PageUrls.Website.PrivacyPolicy, PageUrls.Website.Terms];
@@ -265,7 +272,6 @@ export async function proxy(request: NextRequest) {
     || normalizedPath === "/" || normalizedPath === "/designer-request" || footerPaths.some(path => normalizePath(path) === normalizedPath)
     || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
-    || normalizedPath.startsWith(rawProductsPath + "/")
     || normalizedPath === designersPath || normalizedPath.startsWith(designersPath + "/");
   if (locale === "fa" && usesPersianRewrite && (!hasLocale || request.headers.get("X-NEXT-INTL-LOCALE") === "fa")) {
     // Let an internal Persian rewrite resolve the route instead of canonicalizing it a second time.

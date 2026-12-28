@@ -34,7 +34,7 @@ final class MarketplaceRestockController extends Controller
                 'name' => $product?->name ?? $rawName ?? $row->name,
                 'color' => $text?->color ?? $row->color, 'size' => $text?->size ?? $row->size, 'model' => $text?->model ?? $row->model,
                 'path' => $product ? '/products/'.rawurlencode($product->slug).'?variant='.$row->variant_id
-                    : ($row->product_id ? null : '/raw-products/'.rawurlencode($row->slug).'?variant='.$row->variant_id),
+                    : ($row->product_id ? null : '/products/'.rawurlencode($row->slug).'?variant='.$row->variant_id),
             ];
         }))->header('Cache-Control', 'private, no-store');
     }

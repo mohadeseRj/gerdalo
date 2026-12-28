@@ -21,7 +21,7 @@ type Home = {
 };
 type Footer = { description: Text; social: Record<string, string | null>; badges: Record<string, string | null> };
 type Candidate = { id: number; name: string; products: number; reason: "designer" | "permission" | "products" | null };
-type ProductPageCopy = { benefits: Text[]; shipping: Text[] };
+type ProductPageCopy = { benefits: (Text & { ready_only?: boolean })[]; shipping: Text[]; print_guide?: Text };
 type Content = Home & Footer & ProductPageCopy;
 type Record_ = { draft: Content; published: Content; version: number; published_at: string | null; candidates?: Candidate[] };
 type Key = "home" | "footer" | "product";
@@ -208,13 +208,19 @@ export default function SiteContentAdmin() {
           {productLists.map(([field, title, one]) => <PanelFormCard key={field}><Stack gap={2}>
             <Heading>{title}</Heading>
             {value[field].map((item, i) => <Stack key={i} gap={1}>
-              {text(`${one} ${i + 1}`, item, (d, v) => { d[field][i] = v; })}
+              {text(`${one} ${i + 1}`, item, (d, v) => { d[field][i] = { ...d[field][i], ...v }; })}
+              {field === "benefits" && <FormControlLabel disabled={disabled} label="فقط در صفحهٔ محصول آماده"
+                control={<Checkbox checked={!!value.benefits[i].ready_only} onChange={e => change(d => { d.benefits[i].ready_only = e.target.checked; })} />} />}
               <Button color="error" disabled={disabled} sx={{ alignSelf: "flex-start" }}
                 onClick={() => change(d => { d[field].splice(i, 1); })}>حذف از فهرست</Button>
             </Stack>)}
             <Button disabled={disabled || value[field].length >= 8}
               onClick={() => change(d => { d[field].push({ fa: "", en: "" }); })}>افزودن {one}</Button>
           </Stack></PanelFormCard>)}
+          <PanelFormCard><Stack gap={2}>
+            <Heading>راهنمای فایل چاپ</Heading>
+            {text("متن راهنما (اختیاری)", value.print_guide ?? { fa: "", en: "" }, (d, v) => { d.print_guide = v; })}
+          </Stack></PanelFormCard>
         </> : <PanelFormCard><Stack gap={2}>
           {text("معرفی برند", value.description, (d, v) => { d.description = v; })}
           {Object.entries(socialNames).map(([name, label]) => <TextField key={name} size="small" type="url" disabled={disabled}

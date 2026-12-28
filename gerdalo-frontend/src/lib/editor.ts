@@ -54,6 +54,23 @@ export function quality(l: Layer, area: Area) {
   return Math.min(l.pixelWidth * x * 25.4 / (area.width_mm * l.width), l.pixelHeight * y * 25.4 / (area.height_mm * l.height));
 }
 
+/** An uploaded picture centred on a print area; `scale` is its share of the largest size that fits. */
+export function placed(name: string, area: Area, width: number, height: number, vector: boolean, scale = 1): Layer {
+  const fit = layer('image', name, area, width / height);
+  return { ...fit, width: fit.width * scale, height: fit.height * scale,
+    pixelWidth: vector ? undefined : width, pixelHeight: vector ? undefined : height };
+}
+
+export type Verdict = 'good' | 'low' | 'blocked';
+export const verdict = (ppi: number | null, minimum: number, warning: number): Verdict =>
+  ppi === null || ppi >= warning ? 'good' : ppi >= minimum ? 'low' : 'blocked';
+
+/** The largest scale at which a picture still reaches the lowest printable resolution. */
+export function printableScale(l: Layer, area: Area, minimum: number) {
+  const full = quality(l, area);
+  return full === null ? 1 : Math.min(1, full / minimum);
+}
+
 export function bounds(l: Layer, area: Area) {
   const rad = l.angle * Math.PI / 180;
   const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));

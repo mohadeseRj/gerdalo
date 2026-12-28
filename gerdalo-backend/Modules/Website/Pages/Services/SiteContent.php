@@ -23,7 +23,7 @@ final class SiteContent
     public static function localize(mixed $value, string $locale, string $default): mixed
     {
         if (!is_array($value)) return $value;
-        if (array_keys($value) === ['fa', 'en']) {
+        if (isset($value['fa']) || array_key_exists('fa', $value)) {
             return trim((string) ($value[$locale] ?? '')) !== '' ? $value[$locale] : (string) ($value[$default] ?? '');
         }
 
@@ -56,6 +56,11 @@ final class SiteContent
                 $rules["content.$list"] = 'present|array|max:8';
                 $text("content.$list.*", 120);
             }
+            // A benefit about the artist belongs to ready designs, not to a blank product (F-168).
+            $rules['content.benefits.*'] = 'required|array:fa,en,ready_only';
+            $rules['content.benefits.*.ready_only'] = 'sometimes|boolean';
+            $rules['content.print_guide'] = 'sometimes|array:fa,en';
+            $rules['content.print_guide.fa'] = $rules['content.print_guide.en'] = 'nullable|string|max:3000';
 
             return $rules;
         }
@@ -97,8 +102,8 @@ final class SiteContent
                 'badges' => ['enamad' => null, 'samandehi' => null]];
         }
         if ($key === 'product') {
-            return ['benefits' => [$t('مخصوص تو چاپ می‌شه', 'Printed just for you'), $t('حمایت از هنرمند', 'Supports the artist')],
-                'shipping' => [$t('پست', 'Post'), $t('پیک', 'Courier')]];
+            return ['benefits' => [$t('مخصوص تو چاپ می‌شه', 'Printed just for you'), $t('حمایت از هنرمند', 'Supports the artist') + ['ready_only' => true]],
+                'shipping' => [$t('پست', 'Post'), $t('پیک', 'Courier')], 'print_guide' => $t('', '')];
         }
         $image = fn (string $name) => "/images/homepage/$name.webp";
 

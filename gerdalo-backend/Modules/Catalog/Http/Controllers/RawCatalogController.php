@@ -327,9 +327,11 @@ final class RawCatalogController
             'slug' => $slug, 'name' => $translation['name'], 'description' => $translation['description'],
             'seo_title' => $translation['seo_title'], 'seo_description' => $translation['seo_description'],
             'photo' => $default->url, 'colors' => $colors,
-            'variants' => $model->variants()->where('is_active', true)->where('selection_enabled', true)->get()->map(fn ($variant) => [
+            'variants' => $model->variants()->where('is_active', true)->where('selection_enabled', true)->orderBy('id')->get()->map(fn ($variant) => [
                 'id' => $variant->id, 'color_key' => $variant->color_key,
                 'label' => implode(' / ', array_filter([$variant->size, $variant->model])),
+                'size_key' => \Modules\Catalog\Services\ProductPage::sizeKey($variant->size),
+                'size' => $variant->size, 'model' => $variant->model,
                 'stock' => $variant->stock - $variant->reserved_stock,
                 'price' => app(\Modules\Catalog\Services\PriceTables::class)->estimate($model, $variant, null)['unit'],
                 'ready' => (bool) $model->price_ready,
@@ -342,6 +344,14 @@ final class RawCatalogController
             'print_training' => isset($defaults['guide_id']) ? $guidePath.$defaults['guide_id'] : null,
             'category_defaults' => array_intersect_key($defaults, array_flip(['days', 'notes', 'sizes'])),
         ])->header('Cache-Control', 'no-store');
+    }
+
+    public function publicPage(Request $request, string $slug, \Modules\Catalog\Services\RawProductPage $page)
+    {
+        $item = $this->publicItem($request, $slug)->getData(true);
+        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
+
+        return response()->json($page->present($item, $model, ContentLocale::fromRequest($request)))->header('Cache-Control', 'no-store');
     }
 
     private function models(): Builder

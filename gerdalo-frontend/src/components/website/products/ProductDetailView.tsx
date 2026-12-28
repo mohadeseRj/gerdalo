@@ -2,16 +2,16 @@
 
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import {
-  Alert, Box, Breadcrumbs, Button, Chip, Dialog, DialogContent, DialogTitle, GlobalStyles, IconButton, Paper, Snackbar, Stack,
-  Table, TableBody, TableCell, TableRow, ToggleButton, Tooltip, Typography,
+  Alert, Box, Breadcrumbs, Button, Chip, GlobalStyles, IconButton, Paper, Snackbar, Stack,
+  Table, TableBody, TableCell, TableRow, Tooltip, Typography,
 } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import Section from '@/components/website/ds/Section';
 import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
 import { Link } from '@/i18n/routing';
-import { formatProductPrice, productImageUrl, swatchColor } from '@/lib/product-format';
-import { changeChoice, initialVariant, orderable, type Selection } from '@/lib/variant-choice';
+import { formatProductPrice, productImageUrl } from '@/lib/product-format';
+import { changeChoice, initialVariant, type Selection } from '@/lib/variant-choice';
 import { prices, type QuoteLine } from '@/services/priceService';
 import type { ProductDetail, ProductExtras, ProductPageContent } from '@/services/productService';
 import PriceBreakdown from './PriceBreakdown';
@@ -19,12 +19,7 @@ import ProductFavoriteButton from './ProductFavoriteButton';
 import ProductGallery from './ProductGallery';
 import { ProductRow, RowsFeedback, useProductRows } from './ProductRows';
 import RestockButton from './RestockButton';
-
-const panel = { border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)' };
-const prose = {
-  whiteSpace: 'pre-wrap', '& p + p': { mt: 1.5 }, '& :is(ul, ol)': { ps: 3, my: 1 }, '& ul': { listStyleType: 'disc' },
-  '& ol': { listStyleType: 'decimal' }, '& a': { textDecoration: 'underline' },
-};
+import { Expandable, SectionLinks, SizeGuide, VariantOptions, panel, prose } from './productParts';
 
 export default function ProductDetailView({ product, extras, content, choice }: {
   product: ProductDetail; extras: ProductExtras; content: ProductPageContent;
@@ -112,23 +107,6 @@ export default function ProductDetailView({ product, extras, content, choice }: 
     }
   }
 
-  const options = (field: 'size' | 'model', entries: { key: string; label: string }[], extra?: ReactNode) => <Stack spacing={1}>
-    <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
-      <Typography variant="subtitle2">{t(field)}{entries.length === 1 ? `: ${entries[0].label}` : ''}</Typography>
-      {extra}
-    </Stack>
-    {entries.length > 1 && <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t(field)}>
-      {entries.map(entry => {
-        const possible = !!variant && orderable(variants, variant, field, entry.key);
-        return <ToggleButton key={entry.key} value={entry.key} size="small" selected={variant?.[field] === entry.key}
-          onClick={() => choose(field, entry.key)} aria-label={possible ? entry.label : `${entry.label} (${t('unavailable')})`}
-          sx={{ minWidth: 48, textTransform: 'none', textDecoration: possible ? 'none' : 'line-through', color: possible ? 'text.primary' : 'text.disabled' }}>
-          {entry.label}
-        </ToggleButton>;
-      })}
-    </Stack>}
-  </Stack>;
-
   const amounts = variant && <Stack spacing={0.5} alignItems="flex-start">
     {variant.discount_amount > 0 && <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
       <Typography component="del" color="text.secondary" aria-label={`${list('original')}: ${price(variant.original_price)}`}>{price(variant.original_price)}</Typography>
@@ -176,25 +154,8 @@ export default function ProductDetailView({ product, extras, content, choice }: 
             : extras.designer.name}</Typography>}
         </Stack>}
 
-        {colors.length > 0 && <Stack spacing={1}>
-          <Typography variant="subtitle2">{colors.length === 1 ? `${t('color')}: ${colors[0].label}` : t('chooseColor', { name: color?.label ?? '' })}</Typography>
-          {colors.length > 1 && <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('color')}>
-            {colors.map(item => {
-              const possible = !!variant && orderable(variants, variant, 'color', item.key);
-              return <Tooltip key={item.key} title={item.label}>
-                <ToggleButton value={item.key} size="small" selected={variant?.color === item.key} onClick={() => choose('color', item.key)}
-                  aria-label={possible ? item.label : `${item.label} (${t('unavailable')})`} sx={{ gap: 1, textTransform: 'none', minHeight: 44, minWidth: 44, borderRadius: 'var(--radius-pill)' }}>
-                  <Box component="span" aria-hidden="true" sx={{ width: 24, height: 24, borderRadius: '50%', border: '1px solid var(--ink-400)', bgcolor: swatchColor(item.label, item.swatch), position: 'relative', overflow: 'hidden',
-                    ...(!possible && { '&::after': { content: '""', position: 'absolute', left: '-20%', right: '-20%', top: 'calc(50% - 1px)', borderTop: '2px solid var(--ink-900)', transform: 'rotate(-45deg)' } }) }} />
-                  <Box component="span" sx={{ display: { md: 'none' }, textDecoration: possible ? 'none' : 'line-through' }}>{item.label}</Box>
-                </ToggleButton>
-              </Tooltip>;
-            })}
-          </Stack>}
-        </Stack>}
-        {sizes.length > 0 && options('size', sizes, extras.size_guide && <Button size="small" variant="text" onClick={() => setGuide(true)}>{t('sizeGuide')}</Button>)}
-        {sizes.length === 0 && extras.size_guide && <Button variant="text" onClick={() => setGuide(true)} sx={{ alignSelf: 'flex-start' }}>{t('sizeGuide')}</Button>}
-        {models.length > 0 && options('model', models.map(model => ({ key: model, label: model })))}
+        {variant && <VariantOptions variants={variants} current={variant} colors={colors} sizes={sizes} models={models} choose={choose}
+          sizeGuide={!!extras.size_guide} onSizeGuide={() => setGuide(true)} />}
         {variant && soldOut && size && color && variants.some(item => item.color === variant.color && item.is_purchasable) &&
           <Typography role="status">{t('soldOutInColor', { color: color.label })}</Typography>}
         {remix && <Button component={Link} href={remix} variant="outlined" sx={{ alignSelf: 'flex-start' }}>{t('remix')}</Button>}
@@ -278,40 +239,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
       </>}
     </Paper>
 
-    <Dialog open={guide} onClose={() => setGuide(false)} fullWidth maxWidth="sm">
-      <DialogTitle>{t('sizeGuide')}</DialogTitle>
-      <DialogContent>
-        {extras.size_guide?.text && <Typography sx={{ whiteSpace: 'pre-wrap', mb: 2 }}>{extras.size_guide.text}</Typography>}
-        {extras.size_guide?.image && <Box component="img" alt={t('sizeGuide')} sx={{ width: '100%' }}
-          src={productImageUrl(extras.size_guide.image, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api') ?? undefined} />}
-        <Button onClick={() => setGuide(false)}>{t('close')}</Button>
-      </DialogContent>
-    </Dialog>
+    <SizeGuide open={guide} guide={extras.size_guide} onClose={() => setGuide(false)} />
     <Snackbar open={!!shared} autoHideDuration={3000} message={shared} onClose={() => setShared(undefined)} />
   </Section></Box>;
-}
-
-function SectionLinks({ sections }: { sections: { id: string; label: string }[] }) {
-  const [active, setActive] = useState(sections[0]?.id);
-  useEffect(() => {
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.find(entry => entry.isIntersecting);
-      if (visible) setActive(visible.target.id);
-    }, { rootMargin: '-140px 0px -60% 0px' });
-    sections.forEach(section => { const element = document.getElementById(section.id); if (element) observer.observe(element); });
-    return () => observer.disconnect();
-  }, [sections.map(section => section.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>{sections.map(section => <Button key={section.id} href={'#' + section.id} variant={active === section.id ? 'contained' : 'text'}
-    aria-current={active === section.id ? 'location' : undefined} sx={{ flexShrink: 0 }}>{section.label}</Button>)}</>;
-}
-
-function Expandable({ children, more, less }: { children: ReactNode; more: string; less: string }) {
-  const [open, setOpen] = useState(false);
-  const [long, setLong] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (body.current) setLong(body.current.scrollHeight > 180); }, []);
-  return <>
-    <Box ref={body} sx={{ overflow: 'hidden', maxHeight: open ? 'none' : 160, overflowWrap: 'anywhere' }}>{children}</Box>
-    {long && <Button variant="text" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? less : more}</Button>}
-  </>;
 }

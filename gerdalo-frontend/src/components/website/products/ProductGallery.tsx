@@ -8,16 +8,22 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import { productImageUrl } from '@/lib/product-format';
 
-type Image = { url: string; alt?: string };
+type Image = { url: string; alt?: string; label?: string };
+type Frame = { x: number; y: number; width: number; height: number };
 const THUMBNAILS = 5;
 
-export default function ProductGallery({ images, name, caption, actions }: {
+export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame }: {
   images: Image[]; name: string; caption?: string; actions: ReactNode;
+  /** The page may drive the shown image and lay the printable frame over it. */
+  position?: number; onPosition?: (index: number) => void; frame?: Frame | null;
 }) {
   const t = useTranslations('common.productDetail');
   const list = useTranslations('common.products');
   const locale = useLocale();
-  const [active, setActive] = useState(0);
+  const [own, setOwn] = useState(0);
+  const active = position ?? own;
+  const setActive = (index: number) => { setOwn(index); onPosition?.(index); };
+  const [shape, setShape] = useState<Record<string, number>>({});
   const [broken, setBroken] = useState<string[]>([]);
   const [full, setFull] = useState(false);
   const [zoom, setZoom] = useState<string | null>(null);
@@ -29,6 +35,11 @@ export default function ProductGallery({ images, name, caption, actions }: {
   const current = sources[index];
   const usable = current?.src && !broken.includes(current.src) ? current : sources.find(item => item.src && !broken.includes(item.src));
   const forward = locale === 'fa' ? -1 : 1;
+  const ratio = usable ? shape[usable.src] : undefined;
+  const label = usable ? images[sources.indexOf(usable)]?.label : undefined;
+  const measure = (image: HTMLImageElement | null) => {
+    if (image && usable && image.naturalHeight && !shape[usable.src]) setShape(old => ({ ...old, [usable.src]: image.naturalWidth / image.naturalHeight }));
+  };
   const move = (delta: number) => setActive(sources.length ? (index + delta + sources.length) % sources.length : 0);
   const keys = (event: React.KeyboardEvent) => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); move((event.key === 'ArrowRight' ? 1 : -1) * forward); }
@@ -47,7 +58,8 @@ export default function ProductGallery({ images, name, caption, actions }: {
   };
   // Sizes go inline: the global `img { height: auto }` rule outranks sx.
   const picture = (style: object, size?: React.CSSProperties) => usable
-    ? <Box component="img" src={usable.src} alt={usable.alt} onError={() => setBroken(previous => [...previous, usable.src])} style={size} sx={style} />
+    ? <Box component="img" src={usable.src} alt={usable.alt} onError={() => setBroken(previous => [...previous, usable.src])}
+        ref={measure} onLoad={(event: React.SyntheticEvent<HTMLImageElement>) => measure(event.currentTarget)} style={size} sx={style} />
     : <Typography color="text.secondary">{list('noImage')}</Typography>;
   const Previous = locale === 'fa' ? ChevronRight : ChevronLeft;
   const Next = locale === 'fa' ? ChevronLeft : ChevronRight;
@@ -61,7 +73,7 @@ export default function ProductGallery({ images, name, caption, actions }: {
       onPointerDown={event => { if (event.pointerType === 'mouse') swiped.current = false; }}
       onClick={() => { if (usable && !swiped.current) setFull(true); }}
       onPointerMove={event => {
-        if (event.pointerType !== 'mouse') return;
+        if (event.pointerType !== 'mouse' || frame) return;
         const box = event.currentTarget.getBoundingClientRect();
         setZoom(`${((event.clientX - box.left) / box.width) * 100}% ${((event.clientY - box.top) / box.height) * 100}%`);
       }}
@@ -73,6 +85,11 @@ export default function ProductGallery({ images, name, caption, actions }: {
       }}>
       {picture({ position: 'absolute', inset: 0, objectFit: 'contain', transform: zoom ? 'scale(2)' : 'none', transformOrigin: zoom ?? 'center' },
         { width: '100%', height: '100%' })}
+      {frame && ratio && <Box aria-hidden="true" data-testid="print-frame" sx={{ position: 'absolute', pointerEvents: 'none', direction: 'ltr', aspectRatio: String(ratio), width: ratio >= 1 ? '100%' : `${ratio * 100}%` }}>
+        <Box sx={{ position: 'absolute', border: '2px dashed var(--ink-900)', outline: '2px solid var(--yellow-500)', borderRadius: 'var(--radius-sm)',
+          left: `${frame.x * 100}%`, top: `${frame.y * 100}%`, width: `${frame.width * 100}%`, height: `${frame.height * 100}%` }} />
+      </Box>}
+      {label && <Typography component="span" variant="caption" sx={{ position: 'absolute', bottom: 8, insetInlineStart: 8, px: 1, borderRadius: 'var(--radius-pill)', bgcolor: 'var(--paper-0)', border: '1px solid var(--line)', fontWeight: 700 }}>{label}</Typography>}
     </Box>
     {caption && <Typography variant="body2" sx={{ mt: 1, textAlign: 'center' }}>{caption}</Typography>}
     {sources.length > 1 && <>

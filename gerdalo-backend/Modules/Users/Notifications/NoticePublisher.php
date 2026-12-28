@@ -52,7 +52,6 @@ final class NoticePublisher
                 // Callers that only know the display values still get a working link.
                 $values += ['slug' => $values['product'] ?? null, 'color_key' => $values['color'] ?? null, 'size_key' => $values['size'] ?? null];
                 if ($values['raw'] ?? false) {
-                    $path = str_replace('/products/', '/raw-products/', $path);
                     if (isset($values['variant'])) $path .= '&variant='.(int) $values['variant'];
                 }
                 // Products without sizes and buyers without a name must not leave gaps in the sentence.

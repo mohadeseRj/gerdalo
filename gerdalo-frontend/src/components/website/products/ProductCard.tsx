@@ -29,7 +29,7 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
   };
   const href = product.kind === 'design'
     ? designPath(product.model ?? '')
-    : product.kind === 'raw' ? '/raw-products/' + encodeURIComponent(product.slug) + '?variant=' + product.variant_id
+    : product.kind === 'raw' ? '/products/' + encodeURIComponent(product.slug) + '?variant=' + product.variant_id
     : '/products/' + encodeURIComponent(product.slug) + (listing && product.variant_id ? '?variant=' + product.variant_id : product.deal ? '?deal=1' : '');
   const unavailable = product.is_purchasable === false;
   const pricing = useTranslations('common.pricing');

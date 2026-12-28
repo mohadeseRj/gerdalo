@@ -93,7 +93,8 @@ final class ProductPage
             'design_name' => $this->designName($product->id, $locale),
             'category_path' => $this->categoryPath($product->category_id, $locale),
             'intro' => $intro,
-            'specifications' => $this->specifications($product->id, $category, $settings, $locale),
+            'specifications' => $this->specifications($category, $settings,
+                $category ? $this->attributes->present($product->id, $category->id) : [], $locale),
             'size_guide' => filled($defaults['sizes'] ?? null) || $image
                 ? ['text' => $defaults['sizes'] ?? '', 'image' => $image] : null,
             'preparation_days' => isset($defaults['days']) ? (int) $defaults['days'] : null,
@@ -186,7 +187,7 @@ final class ProductPage
         return $name ?: ($snapshot['name'] ?? null);
     }
 
-    private function categoryPath(?int $id, ContentLocale $locale): array
+    public function categoryPath(?int $id, ContentLocale $locale): array
     {
         $categories = Category::publicQuery($locale)->get(['c.id', 'c.parent_id', 'ct.name', 'ct.slug'])->keyBy('id');
         $path = [];
@@ -198,7 +199,8 @@ final class ProductPage
         return array_reverse(array_values($path));
     }
 
-    private function specifications(int $productId, ?Category $category, array $settings, ContentLocale $locale): array
+    /** One table for a raw model and the ready products made from it (F-168). */
+    public function specifications(?Category $category, array $settings, array $attributes, ContentLocale $locale): array
     {
         $values = $settings['specifications'] ?? [];
         $rows = [];
@@ -208,7 +210,7 @@ final class ProductPage
         if (!$category) return $rows;
 
         $definitions = array_column($this->filters->definitions($category->id), null, 'id');
-        foreach ($this->attributes->present($productId, $category->id) as $entry) {
+        foreach ($attributes as $entry) {
             $field = $definitions[$entry['filter_id']] ?? null;
             if (!$field) continue;
             $value = $entry['value'];

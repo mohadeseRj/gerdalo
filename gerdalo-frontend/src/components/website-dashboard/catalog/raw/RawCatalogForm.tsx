@@ -350,8 +350,8 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       {draft.color_keys.map(key => <Stack key={key} gap={1}>
         {slot(key, 'photo', 'نمای جلو · ' + key)}
         {slot(key, 'mockup', 'نمونهٔ چاپ · ' + key)}
-        {(['back', 'detail'] as const).map(side => {
-          const title = (side === 'back' ? 'نمای پشت' : 'جزئیات') + ' · ' + key;
+        {(['back', 'detail', 'sample', 'sample2'] as const).map(side => {
+          const title = { back: 'نمای پشت', detail: 'جزئیات', sample: 'عکس نمونهٔ چاپ ۱', sample2: 'عکس نمونهٔ چاپ ۲' }[side] + ' · ' + key;
           const match = (item: { color_key: string; side: string }) => item.color_key === key && item.side === side;
           const update = (file?: RawFile) => setDraft(current => ({
             ...current, extra_photos: [...(current.extra_photos ?? []).filter(item => !match(item)),

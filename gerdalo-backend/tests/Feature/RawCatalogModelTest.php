@@ -213,6 +213,49 @@ final class RawCatalogModelTest extends TestCase
         $this->actingAs($admin, 'api')->getJson(self::API.'/media/'.$file.'/file')->assertForbidden();
     }
 
+    public function test_public_raw_page_shares_the_product_address_and_shows_print_areas(): void
+    {
+        $this->admin();
+        Storage::fake('public');
+        $category = Category::create(['name' => 'T-shirts', 'slug' => 't-shirts',
+            'model_defaults' => ['days' => 3, 'specs' => ['جنس'], 'sizes' => 'M: 50cm']])->id;
+        $input = $this->payload($category);
+        $input['translations']['fa']['print_description'] = 'پس‌زمینه شفاف باشد';
+        $input['specifications'] = ['جنس' => 'پنبه'];
+        $input['media'] = [['media_id' => $this->photo('cover.png')['id'], 'color_key' => null, 'kind' => 'photo', 'is_default' => true]];
+        $input['extra_photos'] = [
+            ['color_key' => 'red', 'side' => 'sample', 'media_id' => $this->photo('sample.png')['id']],
+            ['color_key' => 'red', 'side' => 'back', 'media_id' => $this->photo('back.png')['id']],
+        ];
+        $input['print_areas'][0] += ['frame' => ['x' => 0.2, 'y' => 0.2, 'width' => 0.5, 'height' => 0.6], 'fee_toman' => 900];
+        $first = $this->postJson(self::API, $input)->assertCreated()->json();
+        $other = $this->postJson(self::API, $input)->assertCreated()->json();
+
+        $page = $this->getJson('/api/v1/raw-products/'.rawurlencode($first['slug']).'/page?locale=fa')->assertOk()
+            ->assertJsonPath('id', $first['id'])
+            ->assertJsonPath('variants.0.size_key', 'm')->assertJsonPath('variants.0.color_key', 'red')
+            ->assertJsonPath('gallery.1.side', 'back')->assertJsonPath('gallery.2.side', 'sample')
+            ->assertJsonPath('areas.0.width_mm', 200)->assertJsonPath('areas.0.frame.width', 0.5)
+            ->assertJsonMissingPath('areas.0.fee_toman')
+            ->assertJsonPath('specifications.0.value', 'پنبه')->assertJsonPath('preparation_days', 3)
+            ->assertJsonPath('print_description', 'پس‌زمینه شفاف باشد')
+            ->assertJsonPath('upload.minimum', 72)->assertJsonPath('upload.maxKb', 20480)
+            ->assertJsonPath('similar.0.id', $other['id'])->assertJsonPath('similar.0.kind', 'raw')
+            ->assertJsonPath('samples', []);
+        $this->assertStringNotContainsString('catalog_print_files', $page->getContent());
+        $this->getJson('/api/v1/raw-products/missing/page?locale=fa')->assertNotFound();
+
+        $this->assertTrue(\Modules\Catalog\Services\AdminTranslationService::slugOwner('product', 'fa', $first['slug'], null));
+        $this->assertFalse(\Modules\Catalog\Services\AdminTranslationService::slugOwner('category', 'fa', $first['slug'], null));
+    }
+
+    public function test_artist_benefit_stays_off_the_raw_page(): void
+    {
+        $this->getJson('/api/v1/site-content/product?locale=en')->assertOk()
+            ->assertJsonPath('benefits', ['Printed just for you', 'Supports the artist'])
+            ->assertJsonPath('raw_benefits', ['Printed just for you']);
+    }
+
     private function admin(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);

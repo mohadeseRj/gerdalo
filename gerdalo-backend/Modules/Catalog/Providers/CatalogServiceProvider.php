@@ -151,6 +151,7 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware('api')->get('/api/v1/products/{id}/rows', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'rows'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products/{slug}', \Modules\Catalog\Http\Controllers\ProductShowController::class);
         Route::middleware('api')->get('/api/v1/raw-products/{slug}', [RawCatalogController::class, 'publicItem']);
+        Route::middleware('api')->get('/api/v1/raw-products/{slug}/page', [RawCatalogController::class, 'publicPage']);
         Route::middleware('api')->get('/api/v1/editor', [RawCatalogController::class, 'editor']);
         Route::middleware('api')->get('/api/v1/editor/{slug}', [RawCatalogController::class, 'editorModel']);
         Route::middleware(['api', 'throttle:180,1'])->prefix('api/v1/editor-projects')

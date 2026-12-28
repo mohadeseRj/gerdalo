@@ -78,7 +78,8 @@ export function useSave(draft: Draft, owner: boolean, initial?: Project, resume 
     continueLogin();
   }
   function continueLogin() {
-    const target = '/editor/?resume=1' + (project.current ? '&project=' + project.current.id : '');
+    const from = new URLSearchParams(location.search).get('from') === 'product' ? '&from=product' : '';
+    const target = '/editor/?resume=1' + (project.current ? '&project=' + project.current.id : '') + from;
     location.assign(withLocalePrefix(buildSignInUrl(target), locale));
   }
   function newCopy() {

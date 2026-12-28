@@ -74,6 +74,12 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) =>
         router.replace({ pathname, query }, { locale: nextLocale });
         return;
       }
+      // A raw model has one address in every language it is published in.
+      const raw = document.querySelector<HTMLMetaElement>('meta[name=catalog-raw-locales]')?.content.split(',');
+      if (raw?.includes(nextLocale)) {
+        router.replace({ pathname, query: Object.fromEntries(new URLSearchParams(window.location.search)) }, { locale: nextLocale });
+        return;
+      }
       const id = document.querySelector<HTMLMetaElement>('meta[name=catalog-product-id]')?.content;
       const available = document.querySelector<HTMLMetaElement>('meta[name=catalog-product-locales]')?.content.split(',');
       let slug: string | null = null;

@@ -8,7 +8,7 @@ import { fileUrl, type Project } from './projects';
 
 export function useUploads(work: Workspace, catalog: Catalog, online: boolean, add: (items: Layer[]) => void, initial: Layer[] = [], projects: Project[] = []) {
   const t = useTranslations('common.editor');
-  const [images, setImages] = useState<(Layer & { aspect: number })[]>(() => initial.map(l => ({ ...l, aspect: l.pixelWidth! / l.pixelHeight! })));
+  const [images, setImages] = useState<(Layer & { aspect: number })[]>(() => initial.map(l => ({ ...l, aspect: l.pixelWidth ? l.pixelWidth / l.pixelHeight! : l.width / l.height })));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ file: File; key: string }>();
   const urls = useRef<string[]>([]);

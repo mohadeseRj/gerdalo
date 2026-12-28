@@ -1,5 +1,6 @@
 import apiClient from '@/lib/api-client';
 import type { PriceRates } from './priceService';
+import type { Product } from './productService';
 import { authService } from '@/services/auth.service';
 import type { AdminLanguage, VariantChoices } from './catalogAdminService';
 import type { AttributeValue } from './catalogAttributesService';
@@ -46,7 +47,7 @@ export type RawDraft = {
   price_ready?: boolean;
   specifications?: Record<string, string>;
   similar_ids?: number[];
-  extra_photos?: { color_key: string; side: 'back' | 'detail'; media_id: number; file?: RawFile | null }[];
+  extra_photos?: { color_key: string; side: 'back' | 'detail' | 'sample' | 'sample2'; media_id: number; file?: RawFile | null }[];
   model_3d_id?: number | null;
   model_3d?: RawFile | null;
   version?: number;
@@ -81,7 +82,7 @@ export type RawList = {
 };
 export type PublicRawItem = {
   slug: string;
-  variants?: { id: number; color_key: string | null; label: string; stock: number; price: number; ready: boolean }[];
+  variants?: { id: number; color_key: string | null; label: string; stock: number; price: number; ready: boolean; size_key?: string | null; size?: string | null; model?: string | null }[];
   specifications?: Record<string, string>;
   category_defaults?: CategoryDefaults;
   guides?: { name: string; url: string }[];
@@ -131,4 +132,21 @@ export const rawCatalogService = {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
+};
+
+/** Everything the public raw product page shows. */
+export type RawProductPage = PublicRawItem & {
+  id: number;
+  available_locales: string[];
+  variants: NonNullable<PublicRawItem['variants']>;
+  category_path: { name: string; slug: string }[];
+  gallery: { color: string | null; side: 'front' | 'back' | 'detail' | 'sample'; url: string }[];
+  areas: (Pick<RawArea, 'name' | 'width_mm' | 'height_mm' | 'pixel_width' | 'pixel_height' | 'frame'> & { side: 'front' | 'back' | 'detail' })[];
+  specifications: { name: string; value: string }[];
+  size_guide: { text: string; image: string | null } | null;
+  preparation_days: number | null;
+  print_description: string | null;
+  upload: { formats: string[]; maxKb: number; minimum: number; warning: number };
+  samples: Product[];
+  similar: Product[];
 };
