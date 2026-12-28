@@ -183,6 +183,7 @@ final class DesignerProductWorkflow
     {
         $product = DB::transaction(function () use ($request, $action, $data) {
             $product = Product::query()->whereNotNull('review_status')->lockForUpdate()->findOrFail($request->route('product'));
+            abort_if(DB::table('studio_work_products')->where('product_id', $product->id)->exists(), 409);
             $this->checkVersion($product, $data);
             if ($action === 'approve' && $product->review_status === ProductReview::PENDING) {
                 $design = $product->designVersion()->lockForUpdate()->first();
@@ -205,7 +206,8 @@ final class DesignerProductWorkflow
 
     public function ownedProducts(User $owner): Builder
     {
-        return Product::query()->ownedByDesigner($owner->id)->whereNotNull('review_status');
+        return Product::query()->ownedByDesigner($owner->id)->whereNotNull('review_status')
+            ->whereNotIn('id', DB::table('studio_work_products')->select('product_id'));
     }
 
     private function lockOwner(Request $request): User

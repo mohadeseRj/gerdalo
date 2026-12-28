@@ -32,6 +32,9 @@ class ProductShowController {
         if ($product->main_image_url && ! $product->images->contains(fn ($image) => $image->url === $product->main_image_url)) $product->images->prepend((object) ['url' => $product->main_image_url, 'position' => -1, 'is_primary' => true]);
         $product->variants = ProductOffer::variants($product->id, $locale);
         if ($product->ready_configuration !== null) {
+            $product->customization = \Modules\Catalog\Services\StudioPublishing::gallery()
+                ->join('product_models as raw', 'raw.id', 'swp.product_model_id')->where('products.id', $product->id)
+                ->first(['raw.slug as model', 'products.design_version_id as source']);
             $product->color_choices = collect(\Modules\Catalog\Services\CatalogVariantOptions::choices('color'))
                 ->whereIn('key', $product->variants->pluck('color_key')->filter()->unique()->all())->values()
                 ->map(fn (array $color) => [

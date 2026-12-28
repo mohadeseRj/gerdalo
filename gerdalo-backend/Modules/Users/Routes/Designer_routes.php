@@ -51,6 +51,8 @@ Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check
         });
     });
 
+Route::get('api/v1/studio-gallery', [\Modules\Catalog\Http\Controllers\StudioWorkController::class, 'gallery'])->middleware('api');
+Route::get('api/v1/studio-gallery/{id}', [\Modules\Catalog\Http\Controllers\StudioWorkController::class, 'galleryImage'])->whereNumber('id')->middleware('api');
 Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:12,1,designer-login');
     Route::middleware(['auth:api', EnsureDesignerAccess::class])->group(function () {
@@ -60,6 +62,16 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
         Route::get('profile', [DesignerProfileController::class, 'own']);
         Route::put('profile', [DesignerProfileController::class, 'updateOwn']);
         Route::get('dashboard', [DesignerProfileController::class, 'dashboard']);
+        Route::prefix('works')->controller(\Modules\Catalog\Http\Controllers\StudioWorkController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('options', 'options');
+            Route::post('import/{project}', 'import')->whereUuid('project')->middleware('throttle:10,1,studio-import');
+            Route::get('preview/{id}', 'preview')->whereNumber('id');
+            Route::post('/', 'save');
+            Route::get('{id}', 'show')->whereNumber('id');
+            Route::put('{id}', 'save')->whereNumber('id');
+            Route::post('{id}/{action}', 'action')->whereNumber('id')->whereIn('action', ['submit', 'withdraw', 'accept', 'copy', 'delete', 'publish', 'stop']);
+        });
         Route::get('product-types', [DesignerProductTypeController::class, 'available']);
         Route::get('product-models', [DesignerProductController::class, 'choices']);
         Route::get('product-attributes', [DesignerProductController::class, 'attributeFields']);

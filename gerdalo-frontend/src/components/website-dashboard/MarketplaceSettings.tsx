@@ -24,6 +24,7 @@ const labels: Record<string, string> = {
   delivery_days: "پرسش تحویل (روز پس از ارسال)",
   release_days: "آزاد شدن سهم طراح (روز پس از ارسال)",
   response_hours: "پاسخ طراح به کار اختصاصی (ساعت)",
+  design_review_days: "زمان تقریبی پاسخ به درخواست طرح (روز کاری)",
   designer_min: "حداقل ضریب عادی طراح",
   designer_max: "حداکثر ضریب عادی طراح",
   production_min: "حداقل ضریب عادی تولید",

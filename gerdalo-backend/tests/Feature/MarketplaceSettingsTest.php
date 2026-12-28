@@ -47,6 +47,12 @@ final class MarketplaceSettingsTest extends TestCase
         $admin->givePermissionTo(['settings.view', 'settings.update', 'logs.view']);
         $data = $this->getJson(self::URL)->assertOk()->assertJsonPath('data.values.minimum_payout', null)->json('data');
         $this->assertSame([5], $data['values']['weekly_days_off']);
+        $this->assertSame(2, $data['values']['design_review_days']);
+        foreach ([0, -1, 1.5, 366] as $days) {
+            $invalid = $data;
+            $invalid['values']['design_review_days'] = $days;
+            $this->putJson(self::URL, $invalid)->assertUnprocessable()->assertJsonValidationErrors('design_review_days');
+        }
         $thursday = CarbonImmutable::parse('2026-03-19 12:00:00', 'UTC');
         $this->assertSame('2026-03-21 12:00:00', MarketplaceSettings::addWorkingDays($thursday, 1)->toDateTimeString());
         foreach ([[1, 2, 3, 4, 5, 6, 7], [5, 5], [0]] as $days) {
@@ -70,7 +76,9 @@ final class MarketplaceSettingsTest extends TestCase
         $this->assertSame('2026-03-22 12:00:00', MarketplaceSettings::addWorkingDays($date, 1)->toDateTimeString());
         $data['version']++;
         $data['values']['weekly_days_off'] = ['۶', 5];
-        $this->putJson(self::URL, $data)->assertOk()->assertJsonPath('data.values.weekly_days_off', [5, 6]);
+        $data['values']['design_review_days'] = '۳';
+        $this->putJson(self::URL, $data)->assertOk()->assertJsonPath('data.values.design_review_days', 3)
+            ->assertJsonPath('data.values.weekly_days_off', [5, 6]);
         $this->assertSame('2026-03-22 12:00:00', MarketplaceSettings::addWorkingDays($thursday, 1)->toDateTimeString());
         $this->getJson('/api/fa/v1/webmaster/logs?action=settings.updated')->assertOk();
         $this->expectException(\LogicException::class);

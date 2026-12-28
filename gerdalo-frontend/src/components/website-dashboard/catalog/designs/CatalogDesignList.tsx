@@ -49,6 +49,7 @@ export default function CatalogDesignList() {
   const total = Object.values(data?.counts ?? {}).reduce((sum, count) => sum + count, 0);
   return <Stack gap={2.5}>
     <Typography variant="h4" component="h1">طرح‌ها</Typography>
+    <Button component={Link} href="/grdl-pnl/catalog/designs/queue/" variant="contained">صف بررسی طرح‌های استودیو</Button>
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} sx={{ p: 2 }}>
         <TextField size="small" label="جست‌وجوی عنوان طرح" value={search} onChange={event => {

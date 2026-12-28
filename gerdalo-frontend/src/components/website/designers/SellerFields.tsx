@@ -6,6 +6,7 @@ import apiClient, { ApiError } from '@/lib/api-client';
 import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
 import { auth, type Fields, type FormState, type Guide } from '@/services/sellerService';
 import SellerFiles from './SellerFiles';
+import { JalaliDatePicker } from '@/components/common/JalaliDatePicker';
 
 export const stepFields = [
   ['first_name', 'last_name', 'national_id', 'birth_date', 'document', 'identity_file'],
@@ -46,6 +47,12 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
   const text = (key: string, required = true, max = 100) => {
     const number = numerical.includes(key);
     const value = String(fields[key] ?? '');
+    if (key === 'birth_date' && locale === 'fa') {
+      return <Box id={key} key={key}>
+        <JalaliDatePicker label={t(key)} value={value} size="medium" disabled={form.locked.includes(key)}
+          onChange={date => change(key, date)} error={!!error(key)} helperText={error(key)} />
+      </Box>;
+    }
     const displayed = number && locale === 'fa' ? value.replace(/[0-9]/g, c => String.fromCharCode(1776 + Number(c))) : value;
     return <TextField key={key} id={key} name={key} label={t(key)} required={required} fullWidth value={displayed}
       multiline={key === 'address_line' || key === 'bio'} minRows={key === 'address_line' || key === 'bio' ? 3 : undefined}

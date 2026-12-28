@@ -26,7 +26,8 @@ class WebsiteMenuBadgesController extends BaseApiController
             'products' => $user->can('designers.products.view') ? \Modules\Catalog\Models\Product::where('review_status', 'pending_review')->count() : 0,
             'designs' => $user->can('designers.designs.view') ? \Modules\Catalog\Models\DesignVersion::whereNull('review_status')
                 ->where('version', \Illuminate\Support\Facades\DB::table('design_versions as v')->selectRaw('MAX(v.version)')
-                    ->whereColumn('v.design_id', 'design_versions.design_id'))->count() : 0,
+                    ->whereColumn('v.design_id', 'design_versions.design_id'))->count()
+                + \Modules\Catalog\Models\StudioWork::where('status', 'pending_review')->count() : 0,
         ];
 
         return $this->successResponse(

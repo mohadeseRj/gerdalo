@@ -15,6 +15,7 @@ import { validQuantity } from '@/lib/product-quantity';
 export default function ProductDetailView({ product }: { product: ProductDetail }) {
   const t = useTranslations('common.productDetail');
   const list = useTranslations('common.products');
+  const studio = useTranslations('studio');
   const locale = useLocale();
   const [active, setActive] = useState(0);
   const [pickedColor, setPickedColor] = useState<string | null>(product.color_key ?? null);
@@ -110,6 +111,9 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
           <Typography variant="h5">{selectedVariant ? price(selectedVariant.unit_price) : product.final_price === null ? list('unpriced') : price(product.final_price)}</Typography>
           {product.is_purchasable && <Typography variant="caption">{pricing('estimate')}</Typography>}
           <Chip label={product.is_purchasable ? t('available') : product.price_incomplete ? pricing('incomplete') : t('unavailable')} />
+          {product.customization && <Button component={Link} href={'/editor/?model=' + encodeURIComponent(product.customization.model) + '&source=' + product.customization.source}>
+            {studio('customize')}
+          </Button>}
         </Stack>
         {product.description && (
           <Typography component="div" className="product-description" sx={{

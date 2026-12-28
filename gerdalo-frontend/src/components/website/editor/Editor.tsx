@@ -25,7 +25,7 @@ import Gallery from './Gallery';
 import { Preview, type Output } from './Preview';
 import Surface from './Surface';
 
-type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean };
+type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number };
 const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
 type Panel = keyof typeof icons | 'more' | 'edit';
 const panels = Object.keys(icons) as (keyof typeof icons)[];
@@ -72,7 +72,7 @@ export default function Editor(props: Props) {
         const list = await request<Project[]>();
         if (cancelled) return;
         setProjects(list);
-        if (!props.project && !props.resume && list.length && !start) return;
+        if (!props.project && !props.resume && !props.source && list.length && !start) return;
       }
       if (props.project || props.resume) {
         const local = props.resume || owner ? await pending() : undefined;
@@ -109,8 +109,19 @@ export default function Editor(props: Props) {
         }
       } else if (props.initial) {
         const model = await load(props.initial);
+        const pages: Layer[][] = model.areas.map(() => []);
+        if (props.source) {
+          const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+          const response = await fetch(api + '/v1/studio-gallery/' + props.source, { signal: controller.signal, cache: 'no-store' });
+          if (!response.ok) throw new Error();
+          const image = new Image();
+          image.src = URL.createObjectURL(await response.blob());
+          await image.decode();
+          pages[0].push({ ...layer('image', model.name, model.areas[0], image.naturalWidth / image.naturalHeight),
+            src: image.src, pixelWidth: image.naturalWidth, pixelHeight: image.naturalHeight });
+        }
         if (!cancelled) setDesign({ model, variant: model.variants.find(v => v.id === props.variantId) ?? model.variants.find(v => v.stock > 0) ?? model.variants[0],
-          pages: model.areas.map(() => []) });
+          pages, source: props.source });
       }
     }
     setBusy(true);
@@ -122,7 +133,7 @@ export default function Editor(props: Props) {
       }
     }).finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; controller.abort(); };
-  }, [locale, props.initial, props.models, props.variantId, props.sample, props.art, props.project, props.resume, retry, load, studioText, t, loading, owner, start]);
+  }, [locale, props.initial, props.models, props.variantId, props.sample, props.art, props.project, props.resume, props.source, retry, load, studioText, t, loading, owner, start]);
   async function pick(slug: string) {
     setBusy(true);
     setError(false);
@@ -246,11 +257,11 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     if (!variant.ready || !variant.stock || !online) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      prices.quote([{ variant_id: variant.id, quantity: 1, areas: areas ? areas.split(',').map(Number) : [] }], controller.signal)
+      prices.quote([{ variant_id: variant.id, quantity: 1, areas: areas ? areas.split(',').map(Number) : [], design_ids: design.source ? [design.source] : [] }], controller.signal)
         .then(r => setPrice(r.lines[0])).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [areas, online, variant]);
+  }, [areas, online, variant, design.source]);
   useEffect(() => {
     setReady(!src);
     if (!src) return;

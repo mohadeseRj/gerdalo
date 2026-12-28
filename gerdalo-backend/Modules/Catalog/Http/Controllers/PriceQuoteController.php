@@ -59,6 +59,9 @@ final class PriceQuoteController
             $rates[$model->id] ??= $tables->current($model);
             $row = $tables->row($model, $source, $rates[$model->id], $item['quantity'],
                 $product?->design_version_id ? $product->design_factor : null, $product?->design_version_id);
+            if ($product?->design_version_id) {
+                $row['designs'][$product->design_version_id]['partners'] = \Modules\Catalog\Services\StudioPublishing::productShares($product->id);
+            }
             if (isset($item['areas'])) {
                 $row['print'] = [];
                 foreach (array_unique($item['areas']) as $area) {
@@ -73,7 +76,10 @@ final class PriceQuoteController
                     ->whereExists(fn ($q) => $q->selectRaw('1')->from('designer_product_models')
                         ->whereColumn('product_id', 'products.id')->where('product_model_id', $model->id))->first();
                 abort_unless($art, 422);
-                $row['designs'][$id] = ['factor' => $art->design_factor];
+                $studio = DB::table('studio_work_products')->where('product_id', $art->id)->first();
+                abort_if($studio && !$studio->customizable, 422);
+                $row['designs'][$id] = ['factor' => $art->design_factor,
+                    'partners' => \Modules\Catalog\Services\StudioPublishing::productShares($art->id)];
             }
             $rows[] = $row;
             $discounts[] = (int) ($activeDiscount->active_discount ?? 0);

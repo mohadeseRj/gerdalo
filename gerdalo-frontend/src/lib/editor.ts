@@ -25,7 +25,7 @@ export type Layer = {
   pixelWidth?: number; pixelHeight?: number; flipX?: boolean; flipY?: boolean;
   crop?: { left: number; right: number; top: number; bottom: number };
 };
-export type Design = { model: Model; variant: Variant; pages: Layer[][]; approved?: boolean };
+export type Design = { model: Model; variant: Variant; pages: Layer[][]; approved?: boolean; source?: number };
 export const limit = 20;
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const ratio = (a: Area) => a.width_mm && a.height_mm ? a.width_mm / a.height_mm : 1;

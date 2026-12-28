@@ -120,14 +120,14 @@ export async function designBlob(endpoint: string, signal?: AbortSignal) {
   return response.blob();
 }
 
-export function uploadDesign(file: File, productType: string, design: number | null, onProgress: (progress: number) => void, signal: AbortSignal, submitForReview = true) {
+export function uploadDesign(file: File, productType: string, design: number | null, onProgress: (progress: number) => void, signal: AbortSignal, submitForReview = true, endpoint = designsEndpoint) {
   return new Promise<DesignVersion>((resolve, reject) => {
     const request = new XMLHttpRequest();
     const payload = new FormData();
     payload.append("file", file);
     if (!submitForReview) payload.append("submit_for_review", "0");
     if (!design) payload.append("product_type", productType);
-    request.open("POST", apiOrigin + (design ? `${designsEndpoint}/${design}/versions` : designsEndpoint));
+    request.open("POST", apiOrigin + (design ? `${endpoint}/${design}/versions` : endpoint));
     request.responseType = "json";
     request.setRequestHeader("Accept", "application/json");
     const token = authService.getToken();

@@ -19,6 +19,7 @@ final class AdminDesignerProductReviewController extends Controller
     {
         $filters = $request->validated();
         $query = Product::query()->where('review_status', $filters['status'] ?? ProductReview::PENDING)
+            ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('studio_work_products')->select('product_id'))
             ->with(['productModel:id,product_type', 'designer:id,first_name,last_name']);
         if (isset($filters['designer_id'])) $query->where('designer_id', $filters['designer_id']);
         if (isset($filters['from'])) $query->whereDate('review_submitted_at', '>=', $filters['from']);
@@ -44,6 +45,7 @@ final class AdminDesignerProductReviewController extends Controller
     public function show(Request $request, int $product): JsonResponse
     {
         $owner = Product::query()->whereNotNull('review_status')
+            ->whereNotIn('id', \Illuminate\Support\Facades\DB::table('studio_work_products')->select('product_id'))
             ->with('designer:id,first_name,last_name')->findOrFail($product);
         $item = (new DesignerProductResource($owner))->resolve($request);
 

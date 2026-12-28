@@ -5,6 +5,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, IconButton, Lin
 import { DeleteOutline } from '@mui/icons-material';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
+import { useAuth } from '@/contexts/AuthContext';
 import { fileUrl, request, type Project } from './projects';
 
 function Thumbnail({ project }: { project: Project }) {
@@ -30,6 +31,8 @@ export default function Gallery({ projects, setProjects, embedded = false }: {
   projects: Project[]; setProjects: (projects: Project[]) => void; embedded?: boolean;
 }) {
   const t = useTranslations('common.editor');
+  const offer = useTranslations('studio');
+  const { user } = useAuth();
   const locale = useLocale();
   const studio = useTranslations('common.website.home.studio');
   const [target, setTarget] = useState<Project>();
@@ -79,6 +82,8 @@ export default function Gallery({ projects, setProjects, embedded = false }: {
       </Stack>
       <Stack direction="row" flexWrap="wrap" gap={1}>
         <Button component={Link} href={'/editor/?project=' + p.id} variant="contained">{t('continue')}</Button>
+        {!embedded && user?.can_sell && p.snapshot?.items.some(item => item.pages.some(page => page.length)) &&
+          <Button component={Link} href={'/studio/designs/new/?project=' + p.id}>{offer('offer')}</Button>}
         <Button disabled={busy || projects.length >= 5} onClick={() => change(p, 'copy')}>{t('copy')}</Button>
         <Button onClick={() => setRename(p)}>{t('rename')}</Button>
         <IconButton aria-label={t('remove')} onClick={() => setTarget(p)}><DeleteOutline /></IconButton>

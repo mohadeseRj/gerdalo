@@ -205,13 +205,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (isStudioRoute(normalizedPath)) {
-    const url = request.nextUrl.clone();
     if (!isAuthenticated) return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);
     if (userTypeFromToken === "admin") return redirectHome(request, locale);
-    if (locale !== "fa") {
-      url.pathname = localizePath(normalizedPath, "fa");
-      return NextResponse.redirect(url, 308);
-    }
+    if (locale !== "fa") return createMiddleware(routing)(request);
     return servePersianRoute(request, normalizedPath, hasLocale);
   }
 

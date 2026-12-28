@@ -41,11 +41,10 @@ final class MarketplaceSettingsController extends Controller
             'version' => 'required|integer',
             'values' => 'required|array:'.implode(',', array_keys(MarketplaceSettings::DEFAULTS)),
         ]);
-        $values = $this->validateValues($data['values']);
-
-        DB::transaction(function () use ($request, $data, $values, $log) {
+        DB::transaction(function () use ($request, $data, $log) {
             $old = MarketplaceSettings::read(true);
             abort_if($old['version'] !== (int) $data['version'], 409);
+            $values = $this->validateValues($data['values'] + ['design_review_days' => $old['values']['design_review_days']]);
             $changes = $log->buildChangesMeta($old['values'], $values);
             if (!$changes) {
                 return;
@@ -63,6 +62,7 @@ final class MarketplaceSettingsController extends Controller
     private function validateValues(array $values): array
     {
         $rules = [
+            'design_review_days' => 'required|integer|between:1,365',
             'cancellation_type' => 'required|in:fixed,percent',
             'weekly_days_off' => 'present|array|list|max:6',
             'weekly_days_off.*' => 'required|integer|between:1,7|distinct',

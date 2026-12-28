@@ -145,6 +145,7 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
   const province = locations.find(p => p.id === Number(fields.province_id));
   function display(key: string) {
     const value = fields[key];
+    if (key === 'birth_date' && typeof value === 'string' && value) return date(value);
     if (key === 'province_id' && province) return locationName(province, locale);
     if (key === 'city_id') {
       const city = province?.cities.find(c => c.id === Number(value));

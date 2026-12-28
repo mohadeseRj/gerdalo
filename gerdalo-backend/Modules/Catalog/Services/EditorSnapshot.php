@@ -14,7 +14,8 @@ final class EditorSnapshot
             'current' => 'required|integer|between:0,4',
             'area' => 'required|integer|between:0,19',
             'items' => 'required|list|array|min:1|max:5',
-            'items.*' => 'array:slug,variant,pages,sample,approved',
+            'items.*' => 'array:slug,variant,pages,sample,approved,source',
+            'items.*.source' => 'nullable|integer',
             'items.*.slug' => 'nullable|string|max:200',
             'items.*.sample' => 'nullable|in:tshirt,mug,tote,phone,sweatshirt',
             'items.*.variant' => 'required|integer|min:0',
@@ -50,6 +51,10 @@ final class EditorSnapshot
             if ($item['slug'] ?? null) {
                 $model = ProductModel::publishedRaw()->where('slug', $item['slug'])->first();
                 abort_unless($model && $model->variants()->whereKey($item['variant'])->exists(), 422);
+                if (isset($item['source'])) {
+                    abort_unless(StudioPublishing::gallery()->where('products.design_version_id', $item['source'])
+                        ->where('swp.product_model_id', $model->id)->exists(), 422);
+                }
                 $areas = DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->orderBy('position')
                     ->get(['name', 'width_mm', 'height_mm', 'pixel_width', 'pixel_height'])->all();
                 abort_unless(count($item['pages']) === max(1, count($areas)), 422);

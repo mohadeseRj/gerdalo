@@ -28,7 +28,7 @@ final class CatalogDesignController
             'designer_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', Rule::in(DesignVersion::REVIEW_STATES)],
         ]);
-        $query = DesignVersion::query()
+        $query = DesignVersion::query()->whereNotIn('id', \Modules\Catalog\Models\StudioWork::query()->select('draft->file')->whereNotNull('draft->file'))
             ->where('version', DB::table('design_versions as v')->selectRaw('MAX(v.version)')->whereColumn('v.design_id', 'design_versions.design_id'))
             ->when(isset($filters['designer_id']), fn ($versions) => $versions
                 ->whereHas('design', fn ($designs) => $designs->ownedByDesigner($filters['designer_id'])));

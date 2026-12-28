@@ -33,7 +33,7 @@ final class DesignFiles
         try {
             return DB::transaction(function () use ($owner, $policy, $file, $existing, $metadata, $preview, $disk, $original, $thumbnail, $submitForReview) {
                 $owner = User::query()->lockForUpdate()->findOrFail($owner->id);
-                $this->terms->ensureCanSubmit($owner);
+                if ($submitForReview) $this->terms->ensureCanSubmit($owner);
                 $current = DesignerProductType::query()->lockForUpdate()->findOrFail($policy->getKey());
                 abort_unless((int) $current->version === (int) $policy->version, 409);
                 $design = $existing

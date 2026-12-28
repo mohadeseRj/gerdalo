@@ -50,6 +50,14 @@ final class DesignerApiContractTest extends TestCase
             'PUT profile' => null,
             'GET|HEAD terms' => null,
             'POST terms' => 'permission:designer.terms.accept',
+            'GET|HEAD works' => null,
+            'GET|HEAD works/options' => null,
+            'GET|HEAD works/preview/{id}' => null,
+            'GET|HEAD works/{id}' => null,
+            'POST works' => null,
+            'PUT works/{id}' => null,
+            'POST works/{id}/{action}' => null,
+            'POST works/import/{project}' => 'throttle:10,1,studio-import',
         ];
         foreach (['collections', 'tags'] as $resource) {
             $expected += [
@@ -74,7 +82,8 @@ final class DesignerApiContractTest extends TestCase
             if (! str_starts_with($path, 'auth/')) {
                 $middleware[] = 'auth:api';
                 $middleware[] = \Modules\Users\Http\Middleware\EnsureDesignerAccess::class;
-                $protected[] = [explode('|', $methods)[0], self::URL.preg_replace('/\{\w+\}/', '1', $path)];
+                $url = str_replace(['{action}', '{project}'], ['submit', '00000000-0000-4000-8000-000000000001'], $path);
+                $protected[] = [explode('|', $methods)[0], self::URL.preg_replace('/\{\w+\}/', '1', $url)];
             }
             if ($extra !== null) {
                 $middleware[] = $extra;

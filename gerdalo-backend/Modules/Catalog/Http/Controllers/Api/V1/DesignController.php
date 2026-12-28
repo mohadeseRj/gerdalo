@@ -68,6 +68,7 @@ final class DesignController extends Controller
         $version = DB::transaction(function () use ($request, $design) {
             $version = $design->versions()->lockForUpdate()->findOrFail($request->route('version'));
             abort_unless($version->review_status === 'draft', 409);
+            abort_if(\Modules\Catalog\Models\StudioWork::where('draft->file', $version->id)->exists(), 409);
             $version->update(['review_status' => null]);
             \Modules\Users\Notifications\NoticePublisher::admins('admin_review');
 
@@ -97,6 +98,7 @@ final class DesignController extends Controller
             $policy = $configure ? DesignerProductType::query()->lockForUpdate()->findOrFail($design->product_type) : null;
             $version = $design->versions()->lockForUpdate()->findOrFail($request->route('version'));
             abort_unless($version->review_status === $before, 409);
+            abort_if(\Modules\Catalog\Models\StudioWork::where('draft->file', $version->id)->exists(), 409);
             $data = $request->validate($rules);
             if ($policy) {
                 $settings->save($version, $policy, $data);

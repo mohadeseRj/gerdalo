@@ -14,7 +14,7 @@ import DesignPreview from "@/components/panel/DesignPreview";
 import DesignUpload from "@/components/designer/products/DesignUpload";
 import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
-import { estimatedProductPrices, productSteps, stepForProductField } from "@/lib/designer-product-form";
+import { productSteps, stepForProductField } from "@/lib/designer-product-form";
 import {
   designerAttributePath, designsEndpoint, getProductOptions, getTypePolicies, saveDesignerProduct, saveDesignerProductTaxonomies, submitDesign, submitDesignerProduct,
   type Design, type DesignVersion, type ModelOption, type Paged, type ProductDetail, type ProductForm, type TypePolicy,
@@ -69,7 +69,6 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
   const chosenVersion = versions.find(item => item.id === form.design_version_id);
   const priced = models.filter(model => model.price_ready && form.model_ids.includes(model.id));
   const legacy = models.filter(model => !model.price_ready && form.model_ids.includes(model.id));
-  const priceEstimate = estimatedProductPrices(legacy, form.model_ids, form.share_toman);
   const [estimates, setEstimates] = useState<ModelOption[]>([]);
   const dirty = JSON.stringify(form) !== baseline || unuploaded;
   const previous = JSON.parse(baseline) as ProductForm;
@@ -295,33 +294,6 @@ export default function DesignerProductForm({ initial }: { initial?: ProductDeta
             model.variants.map(item => <Typography key={item.id}>{model.name} · {item.name} — {format.number(item.estimate?.unit ?? 0)} / {format.number(item.estimate?.design ?? 0)}</Typography>))}
         </Stack>}
         {legacy.length > 0 && <Alert severity="warning">{pricing("incomplete")}</Alert>}
-        {legacy.length > 0 && <>
-        {policy && policy.share_max_toman > policy.share_min_toman && <Slider aria-label={t("productFields.share_toman")} disabled={disabled}
-          min={policy.share_min_toman} max={policy.share_max_toman} step={policy.share_max_toman - policy.share_min_toman >= 10000 ? 1000 : 1}
-          value={form.share_toman ?? policy.share_min_toman} valueLabelDisplay="auto" valueLabelFormat={value => format.number(value)}
-          onChange={(_, value) => patch({ share_toman: Array.isArray(value) ? value[0] : value })} sx={{ mx: 1, width: "auto" }} />}
-        <TextField id="designer-product-share" label={t("productFields.share_toman")} value={form.share_toman ?? ""} disabled={disabled}
-          error={failed("share_toman")} helperText={policy && t("shareRange", { min: format.number(policy.share_min_toman), max: format.number(policy.share_max_toman) })}
-          slotProps={{ htmlInput: { inputMode: "numeric", pattern: "[0-9]*", dir: "ltr" } }}
-          onChange={event => {
-            const digits = event.target.value
-              .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-              .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-              .replace(/\D/g, "");
-            if (digits === "") return patch({ share_toman: null });
-            const value = Number(digits);
-            if (policy && value > policy.share_max_toman) return;
-            patch({ share_toman: value });
-          }}
-          onBlur={() => {
-            if (policy && form.share_toman !== null && form.share_toman < policy.share_min_toman) patch({ share_toman: policy.share_min_toman });
-          }} />
-        {priceEstimate.length > 0 && <Box component="ul" sx={{ my: 0 }}>
-          {priceEstimate.map(price => <li key={price.id}>{t("estimatedPrice", {
-            label: price.label, base: format.number(price.base), total: format.number(price.total),
-          })}</li>)}
-        </Box>}
-        </>}
       </>}
       {at(4) && <Stack spacing={2}>
         <PanelLanguageTabs id={languageTabsId} label={t("profileLanguages")} active={language} languages={languages} onChange={setLanguage} />

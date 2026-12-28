@@ -34,6 +34,26 @@ Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:adm
 require __DIR__.'/PublicDesigner_routes.php';
 
 Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin'])->prefix('api/v1/admin')->group(function () {
+    Route::prefix('studio-works')->middleware('permission:designers.designs.view')
+        ->controller(\Modules\Catalog\Http\Controllers\StudioWorkController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('preview/{id}', 'preview')->whereNumber('id');
+            Route::get('{id}', 'show')->whereNumber('id');
+            Route::post('{id}/decision', 'decide')->whereNumber('id');
+            Route::post('{id}/control', 'control')->whereNumber('id');
+            Route::post('topics', 'topics')->middleware('permission:panel.content.update');
+            Route::get('topics', 'topicList')->middleware('permission:panel.content.update');
+            Route::prefix('brand')->middleware('permission:catalog.products.create')
+                ->controller(\Modules\Catalog\Http\Controllers\StudioBrandController::class)->group(function () {
+                    Route::get('terms', 'terms');
+                    Route::post('activate', 'activate')->middleware('permission:catalog.products.publish');
+                    Route::post('upload', 'upload')->middleware('throttle:10,1,studio-brand-upload');
+                    Route::get('options', 'options');
+                    Route::post('/', 'save');
+                    Route::put('{id}', 'save')->whereNumber('id');
+                    Route::post('{id}/submit', 'submit')->whereNumber('id');
+                });
+        });
     Route::middleware('permission:designers.products.view')->group(function () {
         Route::get('designer-products', [AdminDesignerProductReviewController::class, 'index']);
         Route::get('designer-products/{product}', [AdminDesignerProductReviewController::class, 'show'])->whereNumber('product');

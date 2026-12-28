@@ -23,6 +23,7 @@ final class MarketplaceSettings
         'delivery_days' => 10,
         'release_days' => 15,
         'response_hours' => 24,
+        'design_review_days' => 2,
         'designer_min' => '0',
         'designer_max' => '3',
         'production_min' => '0.7',
@@ -51,12 +52,12 @@ final class MarketplaceSettings
         ];
     }
 
-    public static function addWorkingDays(CarbonImmutable $start, int $days): CarbonImmutable
+    public static function addWorkingDays(CarbonImmutable $start, int $days, ?array $values = null): CarbonImmutable
     {
         if ($days < 0) {
             throw new \InvalidArgumentException('Days must be non-negative.');
         }
-        $values = self::read()['values'];
+        $values ??= self::read()['values'];
         $holidays = array_flip($values['holidays']);
         $weekly = array_flip($values['weekly_days_off']);
         $date = $start->setTimezone('Asia/Tehran');
