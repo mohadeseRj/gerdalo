@@ -19,6 +19,11 @@ import OfflineNotice from "@/components/common/OfflineNotice";
 import Section from "@/components/website/ds/Section";
 import { useRouter } from "@/i18n/routing";
 
+/** بخش‌هایی که ظاهر پیشین را نگه می‌دارند؛ قاب در چیدمان اثری ندارد. */
+function Classic({ children }: { children: React.ReactNode }) {
+  return <div data-ui="classic" style={{ display: "contents" }}>{children}</div>;
+}
+
 function SectionSkeleton() {
   const t = useTranslations("common.products");
   return <Section sx={{ py: { xs: 3, md: 5 } }}>
@@ -68,13 +73,13 @@ export default function HomePageClient({ content, data, designs, preview }: {
         "& .MuiTypography-root, & .MuiButton-root": { fontFamily: "var(--fontFamily)" },
       }}>
       {preview && <Alert severity="info" sx={{ position: "fixed", top: 80, insetInlineStart: 16, zIndex: "snackbar" }}>پیش‌نمایش پیش‌نویس</Alert>}
-      <HeroSection content={content?.hero} />
+      <Classic><HeroSection content={content?.hero} /></Classic>
       <StepsSection steps={content?.steps} />
-      <StudioComboSection content={content?.studio} />
+      <Classic><StudioComboSection content={content?.studio} /></Classic>
       <Suspense fallback={<SectionSkeleton />}><Catalog promise={data} /></Suspense>
-      <Suspense fallback={<SectionSkeleton />}><Popular promise={designs} /></Suspense>
+      <Classic><Suspense fallback={<SectionSkeleton />}><Popular promise={designs} /></Suspense></Classic>
       <DesignerInvitation content={content?.invitation} />
-      <Suspense fallback={<SectionSkeleton />}><Posts promise={data} /></Suspense>
+      <Classic><Suspense fallback={<SectionSkeleton />}><Posts promise={data} /></Suspense></Classic>
       <OfflineNotice />
     </Box>
   );

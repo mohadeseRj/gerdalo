@@ -289,6 +289,7 @@ export default function ContactForm() {
   return (
     <Box
       component="form"
+      data-ui="classic"
       onSubmit={handleSubmit}
       noValidate
       dir={dir}

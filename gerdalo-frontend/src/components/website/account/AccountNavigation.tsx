@@ -33,7 +33,7 @@ export default function AccountNavigation({ fullWidth = false, onSelect }: { ful
   const { user, isAuthenticated, logout } = useAuth();
   const { unreadCount } = useMarketplaceNotifications();
   const [leaving, setLeaving] = useState(false);
-  const rowSx = fullWidth ? { borderRadius: 0, minHeight: 56, px: 3 } : { borderRadius: 2 };
+  const rowSx = fullWidth ? { borderRadius: 0, minHeight: 56, px: 3 } : { borderRadius: "var(--radius-sm)" };
 
   async function handleLogout() {
     setLeaving(true);

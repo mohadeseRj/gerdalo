@@ -92,7 +92,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ activeLocales }) =>
   const menuId = "header-language-menu";
 
   return (
-    <Box ref={rootRef} sx={{ position: "relative" }}>
+    <Box ref={rootRef} data-ui="classic" sx={{ position: "relative" }}>
       <Box
         component="button"
         type="button"

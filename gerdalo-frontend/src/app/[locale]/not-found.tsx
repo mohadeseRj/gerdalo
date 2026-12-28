@@ -12,7 +12,7 @@ export default function NotFound() {
   const appT = useTranslations("common.app.images");
 
   return (
-    <>
+    <div data-ui="classic" style={{ display: "contents" }}>
       <Box
         sx={{
           py: { xs: "50px", md: "70px" },
@@ -53,6 +53,6 @@ export default function NotFound() {
           </Link>
         </Box>
       </Box>
-    </>
+    </div>
   );
 }

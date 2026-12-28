@@ -2,6 +2,41 @@ import type { Components, Theme } from "@mui/material/styles";
 
 /** Alert, Skeleton, IconButton defaults for the public website theme. */
 export const websiteFeedbackOverrides = {
+  MuiPaper: {
+    styleOverrides: {
+      rounded: {
+        borderRadius: "var(--radius-md)",
+      },
+    },
+  },
+
+  MuiCard: {
+    styleOverrides: {
+      root: {
+        borderRadius: "var(--radius-lg)",
+      },
+    },
+  },
+
+  MuiMenu: {
+    styleOverrides: {
+      paper: {
+        boxShadow: "var(--shadow-float)",
+      },
+      list: {
+        padding: 6,
+      },
+    },
+  },
+
+  MuiMenuItem: {
+    styleOverrides: {
+      root: {
+        borderRadius: "calc(var(--radius-md) - 6px)",
+      },
+    },
+  },
+
   MuiAlert: {
     defaultProps: {
       variant: "standard",
@@ -98,8 +133,11 @@ export const websiteFeedbackOverrides = {
     styleOverrides: {
       paper: {
         borderRadius: "var(--radius-lg)",
-        boxShadow: "var(--shadow-card)",
+        boxShadow: "var(--shadow-float)",
         backgroundImage: "none",
+      },
+      paperFullScreen: {
+        borderRadius: 0,
       },
     },
   },

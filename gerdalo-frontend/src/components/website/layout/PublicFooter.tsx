@@ -219,6 +219,7 @@ export default function PublicFooter() {
   return (
     <Box
       component="footer"
+      data-ui="classic"
       sx={{
         width: "100%",
         mb: 0,

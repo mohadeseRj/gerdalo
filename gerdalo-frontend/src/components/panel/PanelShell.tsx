@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
 import PanelSidebar, { type PanelNavigation } from "./PanelSidebar";
 import PanelHeader from "./PanelHeader";
 import PanelFooter from "./PanelFooter";
@@ -21,6 +22,8 @@ export default function PanelShell({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const mobile = useMediaQuery("(max-width: 1199px)");
   const t = useTranslations("common.navbar");
+  // بلاگ پنل ظاهر پیشین را نگه می‌دارد.
+  const classicLook = usePathname()?.includes("/grdl-pnl/blog");
   const toggleActive = () => {
     if (mobile && active) toggleRef.current?.focus();
     setActive(value => !value);
@@ -58,7 +61,7 @@ export default function PanelShell({
         toggleLabel={t("tooltips.hideShow")}
         onNavigate={closeOnNavigate && mobile ? () => closeSidebar(true) : undefined} />
       <div className="main-content">
-        <main className="main-content-body" style={{ marginBottom: "2rem" }}>{children}</main>
+        <main className="main-content-body" data-ui={classicLook ? "classic" : undefined} style={{ marginBottom: "2rem" }}>{children}</main>
         <PanelFooter />
       </div>
     </div>

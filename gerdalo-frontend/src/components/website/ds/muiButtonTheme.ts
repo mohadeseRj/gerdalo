@@ -49,7 +49,7 @@ export const websiteButtonOverrides = {
       letterSpacing: 0,
       textTransform: "none",
 
-      borderRadius: 12,
+      borderRadius: "var(--radius-button)",
 
       // اولویت کافی در برابر استایل داخلی variantهای MUI
       "&&": {
@@ -59,7 +59,7 @@ export const websiteButtonOverrides = {
         border: "1px solid var(--btn-border)",
         boxShadow: "none",
 
-        transition: "background-color 160ms ease, border-color 160ms ease, transform 120ms ease",
+        transition: "background-color 200ms var(--ease-soft), border-color 200ms var(--ease-soft), transform 160ms var(--ease-soft)",
 
         "@media (hover: hover)": {
           "&:hover": {
@@ -107,7 +107,7 @@ export const websiteButtonOverrides = {
       padding: "6px 14px",
       fontSize: 12.5,
       gap: 6,
-      borderRadius: 10,
+      borderRadius: "var(--radius-button-sm)",
 
       "& .MuiButton-startIcon, & .MuiButton-endIcon": {
         fontSize: 16,
@@ -129,7 +129,7 @@ export const websiteButtonOverrides = {
       padding: "13px 28px",
       fontSize: 15,
       gap: 10,
-      borderRadius: 14,
+      borderRadius: "var(--radius-button-lg)",
 
       "& .MuiButton-startIcon, & .MuiButton-endIcon": {
         fontSize: 20,

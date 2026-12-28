@@ -139,7 +139,20 @@ export function createDashboardTheme(
     fontSize: 12.3,
   },
   components: {
-    MuiButton: muiButtonIconOverrides,
+    MuiButton: {
+      styleOverrides: {
+        ...muiButtonIconOverrides.styleOverrides,
+        root: { ...muiButtonIconOverrides.styleOverrides.root, borderRadius: "var(--panel-radius-control)" },
+      },
+    },
+    MuiPaper: { styleOverrides: { rounded: { borderRadius: "var(--panel-radius-card)" } } },
+    MuiDialog: {
+      styleOverrides: {
+        paper: { borderRadius: "var(--panel-radius-dialog)" },
+        paperFullScreen: { borderRadius: 0 },
+      },
+    },
+    MuiOutlinedInput: { styleOverrides: { root: { borderRadius: "var(--panel-radius-control)" } } },
     MuiAccordionSummary: {
       styleOverrides: {
         root: ({ theme }) => ({
