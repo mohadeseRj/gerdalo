@@ -131,6 +131,14 @@ final class StorefrontListing
             },
             ['published', 'desc'], ['id', 'desc'],
         ])->values();
+        // Home rail of /products: purchasable only, at most three designs per designer, twelve cards.
+        if ($request->query('hub') === '1') {
+            $perDesigner = [];
+            $list = $list->filter(function ($card) use (&$perDesigner) {
+                if (!$card->is_purchasable) return false;
+                return $this->type !== 'design' || ($perDesigner[$card->designer_id] = ($perDesigner[$card->designer_id] ?? 0) + 1) <= 3;
+            })->take(12)->values();
+        }
         $last = max(1, (int) ceil($list->count() / 24));
         $page = max(1, min($last, $this->number($request->query('page')) ?? 1));
         $items = $list->forPage($page, 24)->values();
@@ -226,6 +234,7 @@ final class StorefrontListing
         return $query->get()->map(function ($row) {
             unset($row->description);
             $row->is_purchasable = (bool) $row->is_purchasable;
+            $row->price_incomplete = (bool) ($row->price_incomplete ?? false);
             $row->final_price = $row->final_price === null ? null : (int) $row->final_price;
             $row->discount_percent = (int) $row->discount_percent;
             $row->has_discount = $row->original_price > $row->final_price;

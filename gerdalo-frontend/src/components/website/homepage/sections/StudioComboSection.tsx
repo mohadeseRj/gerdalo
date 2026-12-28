@@ -38,10 +38,8 @@ import {
 
 type WizardStep = 1 | 2 | 3;
 
-import { DESIGN_IDS, PRODUCT_IDS, DESIGN_IMAGES, PRODUCT_IMAGES } from './studioImages';
-
-type DesignId = (typeof DESIGN_IDS)[number];
-type ProductId = (typeof PRODUCT_IDS)[number];
+import { defaultStudio } from './studioImages';
+import { mediaUrl, type HomeContent, type StudioDesign, type StudioProduct } from '@/lib/site-content';
 
 function SparkIcon({ size = 16 }: { size?: number }) {
   return (
@@ -68,67 +66,27 @@ function SparkIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function DesignArt({ id, size = 140 }: { id: DesignId; size?: number }) {
+function Artwork({ src, size }: { src: string; size: number }) {
+  const url = mediaUrl(src);
   return (
-    <Box
-      aria-hidden
-      sx={{
-        position: "relative",
-        width: size,
-        height: size,
-      }}>
-      <Image
-        src={DESIGN_IMAGES[id]}
-        alt=""
-        fill
-        sizes={`${size}px`}
-        style={{ objectFit: "contain" }}
-      />
-    </Box>
-  );
-}
-
-function ProductShell({ id, size = 150 }: { id: ProductId; size?: number }) {
-  return (
-    <Box
-      aria-hidden
-      sx={{
-        position: "relative",
-        width: size,
-        height: size,
-      }}>
-      <Image
-        src={PRODUCT_IMAGES[id]}
-        alt=""
-        fill
-        sizes={`${size}px`}
-        style={{ objectFit: "contain" }}
-      />
+    <Box aria-hidden sx={{ position: "relative", width: size, height: size }}>
+      <Image src={url} alt="" fill sizes={`${size}px`} unoptimized={!url.startsWith("/images/")} style={{ objectFit: "contain" }} />
     </Box>
   );
 }
 
 function ProductArt({
-  id,
-  designId,
-  withPrint = false,
+  product,
+  design,
   size = 150,
   animate = false,
 }: {
-  id: ProductId;
-  designId?: DesignId;
-  withPrint?: boolean;
+  product: StudioProduct;
+  design?: StudioDesign;
   size?: number;
   animate?: boolean;
 }) {
-  const printOffset: Record<ProductId, { top: string; left: string; size: number }> = {
-    tshirt: { top: "50%", left: "50%", size: Math.round(size * 0.42) },
-    mug: { top: "48%", left: "37%", size: Math.round(size * 0.38) },
-    phone: { top: "52%", left: "50%", size: Math.round(size * 0.36) },
-    tote: { top: "68%", left: "50%", size: Math.round(size * 0.4) },
-    sweatshirt: { top: "44%", left: "50%", size: Math.round(size * 0.4) },
-  };
-
+  const printSize = Math.round(size * product.size / 100);
   return (
     <Box
       dir="ltr"
@@ -143,14 +101,14 @@ function ProductArt({
             }
           : null),
       }}>
-      <ProductShell id={id} size={size} />
-      {withPrint && designId ? (
+      <Artwork src={product.image} size={size} />
+      {design ? (
         <Box
           dir="ltr"
           style={{
             position: "absolute",
-            top: printOffset[id].top,
-            left: printOffset[id].left,
+            top: `${product.y}%`,
+            left: `${product.x}%`,
             transform: "translate(-50%, -50%)",
           }}
           sx={{ pointerEvents: "none" }}>
@@ -165,7 +123,7 @@ function ProductArt({
                   }
                 : null),
             }}>
-            <DesignArt id={designId} size={printOffset[id].size} />
+            <Artwork src={design.image} size={printSize} />
           </Box>
         </Box>
       ) : null}
@@ -621,13 +579,19 @@ const cardMetaSx = {
   flexShrink: 0,
 } as const;
 
-export default function StudioComboSection() {
+export default function StudioComboSection({ content }: { content?: HomeContent["studio"] }) {
   const t = useTranslations("common.website.home.studio");
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const reducedMotion = useReducedMotion();
-  const [designId, setDesignId] = useState<DesignId>("peony");
-  const [productId, setProductId] = useState<ProductId>("tshirt");
+  const { designs, products } = content ?? defaultStudio(key => t(key));
+  const [designChoice, setDesignId] = useState("peony");
+  const [productChoice, setProductId] = useState("tshirt");
+  // A removed choice falls back to the first item that still exists.
+  const design = designs.find(item => item.id === designChoice) ?? designs[0];
+  const product = products.find(item => item.id === productChoice) ?? products[0];
+  const designId = design?.id ?? "";
+  const productId = product?.id ?? "";
   const [wizardStep, setWizardStep] = useState<WizardStep>(1);
   const [resultReveal, setResultReveal] = useState(0);
   const [stepEnter, setStepEnter] = useState(0);
@@ -666,6 +630,8 @@ export default function StudioComboSection() {
       {t("continue")}
     </Button>
   ) : null;
+
+  if (!design || !product) return null;
 
   return (
     <Box
@@ -743,9 +709,8 @@ export default function StudioComboSection() {
               }}>
               <ResultDecor celebrate={!reducedMotion && resultReveal > 0} />
               <ProductArt
-                id={productId}
-                designId={designId}
-                withPrint
+                product={product}
+                design={design}
                 size={150}
                 animate={!reducedMotion && resultReveal > 0}
               />
@@ -768,7 +733,7 @@ export default function StudioComboSection() {
                     }
                   : null),
               }}>
-              {t("resultCaption", { product: t(`products.${productId}`) })}
+              {t("resultCaption", { product: product.name })}
             </Typography>
 
             <Button
@@ -803,17 +768,17 @@ export default function StudioComboSection() {
                   "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                 }}
                 key={productId}>
-                <ProductArt id={productId} size={150} />
+                <ProductArt product={product} size={150} />
               </Box>
               <ThumbStrip
-                ids={PRODUCT_IDS}
+                ids={products.map(item => item.id)}
                 active={productId}
                 onSelect={setProductId}
                 labelPrev={t("prevProduct")}
                 labelNext={t("nextProduct")}
                 guideEnabled={productGuideActive && !reducedMotion}
                 onInteract={() => setProductGuideActive(false)}
-                renderThumb={(id) => <ProductArt id={id} size={36} />}
+                renderThumb={(id) => <ProductArt product={products.find(item => item.id === id)!} size={36} />}
               />
             </Box>
 
@@ -822,7 +787,7 @@ export default function StudioComboSection() {
                 {t("yourCanvas")}
               </Typography>
               <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
-                {t(`products.${productId}`)}
+                {product.name}
               </Typography>
             </Box>
           </ComboCard>
@@ -849,17 +814,17 @@ export default function StudioComboSection() {
                   "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                 }}
                 key={designId}>
-                <DesignArt id={designId} size={148} />
+                <Artwork src={design.image} size={148} />
               </Box>
               <ThumbStrip
-                ids={DESIGN_IDS}
+                ids={designs.map(item => item.id)}
                 active={designId}
                 onSelect={setDesignId}
                 labelPrev={t("prevDesign")}
                 labelNext={t("nextDesign")}
                 guideEnabled={designGuideActive && !reducedMotion}
                 onInteract={() => setDesignGuideActive(false)}
-                renderThumb={(id) => <DesignArt id={id} size={34} />}
+                renderThumb={(id) => <Artwork src={designs.find(item => item.id === id)!.image} size={34} />}
               />
             </Box>
 
@@ -868,7 +833,7 @@ export default function StudioComboSection() {
                 {t("yourDesign")}
               </Typography>
               <Typography sx={{ m: 0, color: INK, fontSize: 13.5, fontWeight: 700 }}>
-                {t(`designs.${designId}`)}
+                {design.name}
               </Typography>
             </Box>
           </ComboCard>

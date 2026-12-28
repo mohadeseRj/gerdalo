@@ -1,66 +1,61 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Box, Button, Chip, Stack, Typography } from "@mui/material";
-import { SectionError, SectionLoading } from "@/components/common/SectionFeedback";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
 import { useLocale, useTranslations } from "next-intl";
-import { SwiperSlide } from "swiper/react";
 import CatalogListingHero from "@/components/website/ds/CatalogListingHero";
 import Section from "@/components/website/ds/Section";
+import OfflineNotice from "@/components/common/OfflineNotice";
+import { Link } from "@/i18n/routing";
 import ProductCard from "./ProductCard";
 import ProductsHubRow from "./ProductsHubRow";
-import { HubCategoryCard, HubDesignCard } from "./ProductsHubCards";
-import { featuredDesigns, type FeaturedDesignId } from "@/lib/featured-designs";
+import { categoryImage, HubCategoryCard } from "./ProductsHubCards";
 import {
   allProductsPath, bestsellersPath, categoriesPath, categoryProductsPath, dealsPath, designsPath, hubProductParams,
 } from "@/lib/products-hub";
 import { productService, type Category, type Product } from "@/services/productService";
 
-function ProductRowStatus({ message }: { message: string }) {
-  return <Typography role="status" color="text.secondary" sx={{ py: 2, px: 0.5 }}>{message}</Typography>;
-}
+const rows = ["hub-latest", "hub-categories", "hub-designs", "hub-deals"];
+const productCard = (product: Product) => <ProductCard product={product} heading="h3" oneLine />;
 
-function ProductsHubError({ message, onRetry, pending = false }: {
-  message: string;
-  onRetry: () => void;
-  pending?: boolean;
-}) {
-  const t = useTranslations("common.products");
-  return <SectionError message={message} retry={onRetry} retryLabel={t("retry")} pending={pending} />;
-}
-
-function productSlides(products: Product[] | null) {
-  return (products ?? []).map(product => (
-    <SwiperSlide key={product.id}><ProductCard product={product} heading="h3" /></SwiperSlide>
-  ));
-}
-
-function LatestProductsRow({ initial, categories }: { initial: Product[] | null; categories: Category[] }) {
-  const locale = useLocale();
-  const t = useTranslations("common.productsHub");
-  const [categoryId, setCategoryId] = useState("");
-  const [retry, setRetry] = useState(0);
-  const [result, setResult] = useState<Product[] | null>();
-  const useInitial = !categoryId && (!retry || initial !== null);
-  const products = useInitial ? initial : result;
-
+/** Keeps the vertical position in the history entry, for the browser "back" button. */
+function useReturnPosition() {
   useEffect(() => {
-    if (useInitial) return;
-    const request = new AbortController();
-    productService.list(hubProductParams({ categoryId }), request.signal, locale)
-      .then(page => { if (!request.signal.aborted) setResult(page.data); })
-      .catch(() => { if (!request.signal.aborted) setResult(null); });
-    return () => request.abort();
-  }, [categoryId, locale, retry, useInitial]);
+    const y = Number(window.history.state?.hubScroll);
+    const frame = y ? requestAnimationFrame(() => window.scrollTo(0, y)) : 0;
+    const save = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("a")) {
+        window.history.replaceState({ ...window.history.state, hubScroll: window.scrollY }, "");
+      }
+    };
+    document.addEventListener("click", save, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("click", save, true);
+    };
+  }, []);
+}
 
-  const selectCategory = (id: string) => {
-    if (id === categoryId) return;
-    setResult(undefined);
-    setCategoryId(id);
-  };
+export default function ProductsHub({ categories, latest }: {
+  categories: Category[] | null;
+  latest: Product[] | null;
+}) {
+  const t = useTranslations("common.productsHub");
+  const catalog = useTranslations("common.products");
+  const locale = useLocale();
+  const [categoryId, setCategoryId] = useState("");
+  const [empty, setEmpty] = useState<Record<string, boolean>>({});
+  const onEmpty = useCallback((id: string, value: boolean) => {
+    setEmpty(current => !!current[id] === value ? current : { ...current, [id]: value });
+  }, []);
+  useReturnPosition();
 
-  const filters = categories.length > 0 && (
+  // Only categories with a picture and at least one published raw model.
+  const shown = categories?.filter(category => category.raw_count && categoryImage(category)).slice(0, 12);
+  const nothing = rows.every(id => empty[id]);
+  const selected = categories?.find(item => String(item.id) === categoryId);
+
+  const filters = !!categories?.length && (
     <Stack direction="row" role="group" aria-label={t("categoryFilters")} sx={{
       gap: 1, overflowX: "auto", px: 0.5, py: 0.75, mb: 0.75,
       "& .MuiChip-root": { flexShrink: 0, minHeight: 36 },
@@ -70,54 +65,55 @@ function LatestProductsRow({ initial, categories }: { initial: Product[] | null;
       }))].map(({ value, label }) => (
         <Chip key={value} component="button" type="button" label={label} aria-pressed={categoryId === value}
           color={categoryId === value ? "primary" : "default"} variant={categoryId === value ? "filled" : "outlined"}
-          onClick={() => selectCategory(value)} />
+          onClick={() => setCategoryId(value)} />
       ))}
     </Stack>
   );
 
-  return <ProductsHubRow id="hub-latest" title={t("latest")}
-    href={categoryId ? categoryProductsPath(categories.find(item => String(item.id) === categoryId)?.slug ?? "", "ready") : allProductsPath}
-    slides={productSlides(products ?? null)} filters={filters} slideSet={categoryId}
-    status={products === undefined ? (
-      <SectionLoading label={t("loadingProducts")} layout={{ flexDirection: "row", gap: 1.5, overflow: "hidden" }}
-        item={{ flexShrink: 0, width: { xs: "10rem", sm: "12rem" }, height: 190 }} />
-    ) : products === null ? (
-      <ProductsHubError message={t("productError")} onRetry={() => { setResult(undefined); setRetry(value => value + 1); }} />
-    ) : <ProductRowStatus message={t("emptyLatest")} />} />;
-}
-
-export default function ProductsHub({ categories, latest, deals }: {
-  categories: Category[] | null;
-  latest: Product[] | null;
-  deals: Product[] | null;
-}) {
-  const t = useTranslations("common.productsHub");
-  const catalog = useTranslations("common.products");
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const refresh = () => startTransition(() => router.refresh());
-  const designIds = Object.keys(featuredDesigns) as FeaturedDesignId[];
-
   return (
-    <Box sx={{ bgcolor: "var(--paper-0)", pb: { xs: 4, md: 7 } }}>
+    <Box sx={{ bgcolor: "var(--paper-0)", pb: { xs: 12, md: 7 } }}>
       <CatalogListingHero breadcrumb={catalog("breadcrumb")} home={catalog("home")}
         current={catalog("breadcrumbProducts")} title={catalog("title")} subtitle={catalog("subtitle")} />
-      <Section component="div" sx={{ display: "grid", gap: { xs: 2, md: 3 } }}>
-        <LatestProductsRow initial={latest} categories={categories ?? []} />
-        <ProductsHubRow id="hub-categories" title={t("categories")} href={categoriesPath} size="compact"
-          slides={(categories ?? []).map(category => (
-            <SwiperSlide key={category.id}><HubCategoryCard category={category} /></SwiperSlide>
-          ))}
-          status={categories === null ? <ProductsHubError message={t("categoryError")} onRetry={refresh} pending={pending} />
-            : <ProductRowStatus message={t("emptyCategories")} />} />
-        <ProductsHubRow id="hub-designs" title={t("designs")} href={designsPath} size="design"
-          slides={designIds.map(id => <SwiperSlide key={id}><HubDesignCard id={id} /></SwiperSlide>)} />
-        <ProductsHubRow id="hub-bestsellers" title={t("bestsellers")} href={bestsellersPath}
-          slides={[]} status={<ProductRowStatus message={t("emptyBestsellers")} />} />
-        <ProductsHubRow id="hub-deals" title={t("deals")} href={dealsPath} slides={productSlides(deals)}
-          status={deals === null ? <ProductsHubError message={t("productError")} onRetry={refresh} pending={pending} />
-            : <ProductRowStatus message={t("emptyDeals")} />} />
+      <Section component="div" sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: { xs: 2, md: 3 } }}>
+        {nothing && <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+          <Typography mb={1}>{t("allEmpty")}</Typography>
+          <Button component={Link} href="/" variant="soft" sx={{ minHeight: 44 }}>{t("backHome")}</Button>
+        </Paper>}
+        <ProductsHubRow id="hub-latest" cacheKey={`hub-latest-${locale}-${categoryId}`} title={t("latest")}
+          href={selected ? categoryProductsPath(selected.slug, "ready") : allProductsPath}
+          initial={categoryId || latest === null ? undefined : latest} render={productCard} filters={filters}
+          load={signal => productService.list(hubProductParams({ categoryId }), signal, locale).then(page => page.data)}
+          errorMessage={t("productError")} emptyMessage={categoryId ? t("emptyLatest") : undefined} onEmpty={onEmpty} />
+        <ProductsHubRow id="hub-categories" cacheKey={`hub-categories-${locale}`} title={t("categories")} href={categoriesPath}
+          initial={shown} render={category => <HubCategoryCard category={category} />}
+          load={signal => productService.categories(signal, locale)
+            .then(all => all.filter(category => category.raw_count && categoryImage(category)).slice(0, 12))}
+          errorMessage={t("categoryError")} onEmpty={onEmpty} />
+        <ProductsHubRow<Product> id="hub-designs" cacheKey={`hub-designs-${locale}`} title={t("designs")} href={designsPath}
+          load={signal => productService.listing(new URLSearchParams({ type: "design", hub: "1" }), signal, locale).then(page => page.data)}
+          render={design => <ProductCard product={{ ...design, kind: "design" }} heading="h3" oneLine />}
+          errorMessage={t("designError")} onEmpty={onEmpty} />
+        <Stack sx={{ p: { xs: 2, md: 4 }, flexDirection: { xs: "column", md: "row" }, gap: 2, justifyContent: "space-between",
+          alignItems: { xs: "flex-start", md: "center" }, bgcolor: "var(--yellow-100)", color: "var(--ink-900)", borderRadius: "var(--radius-lg)" }}>
+          <Box>
+            <Typography component="h2" variant="h5" fontWeight={800} mb={0.5}>{t("bannerTitle")}</Typography>
+            <Typography>{t("bannerText")}</Typography>
+          </Box>
+          {/* Until the custom-design flow exists this opens the list of categories. */}
+          <Button {...(shown?.length ? { href: "#hub-categories" } : { component: Link, href: categoriesPath })}
+            variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("bannerTitle")}</Button>
+        </Stack>
+        {/* Units sold need order lines, which checkout does not record yet: the empty row stays hidden. */}
+        <ProductsHubRow<Product> id="hub-bestsellers" cacheKey={`hub-bestsellers-${locale}`} title={t("bestsellers")}
+          href={bestsellersPath} initial={noSales} render={productCard} load={async () => noSales}
+          errorMessage={t("productError")} />
+        <ProductsHubRow<Product> id="hub-deals" cacheKey={`hub-deals-${locale}`} title={t("deals")} href={dealsPath}
+          load={signal => productService.list(hubProductParams({ deals: true }), signal, locale).then(page => page.data)}
+          render={productCard} errorMessage={t("productError")} onEmpty={onEmpty} />
       </Section>
+      <OfflineNotice />
     </Box>
   );
 }
+
+const noSales: Product[] = [];

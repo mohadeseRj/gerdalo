@@ -28,7 +28,7 @@ const categoriesByImage: Record<keyof typeof rawProductImages, string[]> = {
   sticker: ["sticker", "stickers", "استیکر", "برچسب"],
 };
 
-function categoryImage(category: Category) {
+export function categoryImage(category: Category) {
   if (category.image_path) return productImageUrl('/storage/' + category.image_path, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
   const names = [category.slug, category.name].map(value =>
     value.toLowerCase().replace(/^(en-|demo-)+/, "").replace(/\s*\((?:demo|دمو)\)$/, "").trim());

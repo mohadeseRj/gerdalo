@@ -1087,6 +1087,7 @@
       "catalogBulk": "Bulk prices and stock",
       "editorTools": "Editor tools",
       "catalogDiscounts": "Product discounts",
+      "siteContent": "Home and footer",
       "openWebsite": "Open Website",
       "overview": "Overview",
       "dashboard": "Dashboard",
@@ -1872,10 +1873,11 @@
     "home": {
       "categories": { "title": "Shop by category", "previous": "Previous categories", "next": "Next categories" },
       "latest": { "title": "Latest products", "previous": "Previous products", "next": "Next products" },
+      "steps": {"title": "How it works", "items": ["Pick your product", "Create or choose your design", "Sell your own product"]},
       "invitation": {
         "title": "Sell your designs on Gerdalo",
         "description": "Put your artwork on products and offer them to shoppers through your own storefront.",
-        "cta": "Apply to sell designs"
+        "cta": "Become a designer"
       },
       "blog": {
         "title": "From the blog",
@@ -3100,6 +3102,11 @@
     "showProducts": "{count, plural, one {Show # product} other {Show # products}}"
   },
   "productsHub": {
+    "bannerTitle": "Make your own design",
+    "bannerText": "Pick a product and put your own design on it.",
+    "allEmpty": "No products have been published yet",
+    "backHome": "Back to home",
+    "designError": "Designs could not be loaded.",
     "categories": "Blank product categories",
     "designs": "Designs",
     "latest": "All products",

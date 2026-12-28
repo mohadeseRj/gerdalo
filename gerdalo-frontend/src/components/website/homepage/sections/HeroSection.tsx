@@ -11,6 +11,7 @@ import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { mediaUrl, type HomeContent } from "@/lib/site-content";
 import { Link } from "@/i18n/routing";
 import { ACCOUNT_BASE, STUDIO_BASE } from "@/lib/redirects";
 import { useAuth } from "@/contexts/AuthContext";
@@ -241,7 +242,7 @@ function HeroAtmosphere() {
   );
 }
 
-export default function HeroSection() {
+export default function HeroSection({ content }: { content?: HomeContent["hero"] }) {
   const t = useTranslations("common.website.home");
   const openLogin = useMarketplaceLogin();
   const { user } = useAuth();
@@ -249,7 +250,8 @@ export default function HeroSection() {
   const isRtl = theme.direction === "rtl";
   const reducedMotion = useReducedMotion();
   const [active, setActive] = useState(0);
-  const slideCount = HERO_SLIDES.length;
+  const slides = content?.slides.length ? content.slides.map(mediaUrl) : [...HERO_SLIDES];
+  const slideCount = slides.length;
 
   const goTo = (next: number) => {
     setActive(((next % slideCount) + slideCount) % slideCount);
@@ -331,7 +333,7 @@ export default function HeroSection() {
                 fontSize: { xs: 12.5, md: 11, xmd: 12, lg: 13.5 },
                 lineHeight: 1.5,
               }}>
-              {t("hero.eyebrow")}
+              {content?.eyebrow ?? t("hero.eyebrow")}
             </Typography>
           </Box>
 
@@ -346,7 +348,7 @@ export default function HeroSection() {
               lineHeight: { xs: 1.28, md: 1.3, xmd: 1.3, lg: 1.28 },
             }}>
             <Box component="span" sx={{ display: "block" }}>
-              {t("hero.titleLine1")}
+              {content?.titleLine1 ?? t("hero.titleLine1")}
             </Box>
             <Box
               component="span"
@@ -365,7 +367,7 @@ export default function HeroSection() {
                   zIndex: 0,
                   pb: "0.18em",
                 }}>
-                {t("hero.titleAccent")}
+                {content?.titleAccent ?? t("hero.titleAccent")}
                 <BrushUnderline />
               </Box>
               <SparkBurst size={20} />
@@ -374,10 +376,10 @@ export default function HeroSection() {
 
           <Box component="ul" sx={{ m: 0, py: 0, paddingInlineStart: { xs: "8%", md: "10%" }, listStyle: "none",
             display: "grid", gap: 1, color: "var(--ink-700)" }}>
-            {(["choices", "madeToOrder", "supportArtists"] as const).map(benefit => (
+            {(content?.benefits ?? (["choices", "madeToOrder", "supportArtists"] as const).map(key => t(`hero.benefits.${key}`))).map(benefit => (
               <Box component="li" key={benefit} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
                 <CheckRoundedIcon aria-hidden sx={{ fontSize: 18, color: INK, flexShrink: 0 }} />
-                <Typography variant="body2">{t(`hero.benefits.${benefit}`)}</Typography>
+                <Typography variant="body2">{benefit}</Typography>
               </Box>
             ))}
           </Box>
@@ -435,11 +437,12 @@ export default function HeroSection() {
                 md: "linear-gradient(to left, #000 88%, transparent 100%)",
               },
             }}>
-            {HERO_SLIDES.map((src, i) => (
+            {slides.map((src, i) => (
               <Image
                 key={src}
                 src={src}
-                alt={i === active ? t("heroImageAlt") : ""}
+                alt={i === active ? content?.imageAlt ?? t("heroImageAlt") : ""}
+                unoptimized={!src.startsWith("/images/")}
                 fill
                 priority={i === 0}
                 sizes="(max-width: 900px) 100vw, 67vw"
@@ -491,7 +494,7 @@ export default function HeroSection() {
                 lineHeight: 1.55,
                 whiteSpace: "pre-line",
               }}>
-              {t("hero.speechBubble")}
+              {content?.speechBubble ?? t("hero.speechBubble")}
             </Typography>
           </Box>
 
@@ -524,7 +527,7 @@ export default function HeroSection() {
                 gap: 0.5,
                 px: 0.15,
               }}>
-              {HERO_SLIDES.map((_, i) => {
+              {slides.map((_, i) => {
                 const isActive = i === active;
                 return (
                   <Box

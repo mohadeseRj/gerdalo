@@ -1,7 +1,7 @@
 "use client";
 import { useAuth } from "@/contexts/AuthContext";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { Link, usePathname } from "@/i18n/routing";
 import Accordion from "@mui/material/Accordion";
@@ -29,6 +29,8 @@ import {
   type FooterNavLink,
   type FooterSocialLink,
 } from "./footerData";
+import apiClient from "@/lib/api-client";
+import { getSiteContent, type FooterContent } from "@/lib/site-content";
 
 const SOCIAL_ICONS = {
   instagram: InstagramIcon,
@@ -62,10 +64,26 @@ function SocialIcon({ id }: { id: FooterSocialLink["id"] }) {
   return Icon ? <Icon /> : null;
 }
 
+// Published footer content, or the draft when an admin opens a page with ?preview.
+function useFooterContent(locale: string) {
+  const [content, setContent] = useState<FooterContent | null>(null);
+  useEffect(() => {
+    let active = true;
+    const load = new URLSearchParams(window.location.search).has("preview")
+      ? apiClient<FooterContent>(`/v1/website/site-content/footer/preview?locale=${locale}`, { cache: "no-store", disable401Redirect: true })
+        .catch(() => getSiteContent<FooterContent>("footer", locale))
+      : getSiteContent<FooterContent>("footer", locale);
+    load.then(data => { if (active) setContent(data); });
+    return () => { active = false; };
+  }, [locale]);
+  return content;
+}
+
 export default function PublicFooter() {
   const t = useTranslations("common.website.footer");
   const { isAuthenticated } = useAuth();
   const locale = useLocale();
+  const content = useFooterContent(locale);
   const { isDarkMode } = useThemeMode();
   const pathname = usePathname();
   const year = copyrightYear(locale);
@@ -124,7 +142,7 @@ export default function PublicFooter() {
         }}>
         <SiteLogo imageHeight={40} />
       </Box>
-      <Typography sx={{ ...bodySx, maxWidth: 360 }}>{t("description")}</Typography>
+      <Typography sx={{ ...bodySx, maxWidth: 360 }}>{content?.description ?? t("description")}</Typography>
     </Box>
   );
 
@@ -152,7 +170,8 @@ export default function PublicFooter() {
 
   const socialButtons = (
     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="center">
-      {FOOTER_SOCIAL_LINKS.map((social) => (
+      {FOOTER_SOCIAL_LINKS.map((social) => ({ ...social, href: content ? content.social[social.id] : social.href }))
+        .filter((social): social is typeof social & { href: string } => !!social.href).map((social) => (
         <SocialIconButton
           key={social.id}
           href={social.href}
@@ -175,7 +194,9 @@ export default function PublicFooter() {
       {FOOTER_BADGES.map((badge) => (
         <Box
           key={badge.id}
-          component="span"
+          {...(content?.badges[badge.id]
+            ? { component: "a", href: content.badges[badge.id]!, target: "_blank", rel: "noopener noreferrer" }
+            : { component: "span" })}
           sx={{
             display: "inline-flex",
             lineHeight: 0,

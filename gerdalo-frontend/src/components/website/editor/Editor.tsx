@@ -10,7 +10,7 @@ import apiClient from '@/lib/api-client';
 import { layer, photo, type Catalog, type Design, type Layer, type Model } from '@/lib/editor';
 import { prices, type QuoteLine } from '@/services/priceService';
 import PriceBreakdown from '../products/PriceBreakdown';
-import { builtins, studio } from './library';
+import { builtins, studio, studioSet } from './library';
 import { Controls, FontStyles } from './Controls';
 import { Picker, ProductPanel, Swap } from './ProductPanel';
 import { LayerPanel, Quality } from './LayerPanel';
@@ -50,8 +50,7 @@ export default function Editor(props: Props) {
   const [retry, setRetry] = useState(0);
   const load = useCallback(async (slug: string, sample?: string) => {
     if (sample) {
-      const model = studio(sample, 'peony')!.model;
-      model.name = studioText('products.' + sample);
+      const { model } = await studio(await studioSet(locale, key => studioText(key)), sample);
       model.areas = [{ name: t('front'), width_mm: 0, height_mm: 0, pixel_width: 0, pixel_height: 0 }];
       return model;
     }
@@ -88,12 +87,12 @@ export default function Editor(props: Props) {
         setDesign(restored.designs[restored.current]);
         return;
       }
-      const example = studio(props.sample, props.art);
-      if (example) {
+      if (props.sample && props.art) {
+        const example = await studio(await studioSet(locale, key => studioText(key)), props.sample, props.art);
+        if (cancelled) return;
         const model = example.model;
-        model.name = studioText('products.' + props.sample);
         model.areas = [{ name: t('front'), width_mm: 0, height_mm: 0, pixel_width: 0, pixel_height: 0 }];
-        const art = layer('graphic', studioText('designs.' + props.art), model.areas[0]);
+        const art = layer('graphic', example.artName, model.areas[0]);
         setDesign({ model, variant: model.variants[0], pages: [[{ ...art, src: example.src, x: example.x, y: example.y,
           width: example.size, height: example.size }]] });
       } else if (props.models?.length) {

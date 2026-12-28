@@ -101,6 +101,7 @@ const DESIGNER_LINKS: AdminLink[] = [
 ];
 
 const CONTENT_LINKS: AdminLink[] = [
+  { href: PageUrls.WebsiteDashboard.Pages + "content/", titleKey: "sidebar.siteContent", icon: "article", permission: "pages.view" },
   { href: PageUrls.WebsiteDashboard.Notifications, titleKey: "sidebar.notifications", icon: "chat_bubble",
     permission: [SIDEBAR_PERMISSIONS.notifications, "panel.settings.view", "panel.reviews.view", "panel.payments.view",
       "panel.orders.view", "panel.custom_orders.view", "panel.messages.view", "panel.settlements.view",
@@ -155,8 +156,8 @@ export function adminPanelNavigation(
         CATALOG_LINKS[0], CATALOG_LINKS[2], ...CATALOG_SETTINGS_LINKS, DESIGNER_LINKS[1],
       ]) },
       { label: t("sidebar.users"), links: links([DESIGNER_LINKS[0]]) },
-      { label: t("sidebar.content"), links: links(BLOG_LINKS.filter(item => !item.badgeKey)) },
-      { label: t("sidebar.messages"), links: links(CONTENT_LINKS) },
+      { label: t("sidebar.content"), links: links([CONTENT_LINKS[0], ...BLOG_LINKS.filter(item => !item.badgeKey)]) },
+      { label: t("sidebar.messages"), links: links(CONTENT_LINKS.slice(1)) },
       { label: t("sidebar.marketplaceSettings"), links: links(OVERVIEW_LINKS.filter(item => !item.exact)) },
       {
         label: t("sidebar.seo"),

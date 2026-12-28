@@ -5,19 +5,22 @@ import { useTranslations } from "next-intl";
 import Section from "@/components/website/ds/Section";
 import { Link } from "@/i18n/routing";
 import { useAuth } from "@/contexts/AuthContext";
+import { mediaUrl, type HomeContent } from "@/lib/site-content";
 
-export default function DesignerInvitation() {
+export default function DesignerInvitation({ content }: { content?: HomeContent["invitation"] }) {
   const t = useTranslations("common.website.home.invitation");
   const { user } = useAuth();
   return (
     <Section sx={{ py: { xs: 3, md: 5 } }}>
       <Stack sx={{ p: { xs: 3, md: 5 }, flexDirection: { xs: "column", md: "row" }, alignItems: { xs: "flex-start", md: "center" },
         justifyContent: "space-between", gap: 2, bgcolor: "var(--yellow-100)", color: "var(--ink-900)", borderRadius: "var(--radius-lg)" }}>
-        <Box>
-          <Typography component="h2" variant="h5" fontWeight={800} mb={1}>{t("title")}</Typography>
-          <Typography>{t("description")}</Typography>
+        {content?.image && <Box component="img" src={mediaUrl(content.image)} alt="" loading="lazy"
+          sx={{ width: { xs: "100%", md: 160 }, height: 120, objectFit: "cover", borderRadius: "var(--radius-md)" }} />}
+        <Box sx={{ flex: 1 }}>
+          <Typography component="h2" variant="h5" fontWeight={800} mb={1}>{content?.title ?? t("title")}</Typography>
+          <Typography>{content?.description ?? t("description")}</Typography>
         </Box>
-        <Button component={Link} prefetch={false} href={user?.can_sell ? "/studio/" : "/designer-request/?form=1"} variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("cta")}</Button>
+        <Button component={Link} prefetch={false} href={user?.can_sell ? "/studio/" : "/designer-request/?form=1"} variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{content?.cta ?? t("cta")}</Button>
       </Stack>
     </Section>
   );

@@ -9,7 +9,7 @@ import type { Product } from '@/services/productService';
 import { formatProductPrice, productImageUrl, swatchColor } from '@/lib/product-format';
 import ProductFavoriteButton from './ProductFavoriteButton';
 
-export default function ProductCard({ product, heading = "h2" }: { product: Product; heading?: "h2" | "h3" }) {
+export default function ProductCard({ product, heading = "h2", oneLine = false }: { product: Product; heading?: "h2" | "h3"; oneLine?: boolean }) {
   const t = useTranslations('common.products');
   const detail = useTranslations('common.productDetail');
   const locale = useLocale();
@@ -78,7 +78,7 @@ export default function ProductCard({ product, heading = "h2" }: { product: Prod
 
       <Typography component={heading} sx={{
         fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: 1.4,
-        overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: listing ? 1 : 2, overflow: 'hidden',
+        overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: listing || oneLine ? 1 : 2, overflow: 'hidden',
       }}>
         {unavailable && !listing ? product.name : (
           <Link href={href} onClick={select} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>

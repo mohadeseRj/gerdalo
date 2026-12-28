@@ -18,7 +18,7 @@ import { useReducedMotion } from "../useReducedMotion";
 
 const sectionSpacing = { py: { xs: 3, md: 5 } };
 
-export function LatestProducts({ products }: { products: HomepageData["products"] }) {
+export function LatestProducts({ products }: { products: NonNullable<HomepageData["products"]> }) {
   const t = useTranslations("common.website.home.latest");
   const { breakpoints, direction } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -69,7 +69,7 @@ export function LatestProducts({ products }: { products: HomepageData["products"
   );
 }
 
-export function LatestPosts({ posts }: { posts: HomepageData["posts"] }) {
+export function LatestPosts({ posts }: { posts: NonNullable<HomepageData["posts"]> }) {
   const t = useTranslations("common.website.home.blog");
   const locale = useLocale();
   if (!posts.length) return null;

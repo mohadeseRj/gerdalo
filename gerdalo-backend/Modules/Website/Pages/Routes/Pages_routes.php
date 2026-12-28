@@ -4,8 +4,21 @@ use Illuminate\Support\Facades\Route;
 use Modules\Website\Pages\Http\Controllers\Api\V1\HomepageController;
 use Modules\Website\Pages\Http\Controllers\Api\V1\PageController;
 use Modules\Website\Pages\Http\Controllers\Api\V1\PublicPageController;
+use Modules\Website\Pages\Http\Controllers\Api\V1\SiteContentController;
 
 Route::middleware('api')->get('api/v1/home', [HomepageController::class, 'show']);
+Route::middleware('api')->group(function () {
+    Route::get('api/v1/home-designs', [SiteContentController::class, 'featured']);
+    Route::get('api/v1/site-content/{key}', [SiteContentController::class, 'show']);
+    Route::get('api/v1/site-media/{file}', [SiteContentController::class, 'media'])->where('file', '[a-f0-9-]{36}\.webp');
+});
+Route::prefix('api/v1/website/site-content')->middleware(['api', 'auth:api', 'check-user-type:admin'])->group(function () {
+    Route::post('media', [SiteContentController::class, 'upload'])->middleware('permission:pages.update');
+    Route::get('{key}', [SiteContentController::class, 'edit'])->middleware('permission:pages.view');
+    Route::get('{key}/preview', [SiteContentController::class, 'preview'])->middleware('permission:pages.view');
+    Route::put('{key}', [SiteContentController::class, 'update'])->middleware('permission:pages.update');
+    Route::post('{key}/publish', [SiteContentController::class, 'publish'])->middleware('permission:pages.update');
+});
 
 /*
 |--------------------------------------------------------------------------

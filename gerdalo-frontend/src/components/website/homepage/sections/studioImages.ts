@@ -1,17 +1,16 @@
-export const DESIGN_IDS = ["peony", "marble", "sticker", "butterfly"] as const;
-export const PRODUCT_IDS = ["mug", "tshirt", "phone", "tote", "sweatshirt"] as const;
+import type { HomeContent } from "@/lib/site-content";
 
-export const DESIGN_IMAGES: Record<(typeof DESIGN_IDS)[number], string> = {
-  peony: "/images/homepage/Blush Peony and Rose Bouquet.webp",
-  marble: "/images/homepage/Cracked Gold Marble Bust Collage.webp",
-  sticker: "/images/homepage/Good Things Ahead Sticker.webp",
-  butterfly: "/images/homepage/Symmetrical Monarch Butterfly Sticker.webp",
-};
+const image = (name: string) => `/images/homepage/${name}.webp`;
 
-export const PRODUCT_IMAGES: Record<(typeof PRODUCT_IDS)[number], string> = {
-  phone: "/images/homepage/Minimalist White Smartphone Case Mockup.webp",
-  tote: "/images/homepage/White Canvas Tote Bag Mockup.webp",
-  mug: "/images/homepage/Glossy White Ceramic Coffee Mug.webp",
-  tshirt: "/images/homepage/White crew-neck T-shirt on transparent background.webp",
-  sweatshirt: "/images/homepage/White Crewneck Sweatshirt Mockup.webp",
-};
+/** Shown only when the managed content cannot be loaded. */
+export function defaultStudio(t: (key: string) => string): HomeContent["studio"] {
+  const designs = [["peony", "Blush Peony and Rose Bouquet"], ["marble", "Cracked Gold Marble Bust Collage"],
+    ["sticker", "Good Things Ahead Sticker"], ["butterfly", "Symmetrical Monarch Butterfly Sticker"]] as const;
+  const products = [["mug", "Glossy White Ceramic Coffee Mug", 37, 48, 38], ["tshirt", "White crew-neck T-shirt on transparent background", 50, 50, 42],
+    ["phone", "Minimalist White Smartphone Case Mockup", 50, 52, 36], ["tote", "White Canvas Tote Bag Mockup", 50, 68, 40],
+    ["sweatshirt", "White Crewneck Sweatshirt Mockup", 50, 44, 40]] as const;
+  return {
+    designs: designs.map(([id, file]) => ({ id, image: image(file), name: t(`designs.${id}`) })),
+    products: products.map(([id, file, x, y, size]) => ({ id, image: image(file), name: t(`products.${id}`), x, y, size })),
+  };
+}

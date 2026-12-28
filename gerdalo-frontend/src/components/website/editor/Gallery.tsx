@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/contexts/AuthContext';
 import { fileUrl, request, type Project } from './projects';
+import { studioSet } from './library';
 
 function Thumbnail({ project }: { project: Project }) {
   const [url, setUrl] = useState('');
@@ -35,6 +36,10 @@ export default function Gallery({ projects, setProjects, embedded = false }: {
   const { user } = useAuth();
   const locale = useLocale();
   const studio = useTranslations('common.website.home.studio');
+  const [samples, setSamples] = useState<Record<string, string>>({});
+  useEffect(() => {
+    studioSet(locale, key => studio(key)).then(set => setSamples(Object.fromEntries(set.products.map(item => [item.id, item.name]))));
+  }, [locale, studio]);
   const [target, setTarget] = useState<Project>();
   const [rename, setRename] = useState<Project>();
   const [busy, setBusy] = useState(false);
@@ -75,7 +80,7 @@ export default function Gallery({ projects, setProjects, embedded = false }: {
         <Thumbnail project={p} />
         <Stack sx={{ minWidth: 0, flex: 1 }}>
           <Typography fontWeight={700} sx={{ overflowWrap: 'anywhere' }}>{p.name}</Typography>
-          <Typography variant="body2">{p.snapshot?.items.map(i => i.sample ? studio('products.' + i.sample) : i.name).join(' · ')}</Typography>
+          <Typography variant="body2">{p.snapshot?.items.map(i => i.sample ? samples[i.sample] ?? i.sample : i.name).join(' · ')}</Typography>
           <Typography variant="caption">{date(p.updated).toLocaleString(locale)}</Typography>
           <Typography variant="caption">{t('remaining', { hours: Math.max(0, Math.ceil((date(p.expires).getTime() - now) / 3600000)) })}</Typography>
         </Stack>

@@ -55,33 +55,15 @@ class HomepageTest extends TestCase
         $this->getJson('/api/v1/home?locale=fr')->assertNotFound();
     }
 
-    public function test_admin_settings_are_gone_and_the_public_home_keeps_its_saved_count_and_cache(): void
+    public function test_home_always_shows_the_six_newest_products_and_ignores_the_old_count_setting(): void
     {
-        $this->freezeTime();
-        $url = '/api/fa/v1/website/pages/homepage-settings';
-        $this->seed(RolesAndPermissionsSeeder::class);
-        $admin = User::create([
-            'identifier' => 'HOMEADMIN', 'first_name' => 'Home', 'last_name' => 'Admin',
-            'email' => 'home-admin@example.test', 'password' => bcrypt('test-password'),
-            'type' => User::TYPE_ADMIN, 'user_type' => User::USER_TYPE_ADMIN, 'is_active' => true,
-        ]);
-        $admin->givePermissionTo('pages.update');
-        $this->actingAs($admin->fresh(), 'api');
-        $this->getJson($url)->assertNotFound();
-        $this->putJson($url, ['latest_product_count' => 3])->assertNotFound();
-
         $category = $this->category('test-category', ['en']);
-        foreach (range(1, 10) as $index) {
+        foreach (range(1, 8) as $index) {
             $this->product($category, "product-$index", 'en');
         }
-        $home = '/api/v1/home?locale=en';
-        $this->getJson($home)->assertJsonCount(8, 'products')->assertJsonPath('products.0.slug', 'product-10');
         DB::table('homepage_settings')->insert(['id' => 1, 'latest_product_count' => 3]);
-        $this->product($category, 'newest', 'en');
-        $this->getJson($home)->assertJsonCount(8, 'products')->assertJsonPath('products.0.slug', 'product-10');
-        $this->travel(61)->seconds();
-        $this->getJson($home)->assertJsonCount(3, 'products')
-            ->assertJsonPath('products.0.slug', 'newest')->assertJsonPath('products.2.slug', 'product-9');
+        $this->getJson('/api/v1/home?locale=en')->assertJsonCount(6, 'products')->assertJsonPath('products.0.slug', 'product-8');
+        $this->getJson('/api/fa/v1/website/pages/homepage-settings')->assertNotFound();
     }
 
     public function test_integer_discount_matches_sql_at_half_toman_and_maximum_price(): void
@@ -141,7 +123,7 @@ class HomepageTest extends TestCase
 
             if (in_array($index, [1, 30], true)) {
                 Cache::flush();
-                $this->assertSame(7, $this->homeQueries(min($index, 3)));
+                $this->assertSame(6, $this->homeQueries(min($index, 3)));
                 $this->assertSame(1, $this->homeQueries(min($index, 3)));
             }
         }

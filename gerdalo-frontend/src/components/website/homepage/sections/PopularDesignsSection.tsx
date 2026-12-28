@@ -4,12 +4,10 @@ import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRigh
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Link } from "@/i18n/routing";
-import { PageUrls } from "@/lib/pages";
-import { featuredDesigns, type FeaturedDesignId } from "@/lib/featured-designs";
+import { mediaUrl, type FeaturedDesign } from "@/lib/site-content";
 import Button from "@mui/material/Button";
 import { Section } from "@/components/website/ds";
 import { fadeIn, fadeUp } from "@/components/website/homepage/animations";
@@ -53,70 +51,25 @@ function PopularDesignsTopCurve() {
   );
 }
 
-type DesignItem = {
-  id: FeaturedDesignId;
-  mockups: string[];
-};
-const DESIGNS: DesignItem[] = [
-  {
-    id: "slantedSun",
-    mockups: [
-      "/images/homepage/Minimalist Sunset Landscape Phone Case.webp",
-      "/images/homepage/Minimalist Sunset Landscape Canvas Tote.webp",
-      "/images/homepage/White Tee with Abstract Sunset Waves.webp",
-    ],
-  },
-  {
-    id: "goldenWings",
-    mockups: [
-      "/images/homepage/White T-Shirt with Bold Floral Print.webp",
-      "/images/homepage/Floral Blue and Coral Ceramic Mug.webp",
-      "/images/homepage/Cobalt Floral Canvas Tote.webp",
-    ],
-  },
-  {
-    id: "midnightCat",
-    mockups: [
-      "/images/homepage/Celestial Black Cat Folk-Art Pillow.webp",
-      "/images/homepage/Celestial Black Cat Folklore Backpack.webp",
-      "/images/homepage/Celestial Black Cat Pencil Case.webp",
-    ],
-  },
-  {
-    id: "restlessGarden",
-    mockups: [
-      "/images/homepage/Make Your Own Luck Mouse Pad.webp",
-      "/images/homepage/Make Your Own Luck Hoodie.webp",
-      "/images/homepage/Make Your Own Luck Mug.webp",
-    ],
-  },
-];
-function DesignArt({ id }: { id: FeaturedDesignId }) {
-  return (
-    <Box sx={{ position: "relative", width: "100%", height: "100%" }} aria-hidden>
-      <Image
-        src={featuredDesigns[id]}
-        alt=""
-        fill
-        sizes="(max-width: 1200px) 240px, 25vw"
-        style={{ objectFit: "cover" }}
-      />
-    </Box>
-  );
-}
+// The card body is one stretched link; designer and product links sit above it.
+const above = { position: "relative", zIndex: 1 } as const;
+const pictureUrl = (path: string | null) => mediaUrl(path) || "";
+
 function DesignCard({
   item,
   index,
 }: {
-  item: DesignItem;
+  item: FeaturedDesign;
   index: number;
 }) {
   const t = useTranslations("common.website.home.popularDesigns");
+  const designHref = "/editor/?model=" + encodeURIComponent(item.model) + "&source=" + item.source;
+  const tag = [item.style, item.topic].filter(Boolean).join(" / ");
   return (
     <Box
-      component={Link}
-      href={PageUrls.Website.Collections}
+      component="article"
       sx={{
+        position: "relative",
         display: "flex",
         flexDirection: "column",
         height: "100%",
@@ -125,7 +78,6 @@ function DesignCard({
         borderRadius: radii.lg,
         boxShadow: softShadow,
         p: 1.1,
-        textDecoration: "none",
         color: "inherit",
         minWidth: 0,
         width: "100%",
@@ -139,9 +91,9 @@ function DesignCard({
           "@media (prefers-reduced-motion: reduce)": { transform: "none" },
         },
       }}>
+      <Box component={Link} prefetch={false} href={designHref} aria-label={item.title}
+        sx={{ position: "absolute", inset: 0, borderRadius: "inherit" }} />
       <Box
-        role="img"
-        aria-label={t(`items.${item.id}.imageAlt`)}
         sx={{
           position: "relative",
           borderRadius: radii.sm,
@@ -149,8 +101,9 @@ function DesignCard({
           aspectRatio: "1 / 1",
           bgcolor: "var(--paper-100)",
         }}>
-        <DesignArt id={item.id} />
-        <Box
+        <Box component="img" src={pictureUrl(item.image)} alt={item.title} loading="lazy"
+          sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        {tag && <Box
           sx={{
             position: "absolute",
             top: 8,
@@ -167,8 +120,8 @@ function DesignCard({
             lineHeight: 1.2,
             whiteSpace: "nowrap",
           }}>
-          {t(`items.${item.id}.tag`)}
-        </Box>
+          {tag}
+        </Box>}
       </Box>
       <Box
         sx={{
@@ -190,20 +143,24 @@ function DesignCard({
             lineHeight: 1.35,
             minWidth: 0,
           }}>
-          {t(`items.${item.id}.title`)}
+          {item.title}
         </Typography>
-        <Typography
+        {item.designer && <Typography
+          component={Link} prefetch={false}
+          href={"/designers/" + encodeURIComponent(item.designer.slug)}
           sx={{
+            ...above,
             m: 0,
             color: MUTED,
+            textDecoration: "none",
             fontWeight: 500,
             fontSize: 12,
             lineHeight: 1.45,
             flexShrink: 0,
             whiteSpace: "nowrap",
           }}>
-          {t("artistCredit", { name: t(`items.${item.id}.artist`) })}
-        </Typography>
+          {t("artistCredit", { name: item.designer.name })}
+        </Typography>}
       </Box>
       <Box
         sx={{
@@ -212,11 +169,14 @@ function DesignCard({
           gap: 0.75,
           mt: "auto",
         }}>
-        {item.mockups.map((image, i) => (
+        {item.products.map(product => (
           <Box
-            key={`${item.id}-${i}`}
+            key={product.slug}
+            component={Link} prefetch={false}
+            href={"/products/" + encodeURIComponent(product.slug)}
+            aria-label={product.name}
             sx={{
-              position: "relative",
+              ...above,
               aspectRatio: "1 / 1",
               borderRadius: radii.sm,
               bgcolor: "var(--paper-100)",
@@ -224,28 +184,23 @@ function DesignCard({
               display: "grid",
               placeItems: "center",
               overflow: "hidden",
-            }}
-            aria-hidden>
-            <Image
-              src={image}
-              alt=""
-              fill
-              sizes="80px"
-              style={{ objectFit: "contain", padding: "6%" }}
-            />
+            }}>
+            <Box component="img" src={pictureUrl(product.image)} alt="" loading="lazy"
+              sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", p: "6%", boxSizing: "border-box" }} />
           </Box>
         ))}
       </Box>
     </Box>
   );
 }
-export default function PopularDesignsSection() {
+export default function PopularDesignsSection({ designs }: { designs: FeaturedDesign[] }) {
   const t = useTranslations("common.website.home.popularDesigns");
   const theme = useTheme();
   const isRtl = theme.direction === "rtl";
   const ArrowIcon = isRtl ? KeyboardArrowLeftRoundedIcon : KeyboardArrowRightRoundedIcon;
+  if (!designs.length) return null;
   return (
-    <Box component="section" sx={{ position: "relative", bgcolor: "transparent", mb: -4,}}>
+    <Box component="section" sx={{ position: "relative", bgcolor: "transparent" }}>
       <PopularDesignsTopCurve />
       <Box
         sx={{
@@ -332,7 +287,7 @@ export default function PopularDesignsSection() {
               gap: 1.5,
               width: "100%",
             }}>
-            {DESIGNS.map((item, index) => (
+            {designs.map((item, index) => (
               <DesignCard key={item.id} item={item} index={index} />
             ))}
           </Box>
@@ -358,7 +313,7 @@ export default function PopularDesignsSection() {
               spaceBetween={10}
               grabCursor
               watchOverflow>
-              {DESIGNS.map((item, index) => (
+              {designs.map((item, index) => (
                 <SwiperSlide key={item.id} style={{ width: 240 }}>
                   <DesignCard item={item} index={index} />
                 </SwiperSlide>

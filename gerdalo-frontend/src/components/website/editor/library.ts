@@ -1,5 +1,6 @@
 import type { Model, Tool } from '@/lib/editor';
-import { DESIGN_IMAGES, PRODUCT_IMAGES } from '../homepage/sections/studioImages';
+import { defaultStudio } from '../homepage/sections/studioImages';
+import { getSiteContent, mediaUrl, type HomeContent } from '@/lib/site-content';
 
 export const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 export const symbols: Record<string, string> = {
@@ -28,17 +29,27 @@ export const builtins: Tool[] = [
     ({ id: -10 - 4 * i - j, kind: 'graphic', category, icon, fa: symbols[icon], en: symbols[icon] }))),
 ];
 
-export function studio(sample?: string, art?: string, name = '') {
-  if (!sample || !art || !Object.hasOwn(PRODUCT_IMAGES, sample) || !Object.hasOwn(DESIGN_IMAGES, art)) return;
-  const photo = PRODUCT_IMAGES[sample as keyof typeof PRODUCT_IMAGES];
-  const src = DESIGN_IMAGES[art as keyof typeof DESIGN_IMAGES];
-  const placement: Record<string, [number, number, number]> = {
-    tshirt: [.5, .5, .42], mug: [.37, .48, .38], phone: [.5, .52, .36], tote: [.5, .68, .4], sweatshirt: [.5, .44, .4],
-  };
-  const [x, y, size] = placement[sample];
+export async function studioSet(locale: string, t: (key: string) => string) {
+  return (await getSiteContent<HomeContent>('home', locale))?.studio ?? defaultStudio(t);
+}
+
+// Uploaded artwork is read as bytes so saving and printing never taint the canvas.
+async function local(path: string) {
+  if (path.startsWith('/images/')) return path;
+  const response = await fetch(mediaUrl(path), { cache: 'no-store' });
+  if (!response.ok) throw new Error();
+  return URL.createObjectURL(await response.blob());
+}
+
+/** The homepage studio pick; a removed artwork or product falls back to the first one. */
+export async function studio(set: HomeContent['studio'], sample: string, art?: string) {
+  const product = set.products.find(item => item.id === sample) ?? set.products[0];
+  const design = set.designs.find(item => item.id === art) ?? set.designs[0];
+  if (!product || !design) throw new Error();
   const model: Model = {
-    slug: '', sample, name, description: '', seo_title: null, seo_description: null, photo, colors: [], views: [],
+    slug: '', sample: product.id, name: product.name, description: '', seo_title: null, seo_description: null,
+    photo: await local(product.image), colors: [], views: [],
     areas: [], variants: [{ id: 0, color_key: null, label: '', stock: 0, ready: false, price: 0 }],
   };
-  return { model, src, x, y, size };
+  return { model, artName: design.name, src: await local(design.image), x: product.x / 100, y: product.y / 100, size: product.size / 100 };
 }

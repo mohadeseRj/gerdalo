@@ -34,8 +34,6 @@ export default async function ProductsPage({ params, searchParams }: Props) {
     'style', 'topic', 'printable_on', 'discount', 'in_stock', 'min_price', 'max_price'].includes(key))) {
     return <ProductsListing />;
   }
-  const [categories, latest, deals] = await Promise.all([
-    getHubCategories(locale), getHubProducts(locale), getHubProducts(locale, true),
-  ]);
-  return <ProductsHub categories={categories?.data ?? null} latest={latest} deals={deals} />;
+  const [categories, latest] = await Promise.all([getHubCategories(locale), getHubProducts(locale)]);
+  return <ProductsHub categories={categories?.data ?? null} latest={latest} />;
 }
