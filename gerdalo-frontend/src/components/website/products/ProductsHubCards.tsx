@@ -43,10 +43,11 @@ const cardStyle = { height: "100%", borderRadius: "var(--radius-md)", borderColo
 const mediaStyle = { position: "relative", display: "grid", placeItems: "center", bgcolor: "var(--paper-100)" };
 
 export function HubCategoryCard({ category }: { category: Category }) {
+  const t = useTranslations('common.products');
   const image = categoryImage(category);
   return (
     <Card variant="outlined" sx={cardStyle}>
-      <CardActionArea component={Link} href={categoryProductsPath(category.id)} prefetch={false} sx={{ height: "100%" }}>
+      <CardActionArea component={Link} href={categoryProductsPath(category.slug)} prefetch={false} sx={{ height: "100%" }}>
         <Box sx={{ ...mediaStyle, aspectRatio: "4 / 3", color: "text.secondary" }}>
           {image ? (
             <Image src={image} alt="" fill sizes="176px" style={{ objectFit: "contain", padding: "8%" }} />
@@ -54,6 +55,7 @@ export function HubCategoryCard({ category }: { category: Category }) {
         </Box>
         <Typography component="h3" sx={{ px: 1, py: 1.25, textAlign: "center", fontSize: "0.95rem", fontWeight: 800, overflowWrap: "anywhere" }}>
           {category.name}
+          <Typography component="span" display="block" variant="caption">{t('models', { count: category.raw_count ?? 0 })}</Typography>
         </Typography>
       </CardActionArea>
     </Card>

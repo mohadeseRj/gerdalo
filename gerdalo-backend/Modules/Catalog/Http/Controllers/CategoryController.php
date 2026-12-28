@@ -15,7 +15,8 @@ class CategoryController
         $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:1000000']]);
         $locale = ContentLocale::fromRequest($request);
 
-        return response()->json($this->publicQuery($locale)->orderBy('c.position')->orderBy('c.id')->paginate(24)
+        return response()->json($this->publicQuery($locale)->when($request->integer('id') > 0, fn ($q) => $q->where('c.id', $request->integer('id')))
+            ->orderBy('c.position')->orderBy('c.id')->paginate(24)
             ->through(fn ($row) => $locale->present($row)));
     }
 
@@ -31,7 +32,8 @@ class CategoryController
 
     private function publicQuery(ContentLocale $locale)
     {
-        return Category::publicQuery($locale)->select('c.id', 'c.parent_id', 'ct.name', 'ct.slug', 'ct.description')
+        return Category::publicQuery($locale)->selectSub(\Modules\Catalog\Models\ProductModel::publishedRaw()->whereColumn('category_id', 'c.id')
+            ->selectRaw('count(*)'), 'raw_count')->addSelect('c.id', 'c.parent_id', 'ct.name', 'ct.slug', 'ct.description')
             ->leftJoin('media as category_image', function ($join) {
                 $join->on('category_image.id', '=', 'c.model_defaults->image_id')->where('category_image.is_private', false)
                     ->whereNull('category_image.deleted_at');

@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class ProductListingTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Support\CreatesPanelAccounts;
     use \Tests\PublishesCatalogFixtures;
 
     private function product(string $slug, int $price, int $discount, string $type, string $date): int
@@ -82,5 +82,24 @@ class ProductListingTest extends TestCase
             ->assertOk()->assertJsonPath('total', 2)->assertJsonPath('data.0.slug', 'deal')
             ->assertJsonPath('data.1.slug', 'lower-deal');
         $this->getJson('/api/v1/products?per_page=25')->assertUnprocessable();
+    }
+    public function test_storefront_filters_match_one_variant_and_preserve_its_price(): void
+    {
+        $this->product('mug', 100, 0, 'mug', now()->subDay());
+        $red = DB::table('catalog_variants')->where('sku', 'mug')->first();
+        DB::table('catalog_variants')->where('id', $red->id)->update(['color_key' => 'red', 'stock' => 3]);
+        DB::table('catalog_variants')->insert(['product_model_id' => $red->product_model_id, 'sku' => 'black',
+            'color_key' => 'black', 'price_toman' => 250, 'stock' => 2]);
+        DB::table('catalog_discount_rules')->insert(['batch' => (string) \Illuminate\Support\Str::uuid(),
+            'actor_id' => $this->panelAccount(['type' => 'admin'], null)->id, 'scope' => 'color', 'target' => 'red', 'percent' => 20,
+            'starts_at' => now()->subDay(), 'ends_at' => now()->addDay()]);
+        $path = '/api/v1/catalog-listing?type=ready';
+        $this->getJson($path.'&color=black&discount=1')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson($path.'&color=red,black&discount=1')->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.variant_id', $red->id)->assertJsonPath('data.0.final_price', 80);
+        $this->getJson($path.'&color=black&max_price=100')->assertOk()->assertJsonPath('total', 0);
+        $this->getJson($path.'&color=black&page=999&sort=wrong&min_price=no')->assertOk()
+            ->assertJsonPath('current_page', 1)->assertJsonPath('data.0.final_price', 250);
+        $this->getJson($path.'&color=unknown&q=mug')->assertOk()->assertJsonPath('total', 1);
     }
 }

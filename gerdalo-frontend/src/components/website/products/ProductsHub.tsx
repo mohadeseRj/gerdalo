@@ -76,7 +76,7 @@ function LatestProductsRow({ initial, categories }: { initial: Product[] | null;
   );
 
   return <ProductsHubRow id="hub-latest" title={t("latest")}
-    href={categoryId ? categoryProductsPath(categoryId) : allProductsPath}
+    href={categoryId ? categoryProductsPath(categories.find(item => String(item.id) === categoryId)?.slug ?? "", "ready") : allProductsPath}
     slides={productSlides(products ?? null)} filters={filters} slideSet={categoryId}
     status={products === undefined ? (
       <SectionLoading label={t("loadingProducts")} layout={{ flexDirection: "row", gap: 1.5, overflow: "hidden" }}

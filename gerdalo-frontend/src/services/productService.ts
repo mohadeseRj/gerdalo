@@ -7,12 +7,20 @@ export interface Product {
   original_price: number | null; final_price: number | null; has_discount: boolean; discount_percent: number;
   is_purchasable?: boolean;
   price_incomplete?: boolean;
-  deal?: boolean; variant_id?: number | null; color_key?: string | null; discount_amount?: number | null;
+  kind?: string; designer_name?: string; designer_slug?: string; design_version_id?: number; model?: string; models?: { slug: string; name: string }[]; deal?: boolean; variant_id?: number | null; color_key?: string | null; discount_amount?: number | null;
   colors?: { label: string; swatch: string }[];
 }
 export interface ProductPage { data: Product[]; current_page: number; last_page: number; total: number; facets?: PublicFilter[] }
-export interface Category { id: number; name: string; slug: string; parent_id?: number | null; image_path?: string | null }
+export interface Category { id: number; name: string; slug: string; parent_id?: number | null; raw_count?: number; image_path?: string | null }
+export interface ListingOption { value: string; label: string; count: number; parent?: string; swatch?: string }
+export interface ListingPage extends ProductPage {
+  options: Record<string, ListingOption[]>;
+  selected: Record<string, string[]>;
+}
 export const productService = {
+  listing(params: URLSearchParams, signal: AbortSignal, locale: string) {
+    return apiClient<ListingPage>(productApiPath('catalog-listing', locale, params), { signal, publicRequest: true, disable401Redirect: true });
+  },
   list(params: URLSearchParams, signal: AbortSignal, locale: string) {
     return apiClient<ProductPage>(productApiPath('products', locale, params), { signal, publicRequest: true, disable401Redirect: true });
   },

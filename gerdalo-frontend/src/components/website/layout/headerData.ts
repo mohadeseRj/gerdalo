@@ -129,7 +129,7 @@ export const productsMenu: ProductsMenuData = {
   viewAll: {
     id: "products-all",
     labelKey: "viewAll",
-    href: PageUrls.Website.Products,
+    href: "/products?type=ready",
   },
 };
 

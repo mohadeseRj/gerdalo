@@ -17,8 +17,8 @@ async function getCatalogData<T>(path: string, locale: string, params?: URLSearc
   }
 }
 
-export function getHubCategories(locale: string, page = "1") {
-  return getCatalogData<{ data: Category[]; last_page: number }>("categories", locale, new URLSearchParams({ page }));
+export function getHubCategories(locale: string, page = "1", id?: string) {
+  return getCatalogData<{ data: Category[]; last_page: number }>("categories", locale, new URLSearchParams({ page, ...(id ? { id } : {}) }));
 }
 
 export async function getHubProducts(locale: string, deals = false): Promise<Product[] | null> {

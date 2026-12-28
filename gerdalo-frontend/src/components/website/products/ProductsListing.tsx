@@ -1,113 +1,187 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { SectionError, SectionLoading } from "@/components/common/SectionFeedback";
-import { Box, Button, Paper, Pagination, Stack, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Box, Breadcrumbs, Button, Chip, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
+import { SectionError, SectionLoading } from '@/components/common/SectionFeedback';
 import Section from '@/components/website/ds/Section';
-import CatalogListingHero from '@/components/website/ds/CatalogListingHero';
-import { productService, type ProductPage } from '@/services/productService';
-import ProductCard from '@/components/website/products/ProductCard';
-import { productGrid as grid } from '@/components/website/products/product-grid';
-import { changeCategory, listingParams, SortField, type Filters } from '@/components/website/products/FilterFields';
-import MobileProductFilters from '@/components/website/products/MobileProductFilters';
-import ProductFilterAccordion, { ClearProductFiltersButton, hasFilterValue } from './ProductFilterAccordion';
+import { Link } from '@/i18n/routing';
+import { filters, indexable, latestListing, listingQuery, sorts } from '@/lib/storefront';
+import { productService, type ListingPage } from '@/services/productService';
+import ProductCard from './ProductCard';
+import MobileProductFilters from './MobileProductFilters';
+import StorefrontFilters, { clearFilters, updateFilter } from './StorefrontFilters';
 
-export default function ProductsListing({ categoryId, initialSort = 'newest', deals = false }: {
-  categoryId: string;
-  initialSort?: 'newest' | 'discount';
-  deals?: boolean;
-}) {
+const grid = {
+  display: 'grid', gap: { xs: 1.5, md: 2.5 },
+  gridTemplateColumns: { xs: 'repeat(2,minmax(0,1fr))', sm: 'repeat(3,minmax(0,1fr))', xl: 'repeat(4,minmax(0,1fr))' },
+};
+
+export default function ProductsListing() {
   const locale = useLocale();
   const t = useTranslations('common.products');
-  const hub = useTranslations('common.productsHub');
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [form, setForm] = useState<Filters>(() => ({ values: { category_id: categoryId }, sort: initialSort }));
-  const [filters, setFilters] = useState(form);
-  const [page, setPage] = useState(1);
-  const [retry, setRetry] = useState(0);
-  const [data, setData] = useState<ProductPage | null>(null);
-  const [loadedCategory, setLoadedCategory] = useState(filters.values.category_id);
-  const [loading, setLoading] = useState(true);
+  const search = useSearchParams();
+  const query = listingQuery(new URLSearchParams(search.toString()));
+  const key = query.toString();
+  const type = query.get('type') ?? 'ready';
+  const term = query.get('q');
+  const order = query.get('sort') ?? (term ? 'relevance' : 'newest');
+  const [data, setData] = useState<ListingPage>();
+  const [loadedType, setLoadedType] = useState(type);
   const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
+  const top = useRef<HTMLDivElement>(null);
+  const restore = useRef<number | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const requestKey = useRef(key);
+  const active = filters.flatMap(field => (query.get(field)?.split(',') ?? []).map(value => ({ field, value })));
+  const category = query.get('category');
+  const name = data?.options.category?.find(item => item.value === category)?.label;
 
   useEffect(() => {
+    const save = () => sessionStorage.setItem('listing:' + location.href, String(window.scrollY));
+    const onBack = () => {
+      if (listingQuery(new URLSearchParams(location.search)).toString() === requestKey.current) return;
+      request.current?.abort();
+      restore.current = Number(sessionStorage.getItem('listing:' + location.href));
+    };
+    restore.current = Number(sessionStorage.getItem('listing:' + location.href));
+    const saveOnLink = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('article a')) save();
+    };
+    document.addEventListener('click', saveOnLink, true);
+    window.addEventListener('pagehide', save);
+    window.addEventListener('popstate', onBack);
+    return () => {
+      document.removeEventListener('click', saveOnLink, true);
+      window.removeEventListener('pagehide', save);
+      window.removeEventListener('popstate', onBack);
+    };
+  }, []);
+
+  useEffect(() => {
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (robots) robots.content = indexable(new URLSearchParams(key)) ? 'index, follow' : 'noindex, follow';
     const controller = new AbortController();
+    request.current = controller;
+    requestKey.current = key;
     setLoading(true);
     setError(false);
-    const params = listingParams(filters, deals);
-    params.set('page', String(page));
-    productService.list(params, controller.signal, locale)
-      .then(products => {
-        if (!controller.signal.aborted) {
-          setData(products);
-          setLoadedCategory(filters.values.category_id);
+    const load = () => productService.listing(new URLSearchParams(key), controller.signal, locale);
+    latestListing(controller.signal, load, result => {
+        setData(result);
+        setLoadedType(new URLSearchParams(key).get('type') ?? 'ready');
+        const corrected = new URLSearchParams(key);
+
+        for (const [field, values] of Object.entries(result.selected)) {
+          if (values.length) corrected.set(field, values.join(','));
+          else corrected.delete(field);
+        }
+        if (Number(corrected.get('page')) > result.last_page) corrected.set('page', String(result.last_page));
+        if (!corrected.size) corrected.set('type', 'ready');
+        if (corrected.toString() !== key) {
+          window.history.replaceState(null, '', '?' + corrected.toString().replaceAll('%2C', ','));
         }
       })
       .catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filters, page, retry, locale, deals]);
+  }, [key, retry, locale]);
 
-  const apply = (next: Filters) => {
-    setPage(1);
-    setForm(next);
-    setFilters(next);
-  };
-  const sort = (value: string) => {
-    setPage(1);
-    setForm(current => ({ ...current, sort: value }));
-    setFilters(current => ({ ...current, sort: value }));
-  };
+  useEffect(() => {
+    if (!loading && restore.current !== null) {
+      const position = restore.current;
+      restore.current = null;
+      requestAnimationFrame(() => window.scrollTo(0, position));
+    }
+  }, [loading]);
 
-  const fields = (data?.facets ?? []).filter(field => field.scope !== 'category'
-    || (loadedCategory || '') === (filters.values.category_id || ''));
-  const canClearFilters = Object.values(form.values).some(hasFilterValue) || Object.values(filters.values).some(hasFilterValue);
+  function change(next: URLSearchParams, page?: number) {
+    if (page) next.set('page', String(page));
+    else next.delete('page');
+    if (!next.size) next.set('type', 'ready');
+    if (next.toString() === key) return;
+    request.current?.abort();
+    sessionStorage.setItem('listing:' + location.href, String(window.scrollY));
+    window.history.pushState(null, '', '?' + next.toString().replaceAll('%2C', ','));
+    if (page) top.current?.scrollIntoView();
+  }
 
+  const props = { query, change, data: loadedType === type ? data : undefined };
+  const clear = () => change(clearFilters(query));
+  const title = term ? t('results', { term }) : t(type);
+  const offline = error && !navigator.onLine;
+  const emptyCategory = name && active.length === 1;
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
-    <CatalogListingHero breadcrumb={t('breadcrumb')} home={t('home')} current={t('breadcrumbProducts')}
-      title={hub(deals ? 'deals' : 'latest')} subtitle={t('subtitle')} />
     <Section>
-      <Box component="form" onSubmit={event => { event.preventDefault(); apply(form); }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: {
-          xs: 'minmax(0, 1fr)', lg: fields.length ? 'clamp(240px, 24vw, 320px) minmax(0, 1fr)' : 'minmax(0, 1fr)',
-        }, gap: 3, alignItems: 'start' }}>
-          {fields.length > 0 && <Paper component="aside" variant="outlined" aria-label={t('filters')} sx={{
-            display: { xs: 'none', lg: 'block' }, p: 3, borderRadius: 'var(--radius-sm)',
-            bgcolor: 'background.paper', position: { lg: 'sticky' }, top: 100, minWidth: 0,
-          }}>
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2, minHeight: 40 }}>
-              <Typography component="h2" variant="h6" fontWeight={800}>{t('filters')}</Typography>
-              <ClearProductFiltersButton disabled={!canClearFilters} onClick={() => apply({ ...filters, values: {} })} />
-            </Stack>
-            <Box>
-              {fields.map(field => <ProductFilterAccordion key={field.key} field={field} values={form.values}
-                defaultExpanded={hasFilterValue(filters.values[field.key])} reducedMotion={reducedMotion}
-                onChange={values => {
-                  if (field.key === 'category_id') {
-                    apply({ ...form, values: changeCategory(form.values, values, fields) });
-                  } else {
-                    setForm(current => ({ ...current, values }));
-                  }
-                }} />)}
-            </Box>
-            <Button type="submit" fullWidth variant="contained" sx={{ mt: 2.5, minHeight: 44 }}>{t('apply')}</Button>
-          </Paper>}
-          <Box sx={{ minWidth: 0 }}>
-            <MobileProductFilters value={filters} definitions={fields} total={loading || error ? undefined : data?.total} deals={deals} onApply={apply} />
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2.5, flexWrap: 'wrap' }}>
-              <Typography role="status" aria-live="polite" aria-atomic="true" fontWeight={700}>
-                {loading ? t('loading') : !error && data ? t('count', { count: data.total }) : ''}
-              </Typography>
-              <Box sx={{ display: { xs: 'none', lg: 'block' } }}><SortField value={filters.sort} onChange={sort} /></Box>
-            </Stack>
-            {error ? <SectionError message={t('error')} retryLabel={t('retry')} retry={() => setRetry(n => n + 1)} />
-              : loading ? <SectionLoading layout={grid} count={8} item={{ height: { xs: 210, lg: 245 } }} />
-              : !data?.data.length ? <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 'var(--radius-lg)' }}><Typography>{t('empty')}</Typography></Paper>
-              : <><Box sx={grid} data-testid="product-grid">{data.data.map(product => <ProductCard key={product.id} product={product} />)}</Box>
-                <Pagination sx={{ mt: 4, '& ul': { justifyContent: 'center' } }} count={data.last_page} page={page} onChange={(_, value) => setPage(value)}
-                  aria-label={t('pagination')} getItemAriaLabel={(type, number) => type === 'page' ? t('page', { page: number ?? 1 }) : t(type === 'previous' ? 'previous' : 'next')} /></>}
-          </Box>
+      <Box ref={top} sx={{ pt: 3, scrollMarginTop: 100 }}>
+        <Breadcrumbs aria-label={t('breadcrumb')}>
+          <Link href="/">{t('home')}</Link>
+          <Link href="/products">{t('breadcrumbProducts')}</Link>
+          <Typography>{t(type)}</Typography>
+          {name && <Typography>{name}</Typography>}
+        </Breadcrumbs>
+        <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} sx={{ my: 2 }}>
+          <Typography component="h1" variant="h5" fontWeight={800}>{title}</Typography>
+          <Typography role="status">{data && (!error || offline) ? t('count', { count: data.total }) : t('loading')}</Typography>
+          {term && <Button onClick={() => change(new URLSearchParams({ type: 'ready' }))}>{t('clearSearch')}</Button>}
+        </Stack>
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'clamp(240px,24vw,320px) minmax(0,1fr)' }, gap: 3 }}>
+        <Paper component="aside" variant="outlined" sx={{ display: { xs: 'none', lg: 'block' }, p: 2, alignSelf: 'start',
+          position: 'sticky', top: 100, maxHeight: 'calc(100dvh - 110px)', overflowY: 'auto', borderRadius: 'var(--radius-sm)' }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Typography fontWeight={800}>{t('filters')}</Typography>
+            <Button disabled={!active.length} onClick={clear}>{t('removeAll')}</Button>
+          </Stack>
+          <StorefrontFilters key={type} {...props} />
+        </Paper>
+        <Box sx={{ minWidth: 0 }}>
+          <Stack direction="row" gap={1} sx={{ alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--paper-0)',
+            position: { xs: 'sticky', lg: 'static' }, top: 72, zIndex: 2, py: 1 }}>
+            <Box sx={{ display: { lg: 'none' } }}><MobileProductFilters {...props} count={active.length} /></Box>
+            <TextField id="listing-sort" select size="small" label={t('sort')} value={order} sx={{ minWidth: 160 }}
+              onChange={event => {
+                const next = new URLSearchParams(query);
+                next.set('sort', event.target.value);
+                change(next);
+              }}>
+              {sorts.filter(value => (value !== 'relevance' || term) && (type === 'ready' || !['rating', 'discount'].includes(value)))
+                .map(value => <MenuItem key={value} value={value}>{t(value)}</MenuItem>)}
+            </TextField>
+          </Stack>
+          {active.length > 0 && <Stack direction="row" gap={1} sx={{ overflowX: 'auto', flexWrap: { lg: 'wrap' }, my: 1, '& > *': { flexShrink: 0 } }}>
+            {active.map(({ field, value }) => <Chip key={field + value}
+              label={data?.options[field]?.find(option => option.value === value)?.label ??
+                (field === 'discount' ? t('onlyDiscount') : field === 'in_stock' ? t(field) : t(field) + ' ' + value)}
+              onDelete={() => change(updateFilter(query, field, value))} />)}
+            <Button onClick={clear}>{t('removeAll')}</Button>
+          </Stack>}
+          {offline && <Alert severity="warning" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('offline')}</Alert>}
+          {error && !offline ? <SectionError message={t('error')} retryLabel={t('retry')} retry={() => setRetry(n => n + 1)} />
+            : !data && loading ? <SectionLoading layout={grid} count={8} item={{ height: 245 }} />
+            : !data?.data.length ? <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
+              <Typography>{term ? t('searchEmpty', { term }) : emptyCategory ? t('categoryEmpty') : active.length ? t('filterEmpty') : t('empty')}</Typography>
+              {term || emptyCategory ? <Button component={Link} href="/products">{t(term ? 'viewProducts' : 'backProducts')}</Button>
+                : active.length > 0 && <Button onClick={clear}>{t('clearFilters')}</Button>}
+            </Paper> : <>
+              <Box sx={{ ...grid, opacity: loading ? 0.5 : 1 }} data-testid="product-grid">
+                {data.data.map(product => <ProductCard key={product.id} product={{ ...product, kind: loadedType }} />)}
+              </Box>
+              {data.last_page > 1 && <Stack alignItems="center" sx={{ mt: 3 }}>
+                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  <Pagination count={data.last_page} page={data.current_page} onChange={(_, value) => change(new URLSearchParams(query), value)}
+                    aria-label={t('pagination')} getItemAriaLabel={(kind, number) => kind === 'page' ? t('page', { page: number ?? 1 }) : t(kind === 'previous' ? 'previous' : 'next')} />
+                </Box>
+                <Stack direction="row" alignItems="center" sx={{ display: { sm: 'none' } }}>
+                  <Button disabled={data.current_page === 1} onClick={() => change(new URLSearchParams(query), data.current_page - 1)}>{t('previous')}</Button>
+                  {data.current_page}
+                  <Button disabled={data.current_page === data.last_page} onClick={() => change(new URLSearchParams(query), data.current_page + 1)}>{t('next')}</Button>
+                </Stack>
+              </Stack>}
+            </>}
         </Box>
       </Box>
     </Section>

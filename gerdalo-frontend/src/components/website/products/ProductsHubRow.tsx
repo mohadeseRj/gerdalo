@@ -51,7 +51,7 @@ export default function ProductsHubRow({
     }}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
         <Typography id={heading} component="h2" fontWeight={800} sx={{ fontSize: { xs: "1.1rem", md: "1.4rem" } }}>
-          {title}
+          <Link href={href} prefetch={false} style={{ color: "inherit", textDecoration: "none" }}>{title}</Link>
         </Typography>
         <Button component={Link} href={href} prefetch={false} aria-label={t("viewSection", { section: title })}
           variant="soft" sx={{ minHeight: 44, whiteSpace: "nowrap", px: { xs: 1, sm: 1.75 } }}>

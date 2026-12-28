@@ -168,6 +168,7 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1'])
             ->post('/api/v1/raw-products/{id}/restock', [RawCatalogController::class, 'subscribe'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
+        Route::middleware('api')->get('/api/v1/catalog-listing', \Modules\Catalog\Services\StorefrontListing::class);
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);
         Route::middleware('api')->group(function () {

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import RawProductView from '@/components/website/products/RawProductView';
 import type { PublicRawItem } from '@/services/rawCatalogService';
 
-type Props = { params: Promise<{ locale: string; slug: string }> };
+type Props = { searchParams: Promise<{ variant?: string }>; params: Promise<{ locale: string; slug: string }> };
 const fetchRawProduct = cache(async (slug: string, locale: string): Promise<PublicRawItem | null> => {
   let canonicalSlug: string;
   try { canonicalSlug = decodeURIComponent(slug); }
@@ -24,9 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return item ? { title: item.seo_title || item.name, description: item.seo_description || item.description.slice(0, 160) } : {};
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { locale, slug } = await params;
   const item = await fetchRawProduct(slug, locale);
   if (!item) notFound();
-  return <RawProductView key={slug} item={item} locale={locale} />;
+  return <RawProductView initial={Number((await searchParams).variant) || 0} key={slug} item={item} locale={locale} />;
 }

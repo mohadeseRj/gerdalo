@@ -81,7 +81,7 @@ class ProductOffer {
             AND choice.is_active = 1 AND choice.selection_enabled = 1 $filter ORDER BY $order LIMIT 1)";
     }
 
-    public static function query(\App\Services\ContentLocale $locale, bool $deals = false) {
+    public static function query(\App\Services\ContentLocale $locale, bool $deals = false, bool $allVariants = false, ?int $variantId = null) {
         $original = self::unitSql('displayed');
         $rate = ListingPrice::discountPercentSql('displayed');
         $final = ListingPrice::finalSql($original, $rate);
@@ -91,7 +91,15 @@ class ProductOffer {
                 $join->on('categories.id', '=', 'models.category_id');
                 Category::constrainPublic($join, 'categories');
             })
-            ->leftJoin('catalog_variants as displayed', fn ($join) => $join->whereRaw('displayed.id = '.self::displayVariantSql($deals)))
+            ->leftJoin('catalog_variants as displayed', function ($join) use ($allVariants, $variantId, $deals) {
+                if ($allVariants || $variantId) {
+                    $join->on('displayed.product_model_id', 'products.product_model_id')
+                        ->where('displayed.is_active', true)->where('displayed.selection_enabled', true);
+                    if ($variantId) $join->where('displayed.id', $variantId);
+                } else {
+                    $join->whereRaw('displayed.id = '.self::displayVariantSql($deals));
+                }
+            })
             ->select(['products.id', 'products.product_model_id',
                 'models.category_id as related_category_id', 'models.product_type', 'displayed.price_toman as base_price_toman',
                 'displayed.id as variant_id', 'displayed.color_key as color_key',
@@ -112,6 +120,10 @@ class ProductOffer {
                 WHERE missing_price.product_model_id = models.id AND missing_price.selection_enabled = 1
                 AND source_model.price_revision > 0 AND source_model.price_ready = 0) AS price_incomplete')
             ->selectRaw('EXISTS (SELECT 1 FROM catalog_variants v WHERE v.product_model_id = models.id AND '.self::purchasableSql('v').') AS is_purchasable');
+        if ($allVariants || $variantId) {
+            $query->selectRaw('CASE WHEN '.self::purchasableSql('displayed').' THEN 1 ELSE 0 END AS is_purchasable')
+                ->selectRaw('displayed.id = '.self::displayVariantSql(false).' AS preferred');
+        }
         $locale->join($query, 'category', 'categories.id', 'ct');
 
         return $query->addSelect('pt.name', 'pt.title', 'pt.description', 'pt.slug',

@@ -65,7 +65,7 @@ export default function CategorySection({ categories }: { categories: Category[]
           scrollSnapType: "inline proximity", scrollPaddingInline: theme => theme.spacing(0.5) }}>
         {categories.map(category => (
           <Box component="li" key={category.id} sx={{ flexShrink: 0, scrollSnapAlign: "start" }}>
-            <Button component={Link} href={categoryProductsPath(category.id)}
+            <Button component={Link} href={categoryProductsPath(category.slug)}
               prefetch={false} variant="outlined" sx={{ minHeight: 44, px: 2.5, borderColor: "var(--line)", color: "var(--ink-900)", bgcolor: "var(--paper-100)" }}>
               {category.name}
             </Button>

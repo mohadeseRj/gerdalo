@@ -17,7 +17,7 @@ export default function ProductDetailView({ product }: { product: ProductDetail 
   const list = useTranslations('common.products');
   const studio = useTranslations('studio');
   const locale = useLocale();
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(() => Math.max(0, product.images.findIndex(image => image.url === product.main_image_url)));
   const [pickedColor, setPickedColor] = useState<string | null>(product.color_key ?? null);
   const selectedVariant = product.variants.find(v => v.color_key === pickedColor && v.is_active && v.id === product.variant_id)
     ?? product.variants.find(v => v.color_key === pickedColor && v.is_active);

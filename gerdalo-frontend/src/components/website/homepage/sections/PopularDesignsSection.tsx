@@ -309,7 +309,7 @@ export default function PopularDesignsSection() {
             </Box>
             <Button
               component={Link}
-              href={PageUrls.Website.Collections}
+              href="/products?type=design"
               variant="soft"
               size="small"
               endIcon={<ArrowIcon sx={{ fontSize: 18 }} />}

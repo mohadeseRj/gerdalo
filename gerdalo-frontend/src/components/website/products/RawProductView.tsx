@@ -11,12 +11,12 @@ import { Box, Container, Paper, Stack, ToggleButton, Typography } from '@mui/mat
 import { productImageUrl } from '@/lib/product-format';
 import type { PublicRawItem } from '@/services/rawCatalogService';
 
-export default function RawProductView({ item, locale }: { item: PublicRawItem; locale: string }) {
-  const [selected, setSelected] = useState<string | null>(null);
+export default function RawProductView({ item, locale, initial }: { item: PublicRawItem; locale: string; initial?: number }) {
+  const [selected, setSelected] = useState<string | null>(item.variants?.find(v => v.id === initial)?.color_key ?? null);
   const t = useTranslations('common.rawCatalog');
   const pricing = useTranslations('common.pricing');
   const editor = useTranslations('common.editor');
-  const [variantId, setVariantId] = useState(0);
+  const [variantId, setVariantId] = useState(initial ?? 0);
   const [count, setCount] = useState(1);
   const [line, setLine] = useState<QuoteLine>();
   const [failed, setFailed] = useState(false);

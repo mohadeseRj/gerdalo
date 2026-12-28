@@ -7,6 +7,10 @@ import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Drawer from "@mui/material/Drawer";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { allProductsPath, categoriesPath, designsPath } from "@/lib/products-hub";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -41,6 +45,13 @@ import { getAccountMenuForAuthState, getAccountMenuTranslationKey, HEADER_MAIN_N
 
 export default function PublicHeader({ activeLocales }: { activeLocales: string[] }) {
   const t = useTranslations("common.website.header");
+  const products = useTranslations("common.products");
+  const productLinks = [
+    { href: allProductsPath, label: products("ready") },
+    { href: categoriesPath, label: products("raw") },
+    { href: designsPath, label: products("design") },
+  ];
+  const [productsAnchor, setProductsAnchor] = useState<HTMLElement | null>(null);
   const notificationText = useTranslations("common.marketplaceNotifications");
   const { unreadCount } = useMarketplaceNotifications();
   const pathname = usePathname();
@@ -100,11 +111,13 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
   useEffect(() => {
     setMobileOpen(false);
+    setProductsAnchor(null);
     setMobileAccountOpen(false);
     setMobileSearchOpen(false);
   }, [pathname]);
 
   useEffect(() => {
+    if (!desktopHeader) setProductsAnchor(null);
     if (desktopHeader) setMobileSearchOpen(false);
     if (desktopHeader || !isMarketplaceUser) setMobileAccountOpen(false);
   }, [desktopHeader, isMarketplaceUser]);
@@ -168,6 +181,25 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   };
 
   const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
+    if (item.id === "products") {
+      return (
+        <Stack key={item.id} direction="row" alignItems="center">
+          <Box component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
+            {t("nav.products")}
+          </Box>
+          <IconButton size="small" aria-label={t("nav.products")} aria-haspopup="menu"
+            aria-expanded={Boolean(productsAnchor)} onClick={event => setProductsAnchor(event.currentTarget)}>
+            <ExpandMoreIcon fontSize="small" />
+          </IconButton>
+          <Menu anchorEl={desktopHeader ? productsAnchor : null} open={desktopHeader && Boolean(productsAnchor)} onClose={() => setProductsAnchor(null)}>
+            {productLinks.map(link => (
+              <MenuItem key={link.href} component={Link} prefetch={false} href={link.href}
+                onClick={() => setProductsAnchor(null)}>{link.label}</MenuItem>
+            ))}
+          </Menu>
+        </Stack>
+      );
+    }
     return (
       <Box key={item.id} component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
         {t(`nav.${item.labelKey}`)}
@@ -364,6 +396,22 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
         <Stack spacing={0.5} dir={isRtl ? "rtl" : "ltr"}>
           {HEADER_MAIN_NAV.map((item) => {
+            if (item.id === "products") {
+              return (
+                <Stack key={item.id}>
+                  <Button component={Link} href={item.href} prefetch={false} onClick={() => setMobileOpen(false)}
+                    sx={{ justifyContent: "flex-start", color: INK, fontWeight: 700 }}>
+                    {t("nav.products")}
+                  </Button>
+                  {productLinks.map(link => (
+                    <Button key={link.href} component={Link} href={link.href} prefetch={false}
+                      onClick={() => setMobileOpen(false)} sx={{ justifyContent: "flex-start", ps: 3, color: MUTED }}>
+                      {link.label}
+                    </Button>
+                  ))}
+                </Stack>
+              );
+            }
             return (
               <Box
                 key={item.id}

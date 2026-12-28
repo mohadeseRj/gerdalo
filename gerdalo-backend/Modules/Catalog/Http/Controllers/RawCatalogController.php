@@ -55,14 +55,14 @@ final class RawCatalogController
         $available = fn (Builder $variants) => $variants->where('is_active', true)->where('selection_enabled', true);
         $page = $query->withMin(['variants as price_toman' => $available], 'price_toman')
             ->withSum(['variants as stock' => $available], 'stock')->orderByDesc('id')->paginate(20);
-        $photos = $this->photoRows($page->pluck('id')->all())->groupBy('product_model_id');
+        $photos = self::photoRows($page->pluck('id')->all())->groupBy('product_model_id');
 
         return response()->json([
             'items' => $page->map(fn (ProductModel $model) => [
                 'id' => $model->id, 'name' => $model->name, 'category_id' => $model->category_id,
                 'price_ready' => (bool) $model->price_ready,
                 'status' => $model->raw_status, 'price_toman' => $model->price_toman === null ? null : (int) $model->price_toman,
-                'stock' => (int) $model->stock, 'photo' => $this->defaultPhoto($photos->get($model->id, collect()))?->url,
+                'stock' => (int) $model->stock, 'photo' => self::defaultPhoto($photos->get($model->id, collect()))?->url,
             ])->all(),
             'total' => $page->total(), 'counts' => $counts, 'categories' => $this->categories(),
         ]);
@@ -262,11 +262,11 @@ final class RawCatalogController
             ->join('catalog_raw_model_translations as text', 'text.product_model_id', 'product_models.id')
             ->where('text.locale', $locale)->where('text.name', '<>', '')->where('text.description', '<>', '')
             ->orderBy('text.name')->get(['product_models.id', 'product_models.slug', 'product_models.product_type', 'text.name']);
-        $photos = $this->photoRows($models->pluck('id')->all())->groupBy('product_model_id');
+        $photos = self::photoRows($models->pluck('id')->all())->groupBy('product_model_id');
         return response()->json([
             'models' => $models->map(fn ($model) => [
                 'slug' => $model->slug, 'name' => $model->name, 'type' => $model->product_type,
-                'photo' => $this->defaultPhoto($photos->get($model->id, collect()))?->url,
+                'photo' => self::defaultPhoto($photos->get($model->id, collect()))?->url,
             ])->filter(fn ($row) => $row['photo'])->values(),
             'tools' => EditorToolsController::published(),
         ] + EditorToolsController::settings())->header('Cache-Control', 'no-store');
@@ -311,14 +311,14 @@ final class RawCatalogController
         $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
         $translation = $this->translations($model->id)[$locale] ?? [];
         abort_unless($this->complete($translation), 404);
-        $photos = $this->photoRows([$model->id]);
-        $default = $this->defaultPhoto($photos);
+        $photos = self::photoRows([$model->id]);
+        $default = self::defaultPhoto($photos);
         abort_unless($default, 404);
         $colors = collect(CatalogVariantOptions::choices('color'))
             ->whereIn('key', $model->raw_settings['color_keys'])->values()->map(fn (array $color) => [
                 'key' => $color['key'], 'label' => $color['labels'][$locale] ?? $color['labels']['en'],
                 'swatch' => $color['swatch'],
-                'photo' => $this->defaultPhoto($photos->where('color_key', $color['key']))?->url,
+                'photo' => self::defaultPhoto($photos->where('color_key', $color['key']))?->url,
             ]);
 
         $defaults = \Modules\Catalog\Models\Category::findOrFail($model->category_id)->model_defaults ?? [];
@@ -519,7 +519,7 @@ final class RawCatalogController
         ] + $model->raw_settings;
     }
 
-    private function photoRows(array $ids): Collection
+    public static function photoRows(array $ids): Collection
     {
         $rows = DB::table('catalog_model_media as files')->whereIntegerInRaw('files.product_model_id', $ids)
             ->join('media', 'media.id', '=', 'files.media_id')->whereNull('media.deleted_at')->where('media.is_private', false)
@@ -542,7 +542,7 @@ final class RawCatalogController
         return $table;
     }
 
-    private function defaultPhoto(Collection $photos): ?object
+    public static function defaultPhoto(Collection $photos): ?object
     {
         return $photos->first(fn (object $row) => $row->is_default && $row->color_key === null)
             ?? $photos->first(fn (object $row) => (bool) $row->is_default)

@@ -155,6 +155,9 @@ final class StudioWorkTest extends TestCase
         $this->submit($this->draft);
         $this->actingAs($this->admin, 'api')->postJson(self::ADMIN.'/1/decision', ['revision' => 2, 'decision' => 'approve'])->assertOk();
         $this->assertSame(2, ProductOffer::visibleProducts()->count());
+        $this->getJson('/api/v1/catalog-listing?type=design&style=1&topic=3')->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.name', 'Art');
+        $this->getJson('/api/v1/catalog-listing?type=raw&color=red&size=m')->assertOk()->assertJsonPath('total', 2);
         $this->getJson('/api/v1/studio-gallery')->assertJsonCount(2);
         $this->actingAs($this->owner, 'api')->putJson(self::API.'/1', ['revision' => 3, 'custom' => false, 'factor' => 120] + $this->draft)
             ->assertOk()->assertJsonPath('status', 'published');

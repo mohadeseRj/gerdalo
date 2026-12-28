@@ -1,17 +1,17 @@
 export const productsPath = "/products";
-export const allProductsPath = "/products/all";
-export const designsPath = "/designs";
-export const categoriesPath = `${allProductsPath}?view=categories`;
-export const bestsellersPath = `${allProductsPath}?view=bestsellers`;
-export const dealsPath = `${allProductsPath}?sort=discount&discounted=1`;
+export const allProductsPath = "/products?type=ready";
+export const designsPath = "/products?type=design";
+export const categoriesPath = "/products?type=raw";
+export const bestsellersPath = `${allProductsPath}&sort=bestseller`;
+export const dealsPath = `${allProductsPath}&discount=1&sort=discount`;
 
 export function validCategoryId(value: string | string[] | undefined): string {
   return typeof value === "string" && /^[1-9]\d*$/.test(value) &&
     Number.isSafeInteger(Number(value)) ? value : "";
 }
 
-export function categoryProductsPath(categoryId: number | string): string {
-  return `${allProductsPath}?category_id=${categoryId}`;
+export function categoryProductsPath(slug: string, type = "raw"): string {
+  return `/products?type=${type}&category=${encodeURIComponent(slug)}`;
 }
 
 export function hubProductParams({ categoryId = "", deals = false } = {}): URLSearchParams {

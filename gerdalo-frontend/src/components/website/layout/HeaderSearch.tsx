@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FormEvent, RefObject, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/routing";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -156,7 +157,9 @@ export default function HeaderSearch({
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const [query, setQuery] = useState("");
+  const search = useSearchParams().get('q') ?? '';
+  const [query, setQuery] = useState(search);
+  useEffect(() => { setQuery(search); }, [search]);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -222,10 +225,16 @@ export default function HeaderSearch({
     event.preventDefault();
     const trimmed = query.trim();
     const href = trimmed
-      ? `${PageUrls.Website.Search}?q=${encodeURIComponent(trimmed)}`
-      : PageUrls.Website.Search;
+      ? `${PageUrls.Website.Products}?q=${encodeURIComponent(trimmed)}`
+      : PageUrls.Website.Products;
     setOpen(false);
-    router.push(href);
+    if (window.location.pathname.replace(/\/$/, '').endsWith('/products') && trimmed && window.location.search) {
+      const current = new URLSearchParams(window.location.search);
+      current.set('q', trimmed);
+      current.set('type', 'ready');
+      current.delete('page');
+      window.history.pushState(null, '', '?' + current);
+    } else router.push(href);
     onSubmitSearch?.();
   };
 
