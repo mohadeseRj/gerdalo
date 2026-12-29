@@ -252,11 +252,6 @@ export async function proxy(request: NextRequest) {
       }
       return redirectHome(request, locale);
     }
-    if (normalizedPath === normalizePath(ACCOUNT_BASE)) {
-      const url = request.nextUrl.clone();
-      url.pathname = localizePath(PageUrls.Website.AccountProfile, locale);
-      return NextResponse.redirect(url);
-    }
   }
 
   if (isAuthenticated && normalizedPath === MARKETPLACE_SIGN_IN_PATH) {

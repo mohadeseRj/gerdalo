@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
+use App\Support\RequestOnce;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -161,7 +162,7 @@ final class OrderBuyerController
     public function privateProducts(Request $request): JsonResponse
     {
         $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
-        $jobs = $this->approvedJobs($request->user()->id)->orderByDesc('j.id')->limit(100)->get(['j.id', 'j.order_id', 'j.pack_key']);
+        $jobs = $this->approvedJobs($request->user()->id)->orderByDesc('j.id')->limit(100)->get(['j.id', 'j.order_id', 'j.pack_key', 'j.buyer_name']);
 
         return $this->private(['data' => $jobs->map(function ($job) use ($locale) {
             $lines = collect(DesignJobs::packLines($job->order_id)[$job->pack_key] ?? []);
@@ -172,7 +173,9 @@ final class OrderBuyerController
             };
 
             return [
-                'id' => $job->id, 'order' => $job->order_id, 'name' => $lines->first() ? $text($lines->first())['name'] : '',
+                'id' => $job->id, 'order' => $job->order_id,
+                'name' => $job->buyer_name ?? ($lines->first() ? $text($lines->first())['name'] : ''),
+                'product' => $lines->first() ? $text($lines->first())['name'] : '',
                 'line' => $lines->first()?->id, 'previews' => $lines->first() ? $this->previews($lines->first()) : [],
                 'variants' => $lines->unique('variant_id')->values()->map(fn ($line) => [
                     'id' => (int) $line->variant_id, 'color' => $text($line)['color'] ?? null, 'size' => $text($line)['size'] ?? null,
@@ -193,12 +196,12 @@ final class OrderBuyerController
         $line->design_version_id = $job->approved_version_id;
         $cart->sweep();
 
-        return $this->answer(function () use ($request, $cart, $line) {
+        return $this->answer(fn () => RequestOnce::run($request, function () use ($request, $cart, $line) {
             $reason = $cart->again(CartOwner::user($request->user()->id), $line, app()->getLocale() === 'en' ? 'en' : 'fa');
             if ($reason !== null) throw new CartError($reason);
 
             return ['added' => 1];
-        });
+        }));
     }
 
     private function approvedJobs(int $buyer): \Illuminate\Database\Query\Builder
@@ -289,11 +292,11 @@ final class OrderBuyerController
         $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
         $cart->sweep();
 
-        return $this->answer(function () use ($order, $request, $reorder, $locale) {
+        return $this->answer(fn () => RequestOnce::run($request, function () use ($order, $request, $reorder, $locale) {
             if (!in_array($order->status, self::ENDED, true)) throw new OrderConflict($order->status);
 
             return $reorder->toCart($order, $request->user(), $locale);
-        });
+        }));
     }
 
     /** Somebody else's order does not exist for this buyer. */

@@ -272,10 +272,11 @@ final class RawCatalogController
         ] + EditorToolsController::settings())->header('Cache-Control', 'no-store');
     }
 
-    public function editorModel(Request $request, string $slug)
+    /** $stored also reads a product that is no longer sold, for a design already made on it. */
+    public function editorModel(Request $request, string $slug, bool $stored = false)
     {
-        $item = $this->publicItem($request, $slug)->getData(true);
-        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
+        $item = $this->publicItem($request, $slug, $stored)->getData(true);
+        $model = ($stored ? $this->models() : $this->models()->publishedRaw())->where('slug', $slug)->firstOrFail();
         $settings = $model->raw_settings;
         $photos = $settings['extra_photos'] ?? [];
         $files = $this->media->eligible('photo')->whereKey(array_column($photos, 'media_id'))->get()->keyBy('id');
@@ -290,7 +291,7 @@ final class RawCatalogController
             $variant['color_key'] ??= $colors->first(fn ($color) => in_array($variants[$variant['id']]->color, $color['labels'], true))['key'] ?? null;
         }
         unset($variant);
-        $item['model3d'] = !empty($settings['model_3d_id']) ? '/v1/editor/'.rawurlencode($slug).'/model3d' : null;
+        $item['model3d'] = !empty($settings['model_3d_id']) && (!$stored || $this->models()->publishedRaw()->whereKey($model->id)->exists()) ? '/v1/editor/'.rawurlencode($slug).'/model3d' : null;
         $item['slug'] = $slug;
         $item['guide'] = $this->translations($model->id)[ContentLocale::fromRequest($request)->locale]['print_description'] ?? null;
         return response()->json($item)->header('Cache-Control', 'no-store');
@@ -305,17 +306,22 @@ final class RawCatalogController
         ]);
     }
 
-    public function publicItem(Request $request, string $slug)
+    public function publicItem(Request $request, string $slug, bool $stored = false)
     {
         $locale = ContentLocale::fromRequest($request)->locale;
-        $model = $this->models()->publishedRaw()->where('slug', $slug)->firstOrFail();
-        $translation = $this->translations($model->id)[$locale] ?? [];
-        abort_unless($this->complete($translation), 404);
+        $model = ($stored ? $this->models() : $this->models()->publishedRaw())->where('slug', $slug)->firstOrFail();
+        $translations = $this->translations($model->id);
+        $translation = $translations[$locale] ?? [];
         $photos = self::photoRows([$model->id]);
         $default = self::defaultPhoto($photos);
-        abort_unless($default, 404);
+        // For a saved design a missing translation does not stop the sale; the cart sells it in every language.
+        $sold = $this->models()->publishedRaw()->whereKey($model->id)->exists();
+        $listed = $this->complete($translation) && $default;
+        abort_unless($stored || $listed, 404);
+        if (!$listed) $translation = array_filter($translation) + (current($translations) ?: [])
+            + ['name' => $model->name, 'description' => null, 'seo_title' => null, 'seo_description' => null];
         $colors = collect(CatalogVariantOptions::choices('color'))
-            ->whereIn('key', $model->raw_settings['color_keys'])->values()->map(fn (array $color) => [
+            ->whereIn('key', $model->raw_settings['color_keys'] ?? [])->values()->map(fn (array $color) => [
                 'key' => $color['key'], 'label' => $color['labels'][$locale] ?? $color['labels']['en'],
                 'swatch' => $color['swatch'],
                 'photo' => self::defaultPhoto($photos->where('color_key', $color['key']))?->url,
@@ -326,22 +332,23 @@ final class RawCatalogController
         return response()->json([
             'slug' => $slug, 'name' => $translation['name'], 'description' => $translation['description'],
             'seo_title' => $translation['seo_title'], 'seo_description' => $translation['seo_description'],
-            'photo' => $default->url, 'colors' => $colors,
-            'variants' => $model->variants()->where('is_active', true)->where('selection_enabled', true)->orderBy('id')->get()->map(fn ($variant) => [
+            'photo' => $default?->url, 'colors' => $colors,
+            'variants' => $model->variants()->when(!$stored, fn ($query) => $query->where('is_active', true)->where('selection_enabled', true))
+                ->orderBy('id')->get()->map(fn ($variant) => [
                 'id' => $variant->id, 'color_key' => $variant->color_key,
                 'label' => implode(' / ', array_filter([$variant->size, $variant->model])),
                 'size_key' => \Modules\Catalog\Services\ProductPage::sizeKey($variant->size),
                 'size' => $variant->size, 'model' => $variant->model,
-                'stock' => $variant->stock - $variant->reserved_stock,
+                'stock' => $sold && $variant->is_active && $variant->selection_enabled ? $variant->stock - $variant->reserved_stock : 0,
                 'price' => app(\Modules\Catalog\Services\PriceTables::class)->estimate($model, $variant, null)['unit'],
                 'ready' => (bool) $model->price_ready,
             ]),
             'specifications' => $model->raw_settings['specifications'] ?? [],
-            'guides' => DB::table('catalog_model_print_areas')->where('product_model_id', $model->id)->whereNotNull('guide_media_id')
+            'guides' => DB::table('catalog_model_print_areas')->where('product_model_id', $sold ? $model->id : 0)->whereNotNull('guide_media_id')
                 ->orderBy('position')->get(['name', 'guide_media_id'])->map(fn ($area) => [
                     'name' => $area->name, 'url' => $guidePath.$area->guide_media_id,
                 ]),
-            'print_training' => isset($defaults['guide_id']) ? $guidePath.$defaults['guide_id'] : null,
+            'print_training' => $sold && isset($defaults['guide_id']) ? $guidePath.$defaults['guide_id'] : null,
             'category_defaults' => array_intersect_key($defaults, array_flip(['days', 'notes', 'sizes'])),
         ])->header('Cache-Control', 'no-store');
     }

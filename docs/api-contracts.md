@@ -100,6 +100,18 @@
 - `Product` شامل `id, name, review_status, review_reason, review_submitted_at, reviewed_at, version, updated_at, product_type` است. `ProductDetail` علاوه‌بر آن `design, share_toman, model_ids, models, translations, collection_ids, tag_ids` دارد. `models` از `id, name` و ترجمه از فیلدهای `name, description, slug, status, published_at` تشکیل می‌شود.
 - `Taxonomy` شامل `id, designer_id, is_active, is_blocked, position` (در صورت وجود)، `version, created_at, updated_at, products_count, public_count, designer, image_url, translations` است. `TaxonomyDetail` علاوه‌بر آن `products: [{id, name, status, review_status}]` دارد.
 
+### داشبورد، طرح‌های من و سفارش مجدد
+
+همه پشت `auth:api` و فقط روی دادهٔ حساب جاری‌اند.
+
+- `GET /api/{lang}/v1/account/waiting` موارد «منتظر تو» را می‌دهد: `{data: [{kind, order?, project?, line?, fields?}]}` با `kind` یکی از `payment, revision, contact, seller, profile`.
+- `GET /api/{lang}/v1/account/saved-designs` برای هر طرح آماده `{id, product, variant, variants: [{id, price, color, size}], reason}` می‌دهد. `reason` یکی از `approval, design, stock, stopped` یا null است.
+- `POST /api/{lang}/v1/account/saved-designs/{project}/cart` با `{variant_id, request_id?}` یک عدد به سبد می‌برد: `{added: 1}`.
+- `PATCH /api/{lang}/v1/account/private-products/{job}` با `{name}` نام محصول خصوصیِ تأییدشدهٔ خودِ کاربر را عوض می‌کند. غیر از آن ۴۰۴.
+- `GET /api/v1/editor-projects/{id}/model/{slug}?locale=` فقط برای صاحب طرح و فقط محصولی که در همان طرح است. شکل پاسخ همان `GET /api/v1/editor/{slug}` است و محصول متوقف‌شده را هم با موجودی صفر می‌دهد. ذخیرهٔ طرح روی همان محصول مجاز می‌ماند، ولی سبد آن را نمی‌پذیرد.
+- `request_id` (uuid) در افزودن طرح، محصول خصوصی و سفارش مجدد باعث می‌شود تکرار همان فشردن دکمه نتیجهٔ قبلی را برگرداند.
+- فهرست سفارش‌های حساب علاوه‌بر وضعیت سفارش، `paid_at` و `payment` (`unpaid, checking, review, refund_due, refunded, paid`) دارد.
+
 ## شکل خطا و تقدم بررسی‌ها
 
 - مهمان `{status: false, code: "UNAUTHENTICATED", message}` با ۴۰۱. اعتبار نامعتبر ورود `{success: false, code: "INVALID_CREDENTIALS", message}` با ۴۰۱.

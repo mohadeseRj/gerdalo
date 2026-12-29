@@ -348,7 +348,9 @@ final class StudioWorkController
     public function import(Request $request, string $project)
     {
         $owner = $request->user();
-        $row = DB::table('editor_projects')->where('user_id', $owner->id)->where('expires_at', '>', now())->find($project);
+        // A draft, or a design already kept in "my designs" (F-316).
+        $row = DB::table('editor_projects')->where('user_id', $owner->id)
+            ->where(fn ($q) => $q->whereNotNull('kept_at')->orWhere('expires_at', '>', now()))->find($project);
         abort_unless($row?->snapshot, 404);
         $snapshot = json_decode($row->snapshot, true, flags: JSON_THROW_ON_ERROR);
         $index = $snapshot['current'];
@@ -358,7 +360,7 @@ final class StudioWorkController
         $source = $item['source'] ?? null;
         if ($source) abort_unless(StudioPublishing::gallery()->where('products.design_version_id', $source)
             ->where('swp.product_model_id', $model->id)->exists(), 422);
-        $pages = (new \Modules\Catalog\Services\PrintComposer)->render($row, $index, false);
+        $pages = (new \Modules\Catalog\Services\PrintComposer)->render($row, $index, false, checkStock: !$row->kept_at);
         abort_unless(count($pages) === 1, 422);
         $disk = \Modules\Catalog\Services\EditorProjects::disk();
         $path = $disk->path("projects/$project/print/$row->revision/import/$index-".$pages[0]['page'].'.png');

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bounds, fontFor, layer, placed, position, printableScale, quality, resize, transfer, verdict } from './editor.ts';
+import { bounds, fontFor, layer, movedDesign, placed, position, printableScale, quality, resize, transfer, verdict } from './editor.ts';
 
 const area = { name: 'front', width_mm: 254, height_mm: 254, pixel_width: 3000, pixel_height: 3000 };
 
@@ -33,4 +33,18 @@ test('a 60 PPI file must shrink, 100 PPI only warns, vectors always pass', () =>
   assert.equal(verdict(at(1000), 72, 150), 'low');
   assert.equal(verdict(at(3000), 72, 150), 'good');
   assert.equal(verdict(quality(placed('art', area, 10, 10, true), area), 72, 150), 'good');
+});
+
+test('gallery art leaves a stopped product for one that allows it', () => {
+  // A stopped product lists no designs, so `from` is empty.
+  assert.equal(movedDesign(5, [], [{ id: 5, slug: 'sun' }]), 5);
+  // Another number for the same design on the target is matched by its slug.
+  assert.equal(movedDesign(5, [{ id: 5, slug: 'sun' }], [{ id: 8, slug: 'sun' }]), 8);
+});
+
+test('gallery art stays behind on a product that does not allow it', () => {
+  // No number means the editor shows "not allowed here" and leaves the layer out.
+  assert.equal(movedDesign(5, [], []), undefined);
+  assert.equal(movedDesign(5, [], [{ id: 8, slug: 'moon' }]), undefined);
+  assert.equal(movedDesign(5, [{ id: 5, slug: 'sun' }], [{ id: 8, slug: 'moon' }]), undefined);
 });

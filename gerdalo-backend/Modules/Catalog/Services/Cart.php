@@ -16,6 +16,7 @@ use Modules\Catalog\Models\ProductModel;
 use Modules\Catalog\Models\Variant;
 use Modules\Catalog\Services\Orders\OrderHold;
 use Modules\Catalog\Services\Orders\OrderWorkflow;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * The shopping cart of one owner (F-231 to F-241). Before shipping every line has its own
@@ -241,6 +242,112 @@ final class Cart
 
             return null;
         });
+    }
+
+    /**
+     * What a kept design can be ordered as today: every combination of its product with the price of
+     * one piece, or why none of them can (F-318).
+     *
+     * @return array{variants: list<array>, reason: ?string}
+     */
+    public function offers(array $item): array
+    {
+        if (empty($item['approved'])) return ['variants' => [], 'reason' => 'approval'];
+        $model = ProductModel::where('slug', $item['slug'] ?? null)->first();
+        if (!$model) return ['variants' => [], 'reason' => 'stopped'];
+        $variants = [];
+        $problems = [];
+        foreach (Variant::where('product_model_id', $model->id)->where('is_active', true)
+            ->where('selection_enabled', true)->orderBy('id')->get() as $variant) {
+            $choice = ['variant' => $variant->id] + $item;
+            $found = $this->inspect((object) ['variant_id' => $variant->id, 'product_id' => null,
+                'design' => json_encode($choice, JSON_THROW_ON_ERROR)]);
+            if (!$found['problem'] && $found['source']->stock <= $found['source']->reserved_stock) $found['problem'] = 'stock';
+            if ($found['problem']) {
+                $problems[] = $found['problem'];
+                continue;
+            }
+            $label = $this->designLabel($choice);
+            $variants[] = ['id' => $variant->id, 'price' => $this->single($found), 'label' => $label];
+        }
+        // The most useful reason: a lost permission first, then stock, then "no longer sold".
+        $reason = $variants ? null : (in_array('design', $problems, true) ? 'design'
+            : (in_array('stock', $problems, true) ? 'stock' : 'stopped'));
+
+        return compact('variants', 'reason');
+    }
+
+    /**
+     * "Order" on a design of "my designs": one piece of the chosen colour and size at today's price.
+     * Another combination gets its own kept copy, so the earlier orders keep theirs (F-317, F-318).
+     */
+    public function orderDesign(CartOwner $owner, string $project, int $variant, string $locale): array
+    {
+        $copies = [];
+        try {
+            return $this->locked($owner, function () use ($owner, $project, $variant, $locale, &$copies) {
+                $this->sync($owner);
+                $kept = DB::table('editor_projects')->where('id', $project)->where('user_id', $owner->user)
+                    ->whereNotNull('kept_at')->lockForUpdate()->first();
+                if (!$kept) throw new CartError('missing', 404);
+                $item = json_decode($kept->snapshot, true, flags: JSON_THROW_ON_ERROR)['items'][0];
+                if (empty($item['approved'])) throw new CartError('approval', 422);
+                $model = ProductModel::where('slug', $item['slug'])->first();
+                if (!$model?->variants()->whereKey($variant)->exists()) throw new CartError('stopped');
+                // Edited since it was last printed: the files of today's version are written first.
+                if ($kept->print_revision === null) $kept = $this->printed($kept, self::designKey($item));
+                if ((int) $item['variant'] !== $variant) {
+                    $item['variant'] = $variant;
+                    $key = self::designKey($item);
+                    $kept = DB::table('editor_projects')->where('user_id', $owner->user)->whereNotNull('kept_at')
+                        ->where('design_key', $key)->whereNotNull('print_revision')->lockForUpdate()->first()
+                        ?? $this->recolor($owner, $kept, $item, $key, $copies);
+                }
+                $key = self::designKey($item);
+                $new = (object) ['variant_id' => $variant, 'product_id' => null, 'design' => json_encode($item, JSON_THROW_ON_ERROR),
+                    'project_id' => $kept->id, 'print_revision' => $kept->print_revision];
+                $found = $this->inspect($new);
+                if ($found['problem']) throw new CartError($found['problem'] === 'design' ? 'design' : 'stopped');
+                $line = $this->addLine($owner, $new, $key, $this->single($found), fn () => $this->designLabel($item));
+
+                return $this->present($owner, $this->sync($owner), $locale) + ['line' => $line];
+            });
+        } catch (\Throwable $error) {
+            foreach ($copies as $id) EditorProjects::disk()->deleteDirectory(EditorProjects::folder($id));
+            throw $error;
+        }
+    }
+
+    private function printed(object $project, string $key): object
+    {
+        try {
+            return $this->reprint($project, $key);
+        } catch (HttpException) {
+            // The product changed since: the design has to be opened and confirmed again.
+            throw new CartError('approval', 422);
+        }
+    }
+
+    /** A kept copy of a design on another colour or size; the print files do not depend on either. */
+    private function recolor(CartOwner $owner, object $source, array $item, string $key, array &$copies): object
+    {
+        $id = (string) Str::uuid();
+        $copies[] = $id;
+        $disk = EditorProjects::disk();
+        $snapshot = ['current' => 0, 'area' => 0, 'items' => [$item], 'files' => []];
+        foreach (EditorSnapshot::hashes($snapshot) as $hash) {
+            $disk->copy(EditorProjects::folder($source->id)."/assets/$hash", EditorProjects::folder($id)."/assets/$hash");
+        }
+        foreach ($disk->files(EditorProjects::folder($source->id)."/print/$source->print_revision") as $file) {
+            $disk->copy($file, EditorProjects::folder($id).'/print/1/'.basename($file));
+        }
+        DB::table('editor_projects')->insert([
+            'id' => $id, 'user_id' => $owner->user, 'name' => $source->name,
+            'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'revision' => 1, 'print_revision' => 1,
+            'design_key' => $key, 'created_at' => now(), 'updated_at' => now(), 'kept_at' => now(), 'expires_at' => null,
+        ]);
+
+        return DB::table('editor_projects')->find($id);
     }
 
     private static function ownsDesign(?int $user, int $version): bool

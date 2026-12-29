@@ -136,10 +136,17 @@ export async function persist(project: Project, snapshot: Snapshot) {
   return request<Project>('/' + project.id, 'PUT', { revision: project.revision, snapshot });
 }
 
-export async function restore(project: Project, load: (slug: string, sample?: string) => Promise<Model>): Promise<Draft> {
+/** `stored` reads a product, colour or size that stopped selling, so the design on it still opens. */
+export async function restore(project: Project, load: (slug: string, sample?: string) => Promise<Model>,
+  stored: (slug: string) => Promise<Model>): Promise<Draft> {
   const snapshot = project.snapshot!;
   const designs = await Promise.all(snapshot.items.map(async item => {
-    const model = await load(item.slug ?? '', item.sample);
+    const saved = !!project.id && !!item.slug;
+    let model = await load(item.slug ?? '', item.sample).catch(reason => {
+      if (!saved || (reason instanceof ApiError && reason.status !== 404)) throw reason;
+      return stored(item.slug!);
+    });
+    if (saved && !model.variants.some(v => v.id === item.variant)) model = await stored(item.slug!);
     const variant = model.variants.find(v => v.id === item.variant);
     if (!variant) throw new Error('variant');
     const pages = await Promise.all(item.pages.map((page, index) => Promise.all(page.map(async l => {

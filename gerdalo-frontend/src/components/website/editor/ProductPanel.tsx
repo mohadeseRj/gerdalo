@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
-import { transfer, type Catalog, type Model, type Variant } from '@/lib/editor';
+import { movedDesign, transfer, type Catalog, type Model, type Variant } from '@/lib/editor';
 import { productImageUrl } from '@/lib/product-format';
 import { api } from './library';
 import type { Workspace } from './useDesign';
@@ -59,10 +59,7 @@ export function Swap({ work, catalog, load, close }: {
   const locale = useLocale();
   // Gallery art may move only where the same design is allowed; it takes that product's version.
   const [art, setArt] = useState<{ from: EditorDesign[]; to: EditorDesign[] }>({ from: [], to: [] });
-  const moved = (design: number) => {
-    const slug = art.from.find(item => item.id === design)?.slug;
-    return art.to.find(item => item.slug === slug)?.id;
-  };
+  const moved = (design: number) => movedDesign(design, art.from, art.to);
   const [next, setNext] = useState<Model>();
   const [dest, setDest] = useState<Record<string, number>>({});
   const [error, setError] = useState(false);

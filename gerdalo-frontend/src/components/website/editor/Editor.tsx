@@ -56,13 +56,16 @@ export default function Editor(props: Props) {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(true);
   const [retry, setRetry] = useState(0);
-  const load = useCallback(async (slug: string, sample?: string) => {
+  const load = useCallback(async (slug: string, sample?: string, project?: string) => {
     if (sample) {
       const { model } = await studio(await studioSet(locale, key => studioText(key)), sample);
       model.areas = [{ name: t('front'), width_mm: 0, height_mm: 0, pixel_width: 0, pixel_height: 0 }];
       return model;
     }
-    const model = await apiClient<Model>('/v1/editor/' + encodeURIComponent(slug) + '?locale=' + locale, options);
+    // With a project, its own product is read even after it stopped selling.
+    const path = encodeURIComponent(slug) + '?locale=' + locale;
+    const model = project ? await request<Model>('/' + project + '/model/' + path)
+      : await apiClient<Model>('/v1/editor/' + path, options);
     if (!model.variants.length) throw new Error();
     if (!model.areas.length) model.areas = [{ name: t('front'), width_mm: 0, height_mm: 0, pixel_width: 0, pixel_height: 0 }];
     return model;
@@ -87,7 +90,7 @@ export default function Editor(props: Props) {
         const useLocal = !!local && (local.project?.id === props.project || (props.resume && !local.project));
         const snapshot = useLocal ? local.snapshot : saved?.snapshot;
         if (!snapshot) throw new ApiError(404, 'project');
-        const restored = await restore({ ...saved!, snapshot }, load);
+        const restored = await restore({ ...saved!, snapshot }, load, slug => load(slug, undefined, saved!.id));
         if (cancelled) return;
         // Editing a cart line needs a fresh confirmation of what this browser saves.
         if (props.line || props.order) restored.designs = restored.designs.map(item => ({ ...item, approved: false }));

@@ -16,7 +16,7 @@ export type DesignRequest = {
   items: { line: number; name: string; image: string | null; quantity: number; previews: { page: number; name: string }[] }[];
 };
 export type PrivateProduct = {
-  id: number; order: number; name: string; line: number; previews: { page: number; name: string }[];
+  id: number; order: number; name: string; product: string; line: number; previews: { page: number; name: string }[];
   variants: { id: number; color: string | null; size: string | null }[];
 };
 
@@ -29,9 +29,9 @@ export const designPacks = {
     }),
   privateProducts: (locale: string, signal?: AbortSignal) =>
     apiClient<{ data: PrivateProduct[] }>(`/${locale}/v1/account/private-products`, { requiresAuth: true, signal, cache: 'no-store' }),
-  orderPrivate: (locale: string, job: number, variant: number) =>
+  orderPrivate: (locale: string, job: number, variant: number, request: string) =>
     apiClient<{ added: number }>(`/${locale}/v1/account/private-products/${job}/cart`, {
-      method: 'POST', requiresAuth: true, body: JSON.stringify({ variant_id: variant }),
+      method: 'POST', requiresAuth: true, body: JSON.stringify({ variant_id: variant, request_id: request }),
     }),
   requests: (locale: string, page: number, signal: AbortSignal) =>
     apiClient<{ data: DesignRequest[]; current_page: number; last_page: number }>(`/${locale}/v1/account/design-requests?page=${page}`, {

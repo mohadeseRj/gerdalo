@@ -3756,5 +3756,79 @@
       "review": "Tell us outside the site whether you approve or want changes; the team records it for that version.",
       "approved": "Follow production and shipping in “My orders”. Your private product is in “My designs”."
     }
+  },
+  "accountHome": {
+    "title": "Dashboard",
+    "waitingTitle": "Waiting for you",
+    "recentTitle": "Recent orders",
+    "draftsTitle": "Continue designing",
+    "waiting": {
+      "payment": "The payment for order {number} failed.",
+      "revision": "The design of order {number} needs changes.",
+      "contact": "Contact details for the design of order {number} are missing.",
+      "seller": "Your designer application needs changes.",
+      "profile": "Still needed to order: {fields}"
+    },
+    "actions": {
+      "payment": "Pay again",
+      "revision": "Fix design",
+      "contact": "Complete contact details",
+      "seller": "Fix application",
+      "profile": "Complete details"
+    },
+    "allOrders": "All orders ({count})",
+    "payment": {
+      "paid": "Paid",
+      "unpaid": "Not paid",
+      "checking": "Checking payment",
+      "review": "Financial review",
+      "refund_due": "Awaiting refund",
+      "refunded": "Refunded"
+    },
+    "paymentLabel": "Payment: {value}",
+    "statusLabel": "Order: {value}",
+    "continue": "Continue designing",
+    "welcomeTitle": "Welcome to Gerdalu",
+    "welcomeText": "Pick a ready product or make your own design.",
+    "seeProducts": "See products",
+    "startDesign": "Design your own",
+    "waitingError": "Waiting tasks could not be loaded.",
+    "ordersError": "Orders could not be loaded.",
+    "draftsError": "Unfinished designs could not be loaded.",
+    "retry": "Try again",
+    "loading": "Loading…"
+  },
+  "myDesigns": {
+    "title": "My designs",
+    "tabs": {
+      "drafts": "Unfinished",
+      "ready": "Ready",
+      "designer": "By a Gerdalu designer"
+    },
+    "order": "Order",
+    "edit": "Edit",
+    "otherProduct": "On another product",
+    "rename": "Rename",
+    "remove": "Delete",
+    "choose": "Colour and size",
+    "single": "One piece is added to the cart.",
+    "add": "Add to cart",
+    "cancel": "Cancel",
+    "name": "Design name",
+    "save": "Save",
+    "added": "Added to the cart.",
+    "seeCart": "View cart",
+    "variantGone": "The colour or size of this design is not available now. Choose another when ordering.",
+    "reasons": {
+      "approval": "Edit and confirm the design first.",
+      "design": "The design permission or file is no longer available.",
+      "stock": "Out of stock for now.",
+      "stopped": "This product can no longer be ordered."
+    },
+    "orderFailed": "It was not added. Try again.",
+    "renameFailed": "The name was not saved. Try again.",
+    "otherTitle": "Custom design on another product",
+    "otherText": "Another product needs a new design pack, with its own design fee. Choose the product and press “Make your own design”.",
+    "chooseProduct": "Choose a product"
   }
 }

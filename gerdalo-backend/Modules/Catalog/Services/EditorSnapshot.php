@@ -21,7 +21,7 @@ final class EditorSnapshot
     }
 
     /** A design that lost its permission stays in a saved draft but cannot be added again. */
-    public static function validated(array $data, string $project, array $known = []): array
+    public static function validated(array $data, string $project, array $known = [], array $placed = []): array
     {
         $rules = [
             'current' => 'required|integer|between:0,4',
@@ -63,7 +63,9 @@ final class EditorSnapshot
         foreach ($snapshot['items'] as &$item) {
             $model = null;
             if ($item['slug'] ?? null) {
-                $model = ProductModel::publishedRaw()->where('slug', $item['slug'])->first();
+                // A product already in the draft may have stopped selling; the design is still saved (the cart refuses it).
+                $model = (in_array($item['slug'], $placed, true) ? ProductModel::query() : ProductModel::publishedRaw())
+                    ->where('slug', $item['slug'])->first();
                 abort_unless($model && $model->variants()->whereKey($item['variant'])->exists(), 422);
                 if (isset($item['source']) && !in_array($item['source'], $known)) {
                     abort_unless(DesignPages::allowed($item['source'], $model->id), 422, 'design');

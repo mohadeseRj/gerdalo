@@ -8,6 +8,7 @@ export type OrderStatus = 'pending_payment' | 'checking_payment' | 'finance_revi
 
 export type OrderRow = {
   id: number; status: OrderStatus; total_toman: number; created_at: string | null; tracking_code: string | null;
+  payment: 'paid' | 'unpaid' | 'checking' | 'review' | 'refund_due' | 'refunded';
   delivery_question: boolean; detail: boolean; design_stage: Design['stage'] | null; images: { url: string | null; name: string }[];
 };
 export type Attempt = {
@@ -48,14 +49,14 @@ const post = <T = { status: OrderStatus }>(path: string, locale: string, body?: 
 
 export const accountOrders = {
   list: (locale: string, query: URLSearchParams, signal: AbortSignal) =>
-    get<{ data: OrderRow[]; current_page: number; last_page: number }>(`/orders?${query}`, locale, signal),
+    get<{ data: OrderRow[]; current_page: number; last_page: number; total: number }>(`/orders?${query}`, locale, signal),
   payments: (locale: string, page: number, signal: AbortSignal) =>
     get<{ data: (Attempt & { order: number })[]; current_page: number; last_page: number }>(`/payments?page=${page}`, locale, signal),
   show: (locale: string, id: number, signal?: AbortSignal) => get<OrderPage>(`/orders/${id}`, locale, signal),
   cancel: (locale: string, id: number, data: { reason: string; note?: string; fee: number }) => post(`/orders/${id}/cancel`, locale, data),
   delivery: (locale: string, id: number, received: boolean) => post(`/orders/${id}/delivery`, locale, { received }),
   revision: (locale: string, id: number) => post(`/orders/${id}/revision`, locale),
-  reorder: (locale: string, id: number) => post<Reorder>(`/orders/${id}/reorder`, locale),
+  reorder: (locale: string, id: number, request: string) => post<Reorder>(`/orders/${id}/reorder`, locale, { request_id: request }),
   async preview(locale: string, order: number, line: number, page: number, signal: AbortSignal) {
     const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
     const response = await fetch(`${api}/${locale}/v1/account/orders/${order}/lines/${line}/preview/${page}`, {

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useCart } from '@/contexts/CartContext';
 import { Link } from '@/i18n/routing';
 import { accountOrders, type Reorder } from '@/services/accountOrdersService';
+import { usePress } from '@/lib/use-press';
 
 /** "Order again": says what reached the cart and why anything else did not (F-314). */
 export default function ReorderButton({ order, variant = 'contained' }: { order: number; variant?: 'contained' | 'outlined' }) {
@@ -15,13 +16,15 @@ export default function ReorderButton({ order, variant = 'contained' }: { order:
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Reorder>();
   const [failed, setFailed] = useState(false);
+  const press = usePress();
 
   async function again() {
     setBusy(true);
     setFailed(false);
     setResult(undefined);
     try {
-      setResult(await accountOrders.reorder(locale, order));
+      setResult(await accountOrders.reorder(locale, order, press.id()));
+      press.done();
       reload();
     } catch {
       setFailed(true);

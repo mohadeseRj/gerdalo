@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation";
+import Dashboard from "@/components/website/account/dashboard/Dashboard";
 
-export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  redirect(locale === "en" ? "/en/account/profile/" : "/account/profile/");
+export const metadata = { robots: { index: false, follow: false } };
+
+export default function AccountPage() {
+  return <Dashboard />;
 }

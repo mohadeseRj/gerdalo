@@ -72,6 +72,49 @@ final class OrderAccountTest extends TestCase
         $this->assertSame('Mug', $this->postJson("$english/orders/$order/reorder")->assertOk()->json('unavailable.0.name'));
     }
 
+    private const WAITING = '/api/fa/v1/account/waiting';
+
+    /** F-298: every row, and only while the buyer can act on it. */
+    public function test_waiting_lists_only_what_the_buyer_can_act_on(): void
+    {
+        $this->buyer->forceFill(['contact_email' => 'buyer@example.test'])->save();
+        $this->getJson(self::WAITING)->assertOk()->assertExactJson(['data' => []]);
+        $this->buyer->forceFill(['gender' => null])->save();
+        $this->getJson(self::WAITING)->assertOk()->assertExactJson(['data' => [['kind' => 'profile', 'fields' => ['gender']]]]);
+        $this->buyer->forceFill(['gender' => 'female', 'designer_status' => 'needs_correction'])->save();
+        $this->getJson(self::WAITING)->assertOk()->assertExactJson(['data' => [['kind' => 'seller']]]);
+        $this->buyer->forceFill(['designer_status' => null])->save();
+
+        // A payment that failed while the goods are held.
+        $failed = $this->order(outcome: 'failed');
+        $this->getJson(self::WAITING)->assertOk()->assertExactJson(['data' => [['kind' => 'payment', 'order' => $failed]]]);
+        // An unknown result is never offered for paying again.
+        DB::table('payment_attempts')->where('order_id', $failed)->update(['status' => 'unknown']);
+        $this->getJson(self::WAITING)->assertOk()->assertJsonCount(0, 'data');
+        DB::table('payment_attempts')->where('order_id', $failed)->update(['status' => 'failed']);
+        $this->travel(2)->hours();
+        $this->getJson(self::WAITING)->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    /** F-298 and F-299: the design sent back for changes, and where the money of each order stands. */
+    public function test_a_revision_waits_and_recent_orders_say_whether_they_are_paid(): void
+    {
+        $this->buyer->forceFill(['contact_email' => 'buyer@example.test'])->save();
+        ['order' => $order, 'project' => $project] = $this->designOrder();
+        $this->getJson(self::ORDERS)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.payment', 'paid');
+        $this->askForRevision($order);
+        $this->getJson(self::WAITING)->assertOk()
+            ->assertExactJson(['data' => [['kind' => 'revision', 'order' => $order, 'project' => $project]]]);
+
+        $this->postJson('/api/v1/cart', $this->product())->assertOk();
+        $unpaid = $this->checkout('failed');
+        $this->getJson(self::ORDERS)->assertOk()->assertJsonPath('data.0.id', $unpaid)->assertJsonPath('data.0.payment', 'unpaid');
+
+        // Somebody else sees none of it.
+        $this->actingAs($this->buyer(), 'api');
+        $this->getJson(self::WAITING)->assertOk()->assertJsonMissing(['order' => $order]);
+    }
+
     private function buyer(): User
     {
         $user = User::create(['first_name' => 'Buyer', 'last_name' => 'Fixture', 'type' => 'customer',

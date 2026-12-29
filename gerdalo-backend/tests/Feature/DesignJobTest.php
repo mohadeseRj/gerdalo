@@ -479,6 +479,45 @@ final class DesignJobTest extends TestCase
         $this->postJson(self::ACCOUNT."/private-products/$job/cart", ['variant_id' => $variant])->assertNotFound();
     }
 
+    /** F-298 and F-316: missing contact details wait for the buyer; a design made for them can be renamed. */
+    public function test_the_buyer_completes_contact_details_and_renames_the_private_design(): void
+    {
+        $buyer = $this->buyer();
+        $raw = $this->raw();
+        $this->as($buyer);
+        $this->add($raw);
+        $order = $this->payCart();
+        $waiting = $this->getJson(self::ACCOUNT.'/waiting')->assertOk()->json('data');
+        $this->assertContains(['kind' => 'contact', 'order' => $order->id], $waiting);
+        $this->postJson(self::ACCOUNT."/orders/$order->id/design-contact",
+            ['phone' => '09351234567', 'messenger' => 'bale', 'handle' => '@sara_school'])->assertOk();
+        // Coordination needs nothing from the buyer on the site.
+        $this->assertNotContains('contact', array_column($this->getJson(self::ACCOUNT.'/waiting')->json('data'), 'kind'));
+
+        $admin = $this->admin();
+        $designer = $this->designer();
+        $this->send($admin, $order, 'PUT', '', ['contact_result' => 'ok', 'brief' => 'mugs', 'places' => [0]])->assertOk();
+        $this->refer($admin, $order, $designer)->assertOk();
+        $job = $this->job($admin, $order)['id'];
+        $this->as($buyer)->patchJson(self::ACCOUNT."/private-products/$job", ['name' => 'too early'])->assertNotFound();
+        $this->as($designer)->postJson(self::STUDIO."/jobs/$job/accept")->assertOk();
+        $this->upload($designer, $job)->assertOk();
+        $this->approve($admin, $order)->assertOk();
+
+        $this->as($this->buyer())->patchJson(self::ACCOUNT."/private-products/$job", ['name' => 'mine now'])->assertNotFound();
+        $this->as($buyer)->patchJson(self::ACCOUNT."/private-products/$job", ['name' => ' Class mug '])->assertOk()
+            ->assertJsonPath('name', 'Class mug');
+        $this->getJson(self::ACCOUNT.'/private-products')->assertOk()->assertJsonPath('data.0.name', 'Class mug');
+        $this->patchJson(self::ACCOUNT."/private-products/$job", ['name' => ' '])->assertUnprocessable();
+        // Sending the same press twice adds one piece.
+        $variant = $raw['variant'];
+        $press = (string) Str::uuid();
+        foreach ([1, 2] as $ignored) {
+            $this->postJson(self::ACCOUNT."/private-products/$job/cart", ['variant_id' => $variant, 'request_id' => $press])->assertOk();
+        }
+        $this->getJson(self::CART)->assertOk()->assertJsonPath('count', 1);
+    }
+
     public function test_the_team_writes_a_manual_order_with_a_pack(): void
     {
         $raw = $this->raw('school-mug');

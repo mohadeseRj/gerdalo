@@ -124,6 +124,8 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('payments', 'payments');
                 Route::get('design-requests', 'designRequests');
                 Route::get('private-products', 'privateProducts');
+                Route::get('saved-designs', [\Modules\Catalog\Http\Controllers\AccountDesignsController::class, 'index']);
+                Route::get('waiting', \Modules\Catalog\Http\Controllers\AccountWaitingController::class);
                 Route::get('orders/{order}', 'show')->whereNumber('order');
                 Route::get('orders/{order}/lines/{line}/preview/{page}', 'preview')->whereNumber(['order', 'line', 'page']);
             });
@@ -138,6 +140,11 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1,order-actions'])
             ->post('api/{lang}/v1/account/private-products/{job}/cart', [\Modules\Catalog\Http\Controllers\OrderBuyerController::class, 'orderPrivate'])
             ->whereNumber('job');
+        Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1,order-actions'])
+            ->prefix('api/{lang}/v1/account')->controller(\Modules\Catalog\Http\Controllers\AccountDesignsController::class)->group(function () {
+                Route::post('saved-designs/{project}/cart', 'order')->whereUuid('project');
+                Route::patch('private-products/{job}', 'rename')->whereNumber('job');
+            });
         // Custom design jobs, stage by stage (F-387).
         Route::middleware($admin)->prefix('api/v1/admin/design-orders')
             ->controller(\Modules\Catalog\Http\Controllers\DesignJobPanelController::class)->group(function () {
@@ -346,6 +353,7 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('', 'index');
                 Route::post('', 'create');
                 Route::get('{id}', 'show')->whereUuid('id');
+                Route::get('{id}/model/{slug}', 'model')->whereUuid('id');
                 Route::put('{id}', 'save')->whereUuid('id');
                 Route::delete('{id}', 'remove')->whereUuid('id');
                 Route::post('{id}/claim', 'claim')->whereUuid('id');

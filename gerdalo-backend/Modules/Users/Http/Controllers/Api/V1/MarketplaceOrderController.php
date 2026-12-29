@@ -36,12 +36,13 @@ final class MarketplaceOrderController extends Controller
             $orders->where('id', $filters['number']);
         }
 
-        $page = $orders->paginate(12, ['id', 'status', 'total_toman', 'created_at', 'tracking_code', 'delivery_asked_at', 'delivery_answer', 'quote', 'design_stage'])
+        $page = $orders->paginate(12, ['id', 'status', 'total_toman', 'created_at', 'tracking_code', 'delivery_asked_at', 'delivery_answer', 'quote', 'design_stage', 'paid_at'])
             ->withQueryString();
         $lines = DB::table('order_lines')->whereIn('order_id', collect($page->items())->pluck('id'))->orderBy('id')
             ->get(['order_id', 'label'])->groupBy('order_id');
         $page->through(fn (Order $order) => [
                 'id' => $order->id, 'status' => $order->status, 'total_toman' => $order->total_toman,
+                'payment' => self::payment($order),
                 'created_at' => $order->created_at, 'tracking_code' => $order->tracking_code,
                 // The "did it arrive?" question is open until it is answered (F-309).
                 'delivery_question' => $order->status === 'shipped' && $order->delivery_asked_at !== null && $order->delivery_answer === null,
@@ -57,5 +58,17 @@ final class MarketplaceOrderController extends Controller
             ]);
 
         return $this->panelPage($page)->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Where the money of an order stands, next to where the order itself stands (F-299). */
+    private static function payment(Order $order): string
+    {
+        return match ($order->status) {
+            'pending_payment', 'cancelled' => 'unpaid',
+            'checking_payment' => 'checking',
+            'finance_review' => 'review',
+            'refund_due', 'refunded' => $order->status,
+            default => 'paid',
+        };
     }
 }

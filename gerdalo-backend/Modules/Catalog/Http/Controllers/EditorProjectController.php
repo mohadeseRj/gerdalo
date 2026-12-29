@@ -62,6 +62,15 @@ final class EditorProjectController
         return response()->json($this->present($this->project($request, $id)))->header('Cache-Control', 'private, no-store');
     }
 
+    /** The product a saved design is on, also after it stopped selling (with no stock). */
+    public function model(Request $request, string $id, string $slug)
+    {
+        $snapshot = json_decode($this->project($request, $id)->snapshot ?? '[]', true);
+        abort_unless(in_array($slug, array_column($snapshot['items'] ?? [], 'slug'), true), 404);
+
+        return app(RawCatalogController::class)->editorModel($request, $slug, true);
+    }
+
     private function start(?User $owner, string $name, ?string $key = null, ?string $snapshot = null): object
     {
         if ($owner) Projects::capacity($owner);
@@ -144,7 +153,8 @@ final class EditorProjectController
             $p = $this->project($request, $id, true);
             $this->checkRevision($request, $p);
             $old = json_decode($p->snapshot ?? '[]', true);
-            $snapshot = EditorSnapshot::validated($request->input('snapshot', []), $id, EditorSnapshot::designs($old));
+            $snapshot = EditorSnapshot::validated($request->input('snapshot', []), $id, EditorSnapshot::designs($old),
+                array_filter(array_column($old['items'] ?? [], 'slug')));
             $same = $p->print_revision !== null;
             // Items are matched by content, so removing one product keeps the approval of the others.
             $content = fn (array $item) => json_encode(array_diff_key($item, ['approved' => true]));

@@ -120,3 +120,14 @@ export function photo(model: Model, variant: Variant, area: Area) {
   if (area.side && area.side !== 'front') return model.views.find(v => v.color === variant.color_key && v.side === area.side)?.url;
   return model.colors.find(c => c.key === variant.color_key)?.photo || model.photo;
 }
+
+type ArtRef = { id: number; slug: string };
+/**
+ * The number gallery art takes on another product, or undefined when that product does not allow it.
+ * The same file has the same number on every product; a product that stopped selling lists no designs in `from`.
+ */
+export function movedDesign(design: number, from: ArtRef[], to: ArtRef[]): number | undefined {
+  if (to.some(item => item.id === design)) return design;
+  const slug = from.find(item => item.id === design)?.slug;
+  return to.find(item => item.slug === slug)?.id;
+}
