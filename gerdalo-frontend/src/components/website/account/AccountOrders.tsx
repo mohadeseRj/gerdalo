@@ -7,6 +7,7 @@ import TabList from "@mui/lab/TabList";
 import TabPanel from "@mui/lab/TabPanel";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import apiClient from "@/lib/api-client";
+import { Link } from "@/i18n/routing";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatProductPrice } from "@/lib/product-format";
 
@@ -15,7 +16,8 @@ type OrderTab = typeof orderTabs[number];
 
 type Order = {
   id: number;
-  status: "pending_payment" | "paid" | "processing" | "preparing" | "shipped" | "delivered" | "cancelled" | "refunded";
+  status: "pending_payment" | "checking_payment" | "finance_review" | "paid" | "processing" | "preparing" | "shipped" | "delivered"
+    | "cancelled" | "refund_due" | "refunded";
   total_toman: number;
   created_at: string | null;
 };
@@ -78,6 +80,12 @@ function OrderList({ tab }: { tab: OrderTab }) {
                 </Typography>}
                 <Typography variant="body2" fontWeight={700}>{t("total", { amount: formatProductPrice(order.total_toman, locale) })}</Typography>
               </Stack>
+              {/* Unfinished payments can be looked at, paid again or checked from here (F-263). */}
+              {["pending_payment", "checking_payment", "finance_review", "refund_due"].includes(order.status) && (
+                <Button component={Link} href={`/checkout/result?order=${order.id}`} size="small" variant="outlined" sx={{ alignSelf: "flex-start" }}>
+                  {t("view")}
+                </Button>
+              )}
             </Stack>
           </Paper>
         ))}

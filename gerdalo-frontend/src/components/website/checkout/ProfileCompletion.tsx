@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { JalaliDatePicker } from '@/components/common/JalaliDatePicker';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient, { ApiError } from '@/lib/api-client';
+import { nationalIdDigits } from '@/lib/marketplace-format';
 import { card } from './parts';
 
 /** Asks only for the account fields that are still empty and stores them in the profile (F-233). */
@@ -62,8 +63,8 @@ export default function ProfileCompletion({ missing, onSaved }: { missing: strin
       </TextField>;
     }
     const ltr = name === 'national_id' || name === 'contact_email';
-    return <TextField {...common} key={name} type={name === 'contact_email' ? 'email' : 'text'} onChange={event => change(event.target.value)}
-      slotProps={{ htmlInput: ltr ? { dir: 'ltr', inputMode: name === 'national_id' ? 'numeric' : 'email', maxLength: name === 'national_id' ? 10 : 190 } : { maxLength: 100 } }} />;
+    return <TextField {...common} key={name} type={name === 'contact_email' ? 'email' : 'text'} onChange={event => change(name === 'national_id' ? nationalIdDigits(event.target.value) : event.target.value)}
+      slotProps={{ htmlInput: ltr ? { dir: 'ltr', inputMode: name === 'national_id' ? 'numeric' : 'email', maxLength: name === 'national_id' ? undefined : 190 } : { maxLength: 100 } }} />;
   }
 
   return <Paper component="section" sx={card}>

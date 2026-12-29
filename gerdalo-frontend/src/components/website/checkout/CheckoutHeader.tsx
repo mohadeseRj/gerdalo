@@ -19,7 +19,8 @@ export default function CheckoutHeader() {
   const t = useTranslations('common.checkoutShipping');
   const header = useTranslations('common.website.header');
   const pathname = usePathname();
-  const current = Math.max(1, steps.findIndex(step => pathname.startsWith(step.href)));
+  // The result page follows payment and keeps it marked.
+  const current = pathname.startsWith('/checkout/result') ? 2 : Math.max(1, steps.findIndex(step => pathname.startsWith(step.href)));
 
   return <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 1100, bgcolor: 'var(--paper-0)', borderBottom: '1px solid var(--line)', py: 1 }}>
     <Section component="div">

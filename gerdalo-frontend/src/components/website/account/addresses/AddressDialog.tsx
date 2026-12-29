@@ -9,6 +9,7 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { useLocale, useTranslations } from "next-intl";
 import apiClient, { ApiError } from "@/lib/api-client";
+import { nationalIdDigits } from "@/lib/marketplace-format";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   identityFields, locationName, type AddressCity, type AddressCreated,
@@ -111,14 +112,15 @@ export default function AddressDialog({ locations, requiredIdentity, onClose, on
         required={name !== "unit"} disabled={saving} error={!!errors?.[name]?.length}
         helperText={errors?.[name]?.length ? t(`fieldErrors.${name}`) : undefined}
         onChange={(event) => {
-          setDetails((previous) => ({ ...previous, [name]: event.target.value }));
+          const value = name === "national_id" ? nationalIdDigits(event.target.value) : event.target.value;
+          setDetails((previous) => ({ ...previous, [name]: value }));
           setErrors((previous) => previous && { ...previous, [name]: [] });
         }}
         multiline={name === "address_line"} minRows={name === "address_line" ? 2 : undefined}
         type={name === "recipient_phone" ? "tel" : "text"}
         sx={{ gridColumn: name === "address_line" ? "1 / -1" : undefined }}
         slotProps={{ htmlInput: {
-          maxLength: lengths[name], dir: numeric ? "ltr" : undefined,
+          maxLength: name === "national_id" ? undefined : lengths[name], dir: numeric ? "ltr" : undefined,
           inputMode: name === "recipient_phone" ? "tel" : numeric ? "numeric" : undefined,
         } }} />
     );

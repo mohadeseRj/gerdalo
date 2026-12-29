@@ -22,7 +22,7 @@ final class Shipping
         $book = $user->marketplaceAddresses();
         $address = ($saved?->address_id ? (clone $book)->find($saved->address_id) : null)
             ?? (clone $book)->orderByDesc('is_default')->latest('id')->first();
-        $methods = $address ? $this->methods($cart, (int) $address->city_id, $locale) : [];
+        $methods = $address ? $this->methods($user, $cart, (int) $address->city_id, $locale) : [];
         $byId = array_column($methods, null, 'id');
 
         $method = $byId[$saved?->method_id] ?? null;
@@ -82,7 +82,7 @@ final class Shipping
             $found = $user->marketplaceAddresses()->find($choice['address_id']);
             if (!$found) throw new CartError('address', 422);
             $address = $found->id;
-            $methods = array_column($this->methods($cart, (int) $found->city_id, $locale), null, 'id');
+            $methods = array_column($this->methods($user, $cart, (int) $found->city_id, $locale), null, 'id');
         }
         $saved = DB::table('checkout_shipping')->where('user_id', $user->id)->first();
         $method = $choice['method_id'] ?? $saved?->method_id ?? $current['method_id'];
@@ -122,7 +122,10 @@ final class Shipping
         return DB::transaction(function () use ($order, $method, $date, $slot) {
             $row = DB::table('shipping_methods')->where('id', $method)->lockForUpdate()->first();
             $capacity = collect(json_decode($row?->slots ?? '[]', true))->firstWhere('key', $slot)['capacity'] ?? 0;
-            $taken = DB::table('shipping_slot_bookings')->where(['method_id' => $method, 'date' => $date, 'slot' => $slot])->count();
+            // A locking read: inside a longer transaction a plain count still shows the older picture,
+            // without the place another buyer took while this one waited for the method.
+            $taken = DB::table('shipping_slot_bookings')->where(['method_id' => $method, 'date' => $date, 'slot' => $slot])
+                ->lockForUpdate()->count();
             if ($taken >= $capacity) return false;
             DB::table('shipping_slot_bookings')->insert([
                 'method_id' => $method, 'order_id' => $order, 'date' => $date, 'slot' => $slot,
@@ -131,6 +134,11 @@ final class Shipping
 
             return true;
         }, 3);
+    }
+
+    public function booked(int $order): bool
+    {
+        return DB::table('shipping_slot_bookings')->where('order_id', $order)->exists();
     }
 
     /** A cancelled or expired order gives its place back. */
@@ -160,7 +168,7 @@ final class Shipping
         return (int) Category::whereIn('id', $categories)->get()->max(fn ($category) => (int) ($category->model_defaults['days'] ?? 0));
     }
 
-    private function methods(array $cart, int $city, string $locale): array
+    private function methods(User $user, array $cart, int $city, string $locale): array
     {
         $values = MarketplaceSettings::read()['values'];
         $now = CarbonImmutable::now('Asia/Tehran');
@@ -173,7 +181,7 @@ final class Shipping
 
         return DB::table('shipping_methods')->where('is_active', true)->orderBy('id')->get()
             ->filter(fn ($row) => $row->cities === null || in_array($city, json_decode($row->cities, true), true))
-            ->map(function ($row) use ($locale, $now, $preparation, $goods, $off, $after) {
+            ->map(function ($row) use ($user, $locale, $now, $preparation, $goods, $off, $after) {
                 $free = $row->free_from !== null && $goods >= $row->free_from;
                 $method = [
                     'id' => (int) $row->id, 'kind' => $row->kind,
@@ -187,18 +195,20 @@ final class Shipping
                     return ['from' => $first->toDateString(), 'to' => $after($preparation + $row->days_max)->toDateString()] + $method;
                 }
 
-                return ['days' => $this->courierDays($row, $first, $now, $off)] + $method;
+                return ['days' => $this->courierDays($row, $first, $now, $off, $user->id)] + $method;
             })
             // A courier without any open day is not offered.
             ->filter(fn ($method) => $method['kind'] === 'post' || collect($method['days'])->contains('closed', false))
             ->values()->all();
     }
 
-    private function courierDays(object $row, CarbonImmutable $first, CarbonImmutable $now, \Closure $off): array
+    private function courierDays(object $row, CarbonImmutable $first, CarbonImmutable $now, \Closure $off, int $user): array
     {
         $weekdays = json_decode($row->weekdays ?? '[]', true);
         $slots = json_decode($row->slots ?? '[]', true);
+        // The buyer's own unpaid order is replaced by paying again, so its place is not "taken".
         $taken = DB::table('shipping_slot_bookings')->where('method_id', $row->id)->where('date', '>=', $first->toDateString())
+            ->whereNotIn('order_id', DB::table('orders')->where('user_id', $user)->where('status', 'pending_payment')->whereNotNull('quote')->select('id'))
             ->selectRaw('date, slot, count(*) as total')->groupBy('date', 'slot')->get()
             ->mapWithKeys(fn ($booking) => [substr($booking->date, 0, 10).' '.$booking->slot => (int) $booking->total]);
         $days = [];

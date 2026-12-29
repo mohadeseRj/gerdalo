@@ -22,6 +22,7 @@ class CatalogServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(\Modules\Catalog\Services\PriceTables::class);
+        $this->app->singleton(\Modules\Catalog\Services\Payment\Gateways::class);
     }
 
     public function boot(): void
@@ -50,6 +51,31 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::delete('{line}/notice', 'dismiss')->whereUuid('line');
                 Route::put('{line}/design', 'updateDesign')->whereUuid('line');
                 Route::get('{line}/preview/{page}', 'preview')->whereUuid('line')->whereNumber('page');
+            });
+        $payments = \Modules\Catalog\Http\Controllers\PaymentController::class;
+        Route::middleware(['api', 'throttle:240,1,cart'])->prefix('api/v1/cart')->controller($payments)->group(function () {
+            Route::post('checkout/pay', 'pay')->middleware('throttle:30,1,pay');
+            Route::get('orders/{order}', 'show')->whereNumber('order');
+            Route::post('orders/{order}/cancel', 'cancel')->whereNumber('order');
+        });
+        Route::middleware(['api', 'throttle:120,1,payment-return'])->prefix('api/v1/payments')->controller($payments)->group(function () {
+            Route::match(['get', 'post'], 'callback', 'callback');
+            // Development only; the controller answers 404 anywhere else.
+            Route::get('test-gateway/{token}', 'testPage')->whereAlphaNumeric('token');
+            Route::post('test-gateway/{token}', 'testAnswer')->whereAlphaNumeric('token');
+        });
+        Route::middleware($admin)->prefix('api/v1/admin/payments')
+            ->controller(\Modules\Catalog\Http\Controllers\PaymentPanelController::class)->group(function () {
+                Route::get('', 'index')->middleware('permission:panel.payments.view');
+                Route::post('{attempt}/inquire', 'inquire')->whereNumber('attempt')->middleware('permission:panel.payments.update');
+                Route::post('orders/{order}/refund', 'refund')->whereNumber('order')->middleware('permission:panel.payments.approve');
+                Route::get('gateways', 'gateways')->middleware('permission:settings.view');
+                Route::put('gateways', 'saveGateways')->middleware(['permission:settings.view', 'permission:settings.update']);
+            });
+        Route::middleware([...$admin, 'permission:settings.view'])->prefix('api/v1/admin/language-settings')
+            ->controller(\Modules\Catalog\Http\Controllers\LanguageSettingsController::class)->group(function () {
+                Route::get('', 'show');
+                Route::put('', 'save')->middleware('permission:settings.update');
             });
         Route::middleware([...$admin, 'permission:settings.view'])->prefix('api/v1/admin/shipping-methods')
             ->controller(\Modules\Catalog\Http\Controllers\ShippingMethodController::class)->group(function () {

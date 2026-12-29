@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "@/i18n/routing";
 import { identitySavedEvent } from "@/components/website/account/MarketplaceProfile";
 import apiClient, { ApiError } from "@/lib/api-client";
+import { nationalIdDigits } from "@/lib/marketplace-format";
 
 const identityFields = ["first_name", "last_name", "national_id"] as const;
 const genders = ["female", "male"] as const;
@@ -97,10 +98,10 @@ export default function PersonalInformationForm() {
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" } }}>
               {identityFields.map((field) => (
                 <TextField key={field} name={field} label={t(`fields.${field}`)} value={profile[field] ?? ""}
-                  disabled={saving || profile.identity_locked} onChange={(event) => change(field, event.target.value)}
+                  disabled={saving || profile.identity_locked} onChange={(event) => change(field, field === "national_id" ? nationalIdDigits(event.target.value) : event.target.value)}
                   error={!!fieldError(field)} helperText={fieldError(field)}
                   autoComplete={field === "first_name" ? "given-name" : field === "last_name" ? "family-name" : "off"}
-                  slotProps={{ htmlInput: field === "national_id" ? { dir: "ltr", inputMode: "numeric", maxLength: 10 } : { maxLength: 100 } }} />
+                  slotProps={{ htmlInput: field === "national_id" ? { dir: "ltr", inputMode: "numeric" } : { maxLength: 100 } }} />
               ))}
               <TextField name="display_name" label={t("fields.display_name")} value={profile.display_name ?? ""}
                 placeholder={profile.first_name ?? ""} disabled={saving} onChange={event => change("display_name", event.target.value)}

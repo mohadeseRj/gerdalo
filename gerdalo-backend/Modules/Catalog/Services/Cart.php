@@ -56,12 +56,62 @@ final class Cart
     /** @param bool $basis adds each live line's discountable parts, for discount codes on the server only */
     public function show(CartOwner $owner, string $locale, bool $basis = false): array
     {
-        return $this->locked($owner, function () use ($owner, $locale, $basis) {
-            $state = $this->sync($owner);
+        return $this->locked($owner, fn () => $this->view($owner, $locale, $basis));
+    }
 
-            return $this->present($owner, $state, $locale)
-                + ($basis ? ['basis' => $state->lines->whereNull('problem')->pluck('basis')->values()->all()] : []);
-        });
+    /** show() for a caller that already holds exclusive() and its own transaction. */
+    public function view(CartOwner $owner, string $locale, bool $basis = false): array
+    {
+        $state = $this->sync($owner);
+        $live = $state->lines->whereNull('problem');
+
+        return $this->present($owner, $state, $locale)
+            + ($basis ? ['basis' => $live->pluck('basis')->values()->all(), 'pricing' => $live->pluck('pricing', 'id')->all()] : []);
+    }
+
+    /** Keeps every other action on this cart out while an order is placed or settled. */
+    public function exclusive(CartOwner $owner, Closure $action): mixed
+    {
+        return Cache::lock('cart:'.$owner->key(), 30)->block(10, $action);
+    }
+
+    /**
+     * A paid order takes its goods out of stock and out of the cart. Runs inside the caller's
+     * transaction; false, with nothing changed, when another buyer has the stock by now.
+     */
+    public function sell(int $user, int $order, iterable $lines): bool
+    {
+        try {
+            DB::transaction(function () use ($user, $order, $lines) {
+                foreach ($lines as $sold) {
+                    $line = DB::table('cart_lines')->where('id', $sold->cart_line_id)->where('user_id', $user)->lockForUpdate()->first();
+                    if ($line) {
+                        $rest = $line->removed_at ? 0 : max(0, (int) $line->quantity - (int) $sold->quantity);
+                        $this->hold($line, min((int) $line->held, $rest), (int) $line->held_variant_id);
+                        $rest ? DB::table('cart_lines')->where('id', $line->id)->update(['quantity' => $rest])
+                            : DB::table('cart_lines')->where('id', $line->id)->delete();
+                    }
+                    $variant = Variant::lockForUpdate()->findOrFail($sold->source_variant_id);
+                    $before = (int) $variant->stock;
+                    $after = $before - (int) $sold->quantity;
+                    if ($after < (int) $variant->reserved_stock) throw new CartError('stock');
+                    $variant->stock = $after;
+                    $variant->version++;
+                    $variant->save();
+                    DB::table('inventory_changes')->insert([
+                        'variant_id' => $variant->id, 'actor_id' => $user, 'before' => $before, 'after' => $after,
+                        'delta' => $after - $before, 'reason' => "فروش سفارش $order", 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+                if (!DB::table('cart_lines')->where('user_id', $user)->whereNull('removed_at')->exists()) {
+                    DB::table('cart_reservations')->where('user_id', $user)->delete();
+                }
+            });
+        } catch (CartError) {
+            return false;
+        }
+
+        return true;
     }
 
     public function add(CartOwner $owner, int $product, int $variant, int $expected, string $locale): array
@@ -507,6 +557,13 @@ final class Cart
                 'original_unit' => $amounts['unit'], 'original_total' => $amounts['total'], 'display' => $amounts['display'],
                 'saving_percent' => $single ? round(100 * ($single - $amounts['unit']) / $single, 1) : 0,
             ];
+            // Kept with the order, so a later price change never rewrites a paid amount.
+            $line->pricing = [
+                'source_variant' => $found[$line->id]['source']->id,
+                'revision' => (int) $found[$line->id]['source']->productModel->price_revision,
+                'discount' => $discount, 'row' => $found[$line->id]['row'],
+                'exact' => $amounts['exact'], 'net' => $amounts['net'],
+            ];
             // Product discounts lower the goods and printing parts; the designer's net share is fixed (D-19).
             $count = (int) $line->quantity;
             $left = fn (BigRational $value) => (string) $value->multipliedBy($count)->multipliedBy(100 - $discount)->dividedBy(100)->simplified();
@@ -629,6 +686,6 @@ final class Cart
     /** One action at a time per cart, so a double click cannot make two lines. */
     private function locked(CartOwner $owner, Closure $action): mixed
     {
-        return Cache::lock('cart:'.$owner->key(), 30)->block(10, fn () => DB::transaction($action, 3));
+        return $this->exclusive($owner, fn () => DB::transaction($action, 3));
     }
 }

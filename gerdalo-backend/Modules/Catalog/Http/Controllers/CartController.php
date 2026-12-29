@@ -15,19 +15,9 @@ use Modules\Users\Models\User;
 
 final class CartController
 {
+    use ResolvesBuyer;
+
     public function __construct(private readonly Cart $cart) {}
-
-    private function member(Request $request): ?User
-    {
-        $user = $request->user('api');
-        abort_if(!$user && $request->bearerToken(), 401);
-        // "Sign out of every device" ends older tokens for the cart too.
-        abort_if($user && $request->bearerToken()
-            && (int) auth('api')->payload()->get('session_version') !== (int) $user->session_version, 401);
-        abort_if($user && (!$user->is_active || !in_array($user->type, ['customer', 'designer'], true)), 403);
-
-        return $user;
-    }
 
     private function guest(Request $request): ?CartOwner
     {

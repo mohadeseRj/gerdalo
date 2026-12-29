@@ -1,4 +1,5 @@
 import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
+import LanguageSettings from "@/components/website-dashboard/LanguageSettings";
 import MarketplaceSettings from "@/components/website-dashboard/MarketplaceSettings";
 import { PageUrls } from "@/lib/pages";
 
@@ -11,5 +12,6 @@ export default function SettingsPage() {
       { label: "تنظیمات" },
     ]} />
     <MarketplaceSettings />
+    <LanguageSettings />
   </>;
 }

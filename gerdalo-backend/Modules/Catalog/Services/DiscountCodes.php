@@ -31,17 +31,18 @@ final class DiscountCodes
      * The toman this code takes off these goods.
      *
      * @param list<array{category: ?int, raw: string, print: string, design: string, total: int}> $basis
+     * @param array{int, int} $own places and toman this buyer's own unpaid order already holds
      * @throws CartError code_invalid, code_time, code_capacity or code_goods
      */
-    public function amount(?object $code, array $basis): int
+    public function amount(?object $code, array $basis, array $own = [0, 0]): int
     {
         if (!$code || !$code->is_active) throw new CartError('code_invalid', 422);
         if (now()->lt(Carbon::parse($code->starts_at)) || now()->gte(Carbon::parse($code->ends_at))) {
             throw new CartError('code_time', 422);
         }
         // Places held by orders still being paid count too, so the last one cannot be taken twice.
-        $count = (int) $code->taken_count;
-        $spent = (int) $code->taken_amount;
+        $count = (int) $code->taken_count - $own[0];
+        $spent = (int) $code->taken_amount - $own[1];
         if (($code->max_uses !== null && $count >= $code->max_uses) || ($code->max_amount !== null && $spent >= $code->max_amount)) {
             throw new CartError('code_capacity', 422);
         }
@@ -80,6 +81,22 @@ final class DiscountCodes
 
             return $amount;
         }, 3);
+    }
+
+    /**
+     * Takes back the place of an order that was cancelled and then turned out to be paid. The buyer
+     * already paid the discounted amount, so the use is recorded even past the code's limits (F-269).
+     */
+    public function retake(int $order, int $code, int $amount): void
+    {
+        DB::transaction(function () use ($order, $code, $amount) {
+            DB::table('discount_codes')->where('id', $code)->lockForUpdate()->first();
+            if (DB::table('discount_code_uses')->where('order_id', $order)->exists()) return;
+            DB::table('discount_code_uses')->insert([
+                'code_id' => $code, 'order_id' => $order, 'amount_toman' => $amount, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('discount_codes')->where('id', $code)->incrementEach(['taken_count' => 1, 'taken_amount' => $amount]);
+        });
     }
 
     /** The payment succeeded: the held place is used. */

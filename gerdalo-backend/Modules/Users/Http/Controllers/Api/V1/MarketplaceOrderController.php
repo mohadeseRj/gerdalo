@@ -12,7 +12,7 @@ final class MarketplaceOrderController extends Controller
 {
     private const STATUSES = [
         'all' => [],
-        'current' => ['pending_payment', 'paid', 'processing', 'preparing'],
+        'current' => ['pending_payment', 'checking_payment', 'finance_review', 'paid', 'processing', 'preparing', 'refund_due'],
         'shipped' => ['shipped', 'delivered'],
         'cancelled' => ['cancelled'],
     ];

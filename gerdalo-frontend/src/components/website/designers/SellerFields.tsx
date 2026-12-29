@@ -3,6 +3,7 @@ import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextFi
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import apiClient, { ApiError } from '@/lib/api-client';
+import { nationalIdDigits } from '@/lib/marketplace-format';
 import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
 import { auth, type Fields, type FormState, type Guide } from '@/services/sellerService';
 import SellerFiles from './SellerFiles';
@@ -61,8 +62,8 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
       helperText={error(key) || (key === 'artist' && (checking ? t('checking') : name ? t(name) : ''))}
       slotProps={{ inputLabel: { shrink: key === 'birth_date' || undefined }, htmlInput: {
         dir: number || key === 'birth_date' ? 'ltr' : undefined,
-        inputMode: number && key !== 'iban' ? 'numeric' : undefined, maxLength: max,
-      } }} onChange={event => change(key, number ? digit(event.target.value) : event.target.value)} />;
+        inputMode: number && key !== 'iban' ? 'numeric' : undefined, maxLength: key === 'national_id' ? undefined : max,
+      } }} onChange={event => change(key, key === 'national_id' ? nationalIdDigits(event.target.value) : number ? digit(event.target.value) : event.target.value)} />;
   };
   const select = (key: string, choices: string[]) => <TextField select fullWidth required id={key} label={t(key)}
     value={fields[key] ?? ''} error={!!error(key)} helperText={error(key)} onChange={e => change(key, e.target.value)}>

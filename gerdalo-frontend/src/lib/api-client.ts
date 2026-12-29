@@ -10,6 +10,8 @@ export class ApiError extends Error {
     public message: string,
     public errors?: Record<string, string[]>,
     public code?: string,
+    /** The whole body of a refused request, for refusals that carry more than a code. */
+    public data?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -88,7 +90,7 @@ export async function apiClient<T = any>(endpoint: string, options: RequestOptio
         return Promise.reject(new ApiError(401, API_ERROR_MESSAGES.sessionExpired, undefined, 'SESSION_EXPIRED'));
       }
 
-      throw new ApiError(response.status, data.message || API_ERROR_MESSAGES.generic, (data as any).errors, (data as any).code);
+      throw new ApiError(response.status, data.message || API_ERROR_MESSAGES.generic, (data as any).errors, (data as any).code, data);
     }
 
     return data as T;

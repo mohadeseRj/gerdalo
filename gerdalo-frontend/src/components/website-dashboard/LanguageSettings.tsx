@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Alert, Button, FormControlLabel, IconButton, Radio, Stack, Switch, Typography } from "@mui/material";
+import { ArrowDownward, ArrowUpward } from "@mui/icons-material";
+import { PanelFormCard } from "@/components/panel/PanelForm";
+import { PanelSectionState } from "@/components/panel/PanelSectionState";
+import apiClient, { ApiError } from "@/lib/api-client";
+
+const endpoint = "/v1/admin/language-settings";
+
+type Settings = { languages: { code: string; name: string; is_active: boolean }[]; default: string; editable: boolean };
+
+/** Active languages, the default one and their order (F-420). */
+export default function LanguageSettings() {
+  const [data, setData] = useState<Settings>();
+  const [error, setError] = useState<unknown>();
+  const [retry, setRetry] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+
+  useEffect(() => {
+    setError(undefined);
+    apiClient<Settings>(endpoint, { requiresAuth: true, cache: "no-store" }).then(setData).catch(setError);
+  }, [retry]);
+
+  if (error || !data) return <PanelSectionState error={error} retry={() => setRetry(retry + 1)} />;
+
+  const change = (next: Partial<Settings>) => { setData({ ...data, ...next }); setMessage(undefined); };
+  function move(index: number, step: number) {
+    const next = [...data!.languages];
+    [next[index], next[index + step]] = [next[index + step], next[index]];
+    change({ languages: next });
+  }
+  async function save() {
+    setBusy(true);
+    try {
+      setData(await apiClient<Settings>(endpoint, {
+        method: "PUT", requiresAuth: true, body: JSON.stringify({ languages: data!.languages, default: data!.default }),
+      }));
+      setMessage({ ok: true, text: "زبان‌ها ذخیره شدند." });
+    } catch (error) {
+      const invalid = error instanceof ApiError ? error.errors?.default?.[0] : undefined;
+      setMessage({
+        ok: false,
+        text: invalid ?? (error instanceof ApiError && !error.status ? "اتصال اینترنت قطع شده است. دوباره تلاش کنید." : "انجام نشد. دوباره تلاش کنید."),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <PanelFormCard>
+    <Stack spacing={2}>
+      <Typography variant="h6">زبان‌ها</Typography>
+      <Typography variant="body2" color="text.secondary">ترجمهٔ ناقص از زبان پیش‌فرض تکمیل می‌شود. زبان پیش‌فرض را نمی‌توان غیرفعال کرد.</Typography>
+      {data.languages.map((language, index) => <Stack key={language.code} direction="row" alignItems="center" flexWrap="wrap" gap={1}>
+        <FormControlLabel sx={{ flex: 1 }} label={language.name} control={<Switch checked={language.is_active}
+          disabled={!data.editable || busy || data.default === language.code}
+          onChange={(_, checked) => change({ languages: data.languages.map(row => row.code === language.code ? { ...row, is_active: checked } : row) })} />} />
+        <FormControlLabel label="پیش‌فرض" control={<Radio checked={data.default === language.code}
+          disabled={!data.editable || busy || !language.is_active} inputProps={{ "aria-label": `پیش‌فرض ${language.name}` }}
+          onChange={() => change({ default: language.code })} />} />
+        {data.editable && <>
+          <IconButton aria-label={`بالا بردن ${language.name}`} disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUpward /></IconButton>
+          <IconButton aria-label={`پایین بردن ${language.name}`} disabled={busy || index === data.languages.length - 1} onClick={() => move(index, 1)}><ArrowDownward /></IconButton>
+        </>}
+      </Stack>)}
+      {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
+      {data.editable && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>ذخیرهٔ زبان‌ها</Button>}
+    </Stack>
+  </PanelFormCard>;
+}

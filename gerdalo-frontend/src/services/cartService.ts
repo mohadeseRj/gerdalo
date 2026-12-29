@@ -39,6 +39,22 @@ export type Shipping = {
 export type CheckoutCode = { code: string; discount: number; problem: string | null };
 export type Checkout = {
   shipping: Shipping; code: CheckoutCode | null; original: number; product_discount: number; payable: number;
+  /** Sent back when paying; a different value means something changed and must be confirmed again. */
+  quote: string; gateways: { key: string; name: string }[];
+};
+/** `url` is the gateway page; without it the order needs no payment or its result is already known. */
+export type Payment = { order: number; url: string | null };
+export type OrderResult = {
+  id: number; status: string; result: 'paid' | 'failed' | 'unknown' | 'expired' | 'cancelled' | 'mismatch' | 'refund';
+  total: number; quote: string; tracking: string | null; gateway: string | null; reserved_until: string | null; now: string;
+  delivery: {
+    kind: 'post' | 'courier'; name: string; from: string | null; to: string | null; date: string | null;
+    slot: { from: string; to: string } | null; reschedule: boolean;
+  };
+  address: {
+    recipient: string; phone: string | null; line: string;
+    province: { name?: string; [key: string]: unknown }; city: { name?: string; [key: string]: unknown };
+  };
 };
 
 const keyName = 'cart-key';
@@ -77,6 +93,9 @@ export const cartService = {
   checkout: (locale: string) => request<Checkout>(locale, '/checkout'),
   applyCode: (locale: string, code: string) => request<Checkout>(locale, '/checkout/code', 'PUT', { code }),
   removeCode: (locale: string) => request<Checkout>(locale, '/checkout/code', 'DELETE'),
+  pay: (locale: string, quote: string, gateway?: string) => request<Payment>(locale, '/checkout/pay', 'POST', { quote, gateway }),
+  order: (locale: string, id: number) => request<OrderResult>(locale, '/orders/' + id),
+  cancelOrder: (locale: string, id: number) => request<OrderResult>(locale, '/orders/' + id + '/cancel', 'POST'),
   addDesigns: (locale: string, data: { project: string; revision: number; items: { index: number; expected: number }[] }) =>
     request(locale, '/designs', 'POST', { ...data, consent: true }),
   updateDesign: (locale: string, id: string, revision: number, expected: number) =>

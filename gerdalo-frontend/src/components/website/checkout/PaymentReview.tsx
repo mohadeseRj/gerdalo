@@ -13,6 +13,7 @@ import { buildSignInUrl } from '@/lib/redirects';
 import { useRouter } from '@/lib/router';
 import { cartProblem, cartService, clock, type Checkout } from '@/services/cartService';
 import DiscountCodeField from './DiscountCodeField';
+import { PayButton, PayOptions, usePayment } from './PayPanel';
 import { card } from './parts';
 import ReviewSections from './ReviewSections';
 
@@ -35,6 +36,8 @@ export default function PaymentReview() {
   const [codeError, setCodeError] = useState('');
   const [error, setError] = useState('');
   const turn = useRef(0);
+  // Paying empties the cart; that must not send a buyer who is leaving back to the cart.
+  const leaving = useRef(false);
   const now = useNow(!!cart?.reservation, skew);
   const buyer = user?.type === 'customer' || user?.type === 'designer';
 
@@ -46,7 +49,7 @@ export default function PaymentReview() {
 
   // An empty cart goes back to the cart; a cart without a reservation reserves on the shipping page first.
   useEffect(() => {
-    if (!buyer || !cart) return;
+    if (!buyer || !cart || leaving.current) return;
     if (!cart.lines.length) router.replace('/cart/');
     else if (!cart.reservation) router.replace('/checkout/shipping/');
   }, [buyer, cart, router]);
@@ -61,6 +64,8 @@ export default function PaymentReview() {
       if (mine === turn.current) setFailed(true);
     }
   }, [locale]);
+
+  const paying = usePayment({ state, reload: async () => { reload(); await load(); }, onLeave: () => { leaving.current = true; } });
 
   // A change of goods, from here or another tab, changes the code, the cost and the total (F-258).
   const goods = cart?.lines.map(line => `${line.id}:${line.quantity}:${line.total}:${line.problem}`).join();
@@ -100,7 +105,7 @@ export default function PaymentReview() {
   </Stack>;
   const discount = state?.code?.discount ?? 0;
 
-  return <Box sx={{ py: { xs: 2, md: 4 }, pb: { xs: 14, md: 4 } }}><Section>
+  return <Box sx={{ py: { xs: 2, md: 4 }, pb: { xs: 20, md: 4 } }}><Section>
     <Typography component="h1" variant="h4" sx={{ fontWeight: 800, fontSize: { xs: '1.6rem', md: '2rem' }, mb: 2 }}>{t('title')}</Typography>
     {!cart && cartFailed ? <Alert severity="error" action={<Button onClick={reload}>{shoppingCart('retry')}</Button>}>{shoppingCart(cartFailed)}</Alert>
       : <>
@@ -123,14 +128,15 @@ export default function PaymentReview() {
                 <Box sx={{ borderTop: '1px solid var(--line)', pt: 1.5 }}>{row(t('payable'), money(state.payable), true)}</Box>
                 <Typography variant="caption" color="text.secondary">{pricing('notice')}</Typography>
                 {error && <Alert severity="error">{error}</Alert>}
-                <Alert severity="info">{t('paymentSoon')}</Alert>
+                <PayOptions paying={paying} />
                 <Button component={Link} href="/checkout/shipping" variant="text">{t('backToShipping')}</Button>
               </Stack>
             </Paper>
             <Paper sx={{ display: { xs: 'block', md: 'none' }, position: 'fixed', insetInline: 0, bottom: 0, zIndex: 1100, borderTop: '1px solid var(--line)', bgcolor: 'var(--paper-0)', borderRadius: 0, p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))' }}>
-              <Stack direction="row" justifyContent="space-between" gap={2}>
+              <Stack direction="row" justifyContent="space-between" gap={2} sx={{ mb: 1 }}>
                 <Typography fontWeight={800}>{t('payable')}</Typography><Typography fontWeight={800}>{money(state.payable)}</Typography>
               </Stack>
+              <PayButton paying={paying} />
             </Paper>
           </Box>}
       </>}

@@ -14,6 +14,10 @@ Schedule::call([\Modules\Catalog\Services\EditorProjects::class, 'expire'])
 Schedule::call(fn () => app(\Modules\Catalog\Services\Cart::class)->sweep())
     ->name('cart-expiration')->everyMinute()->withoutOverlapping();
 
+// Asks the gateway again about open payments and ends orders whose time ran out.
+Schedule::call(fn () => app(\Modules\Catalog\Services\Payment\Payments::class)->sweep())
+    ->name('payment-inquiry')->everyMinute()->withoutOverlapping();
+
 // Catches stock that became orderable through publication, category activation or released reservations.
 Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
     ->name('restock-notices')->everyMinute()->withoutOverlapping();
