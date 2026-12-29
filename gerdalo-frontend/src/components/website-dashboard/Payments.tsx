@@ -8,6 +8,8 @@ import { PanelFormCard } from "@/components/panel/PanelForm";
 import { PanelPagination, PanelTable } from "@/components/panel/PanelList";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
+import { PageUrls } from "@/lib/pages";
+import { Link } from "@/i18n/routing";
 
 const endpoint = "/v1/admin/payments";
 const number = new Intl.NumberFormat("fa-IR");
@@ -86,7 +88,7 @@ export default function Payments() {
         {!data.data.length ? <Alert severity="info">پرداختی در این فهرست نیست.</Alert>
           : <PanelTable label="تلاش‌های پرداخت" columns={["سفارش", "خریدار", "مبلغ (تومان)", "درگاه", "شمارهٔ تراکنش و پیگیری", "نتیجه", "وضعیت سفارش", "زمان", ""]}>
             {data.data.map(row => <TableRow key={row.id}>
-              <TableCell>{number.format(row.order)}</TableCell>
+              <TableCell><Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${row.order}/`}>{number.format(row.order)}</Button></TableCell>
               <TableCell>{row.buyer}</TableCell>
               <TableCell>
                 {number.format(row.amount)}

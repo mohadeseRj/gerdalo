@@ -57,7 +57,8 @@ final class OrderArtwork
     public function freeze(int $order): void
     {
         foreach (DB::table('order_lines')->where('order_id', $order)->whereNull('print_files')->orderBy('id')->get() as $line) {
-            $folder = "orders/$order/{$line->id}";
+            // Each version of the buyer's design gets its own folder, so a revision overwrites nothing.
+            $folder = "orders/$order/{$line->id}".($line->print_revision ? "/{$line->print_revision}" : '');
             $pages = match (true) {
                 $line->project_id !== null => $this->copied($line, $folder),
                 $line->print_source !== null => [$this->rendered(json_decode($line->print_source, true), $folder)],

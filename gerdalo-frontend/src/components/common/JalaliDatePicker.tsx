@@ -45,6 +45,8 @@ export type JalaliPickerProps = {
   error?: boolean;
   fullWidth?: boolean;
   sx?: SxProps<Theme>;
+  /** Last day that can be picked, as YYYY-MM-DD; only the date picker uses it. */
+  maxDate?: string;
 };
 
 function JalaliProvider({ children }: { children: React.ReactNode }) {
@@ -89,13 +91,14 @@ export function JalaliDateTimePicker({
   );
 }
 
-export function JalaliDatePicker({ label, value, onChange, helperText, size = "small", disabled, error, fullWidth = true, sx }: JalaliPickerProps) {
+export function JalaliDatePicker({ label, value, onChange, helperText, size = "small", disabled, error, fullWidth = true, sx, maxDate }: JalaliPickerProps) {
   return (
     <JalaliProvider>
       <DatePicker
         label={label}
         value={parseDateValue(value)}
         onChange={(next) => onChange(toLocalDate(next))}
+        maxDate={parseDateValue(maxDate ?? "") ?? undefined}
         disabled={disabled}
         sx={sx}
         slotProps={pickerSlotProps({ size, fullWidth, helperText, error })}

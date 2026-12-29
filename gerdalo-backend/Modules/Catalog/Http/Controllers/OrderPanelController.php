@@ -17,6 +17,8 @@ use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\EditorProjects;
 use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderConflict;
+use Modules\Catalog\Services\Orders\OrderMoney;
+use Modules\Auth\Support\PermissionCatalog;
 use Modules\Catalog\Services\Orders\OrderWorkflow;
 use Modules\Catalog\Services\Orders\PrintBrief;
 use Modules\Catalog\Services\Shipping;
@@ -166,8 +168,10 @@ final class OrderPanelController
                 'tracking' => $attempt->tracking_code, 'reference' => $attempt->gateway_ref, 'duplicate' => (bool) $attempt->duplicate,
                 'at' => $this->time($attempt->result_at ?? $attempt->created_at),
             ]),
-            'refund' => in_array($row->status, ['refund_due', 'refunded'], true)
-                ? ['status' => $row->status, 'reason' => $row->problem, 'amount' => (int) $row->total_toman] : null,
+            'refund' => ($refund = OrderMoney::refund($row)) ? $refund + ['note' => $row->refund_note] : null,
+            'cancel_reason' => $row->cancel_reason,
+            'cancellable' => in_array($row->status, OrderWorkflow::TEAM_CANCELLABLE, true)
+                && (!OrderMoney::hasPack($row->id) || $request->user()->hasRole(PermissionCatalog::SUPER_ADMIN_ROLE)),
             'events' => DB::table('order_events')->where('order_id', $row->id)->orderByDesc('id')->get()->map(fn ($event) => [
                 'id' => $event->id, 'type' => $event->type, 'actor' => $event->actor_name, 'from' => $event->from_status,
                 'to' => $event->to_status, 'body' => $event->body, 'at' => $this->time($event->created_at),
@@ -201,6 +205,34 @@ final class OrderPanelController
 
             return ['status' => $updated->status, 'brief' => $brief];
         });
+    }
+
+    /** The team stops an order; the reason is kept with it (F-310, F-391). */
+    public function cancel(Request $request, int $order): JsonResponse
+    {
+        $data = $request->validate([
+            'from' => ['required', Rule::in(self::LISTED)],
+            'reason' => 'required|string|max:500',
+            'restock' => 'sometimes|boolean',
+        ]);
+        abort_if(OrderMoney::hasPack($order) && !$request->user()->hasRole(PermissionCatalog::SUPER_ADMIN_ROLE), 403);
+
+        return $this->guard(fn () => ['status' => $this->orders->cancelByTeam(
+            $order, $request->user(), $data['from'], $data['reason'], (bool) ($data['restock'] ?? false))->status]);
+    }
+
+    /** Records money already sent back through the gateway or the bank (F-391). */
+    public function refund(Request $request, int $order): JsonResponse
+    {
+        $data = $request->validate([
+            'amount' => 'required|integer|min:1',
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.CarbonImmutable::now('Asia/Tehran')->toDateString()],
+            'reference' => 'required|string|max:100',
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        return $this->guard(fn () => ['status' => $this->orders->refunded($order, $request->user(), (int) $data['amount'],
+            $data['date'], $data['reference'], $data['reason'] ?? null)->status]);
     }
 
     /** One action on several orders; each is decided on its own and reports its own result (F-376). */
@@ -414,7 +446,7 @@ final class OrderPanelController
         $user = $request->user();
 
         return ['update' => $user->can('panel.orders.update'), 'approve' => $user->can('panel.orders.approve'),
-            'export' => $user->can('panel.orders.export')];
+            'export' => $user->can('panel.orders.export'), 'refund' => $user->can('panel.payments.approve')];
     }
 
     private function guard(\Closure $action): JsonResponse

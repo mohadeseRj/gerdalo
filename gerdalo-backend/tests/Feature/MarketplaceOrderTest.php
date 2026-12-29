@@ -40,16 +40,18 @@ final class MarketplaceOrderTest extends TestCase
             ->assertJsonPath('data.0.total_toman', 100000)->assertJsonMissingPath('data.0.user_id');
         $this->assertSame(array_reverse(array_values($orders)), array_column($all->json('data'), 'id'));
         foreach ([
-            'current' => ['preparing', 'processing', 'paid', 'pending_payment'],
-            'shipped' => ['delivered', 'shipped'],
-            'cancelled' => ['cancelled'],
+            'current' => ['shipped', 'preparing', 'processing', 'paid', 'pending_payment'],
+            'delivered' => ['delivered'],
+            'cancelled' => ['refunded', 'cancelled'],
         ] as $tab => $expected) {
             $response = $this->getJson(self::URL.'?tab='.$tab.'&user_id='.$other->id)->assertOk();
             $this->assertSame($expected, array_column($response->json('data'), 'status'));
             $this->assertNotContains($otherOrder, array_column($response->json('data'), 'id'));
         }
-        $this->actingAs($other, 'api')->getJson(self::URL.'?tab=shipped')->assertOk()
+        $this->getJson(self::URL.'?number='.$orders['paid'])->assertOk()->assertJsonPath('total', 1);
+        $this->getJson(self::URL.'?number='.$otherOrder)->assertOk()->assertJsonPath('total', 0);
+        $this->actingAs($other, 'api')->getJson(self::URL.'?tab=current')->assertOk()
             ->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $otherOrder);
-        $this->getJson(self::URL.'?tab=current')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson(self::URL.'?tab=delivered')->assertOk()->assertJsonCount(0, 'data');
     }
 }

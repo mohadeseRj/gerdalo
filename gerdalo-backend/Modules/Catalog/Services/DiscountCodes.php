@@ -106,7 +106,22 @@ final class DiscountCodes
             ->update(['consumed_at' => now(), 'updated_at' => now()]);
     }
 
-    /** A cancelled or expired order gives its place back; a used one stays used. */
+    /** A paid order that is cancelled gives its use back to the code, once. The money plays no part. */
+    public function free(int $order): void
+    {
+        DB::transaction(function () use ($order) {
+            $use = DB::table('discount_code_uses')->where('order_id', $order)->whereNull('freed_at')->first();
+            if (!$use) return;
+            DB::table('discount_codes')->where('id', $use->code_id)->lockForUpdate()->first();
+            // Only the call that marks the row gives the place back.
+            if (DB::table('discount_code_uses')->where('id', $use->id)->whereNull('freed_at')->update(['freed_at' => now(), 'updated_at' => now()])) {
+                DB::table('discount_codes')->where('id', $use->code_id)
+                    ->decrementEach(['taken_count' => 1, 'taken_amount' => (int) $use->amount_toman]);
+            }
+        }, 3);
+    }
+
+    /** An order that ends without being paid gives its held place back. */
     public function release(int $order): void
     {
         DB::transaction(function () use ($order) {

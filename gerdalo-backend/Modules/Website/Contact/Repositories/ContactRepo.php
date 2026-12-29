@@ -65,6 +65,7 @@ class ContactRepo
                 'company_name' => $request->input('company_name'),
                 'phone_number' => $phone !== '' ? $phone : null,
                 'body' => $request->input('body'),
+                'order_number' => $request->input('order_number'),
                 'ip_address' => $ip,
             ]);
 
@@ -238,6 +239,7 @@ class ContactRepo
             'company_name' => $contact->company_name,
             'phone_number' => $contact->phone_number,
             'body' => $contact->body,
+            'order_number' => $contact->order_number,
             'ip_address' => $contact->ip_address,
             'read_at' => $contact->read_at?->toIso8601String(),
             'replied_at' => $contact->replied_at?->toIso8601String(),

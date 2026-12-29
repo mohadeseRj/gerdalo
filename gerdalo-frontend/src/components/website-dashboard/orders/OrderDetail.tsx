@@ -3,26 +3,30 @@
 import { useEffect, useState } from "react";
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TableCell, TableRow,
-  TextField, Typography,
+  TextField, Typography, Checkbox, FormControlLabel,
 } from "@mui/material";
+import { JalaliDatePicker } from "@/components/common/JalaliDatePicker";
 import PanelConfirmDialog from "@/components/panel/PanelConfirmDialog";
 import { PanelFormCard } from "@/components/panel/PanelForm";
 import { PanelTable } from "@/components/panel/PanelList";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { designBlob } from "@/services/designerWorkflowService";
+import { normalizeNumber } from "@/lib/marketplace-format";
 import { date, day, endpoint, failure, nextActions, number, plain, statuses } from "./shared";
 
 const REASONS = ["نوشته بیرون از کادر است", "کیفیت تصویر برای چاپ کافی نیست", "طرح بخشی از محل چاپ را می‌پوشاند", "محتوای طرح قابل چاپ نیست"];
 const EVENTS: Record<string, string> = {
   start: "شروع بررسی", approve: "تأیید برای چاپ", revise: "نیاز به اصلاح طرح", ship: "ثبت ارسال", deliver: "ثبت تحویل",
-  back: "برگشت وضعیت", cancel: "لغو توسط مشتری", received: "مشتری تحویل را تأیید کرد", not_received: "مشتری گفت بسته نرسیده",
+  back: "برگشت وضعیت", cancel: "لغو سفارش", revised: "ارسال دوبارهٔ طرح توسط مشتری", refunded: "ثبت بازگشت وجه", received: "مشتری تحویل را تأیید کرد", not_received: "مشتری گفت بسته نرسیده",
   unanswered: "پرسش تحویل بی‌پاسخ ماند", follow_up: "نتیجهٔ پیگیری", note: "یادداشت", printer: "تغییر چاپخانه",
   address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک",
 };
 const attempts: Record<string, string> = {
   open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
 };
+/** Today in Tehran, as a date field writes it. */
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date());
 const parts: Record<string, string> = {
   production: "تولید", design: "طراحی", platform: "پلتفرم", packaging: "بسته‌بندی", variable: "مالیات و درگاه",
 };
@@ -43,12 +47,13 @@ type Data = {
   amounts: { goods: number; original: number; product_discount: number; code_discount: number; shipping: number; payable: number; code: string | null };
   net: Record<string, number>;
   payments: { id: number; gateway: string; amount: number; result: string; tracking: string | null; reference: string | null; duplicate: boolean; at: string }[];
-  refund: { status: string; amount: number } | null;
+  refund: { status: string; paid: number; fee: number; amount: number; date: string | null; reference: string | null; note: string | null } | null;
+  cancel_reason: string | null; cancellable: boolean;
   events: { id: number; type: string; actor: string | null; from: string | null; to: string | null; body: string | null; at: string }[];
   printer_id: number | null;
   printers: { id: number; name: string; phone: string; products: string[]; covers: boolean }[];
   brief: { built_at: string | null; error: string | null; available: boolean };
-  can: { update: boolean; approve: boolean; export: boolean };
+  can: { update: boolean; approve: boolean; export: boolean; refund: boolean };
 };
 
 type Ask = "approve" | "revise" | "ship" | "back" | "start" | "deliver";
@@ -65,6 +70,8 @@ export default function OrderDetail({ id }: { id: number }) {
   const [link, setLink] = useState<{ url: string; expires_at: string }>();
   const [address, setAddress] = useState<Record<string, string>>();
   const [time, setTime] = useState({ date: "", slot: "" });
+  const [cancel, setCancel] = useState<{ reason: string; restock: boolean }>();
+  const [refund, setRefund] = useState<{ amount: string; date: string; reference: string; reason: string }>();
   const url = `${endpoint}/${id}`;
 
   useEffect(() => {
@@ -164,6 +171,8 @@ export default function OrderDetail({ id }: { id: number }) {
             <Button variant="outlined" disabled={busy} onClick={() => open("revise")}>نیاز به اصلاح طرح</Button>}
           {data.can.update && ["processing", "needs_revision", "preparing", "shipped", "delivered"].includes(data.status) &&
             <Button disabled={busy} onClick={() => open("back")}>برگشت وضعیت</Button>}
+          {data.can.approve && data.cancellable &&
+            <Button color="error" disabled={busy} onClick={() => setCancel({ reason: "", restock: false })}>لغو سفارش</Button>}
         </Stack>
       </Stack>
       {data.status === "needs_revision" && <Alert severity="info" sx={{ mt: 2 }}>در انتظار اصلاح مشتری. دلیل: {data.revision_reason}</Alert>}
@@ -282,7 +291,17 @@ export default function OrderDetail({ id }: { id: number }) {
             <TableCell>{date(payment.at)}</TableCell>
           </TableRow>)}
         </PanelTable>}
-      {data.refund && <Alert severity="warning">{statuses[data.refund.status]}: {number.format(data.refund.amount)} تومان</Alert>}
+      {data.cancel_reason && <Typography variant="body2">دلیل لغو: {data.cancel_reason}</Typography>}
+      {data.refund && <Stack spacing={1}>
+        <Alert severity={data.refund.status === "refunded" ? "success" : "warning"}>{statuses[data.refund.status]}: {number.format(data.refund.amount)} تومان</Alert>
+        {row("مبلغ پرداختی (تومان)", number.format(data.refund.paid))}
+        {row("هزینهٔ لغو (تومان)", number.format(data.refund.fee))}
+        {data.refund.date && row("تاریخ واریز", day(data.refund.date))}
+        {data.refund.reference && row("شمارهٔ پیگیری واریز", data.refund.reference)}
+        {data.refund.note && row("دلیل تغییر مبلغ", data.refund.note)}
+        {data.refund.status === "refund_due" && data.can.refund && <Button variant="contained" sx={{ alignSelf: "flex-start" }} disabled={busy}
+          onClick={() => setRefund({ amount: String(data.refund!.amount), date: today(), reference: "", reason: "" })}>ثبت بازگشت وجه</Button>}
+      </Stack>}
     </>)}
 
     {section("یادداشت داخلی تیم", <>
@@ -338,6 +357,48 @@ export default function OrderDetail({ id }: { id: number }) {
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button disabled={busy} onClick={() => setAsk(undefined)}>انصراف</Button>
         <Button variant="contained" disabled={busy || (!text.trim() && !(ask === "ship" && data.delivery.kind === "courier"))} onClick={act}>ثبت</Button>
+      </DialogActions>
+    </Dialog>
+
+    <Dialog open={!!cancel} onClose={() => { if (!busy) setCancel(undefined); }} fullWidth maxWidth="sm">
+      <DialogTitle>لغو سفارش</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography variant="body2">سفارش لغو می‌شود، مشتری اعلان می‌گیرد و مبلغ پرداختی بدون هزینهٔ لغو در انتظار بازگشت می‌ماند.</Typography>
+          <TextField autoFocus required multiline label="دلیل" value={cancel?.reason ?? ""} slotProps={{ htmlInput: { maxLength: 500 } }}
+            onChange={event => setCancel({ ...cancel!, reason: event.target.value })} />
+          {data.status === "preparing" && <FormControlLabel label="کالای خام هنوز سالم است و به موجودی برگردد"
+            control={<Checkbox checked={cancel?.restock ?? false} onChange={event => setCancel({ ...cancel!, restock: event.target.checked })} />} />}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button disabled={busy} onClick={() => setCancel(undefined)}>انصراف</Button>
+        <Button variant="contained" color="error" disabled={busy || !cancel?.reason.trim()} onClick={() => void send("/cancel", "POST",
+          { from: data.status, ...cancel }, "سفارش لغو شد.", () => setCancel(undefined))}>لغو سفارش</Button>
+      </DialogActions>
+    </Dialog>
+
+    <Dialog open={!!refund} onClose={() => { if (!busy) setRefund(undefined); }} fullWidth maxWidth="sm">
+      <DialogTitle>ثبت بازگشت وجه</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Typography variant="body2">ابتدا وجه را از درگاه یا بانک برگردانید، سپس اینجا ثبت کنید. مبلغ محاسبه‌شده {number.format(data.refund?.amount ?? 0)} تومان است و از {number.format(data.refund?.paid ?? 0)} تومان بیشتر نمی‌شود.</Typography>
+          <TextField required label="مبلغ بازگشتی (تومان)" value={refund?.amount ?? ""} slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
+            onChange={event => setRefund({ ...refund!, amount: normalizeNumber(event.target.value).replace(/\D/g, "") })} />
+          <JalaliDatePicker label="تاریخ واریز *" size="medium" value={refund?.date ?? ""} maxDate={today()} disabled={busy}
+            onChange={date => setRefund({ ...refund!, date })} />
+          <TextField required label="شمارهٔ پیگیری" value={refund?.reference ?? ""} slotProps={{ htmlInput: { maxLength: 100, dir: "ltr" } }}
+            onChange={event => setRefund({ ...refund!, reference: event.target.value })} />
+          {Number(refund?.amount) !== data.refund?.amount && <TextField required label="دلیل تغییر مبلغ" value={refund?.reason ?? ""}
+            slotProps={{ htmlInput: { maxLength: 500 } }} onChange={event => setRefund({ ...refund!, reason: event.target.value })} />}
+          {message && !message.ok && <Alert severity="error">{message.text}</Alert>}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button disabled={busy} onClick={() => setRefund(undefined)}>انصراف</Button>
+        <Button variant="contained" disabled={busy || !Number(refund?.amount) || !refund?.date || refund.date > today() || !refund.reference.trim()
+          || (Number(refund.amount) !== data.refund?.amount && !refund.reason.trim())}
+          onClick={() => void send("/refund", "POST", { ...refund, amount: Number(refund!.amount) }, "بازگشت وجه ثبت شد.", () => setRefund(undefined))}>ثبت</Button>
       </DialogActions>
     </Dialog>
 

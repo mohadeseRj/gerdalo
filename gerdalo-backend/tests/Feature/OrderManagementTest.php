@@ -24,6 +24,8 @@ final class OrderManagementTest extends TestCase
 
     private const ADMIN = '/api/v1/admin/orders';
 
+    private const CANCEL = ['reason' => 'changed_mind', 'fee' => 0];
+
     private User $buyer;
 
     private User $admin;
@@ -272,13 +274,13 @@ final class OrderManagementTest extends TestCase
         $second = $this->order();
         foreach ([$first, $second] as $id) $this->act($id, 'start', 'paid')->assertOk();
 
-        $this->actingAs($this->buyer, 'api')->postJson("/api/fa/v1/account/orders/$first/cancel", ['reason' => 'منصرف شدم'])
+        $this->actingAs($this->buyer, 'api')->postJson("/api/fa/v1/account/orders/$first/cancel", self::CANCEL)
             ->assertOk()->assertJsonPath('status', 'refund_due');
         $this->act($first, 'approve', 'processing')->assertStatus(409)->assertJsonPath('status', 'refund_due');
         $this->assertNull(DB::table('orders')->where('id', $first)->value('brief_built_at'));
 
         $this->act($second, 'approve', 'processing')->assertOk();
-        $this->actingAs($this->buyer, 'api')->postJson("/api/fa/v1/account/orders/$second/cancel")
+        $this->actingAs($this->buyer, 'api')->postJson("/api/fa/v1/account/orders/$second/cancel", self::CANCEL)
             ->assertStatus(409)->assertJsonPath('status', 'preparing');
         $this->assertSame('preparing', $this->statusOf($second));
     }
@@ -290,11 +292,11 @@ final class OrderManagementTest extends TestCase
             'order_id' => $order, 'date' => '2026-12-30', 'slot' => '09:00-12:00']);
         $stock = fn () => (int) DB::table('catalog_variants')->where('id', $this->variant)->value('stock');
 
-        $this->actingAs($this->buyer(), 'api')->postJson("/api/fa/v1/account/orders/$order/cancel")->assertNotFound();
-        $this->actingAs($this->buyer, 'api')->postJson("/api/fa/v1/account/orders/$order/cancel")->assertOk();
+        $this->actingAs($this->buyer(), 'api')->postJson("/api/fa/v1/account/orders/$order/cancel", self::CANCEL)->assertNotFound();
+        $this->actingAs($this->buyer, 'api')->postJson("/api/fa/v1/account/orders/$order/cancel", self::CANCEL)->assertOk();
         $this->assertSame(10, $stock());
         $this->assertDatabaseCount('shipping_slot_bookings', 0);
-        $this->postJson("/api/fa/v1/account/orders/$order/cancel")->assertStatus(409);
+        $this->postJson("/api/fa/v1/account/orders/$order/cancel", self::CANCEL)->assertStatus(409);
         $this->assertSame(10, $stock());
     }
 

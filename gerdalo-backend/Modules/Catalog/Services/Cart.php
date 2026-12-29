@@ -141,6 +141,41 @@ final class Cart
         });
     }
 
+    /**
+     * One more of an ordered line, in exactly the ordered version and at today's price. Returns null,
+     * or why it cannot be bought again: stock, design (permission or a deleted design) or stopped.
+     */
+    public function again(CartOwner $owner, object $ordered, string $locale): ?string
+    {
+        return $this->locked($owner, function () use ($owner, $ordered) {
+            $this->sync($owner);
+            $new = (object) ['variant_id' => (int) $ordered->variant_id, 'product_id' => $ordered->product_id,
+                'design' => $ordered->design, 'project_id' => $ordered->project_id, 'print_revision' => $ordered->print_revision];
+            if (!$ordered->product_id) {
+                if (!$ordered->project_id) return 'stopped';
+                if (!DB::table('editor_projects')->where('id', $ordered->project_id)->where('user_id', $owner->user)->exists()) {
+                    return 'design';
+                }
+                $item = json_decode($ordered->design, true, flags: JSON_THROW_ON_ERROR);
+                $key = self::designKey($item);
+                $label = fn () => $this->designLabel($item);
+            } else {
+                $new->design = $new->project_id = $new->print_revision = null;
+                $key = '';
+                $label = fn () => $this->readyLabel((int) $ordered->product_id, (int) $ordered->variant_id);
+            }
+            $found = $this->inspect($new);
+            if ($found['problem']) return $found['problem'] === 'design' ? 'design' : 'stopped';
+            try {
+                DB::transaction(fn () => $this->addLine($owner, $new, $key, $this->single($found), $label));
+            } catch (CartError $error) {
+                return $error->reason === 'stock' ? 'stock' : 'stopped';
+            }
+
+            return null;
+        });
+    }
+
     public function setQuantity(CartOwner $owner, string $id, int $quantity, string $locale): array
     {
         return $this->locked($owner, function () use ($owner, $id, $quantity, $locale) {

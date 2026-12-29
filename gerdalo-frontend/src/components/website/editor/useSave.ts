@@ -47,7 +47,8 @@ export function useSave(draft: Draft, owner: boolean, initial?: Project, resume 
           const url = new URL(location.href);
           // The cart line being edited stays in the address.
           const line = url.searchParams.get('line');
-          url.search = '?project=' + saved.id + (line ? '&line=' + encodeURIComponent(line) : '');
+          const order = url.searchParams.get('order');
+          url.search = '?project=' + saved.id + (line ? '&line=' + encodeURIComponent(line) : '') + (order ? '&order=' + encodeURIComponent(order) : '');
           history.replaceState(history.state, '', url);
         }
         setStatus(latest.current === current ? 'saved' : 'dirty');

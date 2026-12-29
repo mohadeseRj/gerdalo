@@ -143,7 +143,8 @@ function KeptDesigns() {
       await request('/' + project.id, 'DELETE', { revision: project.revision });
       setDesigns(designs?.filter(item => item.id !== project.id));
     } catch (error) {
-      setProblem({ id: project.id, key: error instanceof ApiError && error.code === 'in_cart' ? 'inCartDesign' : 'saveError' });
+      setProblem({ id: project.id, key: error instanceof ApiError && error.code === 'in_cart' ? 'inCartDesign'
+        : error instanceof ApiError && error.code === 'in_order' ? 'inOrderDesign' : 'saveError' });
     } finally {
       setTarget(undefined);
       setBusy(false);

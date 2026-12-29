@@ -4,37 +4,229 @@ namespace Modules\Catalog\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Modules\Catalog\Services\Cart;
 use Modules\Catalog\Services\CartError;
+use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderConflict;
+use Modules\Catalog\Services\Orders\OrderMoney;
+use Modules\Catalog\Services\Orders\OrderReorder;
+use Modules\Catalog\Services\Orders\OrderRevision;
 use Modules\Catalog\Services\Orders\OrderWorkflow;
+use Modules\Catalog\Services\Payment\Gateways;
+use Modules\Catalog\Services\Payment\Payments;
+use Modules\Catalog\Services\Watermark;
+use Modules\Users\Models\Order;
+use Modules\Users\Models\User;
 
-/** What a buyer does with a paid order: give it up before preparation, or say whether it arrived. */
+/** One order as its buyer sees it, and what the buyer can do with it (F-303 to F-314). */
 final class OrderBuyerController
 {
-    public function __construct(private readonly OrderWorkflow $orders) {}
+    /** States in which "order again" is offered. */
+    private const ENDED = ['delivered', 'cancelled', 'refund_due', 'refunded'];
 
-    public function cancel(Request $request): JsonResponse
+    public function __construct(private readonly OrderWorkflow $orders, private readonly Gateways $gateways) {}
+
+    public function show(Request $request, OrderArtwork $artwork): JsonResponse
     {
-        $data = $request->validate(['reason' => 'nullable|string|max:500']);
+        $order = $this->find($request);
+        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        if (in_array($order->status, OrderWorkflow::STATUSES, true)) rescue(fn () => $artwork->freeze($order->id));
+        $snapshot = $order->snapshot;
+        $delivery = $snapshot['delivery'];
+        $lines = DB::table('order_lines')->where('order_id', $order->id)->orderBy('id')->get();
+        $events = DB::table('order_events')->where('order_id', $order->id)->orderBy('id')->get(['type', 'to_status', 'created_at']);
+        // The last time the order entered a status, so a step taken back shows its latest day.
+        $reached = fn (string $status) => $this->time($events->where('to_status', $status)->last()?->created_at);
+        $paid = OrderMoney::paid($order);
+        $pack = OrderMoney::hasPack($order->id);
+        $cancel = null;
+        if ($order->status === 'pending_payment') $cancel = ['paid' => 0, 'fee' => 0, 'refund' => 0];
+        elseif (in_array($order->status, OrderWorkflow::CANCELLABLE, true) && !$pack) {
+            $fee = OrderMoney::fee($paid);
+            $cancel = ['paid' => $paid, 'fee' => $fee, 'refund' => $paid - $fee];
+        }
+        $waiting = in_array($order->status, ['paid', 'processing', 'needs_revision', 'preparing'], true);
+        $gateways = [];
 
-        return $this->answer(fn () => $this->orders->cancel((int) $request->route('order'), $request->user(), $data['reason'] ?? null));
+        return $this->private([
+            'id' => $order->id, 'status' => $order->status, 'total' => (int) $order->total_toman,
+            'created_at' => $this->time($order->created_at),
+            'steps' => $order->paid_at ? [
+                ['key' => 'paid', 'at' => $this->time($order->paid_at)],
+                ['key' => 'processing', 'at' => $reached('processing')],
+                ['key' => 'preparing', 'at' => $reached('preparing')],
+                ['key' => 'shipped', 'at' => $this->time($order->shipped_at)],
+                ['key' => 'delivered', 'at' => $this->time($order->delivered_at)],
+            ] : [],
+            'revision' => $order->status === 'needs_revision' ? [
+                'reason' => $order->revision_reason,
+                'deadline' => $order->revision_asked_at ? $this->time(Carbon::parse($order->revision_asked_at, config('app.timezone'))
+                    ->addDays((int) \App\Services\MarketplaceSettings::read()['values']['revision_days'])) : null,
+            ] : null,
+            'delivery' => [
+                'kind' => $delivery['kind'], 'name' => $delivery['name'][$locale], 'from' => $delivery['from'], 'to' => $delivery['to'],
+                'date' => $delivery['date'], 'slot' => $delivery['slot'],
+                // The paid courier time was full: a new one is still to be agreed, or has been.
+                'slot_full' => $waiting && $order->problem === 'slot',
+                'rescheduled' => $events->contains('type', 'reschedule'),
+            ],
+            'tracking' => $order->tracking_code,
+            'delivery_question' => $order->status === 'shipped' && $order->delivery_asked_at !== null && $order->delivery_answer === null,
+            'not_received' => $order->status === 'shipped' && $order->delivery_answer === 'no',
+            'lines' => $lines->map(function ($line) use ($locale) {
+                $label = json_decode($line->label, true);
+
+                return ($label[$locale] ?? $label['fa']) + [
+                    'id' => $line->id, 'image' => $label['image'] ?? null, 'quantity' => (int) $line->quantity,
+                    'unit' => (int) $line->unit_toman, 'original' => (int) $line->original_toman, 'total' => (int) $line->total_toman,
+                    'project' => $line->project_id,
+                    // Only the buyer's own design has a preview of its own.
+                    'previews' => $line->project_id ? collect(json_decode($line->print_files ?? '[]', true))
+                        ->map(fn ($page) => ['page' => $page['page'], 'name' => $page['name']])->values() : [],
+                ];
+            }),
+            'recipient' => $snapshot['recipient'],
+            'address' => [
+                'province' => $snapshot['address']['province'] ?? null, 'city' => $snapshot['address']['city'] ?? null,
+                'line' => $snapshot['address']['address_line'] ?? null, 'postal_code' => $snapshot['address']['postal_code'] ?? null,
+                'plate' => $snapshot['address']['plate'] ?? null, 'unit' => $snapshot['address']['unit'] ?? null,
+            ],
+            'amounts' => $order->amounts + ['code' => $snapshot['code']['code'] ?? null],
+            'payments' => DB::table('payment_attempts')->where('order_id', $order->id)->orderBy('id')->get()
+                ->map(fn ($attempt) => $this->attempt($attempt, $locale, $gateways)),
+            'cancel' => $cancel,
+            'refund' => OrderMoney::refund($order),
+            'can_reorder' => in_array($order->status, self::ENDED, true),
+        ]);
+    }
+
+    public function preview(Request $request)
+    {
+        $order = $this->find($request);
+        $line = DB::table('order_lines')->where('order_id', $order->id)->where('id', (int) $request->route('line'))
+            ->whereNotNull('project_id')->first();
+        abort_unless($line && $line->print_files, 404);
+        $page = collect(json_decode($line->print_files, true))->firstWhere('page', (int) $request->route('page'));
+        abort_unless($page && EditorProjects::disk()->exists($page['preview']), 404);
+        $image = imagecreatefromstring(EditorProjects::disk()->get($page['preview']));
+        // Gallery art belongs to its designer; the buyer sees it marked, as before paying.
+        if (collect(json_decode($line->design, true)['pages'])->flatten(1)->pluck('design')->filter()->isNotEmpty()) {
+            Watermark::apply($image);
+        }
+        imagesavealpha($image, true);
+        ob_start();
+        imagepng($image);
+
+        return response(ob_get_clean(), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** Every try to pay, newest first (F-306). */
+    public function payments(Request $request): JsonResponse
+    {
+        $request->validate(['page' => 'sometimes|integer|min:1']);
+        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $page = DB::table('payment_attempts as a')->join('orders as o', 'o.id', 'a.order_id')
+            ->where('o.user_id', $request->user()->id)->orderByDesc('a.id')->paginate(12, ['a.*']);
+        $gateways = [];
+
+        return $this->private([
+            'data' => collect($page->items())->map(fn ($attempt) => $this->attempt($attempt, $locale, $gateways) + ['order' => $attempt->order_id]),
+            'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(),
+        ]);
+    }
+
+    public function cancel(Request $request, Payments $payments): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(array_keys(OrderWorkflow::CANCEL_REASONS))],
+            'note' => 'nullable|required_if:reason,other|string|max:500',
+            'fee' => 'required|integer|min:0',
+        ]);
+        $order = $this->find($request);
+        $reason = OrderWorkflow::CANCEL_REASONS[$data['reason']].(($data['note'] ?? null) ? ': '.$data['note'] : '');
+
+        return $this->answer(function () use ($request, $order, $payments, $data, $reason) {
+            // Nothing was paid yet: the order is simply given up, unless the bank has not answered.
+            if ($order->status === 'pending_payment') {
+                $payments->cancel($request->user(), $order->id);
+                Order::whereKey($order->id)->where('status', 'cancelled')->update(['cancel_reason' => $reason]);
+
+                return ['status' => Order::whereKey($order->id)->value('status')];
+            }
+
+            return ['status' => $this->orders->cancel($order->id, $request->user(), $reason, (int) $data['fee'])->status];
+        });
     }
 
     public function delivery(Request $request): JsonResponse
     {
         $data = $request->validate(['received' => 'required|boolean']);
 
-        return $this->answer(fn () => $this->orders->received((int) $request->route('order'), $request->user(), (bool) $data['received']));
+        return $this->answer(fn () => ['status' => $this->orders->received(
+            (int) $request->route('order'), $request->user(), (bool) $data['received'])->status]);
+    }
+
+    public function revision(Request $request, OrderRevision $revision): JsonResponse
+    {
+        return $this->answer(fn () => ['status' => $revision->submit((int) $request->route('order'), $request->user())->status]);
+    }
+
+    public function reorder(Request $request, OrderReorder $reorder, Cart $cart): JsonResponse
+    {
+        $order = $this->find($request);
+        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $cart->sweep();
+
+        return $this->answer(function () use ($order, $request, $reorder, $locale) {
+            if (!in_array($order->status, self::ENDED, true)) throw new OrderConflict($order->status);
+
+            return $reorder->toCart($order, $request->user(), $locale);
+        });
+    }
+
+    /** Somebody else's order does not exist for this buyer. */
+    private function find(Request $request): Order
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Order::where('user_id', $user->id)->whereNotNull('quote')->findOrFail((int) $request->route('order'));
+    }
+
+    private function attempt(object $attempt, string $locale, array &$gateways): array
+    {
+        $gateways[$attempt->gateway] ??= $this->gateways->driver($attempt->gateway)?->name($locale) ?? $attempt->gateway;
+
+        return [
+            'id' => $attempt->id, 'gateway' => $gateways[$attempt->gateway], 'amount' => (int) $attempt->amount_toman,
+            'result' => $attempt->status, 'reference' => $attempt->gateway_ref, 'tracking' => $attempt->tracking_code,
+            'at' => $this->time($attempt->result_at ?? $attempt->created_at),
+        ];
+    }
+
+    private function time(mixed $value): ?string
+    {
+        return $value ? Carbon::parse($value, config('app.timezone'))->toIso8601ZuluString() : null;
+    }
+
+    private function private(array $data, int $status = 200): JsonResponse
+    {
+        return response()->json($data, $status)->header('Cache-Control', 'private, no-store');
     }
 
     private function answer(\Closure $action): JsonResponse
     {
         try {
-            return response()->json(['status' => $action()->status])->header('Cache-Control', 'private, no-store');
+            return $this->private($action());
         } catch (OrderConflict $conflict) {
-            return response()->json(['code' => 'order_changed', 'status' => $conflict->status], 409);
+            return $this->private(['code' => 'order_changed', 'status' => $conflict->status], 409);
         } catch (CartError $error) {
-            return response()->json(['code' => $error->reason], 404);
+            return $this->private(['code' => $error->reason] + $error->data, $error->status);
         }
     }
 }

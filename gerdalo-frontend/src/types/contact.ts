@@ -11,6 +11,7 @@ export interface Contact {
   body: string;
   company_name: string | null;
   phone_number: string | null;
+  order_number: number | null;
   ip_address: string | null;
   read_at: string | null;
   replied_at: string | null;
@@ -26,6 +27,7 @@ export interface ContactSubmitRequest {
   body: string;
   company_name?: string;
   phone_number?: string;
+  order_number?: number;
 }
 
 /** Admin update body: read_at/replied_at true = set to now, false = clear */

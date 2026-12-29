@@ -107,14 +107,14 @@ final class DiscountCodeController
         return response()->json(null, 204);
     }
 
-    /** Uses and their total count paid orders only; `held` marks places of orders still being paid. */
+    /** Uses and their total count paid orders that were not cancelled; `held` counts every row, which keeps the code. */
     private function rows(): \Illuminate\Database\Query\Builder
     {
         $uses = fn (string $column) => DB::table('discount_code_uses')->whereColumn('code_id', 'c.id')->selectRaw($column);
 
         return DB::table('discount_codes as c')->select('c.*')
-            ->selectSub($uses('count(consumed_at)'), 'uses')
-            ->selectSub($uses('coalesce(sum(case when consumed_at is null then 0 else amount_toman end), 0)'), 'discounted')
+            ->selectSub($uses('count(case when freed_at is null then consumed_at end)'), 'uses')
+            ->selectSub($uses('coalesce(sum(case when consumed_at is null or freed_at is not null then 0 else amount_toman end), 0)'), 'discounted')
             ->selectSub($uses('count(*)'), 'held');
     }
 

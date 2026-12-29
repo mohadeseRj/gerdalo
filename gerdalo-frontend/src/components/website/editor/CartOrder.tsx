@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api-client';
 import { designIds, type Design } from '@/lib/editor';
 import { formatProductPrice } from '@/lib/product-format';
 import { withLocalePrefix } from '@/lib/redirects';
+import { accountOrders, revisionProblem } from '@/services/accountOrdersService';
 import { cartProblem, cartService, type Cart } from '@/services/cartService';
 import { prices, type QuoteLine } from '@/services/priceService';
 import { request, type Draft, type Project } from './projects';
@@ -27,12 +28,15 @@ async function quote(design: Design) {
 const price = async (design: Design) => (await quote(design)).unit;
 
 /** From a confirmed mockup to the cart: adding products, or updating the line being edited (F-215, F-216). */
-export function useCartOrder({ state, saved, owner, line, report, repriced }: {
+export function useCartOrder({ state, saved, owner, line, revision, report, repriced }: {
   state: Draft; saved: ReturnType<typeof useSave>; owner: boolean; line?: string; report: (message: string) => void;
+  /** The order whose design is being fixed; confirming sends it for review instead of to the cart. */
+  revision?: number;
   /** The open product's price turned out to be newer than the one shown. */
   repriced: (line: QuoteLine) => void;
 }) {
   const t = useTranslations('common.shoppingCart');
+  const orderText = useTranslations('common.accountOrders');
   const locale = useLocale();
   const [requested, setRequested] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,10 +87,21 @@ export function useCartOrder({ state, saved, owner, line, report, repriced }: {
     } finally { setBusy(false); }
   }
 
+  async function sendRevision() {
+    try {
+      if (!owner) { await saved.login(); return; }
+      if (!await saved.save()) return;
+      await accountOrders.revision(locale, revision!);
+      saved.stop();
+      location.assign(withLocalePrefix(`/account/orders/${revision}/`, locale) + '?sent=1');
+    } catch (error) { report(orderText(`revisionProblems.${revisionProblem(error)}`)); }
+  }
+
   async function start(indices?: number[]) {
     setBusy(true);
     report('');
     try {
+      if (revision) { await sendRevision(); return; }
       const approved = state.designs.flatMap((design, i) => design.approved && design.model.slug && (!indices || indices.includes(i)) ? [i] : []);
       if (!approved.length) return;
       const offers = await Promise.all(approved.map(async index => ({

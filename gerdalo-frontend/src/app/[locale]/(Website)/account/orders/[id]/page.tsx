@@ -1,7 +1,8 @@
-import { redirect } from '@/i18n/routing';
+import { notFound } from 'next/navigation';
+import AccountOrder from '@/components/website/account/orders/AccountOrder';
 
-/** Order notices link to one order; until its page exists they land on the list instead of a missing page. */
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  redirect({ href: '/account/orders', locale });
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id);
+  if (!Number.isSafeInteger(id) || id < 1) notFound();
+  return <AccountOrder id={id} />;
 }

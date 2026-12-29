@@ -205,6 +205,9 @@ final class EditorProjectController
             $p = $this->project($request, $id, true);
             $this->checkRevision($request, $p);
             throw_if(DB::table('cart_lines')->where('project_id', $p->id)->whereNull('removed_at')->exists(), CodedError::class, 'in_cart');
+            // The design of an order that can still be sent back for changes is needed to change it.
+            throw_if(DB::table('order_lines')->join('orders', 'orders.id', 'order_id')->where('project_id', $p->id)
+                ->whereIn('orders.status', ['paid', 'processing', 'needs_revision', 'preparing'])->exists(), CodedError::class, 'in_order');
             DB::table('cart_lines')->where('project_id', $p->id)->delete();
             Projects::remove($p);
         });

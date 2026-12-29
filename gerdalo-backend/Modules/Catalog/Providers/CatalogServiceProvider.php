@@ -83,6 +83,7 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::put('{order}/address', 'address')->whereNumber('order');
                 Route::put('{order}/courier', 'courier')->whereNumber('order');
                 Route::post('{order}/brief', 'buildBrief')->whereNumber('order');
+                Route::post('{order}/cancel', 'cancel')->whereNumber('order')->middleware('permission:panel.orders.approve');
                 Route::post('printers', 'savePrinter');
                 Route::put('printers/{id}', 'savePrinter')->whereNumber('id');
             });
@@ -94,11 +95,21 @@ class CatalogServiceProvider extends ServiceProvider
         // The seven day link for a print shop; only the signature opens it.
         Route::middleware(['api', 'signed:relative', 'throttle:60,1,brief'])->get('api/v1/print-briefs/{order}', [$orders, 'sharedBrief'])
             ->whereNumber('order')->name('orders.brief');
+        Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:120,1,order-views'])
+            ->prefix('api/{lang}/v1/account')->controller(\Modules\Catalog\Http\Controllers\OrderBuyerController::class)->group(function () {
+                Route::get('payments', 'payments');
+                Route::get('orders/{order}', 'show')->whereNumber('order');
+                Route::get('orders/{order}/lines/{line}/preview/{page}', 'preview')->whereNumber(['order', 'line', 'page']);
+            });
         Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1,order-actions'])
             ->prefix('api/{lang}/v1/account/orders/{order}')->controller(\Modules\Catalog\Http\Controllers\OrderBuyerController::class)->group(function () {
                 Route::post('cancel', 'cancel')->whereNumber('order');
                 Route::post('delivery', 'delivery')->whereNumber('order');
+                Route::post('revision', 'revision')->whereNumber('order');
+                Route::post('reorder', 'reorder')->whereNumber('order');
             });
+        Route::middleware([...$admin, 'permission:panel.orders.view', 'permission:panel.payments.approve'])
+            ->post('api/v1/admin/orders/{order}/refund', [$orders, 'refund'])->whereNumber('order');
         Route::middleware($admin)->prefix('api/v1/admin/payments')
             ->controller(\Modules\Catalog\Http\Controllers\PaymentPanelController::class)->group(function () {
                 Route::get('', 'index')->middleware('permission:panel.payments.view');

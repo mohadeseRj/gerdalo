@@ -213,9 +213,12 @@ export default function ContactForm() {
     try {
       const subjectLabel = form.subject ? t(`subjects.${form.subject}`) : form.subject;
       const contactValue = form.contact.trim();
+      // Opened from an order: its number goes with the message (D-17).
+      const order = Number(new URLSearchParams(window.location.search).get("order"));
       const payload: ContactSubmitRequest = {
         name: form.name.trim(),
         body: `${subjectLabel}\n\n${form.message.trim()}`,
+        ...(Number.isSafeInteger(order) && order > 0 && { order_number: order }),
         ...(isEmail(contactValue) ? { email: contactValue } : { phone_number: contactValue }),
       };
       await contactService.submit(locale, payload);

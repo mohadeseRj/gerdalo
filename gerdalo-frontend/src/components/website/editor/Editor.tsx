@@ -31,7 +31,7 @@ import { artLayer, DesignGallery, useModelDesigns } from './DesignGallery';
 import { editorDesigns } from '@/services/designService';
 import { parseChoices } from '@/lib/design-selection';
 
-type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean; design?: string; products?: string; line?: string; swap?: boolean };
+type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean; design?: string; products?: string; line?: string; swap?: boolean; order?: number };
 const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, gallery: Collections, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
 type Panel = keyof typeof icons | 'more' | 'edit';
 const panels = Object.keys(icons) as (keyof typeof icons)[];
@@ -89,7 +89,7 @@ export default function Editor(props: Props) {
         const restored = await restore({ ...saved!, snapshot }, load);
         if (cancelled) return;
         // Editing a cart line needs a fresh confirmation of what this browser saves.
-        if (props.line) restored.designs = restored.designs.map(item => ({ ...item, approved: false }));
+        if (props.line || props.order) restored.designs = restored.designs.map(item => ({ ...item, approved: false }));
         setProject(useLocal && local.project ? { ...saved!, revision: local.project.revision } : saved);
         setUncommitted(useLocal);
         setDraft(restored);
@@ -188,7 +188,7 @@ export default function Editor(props: Props) {
   if (missingProject) notFound();
   if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} draft={draft}
     project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} fromProduct={props.fromProduct} notice={notice}
-    line={props.line} openSwap={props.swap} />;
+    line={props.line} openSwap={props.swap} revision={props.order} />;
   return <Stack gap={2} sx={{ maxWidth: 520, mx: 'auto', p: 3 }}>
     <Button component={Link} href="/">{t('close')}</Button>
     {notice && <Alert severity="warning">{t(notice)}</Alert>}
@@ -203,13 +203,14 @@ export default function Editor(props: Props) {
   </Stack>;
 }
 
-function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects, fromProduct, notice, line, openSwap }: {
+function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects, fromProduct, notice, line, openSwap, revision }: {
   initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean;
   draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[]; fromProduct?: boolean; notice: string;
-  line?: string; openSwap?: boolean;
+  line?: string; openSwap?: boolean; revision?: number;
 }) {
   const t = useTranslations('common.editor');
   const cartText = useTranslations('common.shoppingCart');
+  const orderText = useTranslations('common.accountOrders');
   const pricing = useTranslations('common.pricing');
   const [panel, setPanel] = useState<Panel | undefined>(upload ? 'upload' : 'product');
   const [message, setMessage] = useState(notice ? t(notice) : '');
@@ -271,9 +272,9 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
   const state = useMemo(() => ({ designs: items.map((item, i) => i === index ? design : item),
     current: index, area: work.page, files: uploads.images }), [items, index, design, work.page, uploads.images]);
   // For a cart line the loaded design is saved again first, so the print and the approval match it.
-  const saved = useSave(state, owner, project, resume || !!line);
+  const saved = useSave(state, owner, project, resume || !!line || !!revision);
   const dirty = changed && (!owner || saved.status !== 'saved');
-  const order = useCartOrder({ state, saved, owner, line, report: setMessage, repriced: next => setPrice(next) });
+  const order = useCartOrder({ state, saved, owner, line, revision, report: setMessage, repriced: next => setPrice(next) });
   function chooseItem(i: number, list = state.designs) {
     setItems(list);
     setIndex(i);
@@ -291,7 +292,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
   async function register() {
     if (!area.width_mm) { setMessage(t('noArea')); return; }
     // The line being edited may hold the last pieces itself; the cart checks its stock.
-    if (!variant.stock && !line) { setMessage(t('stock')); setPanel('product'); return; }
+    if (!variant.stock && !line && !revision) { setMessage(t('stock')); setPanel('product'); return; }
     if (!variant.ready) { setMessage(pricing('incomplete')); return; }
     if (lost.length) { setMessage(t('designLost')); return; }
     setPrinting(true);
@@ -321,7 +322,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
   useEffect(() => {
     setPrice(undefined);
     setFailed(false);
-    if (!variant.ready || (!variant.stock && !line) || !online) return;
+    if (!variant.ready || (!variant.stock && !line && !revision) || !online) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       // The same artwork on two sides is one design fee.
@@ -329,7 +330,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
         .then(r => setPrice(r.lines[0])).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [areas, online, variant, used, line]);
+  }, [areas, online, variant, used, line, revision]);
   useEffect(() => {
     setReady(!src);
     if (!src) return;
@@ -431,7 +432,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
       {panelContent}
     </Stack>}
     {preview ? <Preview design={design} catalog={catalog} outputs={outputs} order={model.slug ? {
-      label: cartText(line ? 'update' : 'add'), busy: order.busy, run: () => {
+      label: revision ? orderText('sendRevision') : cartText(line ? 'update' : 'add'), busy: order.busy, run: () => {
         work.restore({ ...design, approved: true }, work.page);
         setPreview(false);
         setOutputs(undefined);
@@ -443,7 +444,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
       setPanel(id ? 'edit' : 'product');
       setPreview(false);
       setOutputs(undefined);
-    }} confirm={line ? undefined : () => {
+    }} confirm={line || revision ? undefined : () => {
       // Products are confirmed one by one; the next unconfirmed one opens.
       const list = state.designs.map((item, i) => i === index ? { ...design, approved: true } : item);
       const next = list.findIndex(item => !item.approved);
@@ -508,7 +509,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
         </Stack>)}
       </Stack>}
       {!preview && <Button onClick={() => open('layers')}>{t('layers')} · {layers.length}/20</Button>}
-      {!preview && !line && state.designs.some(item => item.approved && item.model.slug) &&
+      {!preview && !line && !revision && state.designs.some(item => item.approved && item.model.slug) &&
         <Button variant="outlined" loading={order.busy} disabled={!online} onClick={() => void order.start()}>{cartText('add')}</Button>}
       {!outputs && <Button variant="contained" disabled={printing || order.busy || !online || !design.pages.some(p => p.length)}
         onClick={() => void register()}>{printing ? t('busy') : line ? cartText('update') : t('register')}</Button>}

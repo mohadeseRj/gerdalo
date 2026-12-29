@@ -127,7 +127,7 @@ export default function PaymentResult() {
       : parcel.from === parcel.to ? delivery('rangeOne', { from: day(parcel.from!, locale) })
         : delivery('range', { from: day(parcel.from!, locale), to: day(parcel.to!, locale) });
     const number = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US', { useGrouping: false }).format(order.id);
-    const track = <Button component={Link} href="/account/orders" variant="contained">{t('track')}</Button>;
+    const track = <Button component={Link} href={`/account/orders/${order.id}`} variant="contained">{t('track')}</Button>;
 
     return <Paper sx={card}>
       <Stack gap={2}>
