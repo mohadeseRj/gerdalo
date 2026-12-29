@@ -38,7 +38,9 @@ final class PublicTaxonomyTest extends TestCase
 
     private function entry(string $type, ?User $owner, string $locale = 'fa', string $slug = 'shared'): CatalogTaxonomy
     {
-        $entry = CatalogTaxonomy::forType($type)->newQuery()->create(['designer_id' => $owner?->id]);
+        // A designer's collection is public once the team has approved it.
+        $entry = CatalogTaxonomy::forType($type)->newQuery()->create(['designer_id' => $owner?->id]
+            + ($type === 'collection' && $owner ? ['published_at' => now()] : []));
         $this->translate($entry, $locale, $slug);
 
         return $entry;
@@ -171,7 +173,8 @@ final class PublicTaxonomyTest extends TestCase
                 }
             }
         }
-        $this->assertSame(['collection' => [5, 5], 'tag' => [5, 5]], $counts);
+        // Constant for any size; the collection page also reads its languages and the other collections.
+        $this->assertSame(['collection' => [10, 10], 'tag' => [5, 5]], $counts);
         $this->getJson('/api/v1/collections/admin?page=2')->assertOk()->assertJsonCount(2, 'products.data')
             ->assertJsonPath('products.data.0.id', $products[1]);
         DB::table('products')->where('id', end($products))->update(['status' => 'draft']);

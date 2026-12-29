@@ -44,16 +44,35 @@ final class SaveTaxonomyRequest extends FormRequest
         if ($id) {
             $rules['translations'][0] = 'sometimes';
         }
-        return $rules + [
-            'designer_id' => [!$id && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'nullable', 'integer', 'min:1'],
+        $collection = $type === 'collection';
+        // The team only names and stops a designer's collection; its content belongs to the designer (F-455).
+        $others = $collection && $actor->isAdmin() && $this->current?->designer_id !== null;
+        $gerdalo = $collection && $actor->isAdmin() && !$others ? 'sometimes' : 'prohibited';
+        if ($others) {
+            $rules = ['translations' => ['prohibited']];
+        }
+        $rules += [
+            'designer_id' => [!$id && $actor->isAdmin() && !$collection ? 'sometimes' : 'prohibited', 'nullable', 'integer', 'min:1'],
+            'starts_at' => [$gerdalo, 'nullable', 'date'],
+            'ends_at' => [$gerdalo, 'nullable', 'date'],
+            'seo' => [$gerdalo, 'nullable', 'array:'.implode(',', $languageCodes)],
+            'seo.*' => ['array:title,description'],
+            'seo.*.title' => ['nullable', 'string', 'max:255'],
+            'seo.*.description' => ['nullable', 'string', 'max:500'],
+            'stop_reason' => [$others ? 'required_if_accepted:is_blocked' : 'prohibited', 'nullable', 'string', 'max:500'],
             'version' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
             'is_active' => [$actor->isAdmin() && $this->current?->designer_id !== null ? 'prohibited' : 'sometimes', 'boolean'],
             'is_blocked' => [$id && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'boolean'],
-            'product_ids' => ['sometimes', 'array', 'list'],
+            'product_ids' => [$others ? 'prohibited' : 'sometimes', 'array', 'list'],
             'product_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
-            'position' => [$type === 'collection' && $actor->isAdmin() ? 'sometimes' : 'prohibited', 'integer', 'min:0', 'max:1000000'],
-            'image' => [$type === 'collection' ? 'sometimes' : 'prohibited', 'file', 'max:'.config('catalog.images.max_kb')],
-            'remove_image' => [$type === 'collection' ? 'sometimes' : 'prohibited', 'boolean'],
+            'position' => [$gerdalo, 'integer', 'min:0', 'max:1000000'],
+            'image' => [$collection && !$others ? 'sometimes' : 'prohibited', 'file', 'max:'.config('catalog.images.max_kb')],
+            'remove_image' => [$collection && !$others ? 'sometimes' : 'prohibited', 'boolean'],
         ];
+        if ($others) {
+            $rules['is_active'] = ['prohibited'];
+        }
+
+        return $rules;
     }
 }

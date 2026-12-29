@@ -45,6 +45,13 @@ final class ManageTaxonomyTest extends TestCase
         return ['translations' => ['fa' => ['name' => $slug, 'slug' => $slug, 'status' => 'published']]];
     }
 
+    /** Stands for the review that publishes a designer collection. */
+    private function approve(int $collection): void
+    {
+        DB::table('catalog_collections')->where('id', $collection)->update(['published_at' => now()]);
+        DB::table('content_translations')->where('collection_id', $collection)->update(['status' => 'published']);
+    }
+
     public function test_designer_idor_owner_search_product_membership_and_atomic_reorder(): void
     {
         $first = $this->actor('first');
@@ -59,10 +66,18 @@ final class ManageTaxonomyTest extends TestCase
             $this->postJson($path, $data + ['product_ids' => ['not-a-list' => $one]])->assertUnprocessable()->assertJsonValidationErrors('product_ids');
             $this->postJson($path, $data + ['designer_id' => $second->id])->assertUnprocessable();
             $this->postJson($path, $data + ['product_ids' => [$foreign]])->assertUnprocessable()->assertJsonValidationErrors('product_ids');
-            $id = $this->postJson($path, $data + ['product_ids' => [$one, $two]])->assertCreated()
-                ->assertJsonPath('data.products_count', 2)->assertJsonPath('data.public_count', 1)->json('data.id');
+            // Only published products join a collection; one unpublished later stays a member (F-448, F-453).
+            if ($type === 'collections') {
+                $this->postJson($path, $data + ['product_ids' => [$one, $two]])->assertUnprocessable()->assertJsonValidationErrors('product_ids');
+                DB::table('products')->where('id', $two)->update(['status' => 'published']);
+                $member = $this->postJson($path, $this->payload('holder') + ['product_ids' => [$one, $two]])->assertCreated()->json('data.id');
+                $this->deleteJson("$path/$member", ['version' => 1])->assertNoContent();
+            }
+            $id = $this->postJson($path, $data + ['product_ids' => [$one, $two]])->assertCreated()->json('data.id');
+            DB::table('products')->where('id', $two)->update(['status' => 'draft']);
+            $this->getJson("$path/$id")->assertJsonPath('data.products_count', 2)->assertJsonPath('data.public_count', 1)->json('data.id');
             $this->getJson("$path/products?q=foreign&designer_id=$second->id")->assertOk()->assertJsonPath('total', 0);
-            $this->getJson("$path/products?q=own-draft")->assertOk()->assertJsonPath('data.0.id', $two);
+            $this->getJson("$path/products?q=own-draft")->assertOk()->assertJsonPath('total', $type === 'tags' ? 1 : 0);
             $this->actingAs($second, 'api');
             $this->getJson("$path?designer_id=$first->id")->assertOk()->assertJsonCount(0, 'data');
             $this->getJson("$path/$id")->assertNotFound();
@@ -107,15 +122,23 @@ final class ManageTaxonomyTest extends TestCase
         $this->getJson($path)->assertForbidden();
         $admin->givePermissionTo(['catalog.taxonomies.view', 'catalog.taxonomies.update', 'catalog.taxonomies.create']);
         $this->getJson("$path?designer_id=$owner->id&q=one")->assertOk()->assertJsonPath('data.0.id', $id);
-        $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true])->assertForbidden();
-        $this->putJson("$path/$id", ['version' => 2, 'product_ids' => [$one]])->assertForbidden();
-        $this->putJson("$path/$id", ['version' => 2, 'translations' => ['fa' => ['status' => 'draft']]])->assertForbidden();
+        $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true, 'stop_reason' => 'name'])->assertForbidden();
+        // A designer's collection keeps its own content; the team only stops it (F-455).
+        $this->putJson("$path/$id", ['version' => 2, 'product_ids' => [$one]])->assertUnprocessable()->assertJsonValidationErrors('product_ids');
+        $this->putJson("$path/$id", ['version' => 2, 'translations' => ['fa' => ['status' => 'draft']]])
+            ->assertUnprocessable()->assertJsonValidationErrors('translations');
         $this->deleteJson("$path/$id", ['version' => 2])->assertForbidden();
         $this->postJson($path, $this->payload('admin'))->assertForbidden();
         $admin->givePermissionTo(array_keys(ManageTaxonomyController::PERMISSIONS));
-        $this->postJson($path, $this->payload('admin') + ['product_ids' => [$two]])->assertCreated();
+        $draft = ['translations' => ['fa' => ['name' => 'admin', 'slug' => 'admin', 'status' => 'draft']]];
+        $this->postJson($path, $draft + ['designer_id' => $owner->id])->assertUnprocessable()->assertJsonValidationErrors('designer_id');
+        $this->postJson($path, $draft + ['product_ids' => [$two]])->assertCreated();
         $this->putJson("$path/$id", ['version' => 2, 'is_active' => false])->assertUnprocessable();
-        $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true])->assertOk()->assertJsonPath('data.is_blocked', true);
+        $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true])->assertUnprocessable()->assertJsonValidationErrors('stop_reason');
+        $this->approve($id);
+        $this->getJson('/api/v1/designers/owner/collections/one')->assertOk();
+        $this->putJson("$path/$id", ['version' => 2, 'is_blocked' => true, 'stop_reason' => 'name'])->assertOk()
+            ->assertJsonPath('data.is_blocked', true)->assertJsonPath('data.stop_reason', 'name');
         $this->getJson('/api/v1/designers/owner/collections/one')->assertNotFound();
         $audit = \Modules\Log\Models\LogEntry::query()->where('action', 'taxonomy.update')->where('actor_id', $admin->id)->firstOrFail();
         $this->assertSame(false, $audit->meta['before']['is_blocked']);
@@ -143,6 +166,7 @@ final class ManageTaxonomyTest extends TestCase
         $this->putJson($path, ['version' => 1, 'tag_ids' => [$tag]])->assertUnprocessable()->assertJsonValidationErrors('tag_ids');
         $this->putJson($path, ['version' => 1, 'collection_ids' => [$collection]])->assertOk()
             ->assertJsonPath('data.collection_ids', [$collection])->assertJsonPath('data.review_status', 'approved');
+        $this->approve($collection);
         $this->getJson('/api/v1/designers/owner/collections/mine')->assertOk()->assertJsonPath('products.total', 1);
         $this->putJson($path, ['version' => 2, 'collection_ids' => []])->assertOk()->assertJsonPath('data.review_status', 'approved');
         $this->getJson('/api/v1/designers/owner/collections/mine')->assertOk()->assertJsonPath('products.total', 0);

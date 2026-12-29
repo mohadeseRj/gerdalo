@@ -291,5 +291,7 @@
       "iban_duplicate": "This IBAN belongs to another account.",
       "iban_same": "These are your current account details."
     }
-  }
+  },
+  "collection": "Collection (optional)",
+  "noCollection": "No collection"
 }

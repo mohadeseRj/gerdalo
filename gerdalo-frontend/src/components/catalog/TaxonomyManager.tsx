@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Alert, Button, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Box, Button, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useFormatter, useTranslations } from 'next-intl';
 import PanelBreadcrumb from '@/components/panel/PanelBreadcrumb';
 import { PanelFeedback, PanelPagination } from '@/components/panel/PanelList';
@@ -13,9 +13,19 @@ import { designerTaxonomyService, type TaxonomyService, type TaxonomyOwnerSearch
 import TaxonomyEditor from './TaxonomyEditor';
 import TaxonomyLookup from './TaxonomyLookup';
 
-export default function TaxonomyManager({ service = designerTaxonomyService, loadDesigners }: {
+const both: TaxonomyKind[] = ['collections', 'tags'];
+
+/** Where a published collection stands against its own start and end. */
+function timing(entry: { starts_at?: string | null; ends_at?: string | null }) {
+  if (entry.ends_at && new Date(entry.ends_at) <= new Date()) return 'ended_state';
+  return entry.starts_at && new Date(entry.starts_at) > new Date() ? 'scheduled_state' : 'published_state';
+}
+
+export default function TaxonomyManager({ service = designerTaxonomyService, loadDesigners, types = both, tools }: {
   service?: TaxonomyService;
   loadDesigners?: TaxonomyOwnerSearch;
+  types?: TaxonomyKind[];
+  tools?: (reload: () => void) => ReactNode;
 }) {
   const admin = !!loadDesigners;
   const t = useTranslations('taxonomyPanel');
@@ -23,7 +33,10 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
   const format = useFormatter();
   const { user, loading } = useAuth();
   const allowed = !admin || hasPermission(user?.permissions, 'catalog.taxonomies.view');
-  const [type, setType] = useState<TaxonomyKind>('collections');
+  const [type, setType] = useState<TaxonomyKind>(types[0]);
+  const [quota, setQuota] = useState<{ limit: number; active: number }>();
+  const title = types.length > 1 ? t('heading') : t(types[0] === 'tags' ? 'tagsHeading' : 'collections');
+  const path = types[0] === 'tags' ? '/studio/taxonomies/' : '/studio/collections/';
   const [locale, setLocale] = useState('');
   const [languages, setLanguages] = useState<AdminLanguage[]>([]);
   const [query, setQuery] = useState('');
@@ -36,13 +49,18 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
   const [notice, setNotice] = useState<'saved' | 'deleted'>();
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const heading = (title: string, editing = false) => admin
-    ? <Typography component="h1" variant="h4">{title}</Typography>
-    : <PanelBreadcrumb title={title} heading="h1" items={[
+  const heading = (label: string, editing = false) => admin
+    ? <Typography component="h1" variant="h4">{label}</Typography>
+    : <PanelBreadcrumb title={label} heading="h1" items={[
       { href: "/studio/", label: studio("dashboard"), home: true },
-      ...(editing ? [{ href: "/studio/taxonomies/", label: t("heading") }] : []),
-      { label: title },
+      ...(editing ? [{ href: path, label: title }] : []),
+      { label },
     ]} />;
+
+  useEffect(() => {
+    if (admin || type !== 'collections') return;
+    service.limit().then(({ data }) => setQuota(data)).catch(() => setQuota(undefined));
+  }, [admin, revision, service, type]);
 
   useEffect(() => {
     if (!allowed) return;
@@ -102,15 +120,19 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
   const language = languages.find(row => row.code === locale);
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium' });
   return <Stack dir="rtl" spacing={2} lang="fa" aria-busy={opening || (!result && !error)}>
-    {heading(t('heading'))}
+    {heading(title)}
+    {!admin && type === 'collections' && quota && <Typography variant="body2">{t('quota', {
+      active: quota.active, limit: quota.limit,
+    })}</Typography>}
+    {tools && type === 'collections' && tools(() => setRevision(value => value + 1))}
     {notice && <Alert severity="success">{t(notice)}</Alert>}
     <PanelFeedback error={error ? t('error') : undefined} retry={{ label: t('retry'), run: () => setRevision(value => value + 1) }} />
-    <Tabs value={type} aria-label={t('heading')} onChange={(_, value: TaxonomyKind) => {
+    {types.length > 1 && <Tabs value={type} aria-label={t('heading')} onChange={(_, value: TaxonomyKind) => {
       setType(value); setOwner(null); setPage(1); setNotice(undefined);
     }}>
       <Tab value="collections" label={t('collections')} disabled={opening} />
       <Tab value="tags" label={t('tags')} disabled={opening} />
-    </Tabs>
+    </Tabs>}
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
       <TextField id="taxonomy-search" label={t('search')} value={query} disabled={opening}
         onChange={event => { setQuery(event.target.value); setPage(1); }} />
@@ -138,12 +160,18 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
     {(opening || (!result && !error)) && <LinearProgress aria-label={t('loading')} />}
     {result && result.data.length === 0 && <Typography>{t('empty')}</Typography>}
     {result?.data.map(entry => {
-      const name = entry.translations[locale]?.name || entry.translations.fa?.name || `#${entry.id}`;
+      const name = entry.translations[locale]?.name || entry.translations.fa?.name || entry.proposal?.names.fa || `#${entry.id}`;
       return <Paper variant="outlined" key={entry.id} sx={{ p: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} justifyContent="space-between">
-          <Stack spacing={0.5}>
+          {type === 'collections' && entry.image_url && <Box component="img" src={entry.image_url} alt=""
+            sx={{ width: { xs: '100%', sm: 120 }, height: 90, objectFit: 'cover', flex: 'none' }} />}
+          <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
             <Typography component="h2" variant="subtitle1">{name}</Typography>
-            <Typography variant="body2">{t(entry.is_blocked ? 'blocked' : entry.is_active ? 'active' : 'inactive')} · {t(entry.translations[locale]?.status ?? 'draft')}</Typography>
+            <Typography variant="body2">{t(entry.is_blocked ? 'blocked' : entry.is_active ? 'active' : 'inactive')} · {t(type !== 'collections'
+              ? entry.translations[locale]?.status ?? 'draft'
+              : entry.review_status ? `${entry.review_status}_state` as const : !entry.published_at ? 'unpublished_state' : timing(entry))}
+              {type === 'collections' && !entry.translations[locale]?.name && ` · ${t('untranslated')}`}
+              {type === 'collections' && ` · ${t('views', { count: entry.views ?? 0 })}`}</Typography>
             {admin && <Typography variant="body2">{entry.designer ? `${entry.designer.first_name} ${entry.designer.last_name}` : t('admin')}</Typography>}
             <Typography variant="body2">{t('members', { total: format.number(entry.products_count), visible: format.number(entry.public_count), language: language?.name ?? locale })}</Typography>
             <Typography variant="caption">{t('dates', { created: date(entry.created_at), updated: date(entry.updated_at) })}</Typography>

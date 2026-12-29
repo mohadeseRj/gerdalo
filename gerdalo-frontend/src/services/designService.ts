@@ -1,3 +1,4 @@
+import type { TaxonomyLink } from '@/types/taxonomy';
 import apiClient from '@/lib/api-client';
 import type { Product } from './productService';
 
@@ -9,7 +10,7 @@ export type DesignModel = {
   colors: { label: string; swatch: string }[]; sizes: string[]; specifications: { name: string; value: string }[];
 };
 export type DesignPage = { id: number; slug: string; name: string; ready: Product[] } & ({ available: false } | {
-  available: true; description: string | null; tags: string[]; topics: { style?: Topic; topic?: Topic };
+  available: true; description: string | null; tags: string[]; collections: TaxonomyLink[]; topics: { style?: Topic; topic?: Topic };
   designer: { name: string; slug: string; avatar: string | null; description: string } | null;
   image: string; models: DesignModel[]; start_price: number | null; removed: string[]; supports_designer: boolean;
   same_designer: Product[]; similar: Product[];

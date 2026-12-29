@@ -305,6 +305,11 @@ class CatalogServiceProvider extends ServiceProvider
             Route::get('categories/{id}/attribute-fields', [CategoryFilterController::class, 'fields'])
                 ->whereNumber('id')->middleware('permission:catalog.products.create|catalog.products.update');
             Route::get('taxonomy-designers', [ManageTaxonomyController::class, 'designers'])->middleware('permission:catalog.taxonomies.view');
+            Route::controller(\Modules\Catalog\Http\Controllers\CollectionPanelController::class)->group(function () {
+                Route::get('collection-settings', 'settings')->middleware('permission:catalog.taxonomies.view');
+                Route::put('collection-settings', 'saveSettings')->middleware('permission:catalog.taxonomies.moderate');
+                Route::put('collection-order', 'order')->middleware('permission:catalog.taxonomies.update');
+            });
             foreach (['collection', 'tag'] as $type) {
                 $resource = $type.'s';
                 foreach (['' => 'index', '/products' => 'choices', '/{id}' => 'show'] as $suffix => $action) {
@@ -394,9 +399,9 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware([...$admin, 'permission:panel.reviews.view'])->prefix('api/v1/admin/reviews')
             ->controller(\Modules\Catalog\Http\Controllers\ReviewQueueController::class)->group(function () {
                 Route::get('images/{id}/{image}', 'image')->whereNumber('id')->whereUuid('image');
-                Route::get('{kind}', 'index')->whereIn('kind', ['review', 'question']);
-                Route::get('{kind}/{id}', 'show')->whereIn('kind', ['review', 'question'])->whereNumber('id');
-                Route::post('{kind}/{id}', 'decide')->whereIn('kind', ['review', 'question'])->whereNumber('id')
+                Route::get('{kind}', 'index')->whereIn('kind', ['review', 'question', 'collection']);
+                Route::get('{kind}/{id}', 'show')->whereIn('kind', ['review', 'question', 'collection'])->whereNumber('id');
+                Route::post('{kind}/{id}', 'decide')->whereIn('kind', ['review', 'question', 'collection'])->whereNumber('id')
                     ->middleware('permission:panel.reviews.approve');
             });
         Route::middleware('api')->get('/api/v1/catalog-listing', \Modules\Catalog\Services\StorefrontListing::class);
@@ -404,6 +409,8 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);
         Route::middleware('api')->group(function () {
             Route::get('/api/v1/catalog-sitemap/collections', [PublicTaxonomyController::class, 'sitemap']);
+            Route::get('/api/v1/collections', [PublicTaxonomyController::class, 'index']);
+            Route::post('/api/v1/collection-views', [PublicTaxonomyController::class, 'view'])->middleware('throttle:60,1,collection-views');
             Route::get('/api/v1/collections/{slug}', [PublicTaxonomyController::class, 'adminCollection']);
             Route::get('/api/v1/designers/{designerSlug}/collections/{slug}', [PublicTaxonomyController::class, 'designerCollection']);
             Route::get('/api/v1/designers/{designerSlug}/tags/{slug}', [PublicTaxonomyController::class, 'designerTag']);

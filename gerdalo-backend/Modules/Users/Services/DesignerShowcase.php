@@ -5,11 +5,10 @@ namespace Modules\Users\Services;
 use App\Services\ContentLocale;
 use App\Support\InputText;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\Models\CatalogTaxonomy;
+use Modules\Catalog\Services\CollectionShelf;
 use Modules\Catalog\Services\PriceTables;
 use Modules\Catalog\Services\ProductOffer;
-use Modules\Catalog\Services\PublicTaxonomy;
 use Modules\Catalog\Services\StorefrontListing;
 
 /** What a public designer page lists (F-438, F-441). No sales figure leaves this class. */
@@ -94,16 +93,6 @@ final class DesignerShowcase
     /** Published collections of the designer that hold at least one product that can be bought (F-438). */
     public function collections(ContentLocale $locale, int $designer): array
     {
-        $entries = PublicTaxonomy::query('collection', $locale)->where('entries.designer_id', $designer)
-            ->addSelect('entries.image_path')->orderBy('entries.position')->orderBy('entries.id')->get();
-
-        return $entries->map(function ($entry) use ($locale, $designer) {
-            $products = ProductOffer::query($locale)->join('catalog_collection_product as membership', 'membership.product_id', 'products.id')
-                ->where('membership.collection_id', $entry->id)->where('products.designer_id', $designer)->get();
-            if (!$products->contains(fn ($product) => (bool) $product->is_purchasable)) return null;
-
-            return ['name' => $entry->name, 'path' => PublicTaxonomy::path('collection', $entry), 'products_count' => $products->count(),
-                'image_url' => $entry->image_path ? Storage::disk(config('catalog.images.disk'))->url($entry->image_path) : null];
-        })->filter()->values()->all();
+        return CollectionShelf::present(app(CollectionShelf::class)->all($locale, $designer));
     }
 }

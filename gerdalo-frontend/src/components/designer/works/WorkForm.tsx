@@ -190,6 +190,12 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
         setTagText(e.target.value);
         change({ tags: [...new Set(e.target.value.split(/[,،]/).map(s => s.trim()).filter(Boolean))].slice(0, 10) });
       }} />
+      {!!models.collections?.length && <TextField select label={t('collection')} disabled={disabled}
+        value={models.collections.some(row => row.id === draft.collection) ? draft.collection : ''}
+        onChange={e => change({ collection: e.target.value === '' ? null : Number(e.target.value) })}>
+        <MenuItem value="">{t('noCollection')}</MenuItem>
+        {models.collections.map(row => <MenuItem key={row.id} value={row.id}>{row.name ?? `#${fmt.number(row.id)}`}</MenuItem>)}
+      </TextField>}
     </>}
     {step === 2 && !readOnly && <Button onClick={() => {
       const suitable = models.models.filter(m => !m.reason);

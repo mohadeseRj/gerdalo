@@ -7,6 +7,7 @@ export type Placement = { x: number; y: number; scale: number; colors: string[];
 export type Partner = { id: number; weight: number; accepted?: boolean };
 export type Draft = {
   name: string; english?: string; description?: string; file?: number; style?: number; topic?: number; tags: string[];
+  collection?: number | null;
   step: number; models: Record<number, Placement>; factor: number; custom: boolean; allowed: number[];
   rights: boolean; matches: boolean; auto: boolean; source?: number;
 };
@@ -24,7 +25,7 @@ export type Model = {
   estimate?: { unit: number; design: number };
 };
 export type Topic = { id: number; kind: string; fa: string; en: string };
-export type Options = { models: Model[]; topics: Topic[]; partners: { id: number; name: string }[]; terms: boolean; upload_type?: string; response_estimate: ResponseEstimate };
+export type Options = { models: Model[]; topics: Topic[]; partners: { id: number; name: string }[]; terms: boolean; upload_type?: string; collections?: { id: number; name: string | null }[]; response_estimate: ResponseEstimate };
 export type Detail = {
   brand?: boolean;
   work: Work; products: Record<number, { product_id: number; snapshot: Draft; stopped: boolean; customizable: boolean }>;

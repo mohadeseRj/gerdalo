@@ -12,5 +12,31 @@
   "previous": "Previous page",
   "next": "Next page",
   "page": "Page {page} of {total}",
-  "coverAlt": "Cover image for {name}"
+  "coverAlt": "Cover image for {name}",
+  "listSubtitle": "Ready products that share a theme, in one place.",
+  "listEmpty": "New collections are coming soon",
+  "seeProducts": "See products",
+  "productsCount": "{count, plural, one {# product} other {# products}}",
+  "notFound": "This collection was not found",
+  "seeCollections": "See collections",
+  "unavailable": "No product in this collection is available right now",
+  "others": "Other collections",
+  "sort": "Sort",
+  "filter": "Filter",
+  "allCategories": "All categories",
+  "sorts": {
+    "default": "Collection order",
+    "newest": "Newest",
+    "bestseller": "Best selling",
+    "price_asc": "Cheapest",
+    "price_desc": "Most expensive"
+  },
+  "share": "Share",
+  "copied": "Link copied",
+  "copyFailed": "The link could not be copied",
+  "more": "Read more",
+  "less": "Show less",
+  "designers": "Designers",
+  "breadcrumb": "Breadcrumb",
+  "productsError": "The products could not be loaded."
 }

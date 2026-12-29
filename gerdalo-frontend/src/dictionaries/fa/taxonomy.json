@@ -12,5 +12,31 @@
   "previous": "صفحهٔ قبلی",
   "next": "صفحهٔ بعدی",
   "page": "صفحهٔ {page} از {total}",
-  "coverAlt": "تصویر شاخص {name}"
+  "coverAlt": "تصویر شاخص {name}",
+  "listSubtitle": "محصولات آمادهٔ هم‌موضوع را یک‌جا ببینید.",
+  "listEmpty": "به‌زودی کالکشن‌های تازه می‌رسند",
+  "seeProducts": "دیدن محصولات",
+  "productsCount": "{count, number} محصول",
+  "notFound": "این کالکشن پیدا نشد",
+  "seeCollections": "دیدن کالکشن‌ها",
+  "unavailable": "فعلاً محصولی در این کالکشن موجود نیست",
+  "others": "کالکشن‌های دیگر",
+  "sort": "مرتب‌سازی",
+  "filter": "فیلتر",
+  "allCategories": "همهٔ دسته‌ها",
+  "sorts": {
+    "default": "چیدمان کالکشن",
+    "newest": "جدیدترین",
+    "bestseller": "پرفروش‌ترین",
+    "price_asc": "ارزان‌ترین",
+    "price_desc": "گران‌ترین"
+  },
+  "share": "اشتراک‌گذاری",
+  "copied": "نشانی کپی شد",
+  "copyFailed": "کپی نشانی ممکن نشد",
+  "more": "ادامهٔ مطلب",
+  "less": "بستن",
+  "designers": "طراحان",
+  "breadcrumb": "مسیر صفحه",
+  "productsError": "دریافت محصولات ممکن نشد."
 }

@@ -2,7 +2,8 @@
 
 return [
     'taxonomies' => [
-        'designer_collections' => (int) env('CATALOG_DESIGNER_MAX_COLLECTIONS', 30),
+        // All of a designer's collections, drafts included; the active limit is the `collection_limit` setting.
+        'designer_collections' => (int) env('CATALOG_DESIGNER_MAX_COLLECTIONS', 200),
         'designer_tags' => (int) env('CATALOG_DESIGNER_MAX_TAGS', 100),
         'collection_products' => (int) env('CATALOG_COLLECTION_MAX_PRODUCTS', 200),
     ],

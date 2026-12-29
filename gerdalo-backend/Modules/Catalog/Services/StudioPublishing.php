@@ -5,6 +5,7 @@ namespace Modules\Catalog\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Models\CatalogCollection;
 use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductModel;
@@ -179,11 +180,29 @@ final class StudioPublishing
             'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
         ]);
         $file->update(['review_status' => 'approved']);
+        if ($publish) self::addToCollection($work, [$product->id]);
+    }
+
+    /** The collection the designer chose for the work takes its products once they are published (F-339, F-448). */
+    public static function addToCollection(StudioWork $work, array $products): void
+    {
+        $id = $work->draft['collection'] ?? null;
+        $collection = $id ? CatalogCollection::query()->ownedByDesigner($work->designer_id)->lockForUpdate()->find($id) : null;
+        if (!$collection) return;
+        $members = $collection->products()->pluck('products.id')->all();
+        $new = array_slice(array_values(array_diff($products, $members)), 0,
+            max(0, config('catalog.taxonomies.collection_products') - count($members)));
+        if (!$new) return;
+        $position = $collection->products()->max('catalog_collection_product.position') ?? -1;
+        foreach ($new as $product) {
+            $collection->products()->attach($product, ['position' => ++$position]);
+        }
+        $collection->increment('version');
     }
 
     public static function snapshot(array $draft, int $id): array
     {
-        unset($draft['step'], $draft['rights'], $draft['matches'], $draft['factor'], $draft['auto']);
+        unset($draft['step'], $draft['rights'], $draft['matches'], $draft['factor'], $draft['auto'], $draft['collection']);
         $draft['models'] = [$id => $draft['models'][$id]];
         $draft['custom'] = $draft['custom'] && in_array($id, $draft['allowed']);
         unset($draft['allowed']);

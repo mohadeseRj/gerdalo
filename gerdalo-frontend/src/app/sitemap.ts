@@ -14,6 +14,7 @@ const STATIC_SEGMENTS: string[][] = [
   ["about"],
   ["contact"],
   ["blog"],
+  ["collections"],
 ];
 
 /** Never emit auth or panel paths — listing them leaks private routes. */

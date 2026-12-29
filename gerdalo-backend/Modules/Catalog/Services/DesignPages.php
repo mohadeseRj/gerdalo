@@ -75,6 +75,8 @@ final class DesignPages
             'available' => true,
             'description' => $snapshot['description'] ?? null,
             'tags' => array_values($snapshot['tags'] ?? []),
+            // The designer's collections that hold a product of this work (F-191).
+            'collections' => PublicTaxonomy::links('collection', $locale, $visible->pluck('product_id')->all(), $work->designer_id),
             'topics' => $topics,
             'designer' => $designer,
             'image' => '/api/v1/studio-gallery/'.$links->first()->design_version_id,

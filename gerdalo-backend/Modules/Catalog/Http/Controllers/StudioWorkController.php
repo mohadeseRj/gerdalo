@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Modules\Catalog\Models\CatalogCollection;
 use Modules\Catalog\Models\DesignVersion;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\StudioWork;
@@ -98,6 +99,9 @@ final class StudioWorkController
                 $work?->status === 'pending_review' ? $work->submitted_at : null),
             'topics' => DB::table('studio_topics')->whereNull('merged_into')->get(),
             'partners' => $this->designers()->where('users.id', '!=', $request->user()->id)->get(['users.id', 'ct.name']),
+            'collections' => CatalogCollection::query()->ownedByDesigner($request->user()->id)->with('translations')
+                ->orderByDesc('id')->get()->map(fn (CatalogCollection $collection) => ['id' => $collection->id,
+                    'name' => $collection->translations->sortBy(fn ($row) => $row->locale === 'fa' ? 0 : 1)->first()?->name]),
             'upload_type' => DB::table('designer_product_types')->orderBy('product_type')->value('product_type'),
             'terms' => app(DesignerTerms::class)->hasAcceptedCurrent($request->user())]);
     }
@@ -136,7 +140,7 @@ final class StudioWorkController
         $data = $request->validate(['revision' => 'required|integer|min:0', 'name' => 'nullable|string|max:180',
             'english' => 'nullable|string|max:180', 'description' => 'nullable|string|max:20000',
             'file' => 'nullable|integer', 'source' => 'nullable|integer', 'style' => 'nullable|integer',
-            'topic' => 'nullable|integer', 'tags' => 'array|max:10', 'tags.*' => 'string|max:60|distinct',
+            'topic' => 'nullable|integer', 'collection' => 'sometimes|nullable|integer', 'tags' => 'array|max:10', 'tags.*' => 'string|max:60|distinct',
             'models' => 'present|array', 'factor' => 'required|integer|between:0,1000', 'step' => 'required|integer|between:1,4',
             'custom' => 'required|boolean', 'allowed' => 'present|array', 'allowed.*' => 'integer|distinct',
             'rights' => 'required|boolean', 'matches' => 'required|boolean', 'auto' => 'required|boolean',
@@ -151,6 +155,12 @@ final class StudioWorkController
             abort_if($data['factor'] > $work->factor_limit || ($data['factor'] > 300 && MarketplaceIdentity::missing($owner)), 422);
             abort_if(array_diff($data['allowed'], array_keys($data['models'])), 422);
             if (isset($data['file'])) $this->publishing->file($owner, $data['file']);
+            if (isset($data['collection'])
+                && !CatalogCollection::query()->ownedByDesigner($owner->id)->whereKey($data['collection'])->exists()) {
+                // One deleted after it was chosen is simply dropped.
+                abort_unless(($work->draft['collection'] ?? null) === $data['collection'], 422);
+                $data['collection'] = null;
+            }
             if ($id) abort_if(($data['source'] ?? null) !== ($work->draft['source'] ?? null), 422);
             $partners = $data['partners'] ?? [];
             $ids = array_column($partners, 'id');
@@ -251,6 +261,7 @@ final class StudioWorkController
         Product::whereIn('id', $ids)->update(['status' => $publish ? 'published' : 'draft',
             'is_visible' => $publish, 'published_at' => $publish ? now() : null, 'version' => DB::raw('version + 1')]);
         $work->status = $publish ? 'published' : 'stopped';
+        if ($publish) StudioPublishing::addToCollection($work, $ids->all());
     }
 
     public function decide(Request $request, int $id)

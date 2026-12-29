@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\Catalog\Models\CatalogCollection;
 use Modules\Catalog\Models\ProductModel;
 use Modules\Catalog\Services\DesignFiles;
 
@@ -44,6 +45,21 @@ final class DesignPageTest extends StudioWorkFixture
         $this->getJson('/api/v1/catalog-listing?type=design')->assertOk()->assertJsonPath('data.0.slug', $this->slug);
         $this->getJson('/api/v1/catalog-listing?type=design&model=nothing')->assertOk()->assertJsonPath('total', 0);
         $this->getJson('/api/v1/raw-products/'.$one->slug.'/page')->assertOk()->assertJsonPath('designs.0.slug', $this->slug);
+    }
+
+    public function test_page_names_the_designers_collections_that_hold_its_products(): void
+    {
+        $work = DB::table('studio_works')->first();
+        $product = DB::table('products')->where('designer_id', $work->designer_id)->where('status', 'published')->value('id');
+        // A collection's address lives under the designer's public page.
+        $this->owner->translations()->updateOrCreate(['locale' => 'fa'],
+            ['entity_type' => 'designer', 'name' => 'Sara', 'slug' => 'sara', 'status' => 'published']);
+        $collection = CatalogCollection::create(['designer_id' => $work->designer_id, 'is_active' => true]);
+        $collection->forceFill(['published_at' => now()])->save();
+        $collection->translations()->create(['locale' => 'fa', 'name' => 'Winter', 'slug' => 'winter', 'status' => 'published']);
+        $collection->products()->attach($product, ['position' => 0]);
+
+        $this->page()->assertOk()->assertJsonCount(1, 'collections')->assertJsonPath('collections.0.name', 'Winter');
     }
 
     public function test_public_responses_never_contain_the_original_and_the_shown_copy_is_marked(): void

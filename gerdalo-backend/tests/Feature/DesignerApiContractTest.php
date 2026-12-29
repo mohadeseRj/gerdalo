@@ -59,6 +59,8 @@ final class DesignerApiContractTest extends TestCase
             'POST works/{id}/{action}' => null,
             'POST works/import/{project}' => 'throttle:10,1,studio-import',
         ];
+        $expected['GET|HEAD collection-limit'] = null;
+        $expected['POST collections/{id}/{action}'] = 'throttle:30,1,studio-taxonomy';
         foreach ([
             'PUT custom-work',
             'GET|HEAD jobs',
@@ -153,8 +155,10 @@ final class DesignerApiContractTest extends TestCase
         $this->getJson(self::URL.'designs?product_type[]=wrong')->assertUnprocessable()->assertJsonValidationErrors('product_type');
         foreach (['collections', 'tags'] as $resource) {
             $this->getJson(self::URL.$resource)->assertOk()->assertJsonStructure(self::PAGE)->assertJsonPath('per_page', 25);
-            $this->getJson(self::URL.$resource.'/products')->assertOk()->assertJsonStructure(self::PAGE)
-                ->assertJsonPath('per_page', 25)->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $product->id);
+            // A collection only takes published products (F-448); a tag can be put on a draft too.
+            $choices = $this->getJson(self::URL.$resource.'/products')->assertOk()->assertJsonStructure(self::PAGE)
+                ->assertJsonPath('per_page', 25)->assertJsonPath('total', $resource === 'tags' ? 1 : 0);
+            if ($resource === 'tags') $choices->assertJsonPath('data.0.id', $product->id);
         }
     }
 

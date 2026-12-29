@@ -105,7 +105,7 @@ final class PublicRoutesSalesPrivacyTest extends StudioWorkFixture
 
         $product = (int) $links[0]->product_id;
         foreach (['admin' => null, 'own' => $this->owner->id] as $slug => $owner) {
-            $entry = CatalogTaxonomy::forType('collection')->newQuery()->create(['designer_id' => $owner]);
+            $entry = CatalogTaxonomy::forType('collection')->newQuery()->create(['designer_id' => $owner, 'published_at' => now()]);
             $entry->translations()->create(['locale' => 'fa', 'name' => $slug, 'slug' => "$slug-set", 'status' => 'published']);
             DB::table('catalog_collection_product')->insert($this->row('catalog_collection_product',
                 ['collection_id' => $entry->id, 'product_id' => $product]));
@@ -145,7 +145,8 @@ final class PublicRoutesSalesPrivacyTest extends StudioWorkFixture
             "design-packs?variant_id=$source->id", 'designers', 'designers?sort=popular', 'designers?q=Sara', 'designers-sitemap',
             "designers/$designer", "designers/$designer/works?tab=products&sort=bestseller",
             "designers/$designer/works?tab=designs&sort=bestseller", 'designers/'.$designer.'/collections/own-set',
-            'designers/'.$designer.'/tags/hills', 'collections/admin-set', 'catalog-sitemap/collections',
+            'designers/'.$designer.'/tags/hills', 'collections', 'collections/admin-set', 'collections/admin-set?sort=bestseller',
+            'designers/'.$designer.'/collections/own-set?sort=bestseller', 'catalog-sitemap/collections',
             "catalog-reviews/ready/$product", "catalog-questions/ready/$product", 'home', 'home-designs', 'seller-guide',
             'site-content/home', 'site-content/product', 'site-content/designers', 'studio-gallery',
         ] as $path) {
@@ -164,6 +165,7 @@ final class PublicRoutesSalesPrivacyTest extends StudioWorkFixture
         $guest = ['X-Cart-Key' => str_repeat('c', 64)];
         $item = ['product_id' => $product, 'variant_id' => $variant, 'expected' => $price];
         $this->walk('POST', '/api/v1/catalog/quote', ['items' => [['product_id' => $product, 'variant_id' => $variant, 'quantity' => 2]]]);
+        $this->walk('POST', '/api/v1/collection-views', ['id' => DB::table('catalog_collections')->value('id')]);
         $line = $this->walk('POST', '/api/v1/cart', $item, $guest)->json('line');
         $this->walk('GET', '/api/v1/cart', headers: $guest);
         $this->walk('PUT', "/api/v1/cart/$line", ['quantity' => 2], $guest);

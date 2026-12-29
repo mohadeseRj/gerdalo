@@ -56,6 +56,12 @@ final class DemoTaxonomySeeder extends Seeder
                 'slug' => "demo-taxonomy-$suffix-$locale",
             ]);
         }
-        TaxonomyMembership::sync($entry, $products);
+        if ($type === 'collection') {
+            // Demo data is shown as already approved, and keeps a draft member to show it stays hidden.
+            $entry->forceFill(['published_at' => now()])->save();
+            $entry->products()->sync(array_combine($products, array_map(fn ($place) => ['position' => $place], array_keys($products))));
+        } else {
+            TaxonomyMembership::sync($entry, $products);
+        }
     }
 }

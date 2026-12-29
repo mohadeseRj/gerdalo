@@ -3,7 +3,6 @@ import { Alert, Box, Button, Paper, Skeleton, Stack, Typography } from '@mui/mat
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import Section from '@/components/website/ds/Section';
-import { productImageUrl } from '@/lib/product-format';
 import { getPublicTaxonomy, getTaxonomyFilters, taxonomyMetadata, taxonomyPageHref, type CatalogTaxonomy } from '@/lib/catalog-taxonomy-server';
 import { taxonomyPageNumber } from '@/lib/taxonomy-locale';
 import { filterParams, filterValues, type FilterSection } from '@/services/catalogFilterService';
@@ -53,7 +52,6 @@ export default async function PublicTaxonomyView({ locale, path, page, query, se
   ]);
   if (!entry) notFound();
   const t = await getTranslations('taxonomy');
-  const image = productImageUrl(entry.image_url ?? null, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
   const selectedPage = taxonomyPageNumber(page);
   const productsT = await getTranslations('common.products');
   const requested = filterValues(query);
@@ -65,12 +63,8 @@ export default async function PublicTaxonomyView({ locale, path, page, query, se
   return <Section>
     <Stack spacing={{ xs: 3, md: 5 }} sx={{ py: { xs: 3, md: 6 } }}>
       <Paper variant="outlined" component="header" sx={{ overflow: 'hidden', borderRadius: 'var(--radius-lg)' }}>
-        {image && <Box component="img" src={image} alt={t('coverAlt', { name: entry.name })}
-          sx={{ width: '100%', maxHeight: { xs: 220, md: 400 }, display: 'block', objectFit: 'cover' }} />}
         <Box sx={{ p: { xs: 2, sm: 4 } }}>
           <Typography component="h1" variant="h4" sx={{ overflowWrap: 'anywhere' }}>{entry.name}</Typography>
-          {entry.description && <Box className="rich-editor-prose" sx={{ mt: 2, overflowWrap: 'anywhere' }}
-            dangerouslySetInnerHTML={{ __html: entry.description }} />}
         </Box>
       </Paper>
       {definitions === null && <Alert severity="warning">{productsT('filterError')}</Alert>}

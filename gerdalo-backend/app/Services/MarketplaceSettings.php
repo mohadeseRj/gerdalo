@@ -17,6 +17,7 @@ final class MarketplaceSettings
         'otp_messages_fa' => [],
         'otp_messages_en' => [],
         'reservation_minutes' => 30,
+        'collection_limit' => 20,
         'cancellation_type' => 'fixed',
         'cancellation_amount' => 0,
         'revision_days' => 7,

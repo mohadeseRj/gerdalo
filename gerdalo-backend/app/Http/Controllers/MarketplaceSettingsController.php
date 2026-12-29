@@ -68,7 +68,10 @@ final class MarketplaceSettingsController extends Controller
             'weekly_days_off.*' => 'required|integer|between:1,7|distinct',
             'holidays' => 'present|array|list',
             'holidays.*' => 'required|date_format:Y-m-d|distinct',
+            'collection_limit' => 'required|integer|between:1,1000',
         ];
+        // Also set from the collections screen; a form that does not know it keeps the default.
+        $values += ['collection_limit' => MarketplaceSettings::read()['values']['collection_limit']];
         foreach (MarketplaceSettings::DEFAULTS as $field => $default) {
             if (str_starts_with($field, 'otp_') && !array_key_exists($field, $values)) {
                 $values[$field] = $default;

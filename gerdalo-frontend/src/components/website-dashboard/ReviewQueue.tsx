@@ -9,13 +9,15 @@ import PrivateImage from "@/components/website/reviews/PrivateImage";
 import apiClient, { ApiError } from "@/lib/api-client";
 import ReviewStars from '@/components/website/reviews/ReviewStars';
 
-type Kind = "review" | "question";
+type Kind = "review" | "question" | "collection";
+type Cover = { names: Record<string, string>; image_url: string | null };
 type Row = { id: number; name: string; date: string; reviewer: string | null };
 type Queue = { data: Row[]; current_page: number; last_page: number; total: number; counts: Record<Kind, number> };
 type Item = {
   id: number; status: string; type: "ready" | "raw"; name: string; slug: string | null; author: string; reviewer: string | null;
   body: string | null; date: string; rating?: number; color?: string | null; size?: string | null; model?: string | null;
   images?: string[]; hidden?: string[]; version?: number; published?: { rating: number; body: string | null; images: string[] } | null;
+  proposed?: Cover;
 };
 
 const endpoint = "/v1/admin/reviews";
@@ -24,7 +26,20 @@ const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "s
 const reasons: Record<Kind, string[]> = {
   review: ["متن توهین‌آمیز یا نامناسب است", "دیدگاه دربارهٔ این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
   question: ["پرسش تکراری است", "پرسش دربارهٔ این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
+  collection: ["نام کالکشن گویا یا مناسب نیست", "تصویر کاور کیفیت کافی ندارد", "کاور یا نام، حق دیگران را نقض می‌کند", "اطلاعات تماس یا تبلیغ در نام یا کاور است"],
 };
+
+/** The name and cover of a designer collection; nothing else of it is reviewed (F-392). */
+function CoverVersion({ title, value }: { title: string; value: Cover }) {
+  return <Box sx={{ flex: 1, minWidth: 0 }}>
+    <Typography fontWeight={700} sx={{ mb: 1 }}>{title}</Typography>
+    {value.image_url ? <Box component="img" src={value.image_url} alt={title}
+      style={{ width: "100%", maxWidth: 360, height: "auto", aspectRatio: "4 / 3" }} sx={{ objectFit: "cover", display: "block" }} />
+      : <Typography color="text.secondary">بدون کاور</Typography>}
+    <Typography sx={{ mt: 1 }}>نام فارسی: {value.names.fa || "—"}</Typography>
+    <Typography>نام انگلیسی: <bdi>{value.names.en || "—"}</bdi></Typography>
+  </Box>;
+}
 const failure = (error: unknown) => error instanceof ApiError && !error.status ? "اتصال اینترنت قطع شده است. دوباره تلاش کنید."
   : error instanceof ApiError && error.status === 403 ? "به این کار دسترسی نداری."
   : error instanceof ApiError && error.status === 409 ? "این مورد هم‌زمان تغییر کرده است. اطلاعات تازه نمایش داده شد." : "انجام نشد. دوباره تلاش کنید.";
@@ -45,7 +60,8 @@ export default function ReviewQueue() {
   const [answer, setAnswer] = useState("");
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("type") === "question") setKind("question");
+    const type = new URLSearchParams(window.location.search).get("type");
+    if (type === "question" || type === "collection") setKind(type);
   }, []);
 
   useEffect(() => {
@@ -90,7 +106,7 @@ export default function ReviewQueue() {
     <TextField select size="small" label="دلیل‌های آماده" value={reasons[kind].includes(reason) ? reason : ""} onChange={event => setReason(event.target.value)}>
       {reasons[kind].map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
     </TextField>
-    <TextField size="small" multiline minRows={2} label={kind === "review" ? "دلیل رد" : "دلیل منتشرنشدن"} value={reason}
+    <TextField size="small" multiline minRows={2} label={kind === "review" ? "دلیل رد" : kind === "question" ? "دلیل منتشرنشدن" : "دلیل اصلاح"} value={reason}
       onChange={event => setReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
   </Stack>;
 
@@ -98,10 +114,34 @@ export default function ReviewQueue() {
     <Tabs value={kind} onChange={(_, value: Kind) => { setKind(value); setPage(1); setOpen(undefined); setQueue(undefined); setMessage(undefined); }} aria-label="نوع بررسی">
       <Tab value="review" label={`دیدگاه‌ها (${number.format(queue.counts.review)})`} />
       <Tab value="question" label={`پرسش‌ها (${number.format(queue.counts.question)})`} />
+      <Tab value="collection" label={`کالکشن‌ها (${number.format(queue.counts.collection)})`} />
     </Tabs>
     {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
 
-    {open && (!item ? <PanelSectionState error={undefined} retry={() => setRetry(retry + 1)} /> : <PanelFormCard>
+    {open && kind === "collection" && item?.proposed && <PanelFormCard>
+      <Stack spacing={2} sx={{ overflowWrap: "anywhere" }}>
+        <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
+          <Typography component="h2" variant="h6">{item.proposed.names.fa || item.name}</Typography>
+          <Button variant="text" onClick={() => setOpen(undefined)}>بستن</Button>
+        </Stack>
+        {item.reviewer && <Alert severity="warning">در حال بررسی توسط {item.reviewer}</Alert>}
+        <Typography variant="body2" color="text.secondary">{[item.author, item.date && date(item.date), "کالکشن طراح"].filter(Boolean).join(" · ")}</Typography>
+        {item.status !== "pending" && <Alert severity="info">دربارهٔ این مورد تصمیم گرفته شده است.</Alert>}
+        <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
+          {item.published && <CoverVersion title="نسخهٔ فعلی سایت" value={item.published as unknown as Cover} />}
+          <CoverVersion title={item.published ? "نسخهٔ پیشنهادی" : "برای انتشار اولیه"} value={item.proposed} />
+        </Stack>
+        {item.status === "pending" && <>
+          <Button variant="contained" disabled={busy} sx={{ alignSelf: "flex-start" }}
+            onClick={() => void decide({ action: "approve", version: item.version }, "کالکشن تأیید شد.")}>تأیید</Button>
+          {reasonFields}
+          <Button variant="outlined" color="error" disabled={busy || !reason.trim()} sx={{ alignSelf: "flex-start" }}
+            onClick={() => void decide({ action: "changes", version: item.version, reason: reason.trim() }, "درخواست اصلاح ثبت شد.")}>نیاز به اصلاح</Button>
+        </>}
+      </Stack>
+    </PanelFormCard>}
+
+    {open && !(kind === "collection" && item?.proposed) && (!item ? <PanelSectionState error={undefined} retry={() => setRetry(retry + 1)} /> : <PanelFormCard>
       <Stack spacing={2} sx={{ overflowWrap: "anywhere" }}>
         <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
           <Typography component="h2" variant="h6">{item.name}</Typography>
@@ -150,7 +190,7 @@ export default function ReviewQueue() {
     </PanelFormCard>)}
 
     {!queue.data.length ? <Alert severity="info">موردی در صف نیست.</Alert> : <>
-      <PanelTable label="صف بررسی" columns={["کالا", "تاریخ ارسال", "همکار", ""]}>
+      <PanelTable label="صف بررسی" columns={[kind === "collection" ? "کالکشن" : "کالا", "تاریخ ارسال", "همکار", ""]}>
         {queue.data.map(row => <TableRow key={row.id} selected={row.id === open}>
           <TableCell sx={{ overflowWrap: "anywhere" }}>{row.name}</TableCell>
           <TableCell>{date(row.date)}</TableCell>

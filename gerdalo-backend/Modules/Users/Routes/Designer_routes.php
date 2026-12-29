@@ -96,6 +96,9 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
             Route::put('{product}/taxonomies', 'updateTaxonomies')
                 ->whereNumber('product')->middleware('throttle:30,1,studio-taxonomy');
         });
+        Route::post('collections/{id}/{action}', [\Modules\Catalog\Http\Controllers\CollectionPanelController::class, 'action'])
+            ->whereNumber('id')->whereIn('action', ['submit', 'withdraw'])->middleware('throttle:30,1,studio-taxonomy');
+        Route::get('collection-limit', [\Modules\Catalog\Http\Controllers\CollectionPanelController::class, 'own']);
         foreach (['collections' => 'collection', 'tags' => 'tag'] as $resource => $type) {
             Route::get($resource, [ManageTaxonomyController::class, 'index'])->defaults('type', $type);
             Route::get("$resource/products", [ManageTaxonomyController::class, 'choices'])->defaults('type', $type);

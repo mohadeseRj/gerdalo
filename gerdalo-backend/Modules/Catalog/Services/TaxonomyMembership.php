@@ -32,6 +32,15 @@ final class TaxonomyMembership
         $entry->products()->sync($pivot);
     }
 
+    /** Only published ready products are added; a member unpublished later keeps its place (F-448, F-453). */
+    public static function assertPublishedAdditions(CatalogTaxonomy $entry, array $productIds): void
+    {
+        $added = array_values(array_diff($productIds, $entry->products()->pluck('products.id')->all()));
+        if ($added && count($added) !== ProductOffer::visibleProducts()->whereIn('products.id', $added)->count()) {
+            throw ValidationException::withMessages(['product_ids' => 'Only published ready products can be added.']);
+        }
+    }
+
     public static function productSelections(Product $product): array
     {
         $selection = [];

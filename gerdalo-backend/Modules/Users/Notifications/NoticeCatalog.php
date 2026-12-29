@@ -46,7 +46,7 @@ final class NoticeCatalog
             'مهلت طرح نیمه‌تمام', 'Draft expiring', 'مهلت نگهداری طرح {draft} رو به پایان است.', 'Draft {draft} will expire soon.'],
         'design_review' => ['studio', 'reviews', 'bale', '/studio/products/',
             'بررسی طرح', 'Design review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],
-        'collection_review' => ['studio', 'reviews', 'bale', '/studio/products/',
+        'collection_review' => ['studio', 'reviews', 'bale', '/studio/collections/',
             'بررسی کالکشن', 'Collection review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],
         'profile_review' => ['studio', 'reviews', 'bale', '/studio/settings/',
             'بررسی پروفایل', 'Profile review', 'نتیجهٔ بررسی، {status}.', 'Review result: {status}.'],

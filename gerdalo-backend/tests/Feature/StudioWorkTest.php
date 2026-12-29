@@ -125,4 +125,19 @@ final class StudioWorkTest extends StudioWorkFixture
         $this->assertStringStartsWith('Art', Product::first()->name);
         $this->assertSame(2, ProductOffer::visibleProducts()->count());
     }
+
+    public function test_the_chosen_collection_takes_the_published_products_of_the_work(): void
+    {
+        $mine = \Modules\Catalog\Models\CatalogCollection::create(['designer_id' => $this->owner->id]);
+        $foreign = \Modules\Catalog\Models\CatalogCollection::create(['designer_id' => $this->panelAccount(acceptedTerms: true)->id]);
+        $this->actingAs($this->owner, 'api');
+        $this->postJson(self::API, ['collection' => $foreign->id] + $this->draft)->assertStatus(422);
+        $this->getJson(self::API.'/options')->assertOk()->assertJsonPath('collections.0.id', $mine->id)->assertJsonCount(1, 'collections');
+        $this->submit(['collection' => $mine->id] + $this->draft);
+        $this->assertSame(0, $mine->products()->count());
+        $this->actingAs($this->admin, 'api');
+        $this->postJson(self::ADMIN.'/1/decision', ['revision' => 2, 'decision' => 'approve'])->assertOk();
+        $this->assertSame(2, $mine->products()->count());
+        $this->assertSame([0, 1], $mine->products()->get()->map(fn ($product) => $product->pivot->position)->all());
+    }
 }

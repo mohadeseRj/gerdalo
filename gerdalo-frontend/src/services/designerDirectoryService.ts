@@ -31,7 +31,7 @@ export type PublicDesigner = {
   totals: { products: number; designs: number };
   counts: Record<DesignerTab, number>;
   tag: string | null;
-  collections: { name: string; path: string; products_count: number; image_url: string | null }[];
+  collections: import("@/lib/collections-server").CollectionCard[];
   seo: { title: string; description: string | null; image: string | null; indexable: boolean };
 };
 

@@ -31,6 +31,7 @@ final class TaxonomyPolicy
             return;
         }
         foreach (['is_active' => 'moderate', 'is_blocked' => 'moderate', 'position' => 'update',
+            'starts_at' => 'update', 'ends_at' => 'update', 'seo' => 'update', 'stop_reason' => 'moderate',
             'product_ids' => 'membership', 'image' => 'image', 'remove_image' => 'image'] as $field => $action) {
             if (array_key_exists($field, $data) && ($field === 'image' || $data[$field] != ($before[$field] ?? null))) {
                 abort_unless($actor->checkPermissionTo("catalog.taxonomies.$action"), 403);

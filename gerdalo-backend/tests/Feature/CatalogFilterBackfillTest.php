@@ -247,6 +247,8 @@ final class CatalogFilterBackfillTest extends TestCase
         ] as [$type, $owner, $slug]) {
             $entry = CatalogTaxonomy::forType($type)->newQuery()->create(['designer_id' => $owner]);
             $entry->translations()->create(['locale' => 'fa', 'name' => 'Backfill', 'slug' => $slug, 'status' => 'published']);
+            // A designer's collection is public only once it has been approved.
+            if ($type === 'collection' && $owner) $entry->forceFill(['published_at' => now()])->save();
             TaxonomyMembership::sync($entry, [$ordinary, $selected, $private, $draft]);
         }
 

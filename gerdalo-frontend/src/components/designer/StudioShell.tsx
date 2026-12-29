@@ -64,7 +64,7 @@ export default function StudioShell({ children, settings, earningsOnly = false }
                     href: STUDIO_BASE + key + "/", label: studio(key), icon: key === "designs" ? "category" : "article",
                   })),
                   { href: STUDIO_BASE + "products/", label: t("designerProducts"), icon: "inventory_2" },
-                  { href: STUDIO_BASE + "taxonomies/", label: taxonomy("heading"), icon: "local_offer" },
+                  { href: STUDIO_BASE + "taxonomies/", label: taxonomy("tagsHeading"), icon: "local_offer" },
                   { href: STUDIO_BASE + "settings/", label: studio("profile"), icon: "seo_settings" },
                   { href: "/account/", label: studio("account"), icon: "dashboard" },
                   { href: STUDIO_BASE + "terms/", label: t("terms"), icon: "article" },

@@ -1,4 +1,4 @@
-import PublicTaxonomyView, { makeTaxonomyMetadata } from '@/components/website/products/PublicTaxonomyView';
+import CollectionView, { collectionMetadata } from '@/components/website/collections/CollectionView';
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -7,14 +7,14 @@ type Props = {
 
 async function route({ params, searchParams }: Props) {
   const { locale, slug } = await params;
-  const query = await searchParams;
-  return { locale, path: '/collections/' + encodeURIComponent(slug), page: query.page, query, section: 'collections' as const };
+  const decoded = (() => { try { return decodeURIComponent(slug); } catch { return slug; } })();
+  return { locale, path: '/collections/' + encodeURIComponent(decoded), query: await searchParams };
 }
 
 export async function generateMetadata(props: Props) {
-  return makeTaxonomyMetadata(await route(props));
+  return collectionMetadata(await route(props));
 }
 
 export default async function Page(props: Props) {
-  return <PublicTaxonomyView {...await route(props)} />;
+  return <CollectionView {...await route(props)} />;
 }

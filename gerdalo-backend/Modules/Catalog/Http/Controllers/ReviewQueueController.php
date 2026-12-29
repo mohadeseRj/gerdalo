@@ -5,6 +5,8 @@ namespace Modules\Catalog\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\Services\CollectionReview;
+use Modules\Catalog\Services\CollectionShelf;
 use Modules\Catalog\Services\Feedback\BuyerReviews;
 use Modules\Catalog\Services\Feedback\ProductQuestions;
 use Modules\Catalog\Services\Feedback\Subjects;
@@ -15,16 +17,32 @@ final class ReviewQueueController
     /** An opened item carries the colleague's name for this long. */
     private const CLAIM_MINUTES = 15;
 
-    private const QUEUES = ['review' => ['catalog_reviews', 'submitted_at'], 'question' => ['catalog_questions', 'created_at']];
+    private const QUEUES = ['review' => ['catalog_reviews', 'submitted_at'], 'question' => ['catalog_questions', 'created_at'],
+        'collection' => ['catalog_collections', 'submitted_at']];
+
+    /** The rows of one queue that still wait for a decision. */
+    private function waiting(string $kind)
+    {
+        $query = DB::table(self::QUEUES[$kind][0]);
+
+        return $kind === 'collection' ? $query->where('review_status', 'pending')->whereNull('deleted_at')
+            : $query->where('status', 'pending');
+    }
 
     public function index(Request $request)
     {
-        [$table, $order] = self::QUEUES[$this->kind($request)];
-        $page = DB::table($table)->where('status', 'pending')->orderBy($order)->orderBy('id')->paginate(20);
-        $names = Subjects::names($page->items(), 'fa');
+        $kind = $this->kind($request);
+        $order = self::QUEUES[$kind][1];
+        $page = $this->waiting($kind)->orderBy($order)->orderBy('id')->paginate(20);
+        if ($kind === 'collection') {
+            $names = $this->collectionNames(collect($page->items()));
+        } else {
+            $names = Subjects::names($page->items(), 'fa');
+        }
         $reviewers = $this->people(collect($page->items())->filter(fn ($row) => $this->claimed($row))->pluck('reviewer_id'));
         $page->through(fn ($row) => [
-            'id' => (int) $row->id, 'name' => $names[$row->subject_type.':'.$row->subject_id]['name'] ?? '',
+            'id' => (int) $row->id, 'name' => $kind === 'collection' ? ($names[$row->id] ?? '')
+                : ($names[$row->subject_type.':'.$row->subject_id]['name'] ?? ''),
             'date' => $this->time($row->$order),
             'reviewer' => $this->claimed($row) ? ($reviewers[$row->reviewer_id] ?? null) : null,
         ]);
@@ -37,11 +55,8 @@ final class ReviewQueueController
         $id = (int) $request->route('id');
         $kind = $this->kind($request);
         [$table] = self::QUEUES[$kind];
-        // The first colleague to open an item holds its name; an old hold gives way.
-        DB::table($table)->where('id', $id)->where('status', 'pending')
-            ->where(fn ($q) => $q->whereNull('reviewer_id')->orWhere('reviewer_id', $request->user()->id)
-                ->orWhere('opened_at', '<', now()->subMinutes(self::CLAIM_MINUTES)))
-            ->update(['reviewer_id' => $request->user()->id, 'opened_at' => now()]);
+        if ($kind === 'collection') return $this->collection($request, $id);
+        $this->claim($request, $kind, $id);
         $row = DB::table($table)->where('id', $id)->first();
         abort_unless($row, 404);
         $name = Subjects::names([$row], 'fa')[$row->subject_type.':'.$row->subject_id] ?? null;
@@ -67,6 +82,53 @@ final class ReviewQueueController
         ]);
     }
 
+    /** Only the name and cover are reviewed, the live ones beside the new ones (F-392, F-455). */
+    private function collection(Request $request, int $id)
+    {
+        $this->claim($request, 'collection', $id);
+        $row = DB::table('catalog_collections')->where('id', $id)->whereNotNull('designer_id')->whereNull('deleted_at')->first();
+        abort_unless($row, 404);
+        $names = DB::table('content_translations')->where('collection_id', $id)->pluck('name', 'locale')->all();
+        $proposal = json_decode($row->proposal ?? 'null', true) ?? [];
+        $live = $row->published_at !== null;
+
+        return $this->private([
+            'id' => (int) $row->id, 'status' => $row->review_status === 'pending' ? 'pending' : 'decided',
+            'version' => (int) $row->version,
+            'name' => $names['fa'] ?? reset($names) ?: '',
+            'author' => $this->people(collect([$row->designer_id]))->get($row->designer_id),
+            'reviewer' => $row->reviewer_id && (int) $row->reviewer_id !== $request->user()->id && $this->claimed($row)
+                ? $this->people(collect([$row->reviewer_id]))->get($row->reviewer_id) : null,
+            'date' => $row->submitted_at ? $this->time($row->submitted_at) : null,
+            'proposed' => ['names' => (object) array_filter(($proposal['names'] ?? []) + $names, fn ($name) => filled($name)),
+                'image_url' => CollectionShelf::url(array_key_exists('image', $proposal) ? $proposal['image'] : $row->image_path)],
+            'published' => $live ? ['names' => (object) array_filter($names, fn ($name) => filled($name)),
+                'image_url' => CollectionShelf::url($row->image_path)] : null,
+        ]);
+    }
+
+    private function collectionNames($rows): array
+    {
+        $names = DB::table('content_translations')->whereIn('collection_id', $rows->pluck('id'))
+            ->orderByRaw("CASE WHEN locale = 'fa' THEN 0 ELSE 1 END")->get(['collection_id', 'name'])
+            ->groupBy('collection_id')->map(fn ($group) => $group->first()->name)->all();
+        foreach ($rows as $row) {
+            $new = json_decode($row->proposal ?? 'null', true)['names']['fa'] ?? null;
+            if ($new) $names[$row->id] = $new;
+        }
+
+        return $names;
+    }
+
+    /** The first colleague to open an item holds its name; an old hold gives way. */
+    private function claim(Request $request, string $kind, int $id): void
+    {
+        $this->waiting($kind)->where('id', $id)
+            ->where(fn ($q) => $q->whereNull('reviewer_id')->orWhere('reviewer_id', $request->user()->id)
+                ->orWhere('opened_at', '<', now()->subMinutes(self::CLAIM_MINUTES)))
+            ->update(['reviewer_id' => $request->user()->id, 'opened_at' => now()]);
+    }
+
     public function image(Request $request)
     {
         ['id' => $id, 'image' => $image] = $request->route()->parameters();
@@ -81,11 +143,18 @@ final class ReviewQueueController
         ]);
     }
 
-    public function decide(Request $request, BuyerReviews $reviews, ProductQuestions $questions)
+    public function decide(Request $request, BuyerReviews $reviews, ProductQuestions $questions, CollectionReview $collections)
     {
         $id = (int) $request->route('id');
         $kind = $this->kind($request);
-        if ($kind === 'review') {
+        if ($kind === 'collection') {
+            $data = $request->validate([
+                'action' => 'required|in:approve,changes', 'version' => 'required|integer|min:1',
+                'reason' => 'required_if:action,changes|nullable|string|max:500',
+            ]);
+            $collections->decide($request->user(), $id, (int) $data['version'], $data['action'] === 'approve',
+                isset($data['reason']) ? trim($data['reason']) : null);
+        } elseif ($kind === 'review') {
             $data = $request->validate([
                 'action' => 'required|in:approve,reject', 'version' => 'required|integer|min:1',
                 'hidden' => 'sometimes|array|max:5', 'hidden.*' => 'uuid',
@@ -101,10 +170,10 @@ final class ReviewQueueController
             ]);
             $questions->decide($request->user(), $id, $data['action'] === 'answer' ? trim($data['answer']) : null, $data['reason'] ?? null);
         }
-        [$table, $order] = self::QUEUES[$kind];
+        $order = self::QUEUES[$kind][1];
 
         return $this->private([
-            'next' => DB::table($table)->where('status', 'pending')->orderBy($order)->orderBy('id')->value('id'),
+            'next' => $this->waiting($kind)->orderBy($order)->orderBy('id')->value('id'),
         ]);
     }
 
@@ -115,7 +184,7 @@ final class ReviewQueueController
 
     private function counts(): array
     {
-        return array_map(fn (array $queue) => DB::table($queue[0])->where('status', 'pending')->count(), self::QUEUES);
+        return collect(self::QUEUES)->map(fn ($queue, string $kind) => $this->waiting($kind)->count())->all();
     }
 
     private function claimed(object $row): bool

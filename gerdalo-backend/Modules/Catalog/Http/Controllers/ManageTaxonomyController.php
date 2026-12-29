@@ -62,6 +62,10 @@ final class ManageTaxonomyController extends Controller
         $owner = $request->user()->isAdmin() ? ($data['designer_id'] ?? null) : $request->user()->id;
         abort_if($request->route('type') === 'tag' && $owner === null, 422);
         $query = TaxonomyMembership::candidates($owner);
+        // The same endpoint also serves the filter settings, which list every product.
+        if (str_ends_with($request->route()->uri(), 'collections/products')) {
+            $query->whereIn('products.id', ProductOffer::visibleProducts()->select('products.id'));
+        }
         if (filled($data['q'] ?? null)) {
             $term = $this->containsPattern(trim($data['q']));
             $query->where(fn (Builder $matches) => $matches
@@ -69,7 +73,7 @@ final class ManageTaxonomyController extends Controller
                 ->orWhereHas('translations', fn (Builder $translated) => $translated->whereRaw("name LIKE ? ESCAPE '!'", [$term])));
         }
 
-        return $this->panelPage($query->latest('id')->paginate(25, ['id', 'name', 'designer_id', 'status', 'review_status']));
+        return $this->panelPage($query->latest('id')->paginate(25, ['id', 'name', 'designer_id', 'status', 'review_status', 'main_image_url']));
     }
 
     public function designers(Request $request): JsonResponse
@@ -108,10 +112,10 @@ final class ManageTaxonomyController extends Controller
 
     private function detail(CatalogTaxonomy $entry, ContentLocale $locale, Request $request): array
     {
-        $query = TaxonomyPolicy::visibleTo($request->user(), $entry::TYPE)->with(['translations', 'designer:id,first_name,last_name', 'products:id,name,status,review_status']);
+        $query = TaxonomyPolicy::visibleTo($request->user(), $entry::TYPE)->with(['translations', 'designer:id,first_name,last_name', 'products:id,name,status,review_status,main_image_url']);
         $this->countProducts($query, $locale);
         $fresh = $query->findOrFail($entry->id);
 
-        return (new TaxonomyResource($fresh))->resolve($request) + ['products' => $fresh->products->map->only(['id', 'name', 'status', 'review_status'])];
+        return (new TaxonomyResource($fresh))->resolve($request) + ['products' => $fresh->products->map->only(['id', 'name', 'status', 'review_status', 'main_image_url'])];
     }
 }

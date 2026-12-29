@@ -24,6 +24,7 @@ import ProductFavoriteButton from './ProductFavoriteButton';
 import ProductGallery from './ProductGallery';
 import ProductsHubRow from './ProductsHubRow';
 import { Expandable, panel, prose } from './productParts';
+import TaxonomyLinks from './TaxonomyLinks';
 
 const FIRST = 6;
 const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
@@ -240,13 +241,14 @@ export default function DesignView({ design, choices, from }: { design: DesignPa
 
     <Stack spacing={4} sx={{ mt: 5, minWidth: 0 }}>
       {row('ready', t('ready'), design.ready, 'ready')}
-      {(design.description || design.tags.length > 0) && <Box component="section">
+      {(design.description || design.tags.length > 0 || design.collections.length > 0) && <Box component="section">
         <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{t('about')}</Typography>
         {design.description && <Expandable more={detail('more')} less={detail('less')}><Typography sx={prose}>{design.description}</Typography></Expandable>}
         <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>{design.tags.map(tag => design.designer
           ? <Chip key={tag} label={tag} variant="outlined" component={Link} clickable
               href={`/designers/${encodeURIComponent(design.designer.slug)}?tag=${encodeURIComponent(tag)}`} />
           : <Chip key={tag} label={tag} variant="outlined" />)}</Stack>
+        <TaxonomyLinks collections={design.collections} designer />
       </Box>}
       {design.designer && <Paper component="section" variant="outlined" sx={{ p: 2.5, borderRadius: 'var(--radius-lg)' }}>
         <Typography component="h2" variant="h5" sx={{ mb: 1.5 }}>{t('designer')}</Typography>
