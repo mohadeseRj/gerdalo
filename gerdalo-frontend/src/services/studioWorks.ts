@@ -14,7 +14,7 @@ export type ResponseEstimate = { days: number; date: string };
 export type Work = {
   response_estimate?: ResponseEstimate;
   id: number; name: string; revision: number; status: string; draft: Draft; partners: Partner[]; issues?: Record<number, string>;
-  factor_limit: number; stop_reason?: string; submitted_at?: string;
+  factor_limit: number; stop_reason?: string; submitted_at?: string; income_held_at?: string | null;
 };
 export type Model = {
   id: number; name: string; type: string; slug: string; colors: Record<string, string>; reason?: string; ppi?: number;

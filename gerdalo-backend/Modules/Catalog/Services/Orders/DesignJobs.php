@@ -17,6 +17,7 @@ use Modules\Users\Models\Order;
 use Modules\Users\Models\User;
 use Modules\Users\Notifications\NoticePublisher;
 use Modules\Users\Policies\DesignerPanelPolicy;
+use Modules\Users\Services\Money\Earnings;
 use Modules\Users\Support\DesignerAccess;
 
 /**
@@ -437,6 +438,8 @@ final class DesignJobs
             if (!in_array($row->status, self::OPEN, true)) throw new OrderConflict($row->status);
             $change($row);
             $this->stage($row);
+            // Fees follow the job: pending from referral, free while a version is approved (F-356, F-357).
+            app(Earnings::class)->sync($row->id);
         }, 5);
     }
 

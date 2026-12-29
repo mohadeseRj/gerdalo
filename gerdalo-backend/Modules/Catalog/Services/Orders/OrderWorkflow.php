@@ -15,6 +15,7 @@ use Modules\Log\Services\LogService;
 use Modules\Users\Models\Order;
 use Modules\Users\Models\User;
 use Modules\Users\Notifications\NoticePublisher;
+use Modules\Users\Services\Money\Earnings;
 
 /**
  * The road of a paid order (F-377). Every action locks the order row and checks the status it was
@@ -113,6 +114,8 @@ final class OrderWorkflow
             }
             $order->forceFill(['status' => $to] + $values)->save();
             $this->record($order, $actor, $action, $from, $to, $reason ?? ($values['tracking_code'] ?? null));
+            // Sending starts the wait of the designers' share; taking it back stops it (F-385).
+            $this->earnings($order);
             LogService::audit($actor, 'orders', "order.$action", ['from' => $from, 'to' => $to], 'order', $order->id);
 
             if ($action === 'revise') $this->tell($order, 'revision_required', ['reason' => $reason]);
@@ -342,11 +345,17 @@ final class OrderWorkflow
         $order->forceFill(['status' => $to, 'problem' => $actor ? 'team' : 'buyer', 'cancel_reason' => $reason,
             'cancel_fee' => $fee, 'refund_toman' => $refund])->save();
         $this->record($order, $actor, 'cancel', $from, $to, $reason);
+        $this->earnings($order);
         if ($actor) LogService::audit($actor, 'orders', 'order.cancel', ['from' => $from, 'restock' => $restock], 'order', $order->id);
         $this->tell($order, 'order_cancelled');
         if ($refund) {
             $this->tell($order, 'refund', ['amount' => number_format($refund), 'status' => ['fa' => 'در انتظار انجام است', 'en' => 'waiting to be paid']]);
         }
+    }
+
+    private function earnings(Order $order): void
+    {
+        app(Earnings::class)->sync($order->id);
     }
 
     private function locked(int $id, \Closure $change): Order

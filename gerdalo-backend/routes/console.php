@@ -26,6 +26,10 @@ Schedule::call(fn () => app(\Modules\Catalog\Services\Orders\OrderWorkflow::clas
 Schedule::call(fn () => app(\Modules\Catalog\Services\Orders\DesignJobs::class)->sweep())
     ->name('design-job-deadlines')->everyFiveMinutes()->withoutOverlapping();
 
+// Books paid orders and frees designers' shares whose waiting time is over (F-351).
+Schedule::call(fn () => app(\Modules\Users\Services\Money\Earnings::class)->sweep())
+    ->name('designer-earnings')->everyFifteenMinutes()->withoutOverlapping();
+
 // Catches stock that became orderable through publication, category activation or released reservations.
 Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
     ->name('restock-notices')->everyMinute()->withoutOverlapping();

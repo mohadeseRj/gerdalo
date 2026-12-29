@@ -484,6 +484,8 @@ final class Payments
         $this->tell($order, 'order_created');
         if ($order->total_toman > 0) $this->tell($order, 'payment_result', ['status' => ['fa' => 'موفق بود', 'en' => 'successful']]);
         $this->tellAdmins('admin_paid', ['order' => $order->id]);
+        // Booked after the payment is safely stored; the scheduled run repeats a missed one.
+        DB::afterCommit(fn () => rescue(fn () => app(\Modules\Users\Services\Money\Earnings::class)->sync($order->id)));
     }
 
     private function giveBack(Order $order, string $problem): void

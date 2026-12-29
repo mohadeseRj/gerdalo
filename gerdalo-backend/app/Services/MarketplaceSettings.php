@@ -38,6 +38,7 @@ final class MarketplaceSettings
         'stop_share_percent' => null,
         'stop_bulk_count' => null,
         'stop_multiplier' => null,
+        'stop_days' => null,
         'weekly_days_off' => [5], // ISO weekday numbers, Monday = 1
         'holidays' => [],
     ];

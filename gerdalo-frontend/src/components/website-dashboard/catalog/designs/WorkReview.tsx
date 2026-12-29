@@ -83,6 +83,10 @@ export default function WorkReview({ id }: { id: number }) {
         <Button disabled={busy || !reason.trim()} onClick={() => send('decision', { decision: 'repair', reason })}>نیاز به اصلاح</Button>
       </>}
       <Button disabled={busy || !reason.trim()} onClick={() => send('control', { action: 'stop', reason })}>توقف طرح</Button>
+      {/* A copyright report can also keep the pending income until it is settled (F-364). */}
+      <Button color="warning" disabled={busy || !reason.trim() || !!work.income_held_at}
+        onClick={() => send('control', { action: 'stop', reason, hold_income: true })}>توقف طرح و نگه داشتن درآمد</Button>
+      {work.income_held_at && <Button disabled={busy} onClick={() => send('control', { action: 'release_income' })}>آزاد کردن درآمد نگه‌داشته‌شده</Button>}
     </Stack>
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
       <TextField type="number" label="سقف ضریب ویژه (درصد)" value={limit} onChange={e => setLimit(Number(e.target.value))} />

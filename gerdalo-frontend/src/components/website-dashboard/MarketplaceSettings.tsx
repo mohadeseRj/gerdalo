@@ -40,6 +40,7 @@ const labels: Record<string, string> = {
   stop_share_percent: "توقف نظارتی · سهم طراح از فاکتور (درصد)",
   stop_bulk_count: "توقف نظارتی · تعداد خرید حجیم",
   stop_multiplier: "توقف نظارتی · ضریب",
+  stop_days: "توقف نظارتی · روزهای توقف پس از مهلت عادی",
   weekly_days_off: "تعطیل هفتگی",
   holidays: "تعطیلات رسمی",
 };

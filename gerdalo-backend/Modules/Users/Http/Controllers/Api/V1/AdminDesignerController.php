@@ -97,6 +97,10 @@ final class AdminDesignerController extends Controller
             $designer->designer_status = $target;
             $designer->designer_rejection_reason = in_array($action, ['reject', 'repair', 'block']) ? $data['reason'] : null;
             $designer->save();
+            if ($action === 'disable') {
+                DB::table('designer_stop_requests')->where('open_designer_id', $designer->id)
+                    ->update(['open_designer_id' => null, 'handled_at' => now()]);
+            }
             if ($target === DesignerAccess::APPROVED) {
                 $designer->assignRole(User::TYPE_DESIGNER);
             } elseif ($target === DesignerAccess::DISABLED) {

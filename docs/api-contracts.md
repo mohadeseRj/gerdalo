@@ -52,6 +52,20 @@
 | GET / HEAD | `jobs/{job}/references/{reference}` | D → `throttle:120,1,studio-jobs` | — | فایل تصویر مرجع | 404 |
 | GET / HEAD | `jobs/{job}/versions/{version}/{name}` | D → `throttle:120,1,studio-jobs` | — | فایل نسخه | 404 |
 
+### درآمد و تسویه
+
+middleware این مسیرها `E` است: `set-locale`، `api`، `auth:api` و `EnsureEarningsAccess` (طراح تأییدشده یا متوقف‌شده).
+
+| متد | مسیر | middleware | پاسخ موفق | خطاها |
+| --- | --- | --- | --- | --- |
+| GET / HEAD | `earnings` | E | `200` مانده‌ها، بدهی، حساب، درخواست‌ها، اصلاح‌ها و ردیف‌ها | 403 |
+| POST | `earnings/payouts` | E → `throttle:20,1,payout` | `201 {id}`، بدنه `{amount}` | 403، 409، 422، 429 |
+| DELETE | `earnings/payouts/{id}` | E | `200` | 403، 404، 409 |
+| POST | `earnings/bank/code` | E → `throttle:10,1,bank-code` | `200 {length, resend, local}` | 403، 409، 429 |
+| POST | `earnings/bank` | E → `throttle:10,1,bank-change` | `201`، بدنه `{iban, card, holder, code}` | 403، 409، 422، 429 |
+| GET / HEAD | `stop-request` | E | `200 {requested_at}` | 403 |
+| POST | `stop-request` | E → `throttle:5,1,stop-request` | `200 {requested_at}` | 403، 409، 422، 429 |
+
 ## شکل داده‌ها
 
 - `Page<T>` شامل `current_page, data: [T], first_page_url, from, last_page, last_page_url, links, next_page_url, path, per_page, prev_page_url, to, total` است. لینک‌ها `url, label, active` و برای پیوندهای صفحه، قبلی و بعدی فیلد `page` دارند. اندازهٔ صفحه برای محصول و فایل ۲۰ و برای رده‌بندی و گزینه‌های عضویت ۲۵ است.

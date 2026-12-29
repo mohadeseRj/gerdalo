@@ -1,5 +1,6 @@
 import { Stack } from "@mui/material";
 import { getTranslations } from "next-intl/server";
+import StopRequest from "@/components/designer/earnings/StopRequest";
 import AcceptsToggle from "@/components/designer/jobs/AcceptsToggle";
 import DesignerAvatarForm from "@/components/designer/settings/DesignerAvatarForm";
 import DesignerPasswordForm from "@/components/designer/settings/DesignerPasswordForm";
@@ -25,6 +26,7 @@ export default async function Page() {
       <PanelFormCard><AcceptsToggle /></PanelFormCard>
       <PanelFormCard><DesignerAvatarForm initial={data.avatar} /></PanelFormCard>
       <PanelFormCard><DesignerPasswordForm /></PanelFormCard>
+      <PanelFormCard><StopRequest /></PanelFormCard>
     </Stack>
   );
 }

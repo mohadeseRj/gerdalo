@@ -1,4 +1,4 @@
-export function accountMenu(canSell: boolean) {
+export function accountMenu(canSell: boolean, sellingStopped = false) {
   return [
     { id: "dashboard", href: "/account/", label: "marketplaceProfile.dashboard" },
     { id: "profile", href: "/account/profile/", label: "marketplaceProfile.personalInformation" },
@@ -11,5 +11,7 @@ export function accountMenu(canSell: boolean) {
     { id: "notifications", href: "/account/notifications/", label: "marketplaceNotifications.title" },
     { id: "seller", href: canSell ? "/studio/" : "/designer-request/",
       label: canSell ? "marketplaceProfile.studioMenu" : "marketplaceProfile.become" },
+    // A designer whose selling was stopped keeps the income page (F-364).
+    ...(sellingStopped ? [{ id: "earnings", href: "/studio/earnings/", label: "marketplaceProfile.earningsMenu" } as const] : []),
   ] as const;
 }

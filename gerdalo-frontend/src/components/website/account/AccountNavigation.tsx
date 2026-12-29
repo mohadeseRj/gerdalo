@@ -24,7 +24,7 @@ const icons = {
   dashboard: DashboardOutlinedIcon, profile: PersonOutlineIcon, addresses: LocationOnOutlinedIcon,
   orders: ReceiptLongOutlinedIcon, designs: BrushOutlinedIcon, requests: AssignmentOutlinedIcon,
   favorites: FavoriteBorderIcon, reviews: ChatBubbleOutlineIcon, notifications: NotificationsNoneIcon,
-  seller: BrushOutlinedIcon,
+  seller: BrushOutlinedIcon, earnings: ReceiptLongOutlinedIcon,
 };
 
 export default function AccountNavigation({ fullWidth = false, onSelect }: { fullWidth?: boolean; onSelect?: () => void }) {
@@ -47,7 +47,7 @@ export default function AccountNavigation({ fullWidth = false, onSelect }: { ful
 
   return (
     <List component="nav" disablePadding aria-label={t("marketplaceProfile.navigation")} sx={{ "&:lang(fa)": { "--account-arrow": "rotate(180deg)" } }}>
-      {accountMenu(!!user?.can_sell).map(({ href, label, id }) => {
+      {accountMenu(!!user?.can_sell, user?.designer_status === "disabled").map(({ href, label, id }) => {
         const Icon = icons[id];
         const profile = href === PageUrls.Website.AccountProfile;
         const status = user?.designer_status;

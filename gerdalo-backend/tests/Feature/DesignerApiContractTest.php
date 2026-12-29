@@ -82,6 +82,17 @@ final class DesignerApiContractTest extends TestCase
                 "DELETE $resource/{id}" => 'throttle:30,1,studio-taxonomy',
             ];
         }
+        // Income and withdrawal, which a designer whose selling was stopped keeps (F-364).
+        $money = [
+            'GET|HEAD earnings' => null,
+            'POST earnings/payouts' => 'throttle:20,1,payout',
+            'DELETE earnings/payouts/{id}' => null,
+            'POST earnings/bank/code' => 'throttle:10,1,bank-code',
+            'POST earnings/bank' => 'throttle:10,1,bank-change',
+            'GET|HEAD stop-request' => null,
+            'POST stop-request' => 'throttle:5,1,stop-request',
+        ];
+        $expected += $money;
 
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with($route->uri(), self::PREFIX))
@@ -94,9 +105,10 @@ final class DesignerApiContractTest extends TestCase
             $middleware = ['set-locale', 'api'];
             if (! str_starts_with($path, 'auth/')) {
                 $middleware[] = 'auth:api';
-                $middleware[] = \Modules\Users\Http\Middleware\EnsureDesignerAccess::class;
+                $middleware[] = array_key_exists($key, $money) ? \Modules\Users\Http\Middleware\EnsureEarningsAccess::class
+                    : \Modules\Users\Http\Middleware\EnsureDesignerAccess::class;
                 $url = str_replace(['{action}', '{project}'], ['submit', '00000000-0000-4000-8000-000000000001'], $path);
-                $protected[] = [explode('|', $methods)[0], self::URL.preg_replace('/\{\w+\}/', '1', $url)];
+                $protected[] = [explode('|', $methods)[0], self::URL.preg_replace('/\{\w+\}/', '1', $url), array_key_exists($key, $money)];
             }
             if ($extra !== null) {
                 $middleware[] = $extra;
@@ -108,9 +120,13 @@ final class DesignerApiContractTest extends TestCase
             $this->json($method, $url)->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
         }
         $this->actingAs($this->designer('denied', DesignerAccess::DISABLED), 'api');
-        foreach ($protected as [$method, $url]) {
-            $this->json($method, $url)->assertForbidden()->assertJsonPath('code', 'ERROR');
+        foreach ($protected as [$method, $url, $earnings]) {
+            if (! $earnings) {
+                $this->json($method, $url)->assertForbidden()->assertJsonPath('code', 'ERROR');
+            }
         }
+        $this->getJson(self::URL.'earnings')->assertOk()->assertJsonPath('access_stopped', true);
+        $this->postJson(self::URL.'stop-request')->assertConflict();
     }
 
     public function test_catalog_options_and_owned_lists_preserve_response_shapes(): void

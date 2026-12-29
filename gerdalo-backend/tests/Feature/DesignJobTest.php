@@ -549,4 +549,70 @@ final class DesignJobTest extends TestCase
         $this->assertSame(['paid', 'contact', true, 4700000], [$order->status, $order->design_stage, (bool) $order->urgent, $order->total_toman]);
         $this->as($this->admin())->getJson(self::PANEL."/$order->id")->assertOk()->assertJsonCount(1, 'jobs');
     }
+
+    private function money(User $designer): array
+    {
+        return array_intersect_key(\Modules\Users\Services\Money\Ledger::balances($designer->id),
+            array_flip(['pending', 'available', 'paid', 'owed']));
+    }
+
+    /** F-356 and F-357: the fee waits from the referral and is free only while a version is finally approved. */
+    public function test_the_fee_is_free_only_while_the_version_stays_approved(): void
+    {
+        [$order, , $admin, $designer, $job] = $this->designing();
+        $this->assertEquals(['pending' => 300000, 'available' => 0, 'paid' => 0, 'owed' => 0], $this->money($designer));
+        $this->upload($designer, $job)->assertOk();
+        $this->approve($admin, $order, true, false)->assertOk();
+        $this->assertSame(300000, $this->money($designer)['pending']);
+        $this->approve($admin, $order)->assertOk();
+        $this->assertEquals(['pending' => 0, 'available' => 300000, 'paid' => 0, 'owed' => 0], $this->money($designer));
+
+        // Withdrawn and paid, then the approval is taken back: nothing is paid for twice.
+        DB::table('seller_requests')->insert(['user_id' => $designer->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            'payload' => \Illuminate\Support\Facades\Crypt::encryptString(json_encode(['iban' => 'IR062960000000100324200001', 'card' => '6037991234567893', 'holder' => 'N']))]);
+        $values = json_decode(DB::table('marketplace_settings')->where('id', 1)->value('values'), true);
+        DB::table('marketplace_settings')->where('id', 1)->update(['values' => json_encode(['minimum_payout' => 1000] + $values)]);
+        $id = $this->as($designer)->postJson(self::STUDIO.'/earnings/payouts', ['amount' => 300000])->assertCreated()->json('id');
+        $finance = $this->admin('panel.settlements.view', 'panel.settlements.approve');
+        $this->as($finance)->postJson("/api/v1/admin/settlements/payouts/$id/start")->assertOk();
+        $this->postJson("/api/v1/admin/settlements/payouts/$id/paid", ['date' => now()->toDateString(), 'tracking' => '1'])->assertOk();
+        $this->send($admin, $order, 'POST', '/changes', ['comment' => 'رنگ عوض شود'])->assertOk();
+        $this->assertEquals(['pending' => 300000, 'available' => 0, 'paid' => 300000, 'owed' => 300000], $this->money($designer));
+        $this->upload($designer, $job)->assertOk();
+        $this->approve($admin, $order)->assertOk();
+        $this->assertEquals(['pending' => 0, 'available' => 0, 'paid' => 300000, 'owed' => 0], $this->money($designer));
+    }
+
+    /** Once another designer takes over work already started, the site counts no fee for either (F-356). */
+    public function test_a_handed_over_job_leaves_no_fee_on_the_site(): void
+    {
+        [$order, , $admin, $designer] = $this->designing();
+        $other = $this->designer('Other');
+        $this->send($admin, $order, 'POST', '/assign', ['designer_id' => $other->id,
+            'deadline' => now()->addDays(2)->toIso8601ZuluString(), 'reason' => 'بیماری'])->assertOk();
+        foreach ([$designer, $other] as $user) {
+            $this->assertEquals(['pending' => 0, 'available' => 0, 'paid' => 0, 'owed' => 0], $this->money($user));
+        }
+    }
+
+    public function test_an_unanswered_referral_and_a_cancelled_order_return_the_waiting_fee(): void
+    {
+        [$order] = $this->order();
+        $admin = $this->admin();
+        $designer = $this->designer();
+        $this->send($admin, $order, 'PUT', '', ['contact_result' => 'x', 'brief' => 'y', 'places' => [0]])->assertOk();
+        $this->refer($admin, $order, $designer)->assertOk();
+        $this->assertSame(300000, $this->money($designer)['pending']);
+        $this->travel(2)->days();
+        app(DesignJobs::class)->sweep();
+        $this->assertSame(0, $this->money($designer)['pending']);
+
+        $this->refer($admin, $order, $designer)->assertOk();
+        $this->assertSame(300000, $this->money($designer)['pending']);
+        $boss = $this->admin('panel.orders.view', 'panel.orders.update', 'panel.orders.approve');
+        $boss->assignRole(\Modules\Auth\Support\PermissionCatalog::SUPER_ADMIN_ROLE);
+        $this->as($boss)->postJson("/api/v1/admin/orders/$order->id/cancel",
+            ['from' => 'paid', 'reason' => 'لغو', 'restock' => true])->assertOk();
+        $this->assertEquals(['pending' => 0, 'available' => 0, 'paid' => 0, 'owed' => 0], $this->money($designer));
+    }
 }

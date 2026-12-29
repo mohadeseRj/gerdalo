@@ -306,7 +306,7 @@ final class StudioWorkController
 
     public function control(Request $request, int $id)
     {
-        $data = $request->validate(['revision' => 'required|integer', 'action' => 'required|in:stop,limit',
+        $data = $request->validate(['revision' => 'required|integer', 'action' => 'required|in:stop,limit,release_income', 'hold_income' => 'sometimes|boolean',
             'reason' => 'required_if:action,stop|nullable|string|max:2000', 'product' => 'nullable|integer',
             'limit' => 'required_if:action,limit|integer|between:301,1000', 'basis' => 'required_if:action,limit|in:brand,limited']);
         return DB::transaction(function () use ($request, $data, $id) {
@@ -317,6 +317,10 @@ final class StudioWorkController
                 abort_if(MarketplaceIdentity::missing($work->designer) || $work->draft['factor'] > $data['limit'], 422);
                 $work->factor_limit = $data['limit'];
                 $work->factor_basis = $data['basis'];
+            } elseif ($data['action'] === 'release_income') {
+                abort_unless($request->user()->can('designers.designs.reject'), 403);
+                abort_unless($work->income_held_at, 409);
+                $work->income_held_at = $work->income_hold_reason = null;
             } else {
                 abort_unless($request->user()->can('designers.designs.reject'), 403);
                 if (isset($data['product'])) {
@@ -328,6 +332,15 @@ final class StudioWorkController
                 } else {
                     $this->visibility($work, false);
                     $work->stop_reason = $data['reason'];
+                }
+                // A copyright report can also keep the pending income until it is settled (F-364).
+                if (!empty($data['hold_income'])) {
+                    $work->income_held_at = now();
+                    $work->income_hold_reason = $data['reason'];
+                    foreach (array_keys(StudioPublishing::weights($work)) as $designer) {
+                        DB::afterCommit(fn () => rescue(fn () => NoticePublisher::publish(User::findOrFail($designer), 'income_hold',
+                            ['name' => $work->name, 'reason' => $data['reason']])));
+                    }
                 }
             }
             $work->revision++;

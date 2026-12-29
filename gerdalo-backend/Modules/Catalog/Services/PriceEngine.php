@@ -89,6 +89,31 @@ final class PriceEngine
         ];
     }
 
+    /**
+     * The exact net design share of one unit, by row and design; the same rule as quote() (F-349).
+     *
+     * @return list<array<int, Amount>>
+     */
+    public function designNets(array $rows): array
+    {
+        $volumes = [];
+        foreach ($rows as $row) {
+            foreach (array_keys($row['designs'] ?? []) as $id) {
+                $volumes[$id] = ($volumes[$id] ?? 0) + $row['quantity'];
+            }
+        }
+
+        return array_map(function (array $row) use ($volumes) {
+            $nets = [];
+            foreach ($row['designs'] ?? [] as $id => $design) {
+                $nets[$id] = Amount::of($this->rate($row['table']['design'], $volumes[$id]))
+                    ->multipliedBy($design['factor'])->dividedBy(100);
+            }
+
+            return $nets;
+        }, array_values($rows));
+    }
+
     private function rate(array $tiers, int $volume): int
     {
         foreach (array_reverse($tiers) as $tier) {

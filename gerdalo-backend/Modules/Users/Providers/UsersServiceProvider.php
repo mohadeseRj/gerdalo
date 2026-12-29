@@ -47,6 +47,7 @@ class UsersServiceProvider extends ServiceProvider
 
         // Load routes
         $this->loadRoutesFrom(__DIR__ . '/../Routes/Users_routes.php');
+        $this->loadRoutesFrom(__DIR__ . '/../Routes/Money_routes.php');
 
         // Load migrations
         $this->loadMigrationsFrom(__DIR__ . '/../Databases/Migrations');

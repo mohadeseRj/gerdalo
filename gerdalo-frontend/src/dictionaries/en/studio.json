@@ -178,5 +178,118 @@
       "missing": "A file is needed for every print place."
     }
   },
-  "exclusiveArt": "This file is a customer’s private design and cannot be published or sold."
+  "exclusiveArt": "This file is a customer’s private design and cannot be published or sold.",
+  "money": {
+    "title": "Income and withdrawal",
+    "loading": "Loading",
+    "loadError": "Your income could not be loaded.",
+    "retry": "Try again",
+    "close": "Close",
+    "toman": "{price} toman",
+    "stopped": "Your design access is stopped. Income and withdrawal stay open.",
+    "owed": "{price} toman already paid for a returned sale will be taken from your next income.",
+    "statuses": {
+      "pending": "Pending",
+      "available": "Available",
+      "settling": "Being withdrawn",
+      "paid": "Paid",
+      "reversed": "Returned"
+    },
+    "payout": {
+      "title": "Withdrawal",
+      "request": "Request withdrawal",
+      "cancel": "Cancel request",
+      "remaining": "{price} toman left to reach the minimum withdrawal ({minimum} toman).",
+      "open": {
+        "pending": "Your request for {price} toman is waiting for review.",
+        "transferring": "Your request for {price} toman is being transferred and can no longer be cancelled."
+      },
+      "confirmTitle": "Confirm withdrawal",
+      "confirm": "The whole available balance, {price} toman, will be requested.",
+      "send": "Confirm and send"
+    },
+    "debt": {
+      "title": "Registration fee debt",
+      "initial": "Initial amount: {price} toman",
+      "deducted": "Taken from sale shares: {price} toman",
+      "waived": "Forgiven: {price} toman",
+      "remaining": "Remaining: {price} toman"
+    },
+    "bank": {
+      "title": "Payout account",
+      "current": "Holder: {holder}",
+      "iban": "IBAN",
+      "card": "Card",
+      "holder": "Account holder",
+      "none": "No approved account yet.",
+      "waiting": "The change to IBAN •••• {iban} is waiting for approval. New withdrawals are closed until then.",
+      "rejected": "The account change was rejected: {reason}",
+      "change": "Change IBAN or card",
+      "effect": "Changing the IBAN cancels a request not yet transferred, and new requests stay closed until the team approves.",
+      "send": "Send SMS code",
+      "resend": "Send a new code",
+      "codeSent": "The code was sent by SMS.",
+      "code": "SMS code",
+      "submit": "Submit change"
+    },
+    "rows": {
+      "title": "Sales and fees",
+      "empty": "No income yet.",
+      "design": "Design",
+      "fee": "Fee of custom job {number}",
+      "order": "Order {number}",
+      "quantity": "{count} pcs",
+      "shown": "Price shown to the buyer: {price} toman",
+      "net": "Net settlement income: {price} toman",
+      "wage": "Fee: {price} toman",
+      "debt": "Taken for the debt: {price} toman, available from this sale: {rest} toman",
+      "copyright": "Held until the copyright report is settled: {reason}",
+      "review": "This share is on a review hold."
+    },
+    "history": {
+      "title": "Withdrawal history",
+      "pending": "Waiting for review",
+      "transferring": "Being transferred",
+      "paid": "Paid",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "transfer": "Transferred on {date}, tracking number {tracking}",
+      "reason": "Reason: {reason}"
+    },
+    "adjustments": {
+      "title": "Corrections",
+      "adjust": "Balance correction",
+      "waive": "Debt forgiven",
+      "recover": "Taken for a returned sale"
+    },
+    "stop": {
+      "title": "Stop selling",
+      "effect": "The team stops your design access after open orders are settled and your income is paid. Your buyer account, history and remaining debt are kept.",
+      "button": "Ask to stop selling",
+      "note": "Note (optional)",
+      "send": "Send request",
+      "close": "Cancel",
+      "asked": "You asked to stop selling on {date}.",
+      "error": "That did not work. Try again."
+    },
+    "errors": {
+      "offline": "You are offline.",
+      "failed": "That did not work. Try again.",
+      "open": "You already have an open request.",
+      "bank_change": "A bank account change is waiting for approval.",
+      "no_bank": "Add your payout account first.",
+      "no_minimum": "Withdrawals are not open yet.",
+      "below_minimum": "The balance is below the minimum withdrawal.",
+      "amount_changed": "The balance changed. Please check it again.",
+      "not_cancellable": "This request can no longer be cancelled.",
+      "no_phone": "There is no mobile number to send a code to.",
+      "code_wait": "Wait a little before asking for another code.",
+      "code_unavailable": "SMS cannot be sent right now.",
+      "code_expired": "The code expired. Ask for a new one.",
+      "code_invalid": "The code is wrong.",
+      "iban_invalid": "The IBAN is not valid",
+      "iban_duplicate": "This IBAN belongs to another account.",
+      "iban_same": "These are your current account details."
+    }
+  }
 }
