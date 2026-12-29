@@ -85,8 +85,10 @@ final class RawProductPage
     /** Designs allowed on this model, best sellers of 90 days first, then newest; three per designer. */
     private function designs(ProductModel $model, ContentLocale $locale): array
     {
+        $sold = SalesRanking::units('design');
+
         return DesignPages::perDesigner($this->listing->cards($locale, 'design', $this->prices, $model->slug)
-            ->sortBy([['sold', 'desc'], ['published', 'desc'], ['id', 'desc']])->values())
+            ->sortBy([fn ($a, $b) => ($sold[$b->id] ?? 0) <=> ($sold[$a->id] ?? 0), ['published', 'desc'], ['id', 'desc']])->values())
             ->take(self::ROW_LIMIT)->map(function ($card) {
                 $card->kind = 'design';
 

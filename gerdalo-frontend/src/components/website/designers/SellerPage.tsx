@@ -76,7 +76,7 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
         <Button component={Link} href="/designers/">{t('seeAll')}</Button></Stack>
       <Box component="ul" sx={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: { xs: '78%', md: '25%' },
         gap: 2, listStyle: 'none', p: 0, m: 0, overflowX: 'auto' }}>
-        {guide.cards.map(card => <DirectoryCard key={card.slug} card={{ ...card, bio_summary: card.specialties?.map(s => t(s)).join(' · ') || card.bio_summary }} />)}
+        {guide.cards.map(card => <DirectoryCard key={card.slug} card={card} />)}
       </Box>
     </>}
     <Box>

@@ -109,6 +109,12 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
     return () => window.removeEventListener("scroll", onScroll);
   }, [mobileOpen, mobileSearchOpen]);
 
+  // Bars that stick under the header move up while it is out of sight.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-header-hidden", headerHidden);
+    return () => document.documentElement.removeAttribute("data-header-hidden");
+  }, [headerHidden]);
+
   useEffect(() => {
     setMobileOpen(false);
     setProductsAnchor(null);

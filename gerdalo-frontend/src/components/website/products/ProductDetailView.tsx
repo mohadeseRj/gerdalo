@@ -168,6 +168,13 @@ export default function ProductDetailView({ product, extras, content, choice }: 
           {extras.specifications.slice(0, 4).map(row => <Typography key={row.name} variant="body2"><Box component="span" color="text.secondary">{row.name}: </Box>{row.value}</Typography>)}
           <Button size="small" variant="text" href="#specifications">{t('allSpecifications')}</Button>
         </Stack>}
+        {extras.designer?.slug && extras.design_tags.length > 0 && <Stack component="ul" aria-label={t('tags')} direction="row" gap={1} flexWrap="wrap"
+          sx={{ listStyle: 'none', p: 0, m: 0 }}>
+          {extras.design_tags.map(tag => <li key={tag}>
+            <Chip label={tag} variant="outlined" component={Link} clickable
+              href={`/designers/${encodeURIComponent(extras.designer!.slug!)}?tag=${encodeURIComponent(tag)}`} />
+          </li>)}
+        </Stack>}
         <TaxonomyLinks collections={product.collections} tags={product.tags} />
       </Stack>
 

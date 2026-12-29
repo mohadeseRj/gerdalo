@@ -106,25 +106,35 @@ class DesignerProfileTest extends TestCase
         $this->product($other, 'other-product');
         $public = $this->getJson('/api/v1/designers/fa-author')->assertOk()
             ->assertJsonPath('data.profile.description', '<p>Bio with <strong>formatting</strong></p>')
-            ->assertJsonPath('data.products.total', 1)->assertJsonPath('data.products.data.0.slug', 'persian-visible')
+            ->assertJsonPath('data.totals.products', 1)
             ->assertJsonMissingPath('data.profile.phone')->assertJsonMissingPath('data.profile.email')
-            ->assertJsonMissingPath('data.locales.en');
+            ->assertJsonPath('data.locales.en', 'fa-author');
         $this->assertStringNotContainsString($owner->phone, $public->getContent());
         $this->assertStringNotContainsString($owner->email, $public->getContent());
         $this->getJson('/api/fa/v1/users/profile/'.$owner->id)->assertOk()->assertJsonMissingPath('data.phone');
-        foreach (['/en-author?locale=en', '/fa-author?locale=en', '/fa-author?locale=de'] as $path) {
+        $this->getJson('/api/v1/designers/fa-author/works?tab=products')->assertOk()
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.data.0.slug', 'persian-visible');
+        foreach (['/en-author?locale=en', '/fa-author?locale=de'] as $path) {
             $this->getJson('/api/v1/designers'.$path)->assertNotFound();
         }
+        // Without an English introduction the artist name stays and the biography is hidden (F-442).
+        $this->getJson('/api/v1/designers/fa-author?locale=en')->assertOk()
+            ->assertJsonPath('data.profile.name', 'Fa-author')->assertJsonPath('data.profile.description', null);
         $owner->translations()->where('locale', 'en')->update(['published_at' => now()->subMinute()]);
         $this->getJson('/api/v1/designers/en-author?locale=en')->assertOk()
-            ->assertJsonPath('data.locales.fa', 'fa-author')->assertJsonPath('data.products.total', 0);
+            ->assertJsonPath('data.locales.fa', 'fa-author')->assertJsonPath('data.totals.products', 0);
 
         foreach ([DesignerAccess::PENDING, DesignerAccess::REJECTED] as $status) {
             $owner->forceFill(['designer_status' => $status, 'is_active' => false])->save();
             $this->getJson('/api/v1/designers/fa-author')->assertNotFound();
         }
         $owner->forceFill(['designer_status' => DesignerAccess::DISABLED])->save();
-        $this->getJson('/api/v1/designers/fa-author')->assertOk()->assertJsonPath('data.products.total', 1);
+        // A stopped designer and an inactive account have no page (F-442).
+        $this->getJson('/api/v1/designers/fa-author')->assertNotFound();
+        $owner->forceFill(['designer_status' => DesignerAccess::APPROVED, 'is_active' => false])->save();
+        $this->getJson('/api/v1/designers/fa-author')->assertNotFound();
+        $owner->forceFill(['is_active' => true])->save();
+        $this->getJson('/api/v1/designers/fa-author')->assertOk()->assertJsonPath('data.totals.products', 1);
         DB::table('languages')->where('code', 'en')->update(['is_active' => false]);
         $this->getJson('/api/v1/designers/en-author?locale=en')->assertNotFound();
     }

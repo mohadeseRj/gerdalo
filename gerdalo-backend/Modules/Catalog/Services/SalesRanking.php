@@ -3,6 +3,7 @@
 namespace Modules\Catalog\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Users\Services\DesignerDirectory;
 
 /**
  * What sold in the last 90 days: paid orders that were not cancelled (F-097, F-117, F-153).
@@ -37,7 +38,11 @@ final class SalesRanking
         $works = $this->works();
         $designs = $this->designWorks();
 
-        $units = ['ready' => [], 'raw' => [], 'design' => []];
+        $units = ['ready' => [], 'raw' => [], 'design' => [], 'designer' => []];
+        // Whose work a unit is: the designer of the ready product or of any design printed on it (F-433).
+        $makers = DB::table('products')->whereNotNull('designer_id')->whereIn('id', $lines->pluck('product_id')->filter()->unique())
+            ->pluck('designer_id', 'id')->all();
+        $authors = DB::table('studio_works')->pluck('designer_id', 'id')->all();
         $orders = [];
         foreach ($lines as $line) {
             $quantity = (int) $line->quantity;
@@ -53,6 +58,12 @@ final class SalesRanking
             }
             // A design placed twice on one item is still one unit of that design.
             foreach (array_keys($sold) as $work) $units['design'][$work] = ($units['design'][$work] ?? 0) + $quantity;
+            $designers = [];
+            if (isset($makers[$line->product_id])) $designers[$makers[$line->product_id]] = true;
+            foreach (array_keys($sold) as $work) $designers[$authors[$work]] = true;
+            foreach (array_keys($designers) as $designer) {
+                $units['designer'][$designer] = ($units['designer'][$designer] ?? 0) + $quantity;
+            }
         }
 
         $pairs = [];
@@ -81,6 +92,7 @@ final class SalesRanking
             foreach (array_chunk($rows, 500) as $chunk) DB::table('catalog_sales')->insert($chunk);
             foreach (array_chunk($together, 500) as $chunk) DB::table('catalog_co_purchases')->insert($chunk);
         }, 3);
+        DesignerDirectory::invalidate();
     }
 
     /** @return array<int, int> studio product to its work */

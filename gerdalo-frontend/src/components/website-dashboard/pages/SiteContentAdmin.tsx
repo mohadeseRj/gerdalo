@@ -22,9 +22,10 @@ type Home = {
 type Footer = { description: Text; social: Record<string, string | null>; badges: Record<string, string | null> };
 type Candidate = { id: number; name: string; products: number; reason: "designer" | "permission" | "products" | null };
 type ProductPageCopy = { benefits: (Text & { ready_only?: boolean })[]; shipping: Text[]; print_guide?: Text };
-type Content = Home & Footer & ProductPageCopy;
+type Directory = { subtitle: Text; invitation: { title: Text; description: Text; cta: Text } };
+type Content = Home & Footer & ProductPageCopy & Directory;
 type Record_ = { draft: Content; published: Content; version: number; published_at: string | null; candidates?: Candidate[] };
-type Key = "home" | "footer" | "product";
+type Key = "home" | "footer" | "product" | "designers";
 const productLists = [["benefits", "مزیت‌های خرید", "مزیت"], ["shipping", "روش‌های ارسال", "روش"]] as const;
 
 const endpoint = "/v1/website/site-content/";
@@ -155,9 +156,9 @@ export default function SiteContentAdmin() {
       if (dirty && !window.confirm("تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟")) return;
       setNotice(undefined);
       setKey(next);
-    }} languages={[{ code: "home", name: "صفحهٔ اصلی" }, { code: "footer", name: "فوتر" }, { code: "product", name: "صفحهٔ محصول" }]} />
+    }} languages={[{ code: "home", name: "صفحهٔ اصلی" }, { code: "footer", name: "فوتر" }, { code: "product", name: "صفحهٔ محصول" }, { code: "designers", name: "فهرست طراحان" }]} />
     <Box id={`site-content-panel-${key}`} role="tabpanel">
-      {!record || !value || (key === "home") !== !!value.hero || (key === "product") !== !!value.benefits ? <PanelSectionState error={error} retry={load} /> : <Stack gap={2}>
+      {!record || !value || (key === "home") !== !!value.hero || (key === "product") !== !!value.benefits || (key === "designers") !== !!value.subtitle ? <PanelSectionState error={error} retry={load} /> : <Stack gap={2}>
         {key === "home" ? <>
           <PanelFormCard><Stack gap={2}>
             <Heading>هیرو</Heading>
@@ -204,7 +205,13 @@ export default function SiteContentAdmin() {
               onChange={url => change(d => { d.invitation.image = url; })} />
             {value.invitation.image && <Button disabled={disabled} onClick={() => change(d => { d.invitation.image = null; })}>برداشتن تصویر</Button>}
           </Stack></PanelFormCard>
-        </> : key === "product" ? <>
+        </> : key === "designers" ? <PanelFormCard><Stack gap={2}>
+          <Heading>فهرست طراحان</Heading>
+          {text("متن بالای فهرست", value.subtitle, (d, v) => { d.subtitle = v; })}
+          {text("عنوان دعوت", value.invitation.title, (d, v) => { d.invitation.title = v; })}
+          {text("توضیح دعوت", value.invitation.description, (d, v) => { d.invitation.description = v; })}
+          {text("متن دکمه", value.invitation.cta, (d, v) => { d.invitation.cta = v; })}
+        </Stack></PanelFormCard> : key === "product" ? <>
           {productLists.map(([field, title, one]) => <PanelFormCard key={field}><Stack gap={2}>
             <Heading>{title}</Heading>
             {value[field].map((item, i) => <Stack key={i} gap={1}>
@@ -235,7 +242,7 @@ export default function SiteContentAdmin() {
         <Stack direction="row" flexWrap="wrap" gap={1}>
           <Button variant="outlined" disabled={disabled || !dirty} onClick={() => void send(false)}>ذخیرهٔ پیش‌نویس</Button>
           <Button variant="contained" disabled={disabled || dirty || !unpublished} onClick={() => void send(true)}>انتشار</Button>
-          {key !== "product" && <>
+          {(key === "home" || key === "footer") && <>
             <Button href="/?preview=1" target="_blank" disabled={dirty}>پیش‌نمایش فارسی</Button>
             <Button href="/en/?preview=1" target="_blank" disabled={dirty}>پیش‌نمایش انگلیسی</Button>
           </>}

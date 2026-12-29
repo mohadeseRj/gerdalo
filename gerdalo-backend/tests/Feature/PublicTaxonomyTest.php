@@ -7,6 +7,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\CatalogTaxonomy;
+use Modules\Catalog\Models\Category;
+use Modules\Catalog\Models\ProductModel;
+use Modules\Catalog\Models\Variant;
 use Modules\Catalog\Services\TaxonomyMembership;
 use Modules\Users\Models\User;
 use Tests\PublishesCatalogFixtures;
@@ -44,6 +47,14 @@ final class PublicTaxonomyTest extends TestCase
     private function translate(CatalogTaxonomy $entry, string $locale, string $slug): void
     {
         $entry->translations()->create(['locale' => $locale, 'name' => "$slug-$locale", 'slug' => $slug, 'status' => 'published']);
+    }
+
+    private function makePurchasable(int $product): void
+    {
+        $category = Category::create(['name' => 'Base', 'slug' => "base-$product"]);
+        $model = ProductModel::create(['name' => 'Base', 'slug' => "base-$product", 'category_id' => $category->id]);
+        Variant::create(['product_model_id' => $model->id, 'sku' => "sku-$product", 'price_toman' => 1000, 'stock' => 3]);
+        DB::table('products')->where('id', $product)->update(['product_model_id' => $model->id]);
     }
 
     private function product(?User $owner, int $number): int
@@ -122,6 +133,9 @@ final class PublicTaxonomyTest extends TestCase
             ->assertJsonPath('data.0.path', '/collections/english-admin');
         $this->getJson('/api/v1/products/product-1')->assertOk()->assertJsonCount(2, 'collections')
             ->assertJsonPath('tags.0.path', '/designers/owner-fa/tags/shared');
+        // A collection shows on the designer page only while something in it can be bought (F-438).
+        $this->getJson('/api/v1/designers/owner-fa')->assertOk()->assertJsonCount(0, 'data.collections');
+        $this->makePurchasable($product);
         $this->getJson('/api/v1/designers/owner-fa')->assertOk()->assertJsonCount(1, 'data.collections')
             ->assertJsonPath('data.collections.0.path', '/designers/owner-fa/collections/shared');
         $collection->update(['is_active' => false]);

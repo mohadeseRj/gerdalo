@@ -7,9 +7,14 @@ import { Link } from "@/i18n/routing";
 import { useAuth } from "@/contexts/AuthContext";
 import { mediaUrl, type HomeContent } from "@/lib/site-content";
 
-export default function DesignerInvitation({ content }: { content?: HomeContent["invitation"] }) {
+export default function DesignerInvitation({ content, hideForDesigner = false }: {
+  content?: Partial<HomeContent["invitation"]>;
+  /** The directory does not invite someone who already is a designer (F-430). */
+  hideForDesigner?: boolean;
+}) {
   const t = useTranslations("common.website.home.invitation");
   const { user } = useAuth();
+  if (hideForDesigner && user?.can_sell) return null;
   return (
     <Section sx={{ py: { xs: 3, md: 5 } }}>
       <Stack sx={{ p: { xs: 3, md: 5 }, flexDirection: { xs: "column", md: "row" }, alignItems: { xs: "flex-start", md: "center" },

@@ -224,8 +224,10 @@ final class DesignPages
             return $topic && $style ? 3 : ($topic ? 2 : ($style ? 1 : 0));
         };
         // Inside each group the best sellers of 90 days come first, then the newest (F-191).
+        $sold = SalesRanking::units('design');
         $similar = self::perDesigner($others->filter(fn ($card) => $rank($card) > 0)
-            ->sortBy([fn ($a, $b) => $rank($b) <=> $rank($a), ['sold', 'desc'], ['published', 'desc'], ['id', 'desc']])->values())
+            ->sortBy([fn ($a, $b) => $rank($b) <=> $rank($a), fn ($a, $b) => ($sold[$b->id] ?? 0) <=> ($sold[$a->id] ?? 0),
+                ['published', 'desc'], ['id', 'desc']])->values())
             ->take(self::ROW_LIMIT)->values();
 
         return ['same_designer' => $own->all(), 'similar' => $similar->all()];
@@ -247,7 +249,8 @@ final class DesignPages
     private function designer(int $id, ContentLocale $locale): ?array
     {
         $row = PublicDesignerProfile::query($locale)->where('users.id', $id)
-            ->first(['users.id', 'users.avatar_id', 'dt.name', 'dt.slug', 'dt.description']);
+            ->select('users.id', 'users.avatar_id', 'dt.description')
+            ->selectRaw(PublicDesignerProfile::name().' AS name')->selectRaw(PublicDesignerProfile::slug().' AS slug')->first();
         if (!$row) return null;
         $avatar = (new User(['avatar_id' => $row->avatar_id]))->getAvatarForApi();
 

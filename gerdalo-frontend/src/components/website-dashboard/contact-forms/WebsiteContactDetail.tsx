@@ -219,6 +219,12 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
                 <Typography sx={{ fontSize: "0.9375rem" }}>{contact.order_number}</Typography>
               </Box>
             )}
+            {contact.designer_name && (
+              <Box>
+                <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>گزارش صفحهٔ طراح</Typography>
+                <Typography sx={{ fontSize: "0.9375rem" }}>{contact.designer_name}</Typography>
+              </Box>
+            )}
             {contact.ip_address && (
               <Box>
                 <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>{t("common.ip")}</Typography>

@@ -2,6 +2,8 @@
 
 namespace Modules\Website\Contact\Repositories;
 
+use Illuminate\Support\Facades\DB;
+use Modules\Users\Services\DesignerSlugs;
 use App\Traits\ApiResponse;
 use App\Traits\PaginationResponse;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +68,7 @@ class ContactRepo
                 'phone_number' => $phone !== '' ? $phone : null,
                 'body' => $request->input('body'),
                 'order_number' => $request->input('order_number'),
+                'designer_name' => self::designerName($request->input('designer')),
                 'ip_address' => $ip,
             ]);
 
@@ -230,6 +233,15 @@ class ContactRepo
         return self::MAX_BODY_LENGTH;
     }
 
+    /** The artist name behind a reported page address (D-17). */
+    private static function designerName(?string $slug): ?string
+    {
+        $id = blank($slug) ? null : DesignerSlugs::owner($slug);
+
+        return $id === null ? null : DB::table('content_translations')->where('designer_id', $id)
+            ->orderByRaw("CASE WHEN locale = 'fa' THEN 0 ELSE 1 END")->value('name');
+    }
+
     private function formatContactForApi(Contact $contact): array
     {
         return [
@@ -240,6 +252,7 @@ class ContactRepo
             'phone_number' => $contact->phone_number,
             'body' => $contact->body,
             'order_number' => $contact->order_number,
+            'designer_name' => $contact->designer_name,
             'ip_address' => $contact->ip_address,
             'read_at' => $contact->read_at?->toIso8601String(),
             'replied_at' => $contact->replied_at?->toIso8601String(),

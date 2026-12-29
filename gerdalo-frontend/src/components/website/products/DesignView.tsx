@@ -141,7 +141,9 @@ export default function DesignView({ design, choices, from }: { design: DesignPa
       href={editorPath(design.slug, chosen.map(model => ({ slug: model.slug, variant: model.variant_id })))}>{startText}</Button>
     : <Button fullWidth variant="contained" size="large" href="#models">{t('choose')}</Button>;
   const credit = design.designer && <Stack direction="row" alignItems="center" gap={1}>
-    <Avatar src={source(design.designer.avatar)} alt="" sx={{ width: 36, height: 36 }} />
+    <Link href={'/designers/' + encodeURIComponent(design.designer.slug)} aria-hidden="true" tabIndex={-1}>
+      <Avatar src={source(design.designer.avatar)} alt="" sx={{ width: 36, height: 36 }} />
+    </Link>
     <Link href={'/designers/' + encodeURIComponent(design.designer.slug)}>{design.designer.name}</Link>
   </Stack>;
 
@@ -241,7 +243,10 @@ export default function DesignView({ design, choices, from }: { design: DesignPa
       {(design.description || design.tags.length > 0) && <Box component="section">
         <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{t('about')}</Typography>
         {design.description && <Expandable more={detail('more')} less={detail('less')}><Typography sx={prose}>{design.description}</Typography></Expandable>}
-        <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>{design.tags.map(tag => <Chip key={tag} label={tag} variant="outlined" />)}</Stack>
+        <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>{design.tags.map(tag => design.designer
+          ? <Chip key={tag} label={tag} variant="outlined" component={Link} clickable
+              href={`/designers/${encodeURIComponent(design.designer.slug)}?tag=${encodeURIComponent(tag)}`} />
+          : <Chip key={tag} label={tag} variant="outlined" />)}</Stack>
       </Box>}
       {design.designer && <Paper component="section" variant="outlined" sx={{ p: 2.5, borderRadius: 'var(--radius-lg)' }}>
         <Typography component="h2" variant="h5" sx={{ mb: 1.5 }}>{t('designer')}</Typography>

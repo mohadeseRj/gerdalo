@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { hasPermission } from "@/lib/permissions";
 import { PageUrls } from "@/lib/pages";
+import DesignerSeoForm from "@/components/website-dashboard/DesignerSeoForm";
 import DesignerProfileForm from "@/components/designer/settings/DesignerProfileForm";
 import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import {
@@ -206,6 +207,9 @@ export default function DesignerAdmin() {
                   <Button href={`${PageUrls.WebsiteDashboard.CatalogProducts}?designer_id=${detail.id}`} sx={{ alignSelf: "start" }}>
                     {t("viewProducts")}
                   </Button>
+                )}
+                {!editingProfile && !expanded && hasPermission(permissions, "designers.profile.update") && (
+                  <DesignerSeoForm key={detail.id} id={detail.id} />
                 )}
                 {editingProfile && (
                   <DesignerProfileForm initial={detail.profile} languages={detail.languages}

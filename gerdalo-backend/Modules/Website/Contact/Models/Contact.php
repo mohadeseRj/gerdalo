@@ -18,6 +18,7 @@ class Contact extends Model
         'phone_number',
         'body',
         'order_number',
+        'designer_name',
         'ip_address',
         'read_at',
         'replied_at',

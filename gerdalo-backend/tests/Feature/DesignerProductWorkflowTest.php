@@ -149,8 +149,8 @@ class DesignerProductWorkflowTest extends TestCase
         $product->update(['status' => 'published', 'published_at' => now()->subMinute()]);
         $product->translations()->update(['status' => 'published']);
         $this->getJson('/api/v1/products/'.rawurlencode($slug))->assertOk()
-            ->assertJsonPath('original_price', 55000)->assertJsonPath('variants.0.base_price_toman', 50000)
-            ->assertJsonPath('variants.0.designer_share_toman', 5000)->assertJsonPath('variants.0.stock', 0)
+            ->assertJsonPath('original_price', 55000)->assertJsonMissingPath('variants.0.base_price_toman')
+            ->assertJsonMissingPath('variants.0.designer_share_toman')->assertJsonMissingPath('designer_share_toman')->assertJsonPath('variants.0.stock', 0)
             ->assertJsonPath('is_purchasable', false);
         $this->actingAs($owner, 'api')->putJson(self::API.'/'.$id, ['version' => 6, 'share_toman' => 6000] + $payload)
             ->assertOk()->assertJsonPath('data.review_status', 'pending_review')->assertJsonPath('data.translations.fa.status', 'published');

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 /** Draft/published content of the home page and the footer. Blank translations fall back to the default language. */
 final class SiteContent
 {
-    public const KEYS = ['home', 'footer', 'product'];
+    public const KEYS = ['home', 'footer', 'product', 'designers'];
     public const MEDIA = '#^(/images/homepage/[^/\\\\]+\.webp|/api/v1/site-media/[a-f0-9-]{36}\.webp)$#D';
 
     public static function row(string $key): array
@@ -39,6 +39,15 @@ final class SiteContent
             $rules["$field.en"] = "nullable|string|max:$max";
         };
         $media = ['string', 'regex:'.self::MEDIA];
+
+        if ($key === 'designers') {
+            $text('content.subtitle', 200);
+            $text('content.invitation.title');
+            $text('content.invitation.description', 600);
+            $text('content.invitation.cta', 60);
+
+            return $rules;
+        }
 
         if ($key === 'footer') {
             $text('content.description', 600);
@@ -93,6 +102,12 @@ final class SiteContent
     public static function defaults(string $key): array
     {
         $t = fn (string $fa, string $en) => ['fa' => $fa, 'en' => $en];
+        if ($key === 'designers') {
+            return ['subtitle' => $t('طراح دلخواهت را پیدا کن و کارهایش را ببین.', 'Find a designer you like and see their work.'),
+                'invitation' => ['title' => $t('تو هم طراحی؟', 'Are you a designer too?'),
+                    'description' => $t('طرحت را روی محصولات بگذار و از فروشش درآمد بگیر.', 'Put your designs on products and earn from every sale.'),
+                    'cta' => $t('طراح شو', 'Become a designer')]];
+        }
         if ($key === 'footer') {
             $words = fn (string $locale) => self::dictionary($locale);
 

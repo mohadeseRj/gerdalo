@@ -6,17 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Services\ContentLocale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Product;
-use Modules\Catalog\Services\CatalogHtmlSanitizer;
 use Modules\Catalog\Services\ProductOffer;
-use Modules\Catalog\Services\PublicTaxonomy;
 use Modules\Users\Http\Requests\Api\V1\UpdateDesignerProfileRequest;
 use Modules\Users\Http\Requests\Api\V1\UpdateOwnDesignerProfileRequest;
 use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
 use Modules\Users\Services\DesignerProfileEditor;
-use Modules\Users\Services\PublicDesignerProfile;
 
 final class DesignerProfileController extends Controller
 {
@@ -57,33 +53,5 @@ final class DesignerProfileController extends Controller
             'draft' => (int) $counts->get('draft', 0), 'pending_review' => (int) $counts->get('pending_review', 0),
             'approved' => (int) $counts->get('approved', 0), 'rejected' => (int) $counts->get('rejected', 0),
         ]);
-    }
-
-    public function publicProfile(Request $request, string $slug): JsonResponse
-    {
-        $locale = ContentLocale::fromRequest($request);
-        $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
-        $query = PublicDesignerProfile::query($locale);
-        $profile = $query->where('dt.slug', $slug)->first(['users.id', 'users.avatar_id', 'users.artist_links', 'dt.name', 'dt.slug', 'dt.description']);
-        abort_unless($profile, 404);
-        $avatar = (new User(['avatar_id' => $profile->avatar_id]))->getAvatarForApi();
-        $profile->avatar = $avatar ? ['url' => $avatar['url']] : null;
-        unset($profile->avatar_id);
-        $profile->links = json_decode($profile->artist_links ?? '[]', true);
-        unset($profile->artist_links);
-        $profile->description = CatalogHtmlSanitizer::forDisplay($profile->description);
-
-        $alternates = DB::table('content_translations as dt')->join('languages', 'languages.code', '=', 'dt.locale')
-            ->where('dt.designer_id', $profile->id)->where('languages.is_active', true)->whereNotNull('dt.slug');
-        ContentLocale::constrainPublished($alternates, 'dt');
-
-        $products = ProductOffer::query($locale)->where('products.designer_id', $profile->id)
-            ->orderByDesc('products.published_at')->orderByDesc('products.id')->paginate(20, page: $data['page'] ?? 1);
-        $products->setCollection(ProductOffer::presentCards($products->getCollection(), $locale));
-
-        return $this->panelData([
-            'profile' => $profile, 'locales' => $alternates->pluck('dt.slug', 'dt.locale'), 'products' => $products,
-            'collections' => PublicTaxonomy::links('collection', $locale, designerId: $profile->id),
-        ])->header('Cache-Control', 'no-store');
     }
 }

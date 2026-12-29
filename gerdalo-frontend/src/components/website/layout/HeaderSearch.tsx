@@ -2,7 +2,7 @@
 
 import React, { FormEvent, RefObject, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Link, useRouter } from "@/i18n/routing";
+import { Link, usePathname, useRouter } from "@/i18n/routing";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import InputBase from "@mui/material/InputBase";
@@ -157,9 +157,14 @@ export default function HeaderSearch({
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const search = useSearchParams().get('q') ?? '';
+  // Only the product search owns `q` in the address; other pages use the same name for their own box.
+  const params = useSearchParams();
+  const onProducts = usePathname().replace(/\/$/, '') === PageUrls.Website.Products.replace(/\/$/, '');
+  const search = onProducts ? params.get('q') ?? '' : '';
   const [query, setQuery] = useState(search);
-  useEffect(() => { setQuery(search); }, [search]);
+  // Suggestions answer what the visitor types here, not a term that arrived with the page.
+  const [typed, setTyped] = useState(false);
+  useEffect(() => { setQuery(search); setTyped(false); }, [search]);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -174,7 +179,7 @@ export default function HeaderSearch({
     abortRef.current = null;
 
     const trimmed = query.trim();
-    if (!trimmed) {
+    if (!trimmed || !typed) {
       setResults([]);
       setOpen(false);
       setLoading(false);
@@ -219,7 +224,7 @@ export default function HeaderSearch({
       abortRef.current?.abort();
       abortRef.current = null;
     };
-  }, [query, locale]);
+  }, [query, typed, locale]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -290,7 +295,7 @@ export default function HeaderSearch({
           inputRef={inputRef}
           autoFocus={autoFocus}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setTyped(true); setQuery(event.target.value); }}
           placeholder={placeholder}
           inputProps={{ "aria-label": ariaLabel, "aria-autocomplete": "list" }}
           onKeyDown={(event) => {

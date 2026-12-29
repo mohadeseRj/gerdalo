@@ -27,6 +27,7 @@ class SubmitContactRequest extends FormRequest
             'company_name' => ['nullable', 'string', 'max:255'],
             'phone_number' => ['nullable', 'string', 'max:50', 'required_without:email'],
             'order_number' => ['nullable', 'integer', 'min:1'],
+            'designer' => ['nullable', 'string', 'max:191'],
             self::HONEYPOT_FIELD => ['nullable', 'string', 'max:0'],
         ];
     }

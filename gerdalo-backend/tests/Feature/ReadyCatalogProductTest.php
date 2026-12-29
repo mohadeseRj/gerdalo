@@ -90,7 +90,7 @@ final class ReadyCatalogProductTest extends TestCase
         $this->getJson("/api/v1/products/$slug?locale=fa")->assertOk()->assertJsonPath('final_price', 1260)
             ->assertJsonPath('color_choices.0.key', 'red')->assertJsonPath('images.0.color_key', 'red')
             ->assertJsonPath('images.1.color_key', 'blue')->assertJsonPath('seo.seo_title', 'ماگ طرح‌دار')
-            ->assertJsonPath('variants.0.stock', 3)->assertJsonPath('variants.0.base_price_toman', 1200);
+            ->assertJsonPath('variants.0.stock', 3)->assertJsonMissingPath('variants.0.base_price_toman');
         $this->getJson("/api/v1/products/$slug?locale=en")->assertNotFound();
         $paths = DB::table('product_images')->where('product_id', $id)->pluck('stored_path')->all();
         Storage::disk('public')->assertExists($paths);

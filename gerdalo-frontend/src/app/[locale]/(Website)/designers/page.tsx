@@ -5,11 +5,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import CatalogListingHero from "@/components/website/ds/CatalogListingHero";
 import Section from "@/components/website/ds/Section";
 import DesignerInvitation from "@/components/website/designers/DesignerInvitation";
-import DirectoryControls from "@/components/website/designers/DirectoryControls";
-import DirectoryResults, { DirectoryLoading } from "@/components/website/designers/DirectoryResults";
+import DirectoryResults, { DirectoryCount, DirectoryFilters, DirectoryLoading } from "@/components/website/designers/DirectoryResults";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { directoryQueryString, parseDirectoryQuery } from "@/lib/designer-directory-query";
 import { fetchActivePublicLocales } from "@/lib/public-languages";
+import { getSiteContent, type DirectoryContent } from "@/lib/site-content";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -20,7 +20,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const query = parseDirectoryQuery(params);
   const queryString = directoryQueryString(query);
   const origin = getSiteOrigin();
-  const filtered = query.q !== "" || query.sort !== "newest";
+  // Search, filter and sort addresses stay out of search engines (F-442).
+  const filtered = query.q !== "" || query.sort !== "newest" || query.specialty.length > 0;
   return {
     title: t("title"),
     description: t("subtitle"),
@@ -39,18 +40,22 @@ export default async function Page({ searchParams }: Props) {
     getLocale(), getTranslations("common.designerDirectory"), getTranslations("common.products"), searchParams,
   ]);
   const query = parseDirectoryQuery(params);
+  const content = await getSiteContent<DirectoryContent>("designers", locale);
 
   return (
     <Box sx={{ bgcolor: "var(--paper-0)", pb: 3 }}>
       <CatalogListingHero breadcrumb={common("breadcrumb")} home={common("home")} current={t("title")}
-        title={t("title")} subtitle={t("subtitle")} />
+        title={t("title")} subtitle={content?.subtitle || t("subtitle")}
+        meta={<Suspense><DirectoryCount locale={locale} query={query} /></Suspense>} />
       <Section>
-        <DirectoryControls query={query} />
+        <Suspense fallback={null}>
+          <DirectoryFilters locale={locale} query={query} />
+        </Suspense>
         <Suspense key={directoryQueryString(query)} fallback={<DirectoryLoading label={t("loading")} />}>
           <DirectoryResults locale={locale} query={query} />
         </Suspense>
       </Section>
-      <DesignerInvitation />
+      <DesignerInvitation content={content?.invitation} hideForDesigner />
     </Box>
   );
 }

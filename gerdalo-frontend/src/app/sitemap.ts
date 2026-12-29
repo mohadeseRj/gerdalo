@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { locales, defaultLocale } from "@/i18n/routing";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { blogService } from "@/services/blogService";
+import { getDesignerAddresses } from "@/services/designerDirectoryService";
 import { fetchSitemapCollections, taxonomyPathname } from "@/lib/catalog-taxonomy-server";
 import { fetchActivePublicLocales } from "@/lib/public-languages";
 import type { Blog, BlogCategory } from "@/types/blog";
@@ -84,6 +85,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const locale of designerLocales) {
     entries.push({ url: absoluteUrl(locale, ["designers"]), changeFrequency: "weekly", priority: 0.8 });
+    for (const slug of await getDesignerAddresses(locale).catch(() => [])) {
+      entries.push({ url: absoluteUrl(locale, ["designers", encodeURIComponent(slug)]), changeFrequency: "weekly", priority: 0.7 });
+    }
   }
 
   for (const { locale, collections } of collectionsByLocale) {

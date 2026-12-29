@@ -62,7 +62,7 @@ class UsersServiceProvider extends ServiceProvider
                 }
             });
         Event::listen('eloquent.saved: '.User::class, function (User $user) {
-            if ($user->wasChanged(['type', 'avatar_id', 'designer_status', 'is_active', 'created_at', 'deleted_at'])) {
+            if ($user->wasChanged(['type', 'avatar_id', 'designer_status', 'is_active', 'created_at', 'deleted_at', 'artist_specialties', 'guide_consent'])) {
                 DesignerDirectory::invalidate();
             }
         });

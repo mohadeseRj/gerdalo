@@ -15,6 +15,11 @@ Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:adm
         Route::get('{id}', [AdminDesignerController::class, 'show'])->whereNumber('id')->middleware('permission:designers.view');
         Route::put('{id}/profile', [DesignerProfileController::class, 'updateByAdmin'])
             ->whereNumber('id')->middleware('permission:designers.profile.update');
+        Route::controller(\Modules\Users\Http\Controllers\Api\V1\DesignerSeoController::class)->group(function () {
+            Route::get('{id}/seo', 'show')->whereNumber('id')->middleware('permission:designers.view');
+            Route::put('{id}/seo', 'update')->whereNumber('id')->middleware('permission:designers.profile.update');
+            Route::post('seo-image', 'image')->middleware('permission:designers.profile.update');
+        });
         Route::get('{id}/application', [\Modules\Users\Http\Controllers\Api\V1\SellerRequestController::class, 'review'])
             ->whereNumber('id')->middleware('permission:designers.view');
         Route::get('{id}/application/{file}', [\Modules\Users\Http\Controllers\Api\V1\SellerRequestController::class, 'reviewFile'])

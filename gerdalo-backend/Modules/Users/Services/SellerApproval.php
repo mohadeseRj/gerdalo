@@ -5,7 +5,6 @@ namespace Modules\Users\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Modules\Catalog\Services\AdminTranslationService;
 use Modules\Media\Models\Media;
 use Modules\Users\Http\Controllers\Api\V1\SellerGuideController;
 use Modules\Users\Models\User;
@@ -40,9 +39,11 @@ final class SellerApproval
             ])->id;
         }
         $owner->save();
-        $slug = AdminTranslationService::normalizeSlug($fields['artist']) ?: 'designer';
+        $slug = DesignerSlugs::fromName($fields['artist'], $owner->id);
+        DesignerSlugs::remember($owner->id, 'fa', DB::table('content_translations')
+            ->where(['designer_id' => $owner->id, 'locale' => 'fa'])->value('slug'), $slug);
         DB::table('content_translations')->updateOrInsert(['designer_id' => $owner->id, 'locale' => 'fa'], [
-            'entity_type' => 'designer', 'name' => $fields['artist'], 'slug' => $slug.'-'.$owner->id,
+            'entity_type' => 'designer', 'name' => $fields['artist'], 'slug' => $slug,
             'description' => nl2br(e($fields['bio'] ?? '')), 'status' => 'published',
             'published_at' => now(),
         ]);

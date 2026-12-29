@@ -3467,30 +3467,68 @@
   },
   "designerDirectory": {
     "title": "طراحان گردالو",
-    "subtitle": "با طراحان گردالو آشنا شوید و محصولات منتشرشدهٔ هر طراح را ببینید.",
+    "subtitle": "طراح دلخواهت را پیدا کن و کارهایش را ببین.",
     "search": "جست‌وجو در نام طراح",
     "sort": "مرتب‌سازی",
     "sorts": {
-      "newest": "جدیدترین عضو",
-      "popular": "بیشترین تعداد محصول",
-      "alphabetical": "الفبایی"
+      "newest": "تازه‌ترین کار",
+      "popular": "پرفروش‌ترین",
+      "alphabetical": "الفبا"
     },
     "loading": "در حال بارگذاری طراحان…",
     "count": "{count, plural, one {# طراح} other {# طراح}}",
     "pagination": "صفحه‌بندی فهرست طراحان",
-    "products": "{count, plural, one {# محصول} other {# محصول}}",
     "empty": "هنوز طراحی برای نمایش در این زبان وجود ندارد.",
-    "noResults": "طراحی با این جست‌وجو پیدا نشد.",
+    "noResults": "طراحی با این مشخصات پیدا نشد",
     "error": "بارگذاری فهرست طراحان انجام نشد.",
     "retry": "تلاش مجدد",
     "profileLink": "مشاهدهٔ پروفایل {name}",
-    "avatarAlt": "تصویر پروفایل {name}"
+    "avatarAlt": "تصویر پروفایل {name}",
+    "fields": "حوزهٔ کار",
+    "filters": "فیلترها ({count, number})",
+    "removeAll": "حذف همه",
+    "apply": "اعمال",
+    "close": "بستن",
+    "clearFilters": "حذف فیلترها",
+    "designs": "{count, number} طرح"
   },
   "publicDesigner": {
-    "products": "محصولات طراح",
-    "empty": "محصول منتشرشده‌ای در این زبان وجود ندارد.",
-    "previous": "صفحهٔ قبل",
-    "next": "صفحهٔ بعد"
+    "fields": "حوزه‌های کار",
+    "links": "لینک‌های طراح",
+    "productsCount": "{count, number} محصول آماده",
+    "designsCount": "{count, number} طرح",
+    "share": "اشتراک‌گذاری",
+    "copied": "لینک کپی شد",
+    "copyFailed": "کپی لینک انجام نشد",
+    "more": "ادامهٔ مطلب",
+    "less": "بستن",
+    "edit": "ویرایش پروفایل",
+    "tabs": "آثار طراح",
+    "tabNames": {
+      "products": "محصولات آماده",
+      "designs": "طرح‌ها برای شخصی‌سازی",
+      "collections": "کالکشن‌ها"
+    },
+    "tag": "تگ: {tag}",
+    "sort": "مرتب‌سازی",
+    "sorts": {
+      "newest": "جدیدترین",
+      "bestseller": "پرفروش‌ترین",
+      "price_asc": "ارزان‌ترین",
+      "price_desc": "گران‌ترین"
+    },
+    "category": "دسته",
+    "allCategories": "همهٔ دسته‌ها",
+    "emptyFiltered": "کاری با این انتخاب پیدا نشد.",
+    "comingSoon": "به‌زودی کارهایش را می‌بینی",
+    "tabError": "بارگذاری آثار انجام نشد.",
+    "retry": "تلاش دوباره",
+    "pagination": "صفحه‌بندی آثار",
+    "collectionProducts": "{count, number} محصول",
+    "report": "گزارش این صفحه",
+    "notFound": "این صفحه پیدا نشد",
+    "seeOthers": "دیدن طراحان دیگر",
+    "seoDescription": "محصولات و طرح‌های {name} در گردالو"
   },
   "pricing": {
     "original": "قیمت پیش از تخفیف",
@@ -3502,6 +3540,7 @@
     "notice": "تمامی مبالغ نهایی بوده و هزینه‌های بسته‌بندی و مالیات در آن محاسبه شده است؛ هیچ هزینه پنهانی در مرحله پرداخت اخذ نخواهد شد"
   },
   "productDetail": {
+    "tags": "برچسب‌ها",
     "loading": "در حال دریافت محصول",
     "retry": "تلاش مجدد",
     "error": "دریافت اطلاعات محصول ناموفق بود.",

@@ -1,6 +1,5 @@
 import apiClient from "@/lib/api-client";
 import type { Translations } from "@/lib/catalog-publication-form";
-import type { ProductPage } from "@/services/productService";
 
 export const designerEndpoint = "/fa/v1/designer";
 export const designerStatuses = ["pending_review", "approved", "rejected", "disabled", "needs_correction", "blocked"] as const;
@@ -70,13 +69,6 @@ export async function getDesignerProfile() {
   });
   return data;
 }
-
-export type PublishedDesigner = {
-  profile: { id: number; slug: string; name: string; description: string | null; avatar: DesignerAvatar | null; links?: string[] };
-  locales: Record<string, string>;
-  products: ProductPage;
-  collections?: import('@/types/taxonomy').TaxonomyLink[];
-};
 
 export async function getDesignerTerms(): Promise<DesignerTerms> {
   const { data } = await apiClient<{ data: DesignerTerms }>(designerEndpoint + "/terms", {

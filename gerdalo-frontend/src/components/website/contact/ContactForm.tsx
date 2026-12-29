@@ -215,10 +215,13 @@ export default function ContactForm() {
       const contactValue = form.contact.trim();
       // Opened from an order: its number goes with the message (D-17).
       const order = Number(new URLSearchParams(window.location.search).get("order"));
+      // Opened from "report this page": the designer goes with it too (D-17).
+      const designer = new URLSearchParams(window.location.search).get("designer")?.slice(0, 191);
       const payload: ContactSubmitRequest = {
         name: form.name.trim(),
         body: `${subjectLabel}\n\n${form.message.trim()}`,
         ...(Number.isSafeInteger(order) && order > 0 && { order_number: order }),
+        ...(designer && { designer }),
         ...(isEmail(contactValue) ? { email: contactValue } : { phone_number: contactValue }),
       };
       await contactService.submit(locale, payload);

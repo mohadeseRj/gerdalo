@@ -73,12 +73,19 @@ final class DesignerProfileEditor
             abort_unless($owner->designer_profile_version === (int) $data['version'], 409);
             $existing = self::translations($owner);
             $changes = Translations::prepare('designer', $data['translations'], $existing);
-            foreach ($changes as $code => $row) {
+            foreach ($changes as $code => &$row) {
+                if ($row['status'] === 'published') {
+                    $row['slug'] = DesignerSlugs::next($owner->id, $existing[$code]['slug'] ?? null, $row['slug'] ?? null, $row['name'] ?? null);
+                }
                 if ($row['status'] === 'published' && ! self::hasBiography($row['description'] ?? null)) {
                     throw ValidationException::withMessages(["translations.$code.description" => 'A biography is required to publish this language.']);
                 }
             }
+            unset($row);
             Translations::save($request, $owner, 'designer', $changes, $existing);
+            foreach ($changes as $code => $row) {
+                DesignerSlugs::remember($owner->id, $code, $existing[$code]['slug'] ?? null, $row['slug'] ?? null);
+            }
             $owner->designer_profile_version++;
             $owner->save();
 

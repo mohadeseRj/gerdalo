@@ -3440,30 +3440,68 @@
   },
   "designerDirectory": {
     "title": "Gerdalo designers",
-    "subtitle": "Meet the designers behind Gerdalo and explore their published products.",
+    "subtitle": "Find a designer you like and see their work.",
     "search": "Search designer names",
     "sort": "Sort by",
     "sorts": {
-      "newest": "Newest members",
-      "popular": "Most products",
+      "newest": "Newest work",
+      "popular": "Best selling",
       "alphabetical": "Alphabetical"
     },
     "loading": "Loading designers…",
     "count": "{count, plural, one {# designer} other {# designers}}",
     "pagination": "Designer directory pages",
-    "products": "{count, plural, one {# product} other {# products}}",
     "empty": "There are no designers to show in this language yet.",
-    "noResults": "No designers match this search.",
+    "noResults": "No designer matches these choices",
     "error": "The designer directory could not be loaded.",
     "retry": "Try again",
     "profileLink": "View the profile of {name}",
-    "avatarAlt": "Profile image of {name}"
+    "avatarAlt": "Profile image of {name}",
+    "fields": "Field of work",
+    "filters": "Filters ({count, number})",
+    "removeAll": "Remove all",
+    "apply": "Apply",
+    "close": "Close",
+    "clearFilters": "Clear filters",
+    "designs": "{count, plural, one {# design} other {# designs}}"
   },
   "publicDesigner": {
-    "products": "Designer’s products",
-    "empty": "There are no published products in this language.",
-    "previous": "Previous page",
-    "next": "Next page"
+    "fields": "Fields of work",
+    "links": "Designer links",
+    "productsCount": "{count, plural, one {# ready product} other {# ready products}}",
+    "designsCount": "{count, plural, one {# design} other {# designs}}",
+    "share": "Share",
+    "copied": "Link copied",
+    "copyFailed": "Could not copy the link",
+    "more": "Read more",
+    "less": "Show less",
+    "edit": "Edit profile",
+    "tabs": "Designer works",
+    "tabNames": {
+      "products": "Ready products",
+      "designs": "Designs to personalize",
+      "collections": "Collections"
+    },
+    "tag": "Tag: {tag}",
+    "sort": "Sort",
+    "sorts": {
+      "newest": "Newest",
+      "bestseller": "Best selling",
+      "price_asc": "Cheapest",
+      "price_desc": "Most expensive"
+    },
+    "category": "Category",
+    "allCategories": "All categories",
+    "emptyFiltered": "No work matches this choice.",
+    "comingSoon": "You'll see their work soon",
+    "tabError": "Could not load these works.",
+    "retry": "Try again",
+    "pagination": "Works pages",
+    "collectionProducts": "{count, plural, one {# product} other {# products}}",
+    "report": "Report this page",
+    "notFound": "This page was not found",
+    "seeOthers": "See other designers",
+    "seoDescription": "Products and designs by {name} on Gerdalo"
   },
   "pricing": {
     "original": "Price before discount",
@@ -3475,6 +3513,7 @@
     "notice": "All prices are final and include packaging and taxes. No hidden fees will be charged at checkout."
   },
   "productDetail": {
+    "tags": "Tags",
     "loading": "Loading product",
     "retry": "Try again",
     "error": "Unable to load this product.",

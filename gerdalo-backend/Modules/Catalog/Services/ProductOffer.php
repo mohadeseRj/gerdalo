@@ -130,10 +130,11 @@ class ProductOffer {
             'ct.category_id', 'ct.name as category_name');
     }
     public static function present($row) {
-        unset($row->related_category_id);
+        // The designer's income per unit is not public, nor the raw price it could be worked out from.
+        unset($row->related_category_id, $row->designer_share_toman, $row->base_price_toman);
         $row->currency = 'TOMAN';
         $row->discount_percent = (int) $row->discount_percent;
-        foreach (['original_price', 'final_price', 'base_price_toman', 'designer_share_toman'] as $key) $row->$key = $row->$key === null ? null : (int) $row->$key;
+        foreach (['original_price', 'final_price'] as $key) $row->$key = $row->$key === null ? null : (int) $row->$key;
         $row->price = $row->final_price;
         $row->discount_amount = $row->original_price === null ? null : $row->original_price - $row->final_price;
         $row->discount_percent = ListingPrice::displayedPercent($row->original_price ?? 0, $row->final_price ?? 0);
@@ -166,7 +167,7 @@ class ProductOffer {
         });
     }
 
-    public static function variants(int $productId, \App\Services\ContentLocale $locale) {
+    public static function variants(int $productId, \App\Services\ContentLocale $locale, bool $withShare = false) {
         $original = 'COALESCE(card.unit, '.ListingPrice::withDesignerShareSql('v.price_toman').')';
         $rate = ListingPrice::discountPercentSql('v');
         $query = DB::table('catalog_variants as v')->join('products', 'products.product_model_id', '=', 'v.product_model_id')
@@ -181,10 +182,13 @@ class ProductOffer {
             ->orderBy('v.id');
         $locale->join($query, 'variant', 'v.id', 'vt');
         $query->addSelect('vt.color', 'vt.size', 'vt.model');
-        return $query->get()->map(function ($v) use ($locale) {
+        return $query->get()->map(function ($v) use ($locale, $withShare) {
                 $v->is_purchasable = (bool) $v->is_purchasable; $v->is_active = (bool) $v->is_active;
-                foreach (['stock','original_price','unit_price','base_price_toman'] as $key) $v->$key = (int) $v->$key;
-                $v->designer_share_toman = $v->designer_share_toman === null ? null : (int) $v->designer_share_toman;
+                foreach (['stock','original_price','unit_price'] as $key) $v->$key = (int) $v->$key;
+                if ($withShare) {
+                    $v->base_price_toman = (int) $v->base_price_toman;
+                    $v->designer_share_toman = $v->designer_share_toman === null ? null : (int) $v->designer_share_toman;
+                } else unset($v->designer_share_toman, $v->base_price_toman);
                 $v->price_ready = (bool) $v->price_ready;
                 $v->discount_amount = $v->original_price - $v->unit_price;
                 $v->discount_percent = ListingPrice::displayedPercent($v->original_price, $v->unit_price);

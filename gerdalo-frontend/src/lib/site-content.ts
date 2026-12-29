@@ -14,6 +14,10 @@ export type FooterContent = {
   social: Record<"instagram" | "facebook" | "linkedin" | "x", string | null>;
   badges: Record<"enamad" | "samandehi", string | null>;
 };
+export type DirectoryContent = {
+  subtitle: string;
+  invitation: { title: string; description: string; cta: string };
+};
 export type FeaturedDesign = {
   id: number; slug: string; title: string; image: string; style: string | null; topic: string | null;
   designer: { name: string; slug: string } | null;
@@ -28,7 +32,7 @@ export function mediaUrl(path: string | null | undefined): string {
   return path.startsWith("/images/") ? path : productImageUrl(path, api) ?? "";
 }
 
-export async function getSiteContent<T>(key: "home" | "footer", locale: string): Promise<T | null> {
+export async function getSiteContent<T>(key: "home" | "footer" | "designers", locale: string): Promise<T | null> {
   try {
     const response = await fetch(`${api.replace(/\/$/, "")}/v1/site-content/${key}?locale=${locale}`, {
       cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000),

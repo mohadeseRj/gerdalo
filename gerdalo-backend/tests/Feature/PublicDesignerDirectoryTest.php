@@ -35,6 +35,12 @@ final class PublicDesignerDirectoryTest extends TestCase
 
         $disabled = $this->designer('disabled', 'Disabled', DesignerAccess::DISABLED);
         $this->product($disabled, 'disabled-visible');
+        $second = $this->designer('second', 'Second');
+        $this->product($second, 'second-visible');
+        $inactive = $this->designer('inactive', 'Inactive');
+        $this->product($inactive, 'inactive-visible');
+        $inactive->update(['is_active' => false]);
+        DB::table('catalog_sales')->insert(['type' => 'designer', 'item_id' => $main->id, 'units' => 4]);
         foreach ([DesignerAccess::PENDING, DesignerAccess::REJECTED] as $status) {
             $this->product($this->designer($status, $status, $status), "$status-product");
         }
@@ -48,19 +54,20 @@ final class PublicDesignerDirectoryTest extends TestCase
         $fa = $this->getJson(self::API.'?locale=fa&sort=popular')->assertOk()->assertJsonPath('total', 2)
             ->assertJsonPath('data.0.slug', 'main')->assertJsonPath('data.0.products_count', 2)
             ->assertJsonPath('data.0.avatar_url', config('app.media_url', config('app.url')).'/storage/avatars/directory.webp')
-            ->assertJsonPath('data.1.slug', 'disabled')->assertJsonPath('data.1.avatar_url', null)
+            ->assertJsonPath('data.1.slug', 'second')->assertJsonPath('data.1.avatar_url', null)
             ->assertJsonPath('data.1.products_count', 1);
         foreach ($fa->json('data') as $card) {
-            $this->assertSame(['slug', 'name', 'avatar_url', 'bio_summary', 'products_count'], array_keys($card));
+            $this->assertSame(['slug', 'name', 'avatar_url', 'specialties', 'designs_count', 'products_count', 'samples'], array_keys($card));
         }
-        $summary = $fa->json('data.0.bio_summary');
-        $this->assertStringStartsWith('Hello safe there & welcome', $summary);
-        $this->assertStringEndsWith('…', $summary);
-        $this->assertDoesNotMatchRegularExpression('/<|hidden|09123456789|@example\.test/', $fa->getContent());
-        $this->getJson(self::API.'/disabled?locale=fa')->assertOk()->assertJsonPath('data.products.total', 1);
+        $this->assertDoesNotMatchRegularExpression('/hidden|09123456789|@example\.test|units|sold/', $fa->getContent());
+        $this->getJson(self::API.'/disabled?locale=fa')->assertNotFound();
+        $this->getJson(self::API.'/inactive?locale=fa')->assertNotFound();
+        // The page without published work is reached by its link only and is not indexed (F-442).
+        $this->getJson(self::API.'/no-products?locale=fa')->assertOk()->assertJsonPath('data.seo.indexable', false)
+            ->assertJsonPath('data.totals.products', 0);
+        $this->getJson('/api/v1/designers-sitemap?locale=fa')->assertOk()->assertJsonPath('data', ['main', 'second']);
         $this->getJson(self::API.'?locale=en')->assertOk()->assertJsonPath('total', 1)
-            ->assertJsonPath('data.0.slug', 'alpha-en')->assertJsonPath('data.0.products_count', 1)
-            ->assertJsonPath('data.0.bio_summary', null);
+            ->assertJsonPath('data.0.slug', 'alpha-en')->assertJsonPath('data.0.products_count', 1);
 
         DB::table('languages')->where('code', 'en')->update(['is_active' => false]);
         $this->getJson(self::API.'?locale=en')->assertNotFound();
@@ -73,7 +80,16 @@ final class PublicDesignerDirectoryTest extends TestCase
         $b = $this->designer('new', 'كيانا   نيك');
         $this->product($a, 'one');
         $this->product($a, 'two');
-        $this->product($b, 'three');
+        $this->product($b, 'three', fields: ['published_at' => now()->subHour()]);
+        DB::table('catalog_sales')->insert(['type' => 'designer', 'item_id' => $a->id, 'units' => 2]);
+        $a->forceFill(['artist_specialties' => ['calligraphy', 'logo', 'pattern']])->save();
+        $b->forceFill(['artist_specialties' => ['character']])->save();
+        // Only fields a listed designer has are offered; several of them widen the result (F-433).
+        $this->getJson(self::API)->assertOk()->assertJsonPath('specialties', ['logo', 'character', 'pattern', 'calligraphy']);
+        $this->getJson(self::API.'?specialty=calligraphy')->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.slug', 'old')->assertJsonPath('data.0.specialties', ['calligraphy', 'logo']);
+        $this->getJson(self::API.'?specialty=calligraphy,character')->assertOk()->assertJsonPath('total', 2);
+        $this->getJson(self::API.'?specialty=illustration')->assertOk()->assertJsonPath('total', 0);
         $this->getJson(self::API)->assertOk()->assertJsonPath('data.0.slug', 'new');
         $this->getJson(self::API.'?sort=popular')->assertOk()->assertJsonPath('data.0.slug', 'old');
         $this->getJson(self::API.'?sort=alphabetical')->assertOk()->assertJsonPath('data.0.slug', 'old');
@@ -86,7 +102,7 @@ final class PublicDesignerDirectoryTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['sort', 'page', 'q']);
     }
 
-    public function test_directory_paginates_with_three_queries_at_each_size(): void
+    public function test_directory_paginates_with_the_same_queries_at_each_size(): void
     {
         $avatar = $this->avatar();
         foreach (range(1, 240) as $number) {
@@ -102,7 +118,7 @@ final class PublicDesignerDirectoryTest extends TestCase
                 $this->getJson(self::API)->assertOk()->assertJsonPath('total', $number)->assertJsonCount(min($number, 24), 'data');
                 $queries = DB::getQueryLog();
                 DB::disableQueryLog();
-                $this->assertCount(3, $queries, "Designer count $number");
+                $this->assertCount(6, $queries, "Designer count $number");
             }
         }
         $this->getJson(self::API.'?page=2')->assertOk()->assertJsonPath('current_page', 2)

@@ -60,6 +60,7 @@ export interface ProductExtras {
   sizes: { key: string; label: string }[];
   designer: { name: string; slug: string | null } | null;
   design_name: string | null;
+  design_tags: string[];
   category_path: { name: string; slug: string }[];
   intro: string[];
   specifications: { name: string; value: string }[];

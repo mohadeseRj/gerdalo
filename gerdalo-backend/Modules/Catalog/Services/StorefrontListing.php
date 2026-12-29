@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Category;
 use Modules\Catalog\Models\ProductModel;
+use Modules\Users\Services\PublicDesignerProfile;
 
 final class StorefrontListing
 {
@@ -19,6 +20,8 @@ final class StorefrontListing
     private string $locale;
     private Collection $categories;
     private array $aliases = [];
+    private ?int $owner = null;
+    private ?array $only = null;
 
     public function __invoke(Request $request, PriceTables $prices)
     {
@@ -41,6 +44,24 @@ final class StorefrontListing
     public function cards(ContentLocale $locale, string $type, PriceTables $prices, ?string $model = null): Collection
     {
         return $this->build(new Request(['type' => $type, 'model' => $model]), $prices, $locale)->keyBy('id');
+    }
+
+    /**
+     * The works of one designer for their public page, with the categories that hold some of them.
+     *
+     * @param list<int>|null $only products carrying the chosen tag
+     * @return array{0: Collection, 1: list<array>}
+     */
+    public function designer(ContentLocale $locale, PriceTables $prices, int $designer, string $type, array $query = [], ?array $only = null): array
+    {
+        [$this->owner, $this->only] = [$designer, $only];
+        try {
+            $list = $this->build(new Request(['type' => $type] + $query), $prices, $locale);
+        } finally {
+            $this->owner = $this->only = null;
+        }
+
+        return [$list, array_values(array_filter($this->facets['category'] ?? [], fn ($option) => $option['count'] > 0))];
     }
 
     private function build(Request $request, PriceTables $prices, ContentLocale $locale): Collection
@@ -193,7 +214,10 @@ final class StorefrontListing
             }
         }
 
-        return $list;
+        // Sales and the designer's share only order the list; neither leaves the server (F-437).
+        return $list->each(function ($card) {
+            unset($card->sold, $card->designer_share_toman, $card->base_price_toman);
+        });
     }
 
     private function sizeKey(?string $label): ?string
@@ -244,8 +268,11 @@ final class StorefrontListing
                 ->where('seller.designer_status', 'approved')->where('seller.is_active', true)->whereNull('seller.deleted_at')))
             ->addSelect('products.published_at as published', 'products.designer_id', 'displayed.size as size_label')
             ->orderBy('displayed.id');
-        $locale->join($query, 'designer', 'seller.id', 'artist');
-        $query->addSelect('artist.name as designer_name', 'artist.slug as designer_slug');
+        PublicDesignerProfile::translate($query, $locale, 'seller.id', 'artist');
+        $query->selectRaw(PublicDesignerProfile::name('artist').' AS designer_name')
+            ->selectRaw(PublicDesignerProfile::slug('artist').' AS designer_slug');
+        if ($this->owner !== null) $query->where('products.designer_id', $this->owner);
+        if ($this->only !== null) $query->whereIn('products.id', $this->only);
         $query->where(fn ($q) => $q->whereNull('models.category_id')->orWhereNotNull('categories.id'));
         if ($term !== '') {
             CatalogNameSearch::apply($query, $term, 'pt.name', 'pt.title');

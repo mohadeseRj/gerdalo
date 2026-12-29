@@ -4,29 +4,21 @@ namespace Modules\Users\Http\Resources\Api\V1;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Str;
-use Modules\Catalog\Services\CatalogHtmlSanitizer;
-use Modules\Media\Models\Media;
+use Modules\Users\Services\DesignerDirectory;
 
+/** A card of the directory and of the designer guide (F-074, F-431): no sales, income or contact data. */
 final class PublicDesignerCardResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $html = CatalogHtmlSanitizer::forDisplay($this->description);
-        $blocks = preg_replace('~<(?:br|/p|/li|/h[234]|/blockquote)>~', ' ', $html ?? '');
-        $plain = html_entity_decode(strip_tags($blocks), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $summary = trim(preg_replace('/\s+/u', ' ', $plain));
-        $avatar = $this->avatar_path
-            ? new Media(['disk' => $this->avatar_disk, 'path' => $this->avatar_path])
-            : null;
-
         return [
             'slug' => $this->slug,
             'name' => $this->name,
-            'avatar_url' => $avatar?->url,
-            'bio_summary' => $summary !== '' ? Str::limit($summary, 140, '…') : null,
+            'avatar_url' => DesignerDirectory::avatarUrl($this->avatar_path, $this->avatar_disk),
+            'specialties' => array_slice((array) json_decode($this->artist_specialties ?? '[]', true), 0, 2),
+            'designs_count' => (int) $this->designs_count,
             'products_count' => (int) $this->products_count,
-            'specialties' => $this->when(isset($this->artist_specialties), fn () => json_decode($this->artist_specialties, true)),
+            'samples' => $this->samples,
         ];
     }
 }

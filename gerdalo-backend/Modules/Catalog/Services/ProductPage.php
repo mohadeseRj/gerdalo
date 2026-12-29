@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Category;
 use Modules\Media\Models\Media;
+use Modules\Users\Services\PublicDesignerProfile;
 
 /** Public data of the ready product page beyond the offer itself. */
 final class ProductPage
@@ -91,6 +92,8 @@ final class ProductPage
                 ->map(fn ($v) => ['key' => $keys[$v->id]['size'], 'label' => $v->size])->values(),
             'designer' => $this->designer($record->designer_id, $locale),
             'design_name' => $this->designName($product->id, $locale),
+            'design_tags' => array_values(json_decode(DB::table('studio_work_products')->where('product_id', $product->id)
+                ->value('snapshot') ?? '[]', true)['tags'] ?? []),
             'category_path' => $this->categoryPath($product->category_id, $locale),
             'intro' => $intro,
             'specifications' => $this->specifications($category, $settings,
@@ -180,8 +183,9 @@ final class ProductPage
         if (!$id) return null;
         $query = DB::table('users')->where('users.id', $id)->where('users.is_active', true)
             ->where('users.designer_status', 'approved')->whereNull('users.deleted_at');
-        $locale->join($query, 'designer', 'users.id', 'artist');
-        $row = $query->first(['artist.name', 'artist.slug']);
+        PublicDesignerProfile::translate($query, $locale, 'users.id', 'artist');
+        $row = $query->selectRaw(PublicDesignerProfile::name('artist').' AS name')
+            ->selectRaw(PublicDesignerProfile::slug('artist').' AS slug')->first();
 
         return $row && filled($row->name) ? ['name' => $row->name, 'slug' => $row->slug] : null;
     }
