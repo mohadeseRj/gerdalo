@@ -404,6 +404,8 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('{kind}/{id}', 'decide')->whereIn('kind', ['review', 'question', 'collection'])->whereNumber('id')
                     ->middleware('permission:panel.reviews.approve');
             });
+        Route::middleware(['api', 'throttle:60,1,header-search'])->get('/api/v1/search-suggestions',
+            \Modules\Catalog\Http\Controllers\HeaderSearchController::class);
         Route::middleware('api')->get('/api/v1/catalog-listing', \Modules\Catalog\Services\StorefrontListing::class);
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);

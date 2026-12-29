@@ -2,7 +2,8 @@
 
 namespace Modules\Catalog\Http\Controllers;
 
-use App\Services\CatalogNameSearch;
+use Modules\Catalog\Services\ProductSearch;
+use Modules\Users\Services\PublicDesignerProfile;
 use Illuminate\Http\Request;
 use Modules\Catalog\Services\CatalogCategoryFacets;
 use Modules\Catalog\Services\CatalogFilters;
@@ -15,7 +16,7 @@ class ProductIndexController
         $data = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:24'],
-            'q' => ['sometimes', 'string', 'max:200'],
+            'q' => ['sometimes', 'string', 'max:100'],
             'category_id' => ['sometimes', 'integer', 'min:1'],
             'type' => ['sometimes', 'string', 'max:100'],
             'sort' => ['sometimes', 'in:price_asc,price_desc,newest,discount,bestseller,rating'],
@@ -25,9 +26,11 @@ class ProductIndexController
         ] + ($request->boolean('category_filters') ? ['filters' => ['sometimes', 'array', 'max:100']] : CatalogFilters::INPUT));
         $locale = \App\Services\ContentLocale::fromRequest($request);
         $deals = $request->boolean('discounted');
-        $query = ProductOffer::query($locale, $deals);
+        $query = ProductOffer::query($locale, $deals, search: isset($data['q']));
         if (isset($data['q'])) {
-            CatalogNameSearch::apply($query, $data['q'], 'pt.name', 'pt.title');
+            PublicDesignerProfile::translate($query, $locale, 'products.designer_id', 'artist');
+            ProductSearch::apply($query, $locale, $data['q']);
+            if (!isset($data['sort'])) $query->orderByDesc('relevance');
         }
         if (isset($data['type'])) $query->where('models.product_type', $data['type']);
         if ($request->boolean('purchasable')) {

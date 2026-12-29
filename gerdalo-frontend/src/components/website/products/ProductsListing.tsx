@@ -29,6 +29,10 @@ function designQuery(query: URLSearchParams) {
   return category ? '?' + new URLSearchParams({ category }) : '';
 }
 
+function savePosition() {
+  window.history.replaceState({ ...history.state, listingScroll: window.scrollY }, '');
+}
+
 export default function ProductsListing() {
   const locale = useLocale();
   const t = useTranslations('common.products');
@@ -52,13 +56,13 @@ export default function ProductsListing() {
   const name = data?.options.category?.find(item => item.value === category)?.label;
 
   useEffect(() => {
-    const save = () => sessionStorage.setItem('listing:' + location.href, String(window.scrollY));
+    const save = () => savePosition();
     const onBack = () => {
       if (listingQuery(new URLSearchParams(location.search)).toString() === requestKey.current) return;
       request.current?.abort();
-      restore.current = Number(sessionStorage.getItem('listing:' + location.href));
+      restore.current = Number(history.state?.listingScroll);
     };
-    restore.current = Number(sessionStorage.getItem('listing:' + location.href));
+    restore.current = Number(history.state?.listingScroll);
     const saveOnLink = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest('article a')) save();
     };
@@ -115,7 +119,7 @@ export default function ProductsListing() {
     if (!next.size) next.set('type', 'ready');
     if (next.toString() === key) return;
     request.current?.abort();
-    sessionStorage.setItem('listing:' + location.href, String(window.scrollY));
+    savePosition();
     window.history.pushState(null, '', '?' + next.toString().replaceAll('%2C', ','));
     if (page) top.current?.scrollIntoView();
   }

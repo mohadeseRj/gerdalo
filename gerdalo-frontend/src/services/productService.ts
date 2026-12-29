@@ -3,7 +3,7 @@ import apiClient from '@/lib/api-client';
 import type { TaxonomyLink } from '@/types/taxonomy';
 import type { PublicFilter } from './catalogFilterService';
 export interface Product {
-  id: number; slug: string; name: string; main_image_url: string | null; category_name: string | null;
+  locale?: string; id: number; slug: string; name: string; main_image_url: string | null; category_name: string | null;
   original_price: number | null; final_price: number | null; has_discount: boolean; discount_percent: number;
   is_purchasable?: boolean;
   price_incomplete?: boolean;

@@ -1,133 +1,48 @@
 "use client";
 
-import React, { FormEvent, RefObject, useEffect, useRef, useState } from "react";
+import { FormEvent, RefObject, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
-import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
-import InputBase from "@mui/material/InputBase";
-import Typography from "@mui/material/Typography";
+import { Box, CircularProgress, ClickAwayListener, Dialog, IconButton, InputBase, Typography } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import CloseIcon from "@mui/icons-material/Close";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
+import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined";
+import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import { useLocale, useTranslations } from "next-intl";
 import { BORDER, INK, MUTED, radii, softShadow, WHITE } from "@/components/website/GerdaloUI";
-import { PageUrls } from "@/lib/pages";
+import apiClient from "@/lib/api-client";
+import { productApiPath } from "@/lib/product-locale";
+import { productImageUrl } from "@/lib/product-format";
+import { latestListing, searchHighlight, searchTerm } from "@/lib/storefront";
 
-const DEBOUNCE_MS = 300;
-
-type SearchItemType = "product" | "design" | "designer";
-
-type SearchItem = {
-  id: string;
-  type: SearchItemType;
-  title: { fa: string; en: string };
-  href: string;
+const icons = {
+  product: ShoppingBagOutlinedIcon,
+  designer: PersonOutlineIcon,
+  collection: CollectionsOutlinedIcon,
+  article: ArticleOutlinedIcon,
 };
 
-const MOCK_SEARCH_ITEMS: SearchItem[] = [
-  {
-    id: "p-tshirt",
-    type: "product",
-    title: { fa: "تی‌شرت کلاسیک", en: "Classic T-shirt" },
-    href: PageUrls.Website.ProductCategory("tshirt"),
-  },
-  {
-    id: "p-hoodie",
-    type: "product",
-    title: { fa: "هودی گرم", en: "Warm Hoodie" },
-    href: PageUrls.Website.ProductCategory("hoodie"),
-  },
-  {
-    id: "p-mug",
-    type: "product",
-    title: { fa: "ماگ سرامیکی", en: "Ceramic Mug" },
-    href: PageUrls.Website.ProductCategory("mug"),
-  },
-  {
-    id: "p-poster",
-    type: "product",
-    title: { fa: "پوستر دیواری", en: "Wall Poster" },
-    href: PageUrls.Website.ProductCategory("poster"),
-  },
-  {
-    id: "d-sunflower",
-    type: "design",
-    title: { fa: "مجموعه آفتابگردان", en: "Sunflower Collection" },
-    href: PageUrls.Website.Collections,
-  },
-  {
-    id: "d-celestial",
-    type: "design",
-    title: { fa: "رویای آسمانی", en: "Celestial Dreams" },
-    href: PageUrls.Website.Collections,
-  },
-  {
-    id: "d-retro",
-    type: "design",
-    title: { fa: "لبخند رترو", en: "Retro Smiley" },
-    href: PageUrls.Website.Collections,
-  },
-  {
-    id: "des-mina",
-    type: "designer",
-    title: { fa: "مینا رضایی", en: "Mina Rezaei" },
-    href: PageUrls.Website.Designers,
-  },
-  {
-    id: "des-aria",
-    type: "designer",
-    title: { fa: "آریا محمدی", en: "Aria Mohammadi" },
-    href: PageUrls.Website.Designers,
-  },
-  {
-    id: "des-sara",
-    type: "designer",
-    title: { fa: "سارا کریمی", en: "Sara Karimi" },
-    href: PageUrls.Website.Designers,
-  },
-];
-
-type SearchResult = {
-  id: string;
-  type: SearchItemType;
+type Suggestion = {
   title: string;
+  type: keyof typeof icons;
   href: string;
+  image: string | null;
+  locale: string;
 };
 
-function searchMockItems(query: string, locale: string, signal: AbortSignal): Promise<SearchResult[]> {
-  return new Promise((resolve, reject) => {
-    const finish = () => {
-      if (signal.aborted) {
-        reject(new DOMException("Aborted", "AbortError"));
-        return;
-      }
-      const normalized = query.trim().toLowerCase();
-      const lang = locale.startsWith("fa") ? "fa" : "en";
-      const results = MOCK_SEARCH_ITEMS.filter((item) => {
-        const title = item.title[lang].toLowerCase();
-        const alt = item.title[lang === "fa" ? "en" : "fa"].toLowerCase();
-        return title.includes(normalized) || alt.includes(normalized);
-      }).map((item) => ({
-        id: item.id,
-        type: item.type,
-        title: item.title[lang],
-        href: item.href,
-      }));
-      resolve(results);
-    };
-
-    const timeoutId = window.setTimeout(finish, 40);
-
-    const onAbort = () => {
-      window.clearTimeout(timeoutId);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-
-    if (signal.aborted) {
-      onAbort();
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
+function Thumbnail({ item }: { item: Suggestion }) {
+  const [failed, setFailed] = useState(false);
+  const image = productImageUrl(item.image, process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api");
+  const Icon = icons[item.type];
+  return <Box sx={{ width: 36, height: 36, flexShrink: 0, borderRadius: radii.sm, overflow: "hidden",
+    display: "grid", placeItems: "center", bgcolor: "var(--paper-100)", color: MUTED }}>
+    {image && !failed ? <img alt="" src={image} onError={() => setFailed(true)}
+      style={{ width: 36, height: 36, objectFit: "cover" }} /> : <Icon />}
+  </Box>;
 }
 
 type HeaderSearchProps = {
@@ -154,245 +69,224 @@ export default function HeaderSearch({
   const t = useTranslations("common.website.header");
   const localInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = externalInputRef ?? localInputRef;
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-
-  // Only the product search owns `q` in the address; other pages use the same name for their own box.
   const params = useSearchParams();
-  const onProducts = usePathname().replace(/\/$/, '') === PageUrls.Website.Products.replace(/\/$/, '');
-  const search = onProducts ? params.get('q') ?? '' : '';
+  const pathname = usePathname();
+  const onProducts = pathname.replace(/\/$/, "") === "/products";
+  const search = onProducts ? searchTerm(params.get("q") ?? "") : "";
   const [query, setQuery] = useState(search);
-  // Suggestions answer what the visitor types here, not a term that arrived with the page.
   const [typed, setTyped] = useState(false);
-  useEffect(() => { setQuery(search); setTyped(false); }, [search]);
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [composing, setComposing] = useState(false);
+  const [results, setResults] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const term = searchTerm(query);
+  const panelId = compact ? "mobile-suggestions" : "header-suggestions";
+  const showPanel = open && Array.from(term).length >= 2 && !composing;
+  const Back = locale === "fa" ? ArrowForwardIcon : ArrowBackIcon;
+
+  function close() {
+    setOpen(false);
+    setActive(-1);
+  }
 
   useEffect(() => {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
+    setQuery(search);
+    setTyped(false);
+    close();
+  }, [search, pathname]);
 
-    abortRef.current?.abort();
-    abortRef.current = null;
+  useEffect(() => {
+    function connection() { setOffline(!navigator.onLine); }
+    connection();
+    window.addEventListener("online", connection);
+    window.addEventListener("offline", connection);
+    return () => {
+      window.removeEventListener("online", connection);
+      window.removeEventListener("offline", connection);
+    };
+  }, []);
 
-    const trimmed = query.trim();
-    if (!trimmed || !typed) {
+  useEffect(() => {
+    if (!compact) return;
+    function back() { onCancel?.(); }
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [compact, onCancel]);
+
+  useEffect(() => {
+    setActive(-1);
+    setFailed(false);
+    setLoading(false);
+    if (!typed || Array.from(term).length < 2) {
       setResults([]);
-      setOpen(false);
-      setLoading(false);
       return;
     }
-
-    debounceRef.current = setTimeout(() => {
-      const controller = new AbortController();
-      abortRef.current = controller;
-      setLoading(true);
-
-      searchMockItems(trimmed, locale, controller.signal)
-        .then((next) => {
-          if (controller.signal.aborted) return;
-          setResults(next);
-          setOpen(true);
+    if (composing || offline) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      const endpoint = productApiPath("search-suggestions", locale, new URLSearchParams({ q: term }));
+      latestListing(signal, () => apiClient<{ data: Suggestion[] }>(endpoint, {
+        signal, publicRequest: true, disable401Redirect: true, cache: "no-store",
+      }), response => setResults(response.data))
+        .catch(() => {
+          if (!signal.aborted && navigator.onLine) setFailed(true);
         })
-        .catch((error: unknown) => {
-          const isAbort =
-            (error instanceof DOMException && error.name === "AbortError") ||
-            (typeof error === "object" &&
-              error !== null &&
-              "name" in error &&
-              (error as { name?: string }).name === "AbortError");
-          if (!isAbort) {
-            setResults([]);
-            setOpen(true);
-          }
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) {
-            setLoading(false);
-          }
-        });
-    }, DEBOUNCE_MS);
-
+        .finally(() => { if (!signal.aborted) setLoading(false); });
+    }, 300);
     return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-      abortRef.current?.abort();
-      abortRef.current = null;
+      controller.abort();
+      window.clearTimeout(timer);
     };
-  }, [query, typed, locale]);
+  }, [term, typed, composing, locale, offline]);
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmed = query.trim();
-    const href = trimmed
-      ? `${PageUrls.Website.Products}?q=${encodeURIComponent(trimmed)}`
-      : PageUrls.Website.Products;
-    setOpen(false);
-    if (window.location.pathname.replace(/\/$/, '').endsWith('/products') && trimmed && window.location.search) {
+  useEffect(() => {
+    if (showPanel && active >= 0) {
+      document.getElementById(panelId + "-" + active)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [active, showPanel, panelId]);
+
+  function navigate(item?: Suggestion) {
+    if (!term || composing) return;
+    close();
+    setTyped(false);
+    const replace = compact && history.state?.mobileSearch;
+    if (item) {
+      const options = item.locale === locale ? undefined : { locale: item.locale };
+      if (replace) router.replace(item.href, options);
+      else router.push(item.href, options);
+    } else if (onProducts && window.location.search) {
       const current = new URLSearchParams(window.location.search);
-      current.set('q', trimmed);
-      current.set('type', 'ready');
-      current.delete('page');
-      window.history.pushState(null, '', '?' + current);
-    } else router.push(href);
+      current.set("q", term);
+      current.set("type", "ready");
+      current.delete("page");
+      if (replace) window.history.replaceState(null, "", "?" + current);
+      else window.history.pushState(null, "", "?" + current);
+      window.scrollTo(0, 0);
+    } else {
+      const href = "/products?q=" + encodeURIComponent(term);
+      if (replace) router.replace(href);
+      else router.push(href);
+    }
     onSubmitSearch?.();
-  };
+  }
 
-  const handleResultClick = () => {
-    setOpen(false);
-    onSubmitSearch?.();
-  };
+  function cancel() {
+    close();
+    if (compact && history.state?.mobileSearch) window.history.back();
+    else onCancel?.();
+  }
 
-  const typeLabel = (type: SearchItemType) => {
-    if (type === "product") return t("searchTypeProduct");
-    if (type === "design") return t("searchTypeDesign");
-    return t("searchTypeDesigner");
-  };
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    navigate(showPanel ? results[active] : undefined);
+  }
 
-  const showPanel = open && query.trim().length > 0;
-
-  return (
-    <Box
-      sx={{
-        position: "relative",
-        width: "100%",
-        maxWidth: compact ? "100%" : 380,
+  const rows = failed ? [] : results;
+  const content = <Box sx={{ position: "relative", width: "100%", maxWidth: compact ? "100%" : 380,
+    ...(compact && { display: "flex", flexDirection: "column", height: "100dvh", p: 1.5 }) }}>
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      {compact && <IconButton aria-label={t("searchBack")} onClick={cancel}><Back /></IconButton>}
+      <Box component="form" onSubmit={submit} role="search" sx={{
+        display: "flex", alignItems: "center", flex: 1, minWidth: 0, height: 44, px: 1.25, gap: 0.75,
+        bgcolor: WHITE, border: "1px solid " + BORDER, borderRadius: radii.pill,
+        "&:focus-within": { borderColor: "var(--yellow-500)",
+          boxShadow: "0 0 0 3px color-mix(in srgb, var(--yellow-500) 22%, transparent)" },
       }}>
-      <Box
-        component="form"
-        onSubmit={handleSubmit}
-        role="search"
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          width: "100%",
-          height: compact ? 40 : 44,
-          px: 1.25,
-          gap: 0.75,
-          bgcolor: WHITE,
-          border: `1px solid ${BORDER}`,
-          borderRadius: radii.pill,
-          transition: "border-color 0.18s ease, box-shadow 0.18s ease",
-          "&:focus-within": {
-            borderColor: "var(--yellow-500)",
-            boxShadow: "0 0 0 3px color-mix(in srgb, var(--yellow-500) 22%, transparent)",
-          },
-        }}>
-        <SearchIcon
-          aria-hidden
-          sx={{
-            fontSize: compact ? 18 : 20,
-            color: MUTED,
-            flexShrink: 0,
-          }}
-        />
+        <SearchIcon aria-hidden sx={{ fontSize: 20, color: MUTED }} />
         <InputBase
           inputRef={inputRef}
           autoFocus={autoFocus}
           value={query}
-          onChange={(event) => { setTyped(true); setQuery(event.target.value); }}
+          onChange={event => {
+            setTyped(true);
+            setQuery(Array.from(event.target.value).slice(0, 100).join(""));
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => { setOpen(true); setTyped(true); }}
+          onClick={() => { setOpen(true); setTyped(true); }}
           placeholder={placeholder}
-          inputProps={{ "aria-label": ariaLabel, "aria-autocomplete": "list" }}
-          onKeyDown={(event) => {
+          inputProps={{
+            role: "combobox", "aria-label": ariaLabel, "aria-autocomplete": "list",
+            "aria-expanded": showPanel, "aria-controls": showPanel ? panelId : undefined,
+            "aria-activedescendant": showPanel && active >= 0 ? panelId + "-" + active : undefined,
+            enterKeyHint: "search", autoComplete: "off",
+            onCompositionStart: () => setComposing(true),
+            onCompositionEnd: () => setComposing(false),
+          }}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing || composing || event.keyCode === 229) {
+              if (event.key === "Enter") event.preventDefault();
+              return;
+            }
             if (event.key === "Escape") {
-              setOpen(false);
-              onCancel?.();
+              event.preventDefault();
+              cancel();
+            } else if (event.key === "Tab") {
+              if (!compact) close();
+            } else if (term.length >= 2 && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+              event.preventDefault();
+              setOpen(true);
+              const count = rows.length + 1;
+              setActive(index => event.key === "ArrowDown" ? (index + 1) % count : index <= 0 ? count - 1 : index - 1);
             }
           }}
-          sx={{
-            flex: 1,
-            fontSize: compact ? 13.5 : 14,
-            fontWeight: 500,
-            color: INK,
-            "& input::placeholder": {
-              color: MUTED,
-              opacity: 1,
-            },
-          }}
+          sx={{ flex: 1, minWidth: 0, fontSize: compact ? 16 : 14, fontWeight: 500, color: INK,
+            "& input::placeholder": { color: MUTED, opacity: 1 } }}
         />
-        {loading && (
-          <CircularProgress size={compact ? 16 : 18} thickness={5} sx={{ color: MUTED, flexShrink: 0 }} />
-        )}
+        {loading && <CircularProgress size={18} thickness={5} sx={{ color: MUTED }} />}
+        {query && <IconButton aria-label={t("searchClear")} size="small" onMouseDown={event => event.preventDefault()}
+          onClick={() => {
+            setQuery("");
+            setTyped(false);
+            close();
+            inputRef.current?.focus();
+          }}><CloseIcon fontSize="small" /></IconButton>}
       </Box>
-
-      {showPanel && (
-        <Box
-          role="listbox"
-          sx={{
-            position: "absolute",
-            top: "calc(100% + 8px)",
-            left: 0,
-            right: 0,
-            zIndex: 20,
-            maxHeight: 320,
-            overflowY: "auto",
-            bgcolor: "var(--paper-0)",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--radius-lg)",
-            boxShadow: softShadow,
-            py: 0.75,
-          }}>
-          {results.length === 0 && !loading ? (
-            <Typography
-              sx={{
-                px: 2,
-                py: 1.5,
-                fontSize: 13.5,
-                color: MUTED,
-                fontWeight: 500,
-              }}>
-              {t("searchNoResults", { query: query.trim() })}
-            </Typography>
-          ) : (
-            results.map((item) => (
-              <Box
-                key={item.id}
-                component={Link}
-                href={item.href}
-                role="option"
-                onClick={handleResultClick}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 1.5,
-                  px: 2,
-                  py: 1.1,
-                  textDecoration: "none",
-                  color: INK,
-                  transition: "background-color 0.15s ease",
-                  "&:hover": {
-                    bgcolor: "color-mix(in srgb, var(--yellow-500) 12%, transparent)",
-                  },
-                }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>
-                  {item.title}
-                </Typography>
-                <Typography
-                  component="span"
-                  sx={{
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    color: "var(--ink-700)",
-                    bgcolor: "var(--paper-100)",
-                    border: "1px solid var(--line)",
-                    borderRadius: radii.pill,
-                    px: 1,
-                    py: 0.25,
-                    flexShrink: 0,
-                  }}>
-                  {typeLabel(item.type)}
-                </Typography>
-              </Box>
-            ))
-          )}
-        </Box>
-      )}
     </Box>
-  );
+    {showPanel && <Box onScroll={() => { if (compact) inputRef.current?.blur(); }}
+      sx={{ bgcolor: "var(--paper-0)", overflowY: "auto", py: 0.75,
+        ...(compact ? { flex: 1, mt: 1 } : { position: "absolute", top: "calc(100% + 8px)", insetInline: 0,
+          zIndex: 20, maxHeight: 340, border: "1px solid var(--line)", borderRadius: "var(--radius-lg)", boxShadow: softShadow }) }}>
+      {(offline || failed || (!loading && !rows.length)) && <Typography role="status" sx={{ px: 2, py: 1.5, color: MUTED }}>
+        {t(offline ? "searchOffline" : failed ? "searchError" : "searchNoResults")}
+      </Typography>}
+      <Box role="listbox" id={panelId} aria-label={ariaLabel} aria-busy={loading}>
+        {[...rows, null].map((item, index) => {
+          const [before, match, after] = item ? searchHighlight(item.title, term) : [t("searchAll"), "", ""];
+          return <Box key={item?.href ?? "all"} component={Link} prefetch={false}
+            href={item?.href ?? "/products?q=" + encodeURIComponent(term)} locale={item?.locale === locale ? undefined : item?.locale}
+            role="option" id={panelId + "-" + index} aria-selected={index === active} tabIndex={-1}
+            onMouseDown={event => event.preventDefault()}
+            onClick={event => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              navigate(item ?? undefined);
+            }}
+            sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1, minHeight: 44,
+              textDecoration: "none", color: INK, borderTop: item ? undefined : "1px solid var(--line)",
+              bgcolor: index === active ? "var(--paper-100)" : undefined,
+              "&:hover": { bgcolor: "color-mix(in srgb, var(--yellow-500) 12%, transparent)" } }}>
+            {item && <Thumbnail key={item.image} item={item} />}
+            <Typography sx={{ flex: 1, fontSize: 14, fontWeight: item ? 500 : 700, overflowWrap: "anywhere" }}>
+              {before}<strong>{match}</strong>{after}
+            </Typography>
+            {item && <Typography sx={{ fontSize: 12, color: MUTED, flexShrink: 0 }}>
+              {t(({ product: "searchTypeProduct", designer: "searchTypeDesigner",
+                collection: "searchTypeCollection", article: "searchTypeArticle" } as const)[item.type])}
+            </Typography>}
+          </Box>;
+        })}
+      </Box>
+    </Box>}
+  </Box>;
+
+  return compact ? <Dialog open fullScreen onClose={cancel} aria-label={ariaLabel}
+    slotProps={{ paper: { sx: { bgcolor: "var(--paper-0)" } } }}>{content}</Dialog>
+    : <ClickAwayListener onClickAway={close}>{content}</ClickAwayListener>;
 }

@@ -49,9 +49,14 @@ class ProductOffer {
             WHERE source.id = $variant.source_variant_id
         ), 0) END)";
     }
-    public static function visibleIn(\App\Services\ContentLocale $locale) {
+    public static function visibleIn(ContentLocale $locale, bool $search = false) {
         $query = self::visibleProducts();
         $locale->join($query, 'product', 'products.id', 'pt');
+
+        if ($search) {
+            (new ContentLocale(\App\Models\Language::defaultCode()))->join($query, 'product', 'products.id', 'fallback');
+            return $query->where(fn ($q) => $q->whereNotNull('pt.id')->orWhereNotNull('fallback.id'));
+        }
 
         return $query->whereNotNull('pt.id');
     }
@@ -81,11 +86,11 @@ class ProductOffer {
             AND choice.is_active = 1 AND choice.selection_enabled = 1 $filter ORDER BY $order LIMIT 1)";
     }
 
-    public static function query(\App\Services\ContentLocale $locale, bool $deals = false, bool $allVariants = false, ?int $variantId = null) {
+    public static function query(\App\Services\ContentLocale $locale, bool $deals = false, bool $allVariants = false, ?int $variantId = null, bool $search = false) {
         $original = self::unitSql('displayed');
         $rate = ListingPrice::discountPercentSql('displayed');
         $final = ListingPrice::finalSql($original, $rate);
-        $query = self::visibleIn($locale)
+        $query = self::visibleIn($locale, $search)
             ->leftJoin('product_models as models', 'models.id', '=', 'products.product_model_id')
             ->leftJoin('catalog_categories as categories', function ($join) {
                 $join->on('categories.id', '=', 'models.category_id');
@@ -126,8 +131,12 @@ class ProductOffer {
         }
         $locale->join($query, 'category', 'categories.id', 'ct');
 
-        return $query->addSelect('pt.name', 'pt.title', 'pt.description', 'pt.slug',
-            'ct.category_id', 'ct.name as category_name');
+        $query->addSelect('ct.category_id', 'ct.name as category_name');
+        if (!$search) return $query->addSelect('pt.name', 'pt.title', 'pt.description', 'pt.slug');
+        foreach (['name', 'title', 'description', 'slug', 'locale'] as $field) {
+            $query->selectRaw(ProductSearch::text($field)." AS $field");
+        }
+        return $query;
     }
     public static function present($row) {
         // The designer's income per unit is not public, nor the raw price it could be worked out from.
@@ -163,7 +172,8 @@ class ProductOffer {
                 ->map(fn ($row) => ['label' => trim($row->label), 'swatch' => trim((string) $row->swatch) ?: trim($row->label)])
                 ->unique('label')->values()->all();
 
-            return $locale->present(self::present($product));
+            $language = isset($product->locale) ? new ContentLocale($product->locale) : $locale;
+            return $language->present(self::present($product));
         });
     }
 

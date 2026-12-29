@@ -75,9 +75,9 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
         fontWeight: 700, fontSize: { xs: '0.875rem', md: '1rem' }, lineHeight: 1.4,
         overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: listing || oneLine ? 1 : 2, overflow: 'hidden',
       }}>
-        <Link href={href} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>
+        <Link href={href} locale={product.locale === locale ? undefined : product.locale} prefetch={false} style={{ color: 'inherit', textDecoration: 'none' }}>{product.name}</Link>
       </Typography>
-      {listing && <Box component={Link} href={href} prefetch={false} aria-label={product.name}
+      {listing && <Box component={Link} href={href} locale={product.locale === locale ? undefined : product.locale} prefetch={false} aria-label={product.name}
         sx={{ position: 'absolute', inset: 0, '&:focus-visible': { outline: '2px solid var(--ink-900)', outlineOffset: -3 } }} />}
       {product.kind === 'design' && product.designer_name && <Typography variant="caption" sx={{ position: 'relative' }}>
         {product.designer_slug ? <Link href={'/designers/' + encodeURIComponent(product.designer_slug)}>{product.designer_name}</Link> : product.designer_name}
@@ -97,7 +97,7 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
           </Typography>
           {product.price_incomplete && <Typography variant="caption">{pricing('incomplete')}</Typography>}
         </Box>
-        <IconButton component={Link} href={href} prefetch={false}
+        <IconButton component={Link} href={href} locale={product.locale === locale ? undefined : product.locale} prefetch={false}
           aria-label={t('openProduct', { name: product.name })}
           sx={{
             flexShrink: 0, width: 40, height: 40, borderRadius: 'var(--radius-pill)',

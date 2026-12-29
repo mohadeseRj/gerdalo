@@ -6,10 +6,37 @@ export function digits(value: string) {
   return value.trim().replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15)).replace(/[,٬،\s]/g, '');
 }
 
+export function searchTerm(value: string) {
+  return Array.from(value.trim()).slice(0, 100).join('');
+}
+
+export function searchHighlight(title: string, query: string) {
+  const offsets: number[] = [];
+  function normalize(value: string, track = false) {
+    let result = '';
+    for (let i = 0; i < value.length; i++) {
+      const char = value[i].replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+        .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15))
+        .replace(/[\s‌]/g, '').toLowerCase();
+      if (!char) continue;
+      if (track) offsets.push(i);
+      result += char;
+    }
+    return result;
+  }
+  const normalized = normalize(title, true);
+  const term = normalize(query).trim();
+  const index = normalized.indexOf(term);
+  if (!term || index < 0) return [title, '', ''];
+  const start = offsets[index];
+  const end = offsets[index + term.length - 1] + 1;
+  return [title.slice(0, start), title.slice(start, end), title.slice(end)];
+}
+
 export function listingQuery(input: URLSearchParams) {
   const params = new URLSearchParams();
-  const q = input.get('q')?.trim();
-  if (q && q.length <= 200) params.set('q', q);
+  const q = searchTerm(input.get('q') ?? '');
+  if (q) params.set('q', q);
   const type = input.get('type');
   if (input.has('type')) params.set('type', !params.has('q') && (type === 'raw' || type === 'design') ? type : 'ready');
   const design = params.get('type') === 'design';

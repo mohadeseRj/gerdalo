@@ -136,7 +136,7 @@ final class PublicRoutesSalesPrivacyTest extends StudioWorkFixture
         ['ready' => $ready, 'design' => $design, 'raw' => $raw, 'designer' => $designer] = $slugs;
         $source = DB::table('catalog_variants')->whereNull('source_variant_id')->first();
         foreach ([
-            'catalog-listing', 'catalog-listing?sort=bestseller', 'catalog-listing?hub=1', 'catalog-listing?q=Art',
+            'search-suggestions?q=Art', 'catalog-listing', 'catalog-listing?sort=bestseller', 'catalog-listing?hub=1', 'catalog-listing?q=Art',
             'catalog-listing?type=design&sort=bestseller', 'catalog-listing?type=design&q=Art', 'catalog-listing?type=raw&sort=bestseller',
             'products', 'products?sort=bestseller', 'products?q=Art', 'products?discounted=1', "products/$ready",
             "products/$product/details", "products/$product/rows", "products/$product/localized-slug?locale=fa",

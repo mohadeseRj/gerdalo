@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { latestListing, digits, indexable, listingQuery, listingPath } from './storefront.ts';
+import { searchHighlight, searchTerm, latestListing, digits, indexable, listingQuery, listingPath } from './storefront.ts';
 
 test('ad parameters leave the hub open and invalid filters do not erase valid ones', () => {
   assert.equal(listingQuery(new URLSearchParams('utm_source=home')).size, 0);
@@ -36,4 +36,11 @@ test('a late response cannot replace the last selection even if the request igno
   finish('red');
   await pending;
   assert.deepEqual(rendered, ['black']);
+});
+test('search limits characters and highlights matching plain text without rewriting its spelling', () => {
+  assert.equal(searchTerm('  ' + '🔎'.repeat(101)), '🔎'.repeat(100));
+  assert.deepEqual(searchHighlight('<b>کیف‌  ۱۲</b>', 'كيف ١2'), ['<b>', 'کیف‌  ۱۲', '</b>']);
+  assert.deepEqual(searchHighlight('تی‌شرت', 'تیشرت'), ['', 'تی‌شرت', '']);
+  assert.deepEqual(searchHighlight('Red BAG', 'bag'), ['Red ', 'BAG', '']);
+  assert.deepEqual(searchHighlight('Bag', 'designer'), ['Bag', '', '']);
 });

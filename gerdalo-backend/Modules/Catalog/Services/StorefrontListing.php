@@ -2,7 +2,6 @@
 
 namespace Modules\Catalog\Services;
 
-use App\Services\CatalogNameSearch;
 use App\Services\ContentLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -69,7 +68,7 @@ final class StorefrontListing
         $this->options = $this->selected = $this->aliases = $this->facets = [];
         $this->locale = $locale->locale;
         $term = $request->query('q');
-        $term = is_string($term) && mb_strlen($term) <= 200 ? trim($term) : '';
+        $term = is_string($term) ? mb_substr(trim($term), 0, 100) : '';
         $type = $request->query('type');
         $this->type = !$term && in_array($type, ['design', 'raw'], true) ? $type : 'ready';
         $this->categories = Category::publicQuery($locale)->orderBy('c.position')->orderBy('c.id')
@@ -179,8 +178,8 @@ final class StorefrontListing
             if ($sort === 'rating') $card->rating_average = (float) ($rated[$id] ?? 0);
         }
         $list = collect($cards)->sortBy([
-            ['is_purchasable', 'desc'],
             ...($term && (!$sort || $sort === 'relevance') ? [['relevance', 'desc']] : []),
+            ['is_purchasable', 'desc'],
             ...match ($sort) {
                 'price_asc' => [['final_price', 'asc']],
                 'price_desc' => [['final_price', 'desc']],
@@ -262,7 +261,7 @@ final class StorefrontListing
 
     private function products(ContentLocale $locale, string $term): Collection
     {
-        $query = ProductOffer::query($locale, allVariants: true)
+        $query = ProductOffer::query($locale, allVariants: true, search: $term !== '')
             ->leftJoin('users as seller', 'seller.id', 'products.designer_id')
             ->where(fn ($q) => $q->whereNull('products.designer_id')->orWhere(fn ($owner) => $owner
                 ->where('seller.designer_status', 'approved')->where('seller.is_active', true)->whereNull('seller.deleted_at')))
@@ -273,11 +272,10 @@ final class StorefrontListing
             ->selectRaw(PublicDesignerProfile::slug('artist').' AS designer_slug');
         if ($this->owner !== null) $query->where('products.designer_id', $this->owner);
         if ($this->only !== null) $query->whereIn('products.id', $this->only);
-        $query->where(fn ($q) => $q->whereNull('models.category_id')->orWhereNotNull('categories.id'));
         if ($term !== '') {
-            CatalogNameSearch::apply($query, $term, 'pt.name', 'pt.title');
-            $query->selectRaw('CASE WHEN pt.name = ? THEN 2 WHEN pt.name LIKE ? THEN 1 ELSE 0 END AS relevance',
-                [$term, $term.'%']);
+            ProductSearch::apply($query, $locale, $term);
+        } else {
+            $query->where(fn ($q) => $q->whereNull('models.category_id')->orWhereNotNull('categories.id'));
         }
         if ($this->type === 'design') {
             $query->join('studio_work_products as swp', 'swp.product_id', 'products.id')

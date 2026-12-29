@@ -65,12 +65,27 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const lastScrollY = useRef(0);
 
   const authState = resolveHeaderAuthState(isAuthenticated, user?.type);
+  useEffect(() => {
+    if (!desktopHeader) return;
+    function focusSearch(event: KeyboardEvent) {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented ||
+        event.isComposing || !(event.target instanceof Element) ||
+        event.target.closest('input,textarea,select,[contenteditable],[role="textbox"]')) return;
+      event.preventDefault();
+      setHeaderHidden(false);
+      searchInput.current?.focus();
+    }
+    document.addEventListener('keydown', focusSearch);
+    return () => document.removeEventListener('keydown', focusSearch);
+  }, [desktopHeader]);
+
   const isMarketplaceUser = authState === "buyer";
   const accountMenu =
     authState === "guest"
@@ -309,12 +324,15 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
             </Stack>
 
             <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1, minWidth: 0 }}>
-              <HeaderSearch placeholder={t("searchPlaceholder")} ariaLabel={t("search")} />
+              <HeaderSearch inputRef={searchInput} placeholder={t("searchPlaceholder")} ariaLabel={t("search")} />
             </Box>
 
             <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0 }}>
               <IconButton
-                onClick={() => setMobileSearchOpen(true)}
+                onClick={() => {
+                  window.history.pushState({ mobileSearch: true }, "");
+                  setMobileSearchOpen(true);
+                }}
                 aria-label={t("search")}
                 sx={{ ...iconBtnSx, display: { xs: "inline-flex", lg: "none" } }}>
                 <SearchIcon />

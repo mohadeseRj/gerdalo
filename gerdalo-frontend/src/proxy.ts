@@ -158,6 +158,14 @@ export async function proxy(request: NextRequest) {
     url.pathname = localizePath(normalizedPath === "/account/comments" ? PageUrls.Website.AccountComments : PageUrls.Website.Wishlist, locale);
     return NextResponse.redirect(url, 308);
   }
+  if (normalizedPath === "/search") {
+    const url = request.nextUrl.clone();
+    const term = url.searchParams.get("q")?.trim();
+    url.pathname = localizePath(PageUrls.Website.Products, locale);
+    url.search = "";
+    if (term) url.searchParams.set("q", term);
+    return NextResponse.redirect(url, 308);
+  }
   // The old design gallery is the design list now.
   if (normalizedPath === "/designs") {
     const url = request.nextUrl.clone();

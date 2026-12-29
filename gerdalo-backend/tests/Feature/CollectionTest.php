@@ -270,4 +270,62 @@ final class CollectionTest extends TestCase
         $this->postJson('/api/v1/collection-views', ['id' => $entry->id])->assertNoContent();
         $this->assertSame(2, (int) DB::table('catalog_collection_views')->sum('views'));
     }
+
+    public function test_header_distributes_results_and_rechecks_publication_and_stock(): void
+    {
+        $artist = $this->user('spring');
+        $item = $this->product($artist, 'spring-bag');
+        $this->product($artist, 'spring-shirt');
+        $this->gerdalo('spring-set', [$item]);
+        $this->gerdalo('spring-empty', [$this->product(null, 'other', 0)]);
+        $category = \Modules\Website\Blog\Models\BlogCategory::create(['name' => 'Journal', 'slug' => 'journal']);
+        foreach (['spring-news' => now(), 'spring' => now(), 'spring-draft' => null, 'spring-later' => now()->addDay()] as $slug => $date) {
+            \Modules\Website\Blog\Models\Blog::create(['title' => $slug, 'slug' => $slug, 'published_at' => $date,
+                'blog_category_id' => $category->id]);
+        }
+        $url = '/api/v1/search-suggestions?q=spring';
+        $data = $this->getJson($url)->assertOk()->assertJsonCount(5, 'data')->json('data');
+        $this->assertSame(['product', 'designer', 'collection', 'article', 'product'], array_column($data, 'type'));
+        $this->assertSame('/designers/spring', $data[1]['href']);
+        $this->assertSame('/collections/spring-set', $data[2]['href']);
+        $this->assertSame('/blog/spring', $data[3]['href']);
+        $this->assertSame(['type', 'title', 'href', 'image', 'locale'], array_keys($data[0]));
+        $this->getJson('/api/v1/catalog-listing?q=spring-set')->assertJsonPath('total', 1);
+        DB::table('catalog_variants')->update(['stock' => 0]);
+        $this->getJson($url)->assertJsonMissing(['type' => 'collection']);
+        $this->getJson('/api/v1/catalog-listing?q=spring-set')->assertJsonPath('total', 0);
+        DB::table('products')->update(['is_visible' => false]);
+        $this->getJson($url)->assertJsonCount(3, 'data')->assertJsonMissing(['type' => 'product']);
+        $artist->update(['is_active' => false]);
+        $this->getJson($url)->assertJsonCount(2, 'data')->assertJsonMissing(['type' => 'designer']);
+    }
+
+    public function test_header_limits_rapid_requests(): void
+    {
+        $url = '/api/v1/search-suggestions?q=ab';
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson($url)->assertOk();
+        }
+        $this->getJson($url)->assertStatus(429);
+    }
+
+    public function test_search_uses_public_fields_and_literal_normalized_text(): void
+    {
+        $artist = $this->user('artist');
+        $item = $this->product($artist, 'blue');
+        $this->product(null, 'bag');
+        DB::table('content_translations')->where('product_id', $item)->update(['name' => '<b>کیف ۱۲</b>']);
+        foreach (['كيف ١2', 'کیف ۱۲', 'کیف‌۱۲', 'کیف۱۲', '<b>'] as $term) {
+            $query = '?q='.urlencode($term);
+            $this->getJson('/api/v1/search-suggestions'.$query)->assertOk()
+                ->assertJsonPath('data.0.title', '<b>کیف ۱۲</b>')->assertJsonPath('data.0.href', '/products/blue');
+            $this->getJson('/api/v1/catalog-listing'.$query)->assertJsonPath('total', 1);
+        }
+        $this->getJson('/api/v1/search-suggestions?q=كيف&locale=en')->assertJsonPath('data.0.locale', 'fa');
+        $this->getJson('/api/v1/catalog-listing?q=artist')->assertJsonPath('total', 1);
+        $this->getJson('/api/v1/catalog-listing?q=mugs')->assertJsonPath('total', 2);
+        $this->getJson('/api/v1/search-suggestions?q=%25_')->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/search-suggestions?q=a')->assertStatus(422);
+        $this->getJson('/api/v1/search-suggestions?q='.str_repeat('a', 101))->assertStatus(422);
+    }
 }

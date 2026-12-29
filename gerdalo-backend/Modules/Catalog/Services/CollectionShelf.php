@@ -73,17 +73,31 @@ final class CollectionShelf
         return $path ? Storage::disk(config('catalog.images.disk'))->url($path) : null;
     }
 
+    /** Membership and ownership are shared by the shelf and search. */
+    public static function publicMembers(ContentLocale $locale): Builder
+    {
+        $query = ProductOffer::visibleIn($locale)
+            ->join('catalog_collection_product as membership', 'membership.product_id', 'products.id')
+            ->join('catalog_collections as holder', 'holder.id', 'membership.collection_id')
+            ->where(fn (Builder $owner) => $owner->whereNull('holder.designer_id')
+                ->orWhereColumn('holder.designer_id', 'products.designer_id'));
+        self::constrainSellers($query);
+
+        return $query;
+    }
+
+    public static function purchasableIds(ContentLocale $locale): Builder
+    {
+        return self::publicMembers($locale)
+            ->join('catalog_variants as v', 'v.product_model_id', 'products.product_model_id')
+            ->whereRaw(ProductOffer::purchasableSql('v'))->select('holder.id');
+    }
+
     /** The visible products of each collection in the builder's order. */
     private function members(ContentLocale $locale, array $ids): Collection
     {
         if (!$ids) return collect();
-        $query = ProductOffer::visibleIn($locale)
-            ->join('catalog_collection_product as membership', 'membership.product_id', 'products.id')
-            ->join('catalog_collections as holder', 'holder.id', 'membership.collection_id')
-            ->whereIn('holder.id', $ids)
-            ->where(fn (Builder $owner) => $owner->whereNull('holder.designer_id')
-                ->orWhereColumn('holder.designer_id', 'products.designer_id'));
-        self::constrainSellers($query);
+        $query = self::publicMembers($locale)->whereIn('holder.id', $ids);
 
         return $query->orderBy('membership.position')->orderBy('products.id')
             ->select('holder.id as collection_id')
