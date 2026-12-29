@@ -110,13 +110,13 @@ final class DesignPages
                 'topics' => $this->topics($snapshot, $locale),
                 'price' => $variant && $model->price_ready
                     ? $this->price($model, $variant, (int) $row->design_factor, (int) $row->design_version_id)['display']['design'] : null,
-                'layout' => $this->layout($area, $file, $snapshot['models'][$model->id] ?? []),
+                'layout' => self::layout($area, $file, $snapshot['models'][$model->id] ?? []),
             ];
         })->values()->all();
     }
 
     /** The studio placement, as a share of the first print area. */
-    private function layout(?object $area, DesignVersion $file, array $choice): array
+    public static function layout(?object $area, DesignVersion $file, array $choice): array
     {
         $areaWidth = (float) ($area->width_mm ?? 0);
         $areaHeight = (float) ($area->height_mm ?? 0);

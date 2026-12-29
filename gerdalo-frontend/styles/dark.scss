@@ -247,7 +247,8 @@
     color: #fff;
   }
 
-  textarea {
+  // MUI multiline fields draw their own outline; this box is only for plain textareas.
+  textarea:not(.MuiInputBase-input) {
     background-color: var(--darkCardBg);
     border: 1px solid var(--darkBorder) !important;
     color: #fff;

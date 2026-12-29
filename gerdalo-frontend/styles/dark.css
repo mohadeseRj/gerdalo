@@ -173,7 +173,7 @@
   border: 1px solid var(--darkBorder);
   color: #fff;
 }
-.dark-theme textarea {
+.dark-theme textarea:not(.MuiInputBase-input) {
   background-color: var(--darkCardBg);
   border: 1px solid var(--darkBorder) !important;
   color: #fff;

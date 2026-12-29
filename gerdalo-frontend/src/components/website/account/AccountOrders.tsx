@@ -16,10 +16,12 @@ type OrderTab = typeof orderTabs[number];
 
 type Order = {
   id: number;
-  status: "pending_payment" | "checking_payment" | "finance_review" | "paid" | "processing" | "preparing" | "shipped" | "delivered"
+  status: "pending_payment" | "checking_payment" | "finance_review" | "paid" | "processing" | "needs_revision" | "preparing" | "shipped" | "delivered"
     | "cancelled" | "refund_due" | "refunded";
   total_toman: number;
   created_at: string | null;
+  tracking_code: string | null;
+  delivery_question: boolean;
 };
 
 type OrdersPage = { data: Order[]; current_page: number; last_page: number };
@@ -34,9 +36,26 @@ function OrderList({ tab }: { tab: OrderTab }) {
   const [result, setResult] = useState<OrdersPage>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [sending, setSending] = useState(0);
+  const [actionError, setActionError] = useState(0);
+
+  async function answer(order: number, received: boolean) {
+    setSending(order);
+    setActionError(0);
+    try {
+      await apiClient(`/${locale}/v1/account/orders/${order}/delivery`, {
+        method: "POST", requiresAuth: true, body: JSON.stringify({ received }),
+      });
+    } catch {
+      setActionError(order);
+    } finally {
+      // The list is read again either way: the team may have recorded the delivery meanwhile.
+      setSending(0);
+      setRetry((count) => count + 1);
+    }
+  }
 
   useEffect(() => {
-    setResult(undefined);
     setFailed(false);
     if (loading || !userId) return;
     const abort = new AbortController();
@@ -80,6 +99,16 @@ function OrderList({ tab }: { tab: OrderTab }) {
                 </Typography>}
                 <Typography variant="body2" fontWeight={700}>{t("total", { amount: formatProductPrice(order.total_toman, locale) })}</Typography>
               </Stack>
+              {order.tracking_code && <Typography variant="body2">{t("tracking")} <bdi>{order.tracking_code}</bdi></Typography>}
+              {actionError === order.id && <Alert severity="error">{t("actionError")}</Alert>}
+              {order.delivery_question && <Typography variant="body2" fontWeight={700}>{t("arrivedQuestion")}</Typography>}
+              {order.status === "shipped" && <Stack direction="row" gap={1} flexWrap="wrap">
+                <Button size="small" variant="contained" disabled={sending === order.id} onClick={() => void answer(order.id, true)}>
+                  {order.delivery_question ? t("arrivedYes") : t("received")}
+                </Button>
+                {order.delivery_question && <Button size="small" variant="outlined" disabled={sending === order.id}
+                  onClick={() => void answer(order.id, false)}>{t("arrivedNo")}</Button>}
+              </Stack>}
               {/* Unfinished payments can be looked at, paid again or checked from here (F-263). */}
               {["pending_payment", "checking_payment", "finance_review", "refund_due"].includes(order.status) && (
                 <Button component={Link} href={`/checkout/result?order=${order.id}`} size="small" variant="outlined" sx={{ alignSelf: "flex-start" }}>

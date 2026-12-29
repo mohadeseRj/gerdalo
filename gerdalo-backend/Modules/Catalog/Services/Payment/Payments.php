@@ -10,6 +10,7 @@ use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\CartOwner;
 use Modules\Catalog\Services\Checkout;
 use Modules\Catalog\Services\DiscountCodes;
+use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Shipping;
 use Modules\Users\Models\Order;
 use Modules\Users\Models\User;
@@ -26,7 +27,7 @@ use Modules\Users\Support\IranAddressLocations;
 final class Payments
 {
     /** Orders that already hold the buyer's money. */
-    private const SETTLED = ['paid', 'processing', 'preparing', 'shipped', 'delivered', 'refund_due', 'refunded'];
+    private const SETTLED = ['paid', 'processing', 'needs_revision', 'preparing', 'shipped', 'delivered', 'refund_due', 'refunded'];
 
     public function __construct(
         private readonly Cart $cart,
@@ -242,6 +243,7 @@ final class Payments
             'user_id' => $user->id, 'status' => 'pending_payment', 'total_toman' => $state['payable'],
             'quote' => $state['quote'], 'locale' => $locale,
             'reserved_until' => Carbon::parse($cart['reservation']['expires_at']),
+            'due_date' => $shipping['date'] ?? $method['to'],
             'amounts' => [
                 'goods' => $shipping['goods'], 'original' => $state['original'], 'product_discount' => $state['product_discount'],
                 'code_discount' => $code['discount'] ?? 0, 'shipping' => $shipping['shipping'], 'payable' => $state['payable'],
@@ -266,6 +268,8 @@ final class Payments
         foreach ($cart['lines'] as $line) {
             $stored = DB::table('cart_lines')->where('id', $line['id'])->first();
             $pricing = $cart['pricing'][$line['id']];
+            $product = $stored->product_id ? DB::table('products')->find($stored->product_id) : null;
+            $source = $product ? OrderArtwork::source($product, $pricing['source_variant']) : null;
             DB::table('order_lines')->insert([
                 'order_id' => $order->id, 'cart_line_id' => $stored->id, 'variant_id' => $stored->variant_id,
                 'source_variant_id' => $pricing['source_variant'], 'product_id' => $stored->product_id,
@@ -273,6 +277,7 @@ final class Payments
                 'label' => $stored->label, 'quantity' => $line['quantity'], 'unit_toman' => $line['unit'],
                 'original_toman' => $line['original_total'], 'total_toman' => $line['total'],
                 'pricing' => json_encode($pricing, JSON_THROW_ON_ERROR),
+                'print_source' => $source ? json_encode($source, JSON_THROW_ON_ERROR) : null,
             ]);
         }
 
@@ -411,12 +416,14 @@ final class Payments
         $slotFull = $delivery['kind'] === 'courier' && !$this->shipping->booked($order->id)
             && !$this->shipping->book($order->id, $delivery['method_id'], $delivery['date'], $delivery['slot']['key']);
         if ($slotFull) $this->tellAdmins('admin_slot_full', ['order' => $order->id]);
+        // The order keeps its own copy of the print files from the moment it is paid (F-220).
+        DB::afterCommit(fn () => rescue(fn () => app(OrderArtwork::class)->freeze($order->id)));
         $this->codes->consume($order->id);
         DB::table('checkout_shipping')->where('user_id', $order->user_id)->update(['date' => null, 'slot' => null, 'discount_code_id' => null]);
         $order->forceFill(['status' => 'paid', 'paid_at' => now(), 'problem' => $slotFull ? 'slot' : null])->save();
         $this->tell($order, 'order_created');
         if ($order->total_toman > 0) $this->tell($order, 'payment_result', ['status' => ['fa' => 'موفق بود', 'en' => 'successful']]);
-        $this->tellAdmins('admin_paid');
+        $this->tellAdmins('admin_paid', ['order' => $order->id]);
     }
 
     private function giveBack(Order $order, string $problem): void

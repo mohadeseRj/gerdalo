@@ -9,6 +9,10 @@ type AdminLink = Omit<PanelLink, "label" | "badge"> & {
   permission?: string | string[];
 };
 
+const ORDER_LINKS: AdminLink[] = [
+  { href: PageUrls.WebsiteDashboard.Orders, titleKey: "sidebar.orders", icon: "local_shipping", permission: "panel.orders.view" },
+];
+
 const OVERVIEW_LINKS: AdminLink[] = [
   {
     href: PageUrls.WebsiteDashboard.Shipping,
@@ -159,6 +163,7 @@ export function adminPanelNavigation(
     external: { href: PageUrls.Website.Home, label: t("sidebar.openWebsite") },
     groups: [
       { label: t("sidebar.dashboard"), links: links(OVERVIEW_LINKS.filter(item => item.exact)) },
+      { label: t("sidebar.orders"), links: links(ORDER_LINKS) },
       { label: t("sidebar.reviews"), links: links([
         ...BLOG_LINKS.filter(item => item.badgeKey), CATALOG_LINKS[1], DESIGNER_LINKS[2],
       ]) },

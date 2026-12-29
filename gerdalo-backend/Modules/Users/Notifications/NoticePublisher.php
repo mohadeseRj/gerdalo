@@ -61,6 +61,8 @@ final class NoticePublisher
                 }
                 if (blank($values['name'])) $body = preg_replace('/^\{name\}[،,]\s*/u', '', $body);
             }
+            // An admin notice that names no order opens the list instead.
+            if ($group === 'admin' && !isset($values['order'])) $path = str_replace('{order}/', '', $path);
             $paths = ['fa' => $path, 'en' => $path];
             foreach (NoticeCatalog::placeholders($body['fa'].' '.$path) as $token) {
                 $key = trim($token, '{}');

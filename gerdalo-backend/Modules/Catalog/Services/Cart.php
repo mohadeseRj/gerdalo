@@ -114,6 +114,22 @@ final class Cart
         return true;
     }
 
+    /** A cancelled paid order gives its goods back to stock. Runs inside the caller's transaction. */
+    public function takeBack(int $user, int $order): void
+    {
+        foreach (DB::table('order_lines')->where('order_id', $order)->orderBy('source_variant_id')->get() as $sold) {
+            $variant = Variant::lockForUpdate()->findOrFail($sold->source_variant_id);
+            $before = (int) $variant->stock;
+            $variant->stock = $before + (int) $sold->quantity;
+            $variant->version++;
+            $variant->save();
+            DB::table('inventory_changes')->insert([
+                'variant_id' => $variant->id, 'actor_id' => $user, 'before' => $before, 'after' => $variant->stock,
+                'delta' => (int) $sold->quantity, 'reason' => "لغو سفارش $order", 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
     public function add(CartOwner $owner, int $product, int $variant, int $expected, string $locale): array
     {
         return $this->locked($owner, function () use ($owner, $product, $variant, $expected, $locale) {

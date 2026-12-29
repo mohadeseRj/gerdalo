@@ -12,7 +12,7 @@ final class MarketplaceOrderController extends Controller
 {
     private const STATUSES = [
         'all' => [],
-        'current' => ['pending_payment', 'checking_payment', 'finance_review', 'paid', 'processing', 'preparing', 'refund_due'],
+        'current' => ['pending_payment', 'checking_payment', 'finance_review', 'paid', 'processing', 'needs_revision', 'preparing', 'refund_due'],
         'shipped' => ['shipped', 'delivered'],
         'cancelled' => ['cancelled'],
     ];
@@ -29,7 +29,14 @@ final class MarketplaceOrderController extends Controller
             $orders->whereIn('status', $statuses);
         }
 
-        return $this->panelPage($orders->paginate(12, ['id', 'status', 'total_toman', 'created_at'])->withQueryString())
-            ->header('Cache-Control', 'private, no-store');
+        $page = $orders->paginate(12, ['id', 'status', 'total_toman', 'created_at', 'tracking_code', 'delivery_asked_at', 'delivery_answer'])
+            ->withQueryString()->through(fn (Order $order) => [
+                'id' => $order->id, 'status' => $order->status, 'total_toman' => $order->total_toman,
+                'created_at' => $order->created_at, 'tracking_code' => $order->tracking_code,
+                // The "did it arrive?" question is open until it is answered (F-309).
+                'delivery_question' => $order->status === 'shipped' && $order->delivery_asked_at !== null && $order->delivery_answer === null,
+            ]);
+
+        return $this->panelPage($page)->header('Cache-Control', 'private, no-store');
     }
 }

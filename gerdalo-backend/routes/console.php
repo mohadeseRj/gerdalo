@@ -18,6 +18,10 @@ Schedule::call(fn () => app(\Modules\Catalog\Services\Cart::class)->sweep())
 Schedule::call(fn () => app(\Modules\Catalog\Services\Payment\Payments::class)->sweep())
     ->name('payment-inquiry')->everyMinute()->withoutOverlapping();
 
+// Asks buyers whether old parcels arrived and hands the unanswered ones to the team (F-309).
+Schedule::call(fn () => app(\Modules\Catalog\Services\Orders\OrderWorkflow::class)->sweep())
+    ->name('delivery-check')->hourly()->withoutOverlapping();
+
 // Catches stock that became orderable through publication, category activation or released reservations.
 Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
     ->name('restock-notices')->everyMinute()->withoutOverlapping();

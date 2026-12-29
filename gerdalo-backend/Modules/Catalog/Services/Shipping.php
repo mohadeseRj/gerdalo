@@ -147,6 +147,19 @@ final class Shipping
         DB::table('shipping_slot_bookings')->where('order_id', $order)->delete();
     }
 
+    /** The coming days of one courier, for a new time agreed on the phone. */
+    public function openDays(int $method, int $buyer): array
+    {
+        $row = DB::table('shipping_methods')->where('id', $method)->where('kind', 'courier')->first();
+        if (!$row) return [];
+        $values = MarketplaceSettings::read()['values'];
+        $now = CarbonImmutable::now('Asia/Tehran');
+        $off = fn (CarbonImmutable $date) => in_array($date->dayOfWeekIso, $values['weekly_days_off'])
+            || in_array($date->toDateString(), $values['holidays'], true);
+
+        return $this->courierDays($row, $now, $now, $off, $buyer);
+    }
+
     /** @return list<string> account fields that must be filled before ordering (F-232) */
     public static function missingProfile(User $user): array
     {

@@ -64,6 +64,41 @@ class CatalogServiceProvider extends ServiceProvider
             Route::get('test-gateway/{token}', 'testPage')->whereAlphaNumeric('token');
             Route::post('test-gateway/{token}', 'testAnswer')->whereAlphaNumeric('token');
         });
+        $orders = \Modules\Catalog\Http\Controllers\OrderPanelController::class;
+        Route::middleware($admin)->prefix('api/v1/admin/orders')->controller($orders)->group(function () {
+            Route::middleware('permission:panel.orders.view')->group(function () {
+                Route::get('', 'index');
+                Route::get('{order}', 'show')->whereNumber('order');
+                Route::get('{order}/lines/{line}/{page}/{kind}', 'picture')->whereNumber(['order', 'line', 'page'])->whereIn('kind', ['preview', 'file']);
+                Route::get('printers', 'printers');
+            });
+            Route::middleware('permission:panel.orders.update')->group(function () {
+                // Approving and refusing a design also asks for the approve permission, inside.
+                Route::post('{order}/actions', 'act')->whereNumber('order');
+                Route::post('bulk', 'bulk');
+                Route::post('tracking', 'tracking');
+                Route::post('{order}/notes', 'note')->whereNumber('order');
+                Route::post('{order}/follow-up', 'followUp')->whereNumber('order');
+                Route::put('{order}/printer', 'assignPrinter')->whereNumber('order');
+                Route::put('{order}/address', 'address')->whereNumber('order');
+                Route::put('{order}/courier', 'courier')->whereNumber('order');
+                Route::post('{order}/brief', 'buildBrief')->whereNumber('order');
+                Route::post('printers', 'savePrinter');
+                Route::put('printers/{id}', 'savePrinter')->whereNumber('id');
+            });
+            Route::middleware('permission:panel.orders.export')->group(function () {
+                Route::get('{order}/brief', 'brief')->whereNumber('order');
+                Route::post('{order}/brief/link', 'briefLink')->whereNumber('order');
+            });
+        });
+        // The seven day link for a print shop; only the signature opens it.
+        Route::middleware(['api', 'signed:relative', 'throttle:60,1,brief'])->get('api/v1/print-briefs/{order}', [$orders, 'sharedBrief'])
+            ->whereNumber('order')->name('orders.brief');
+        Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1,order-actions'])
+            ->prefix('api/{lang}/v1/account/orders/{order}')->controller(\Modules\Catalog\Http\Controllers\OrderBuyerController::class)->group(function () {
+                Route::post('cancel', 'cancel')->whereNumber('order');
+                Route::post('delivery', 'delivery')->whereNumber('order');
+            });
         Route::middleware($admin)->prefix('api/v1/admin/payments')
             ->controller(\Modules\Catalog\Http\Controllers\PaymentPanelController::class)->group(function () {
                 Route::get('', 'index')->middleware('permission:panel.payments.view');

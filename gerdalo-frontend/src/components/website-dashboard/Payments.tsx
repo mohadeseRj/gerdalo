@@ -18,7 +18,7 @@ const results: Record<string, string> = {
 };
 const statuses: Record<string, string> = {
   pending_payment: "در انتظار پرداخت", checking_payment: "در حال بررسی پرداخت", finance_review: "نیازمند بررسی مالی", paid: "پرداخت‌شده",
-  processing: "در حال پردازش", preparing: "در حال آماده‌سازی", shipped: "ارسال‌شده", delivered: "تحویل‌شده", cancelled: "لغوشده",
+  processing: "در حال پردازش", needs_revision: "نیازمند اصلاح طرح", preparing: "در حال آماده‌سازی", shipped: "ارسال‌شده", delivered: "تحویل‌شده", cancelled: "لغوشده",
   refund_due: "در انتظار بازگشت وجه", refunded: "وجه بازگشت داده شد",
 };
 
