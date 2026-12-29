@@ -8,7 +8,7 @@ import Preview from '@/components/designer/works/Preview';
 
 const reasons = ['کیفیت فایل پایین است', 'چیدمان با محل چاپ تطابق ندارد', 'مجوز استفاده از طرح را بررسی کن'];
 const path = '/grdl-pnl/catalog/designs/queue/';
-export default function WorkReview({ id }: { id: number }) {
+export default function WorkReview({ id, onDecision }: { id: number; onDecision?: () => void }) {
   const router = useRouter();
   const [detail, setDetail] = useState<Detail>();
   const [error, setError] = useState(false);
@@ -37,7 +37,8 @@ export default function WorkReview({ id }: { id: number }) {
     setError(false);
     try {
       const result = await call<{ next?: number }>(queue + '/' + id + '/' + action, { revision: work.revision, ...data });
-      if (action === 'decision') router.push(path + (result.next ? result.next + '/' : ''));
+      if (action === 'decision' && onDecision) onDecision();
+      else if (action === 'decision') router.push(path + (result.next ? result.next + '/' : ''));
       else setReload(n => n + 1);
     } catch { setError(true); } finally { setBusy(false); }
   }

@@ -43,7 +43,7 @@ final class NoticePublisher
                 User::lockForUpdate()->findOrFail($user->id);
                 $existing = $user->notifications()->where('sales_day', $day)->first();
                 $previous = $existing?->data['totals'] ?? [];
-                $values = ['count' => ($previous['count'] ?? 0) + 1, 'amount' => ($previous['amount'] ?? 0) + $values['amount']];
+                $values = ['count' => ($previous['count'] ?? 0) + ($values['count'] ?? 1), 'amount' => ($previous['amount'] ?? 0) + $values['amount']];
             }
             $values += ['name' => $user->first_name ?? ''];
             $body = $template['body'];

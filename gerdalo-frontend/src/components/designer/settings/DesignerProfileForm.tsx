@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, FormControlLabel, Switch, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Link } from '@/i18n/routing';
 import { useTranslations } from "next-intl";
 import RichTextEditor from "@/components/common/RichTextEditor";
 import { PanelForm } from "@/components/panel/PanelForm";
@@ -22,6 +23,7 @@ type Props = {
 
 export default function DesignerProfileForm({ initial, languages, admin, onSaved, onDirtyChange }: Props) {
   const t = useTranslations("designer");
+  const studio = useTranslations("studio");
   const id = useId();
   const [baseline, setBaseline] = useState(initial);
   const [translations, setTranslations] = useState(initial.translations);
@@ -31,10 +33,14 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string[]>>({});
-  const dirty = JSON.stringify(translations) !== JSON.stringify(baseline.translations) || phone !== (baseline.phone ?? "");
+  const [links, setLinks] = useState(initial.links ?? []);
+  const [guide, setGuide] = useState(!!initial.guide_consent);
+  const dirty = guide !== !!baseline.guide_consent || JSON.stringify(links) !== JSON.stringify(baseline.links ?? []) || JSON.stringify(translations) !== JSON.stringify(baseline.translations) || phone !== (baseline.phone ?? "");
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   const reset = usePanelUnsaved(dirty, () => {
     setTranslations(baseline.translations);
+    setLinks(baseline.links ?? []);
+    setGuide(!!baseline.guide_consent);
     setPhone(baseline.phone ?? "");
     setFields({});
     setError("");
@@ -70,9 +76,11 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
     try {
       const { data } = await apiClient<{ data: DesignerProfile }>(admin?.endpoint ?? designerEndpoint + "/profile", {
         requiresAuth: true, method: "PUT", disable401Redirect: !admin,
-        body: JSON.stringify({ version: baseline.version, translations: changed, ...(!admin && { phone: phone || null }) }),
+        body: JSON.stringify({ version: baseline.version, translations: changed, ...(!admin && { phone: phone || null, links: links.filter(Boolean), guide_consent: guide }) }),
       });
       setBaseline(data);
+      setLinks(data.links ?? []);
+      setGuide(!!data.guide_consent);
       setTranslations(data.translations);
       setPhone(data.phone ?? "");
       setSaved(true);
@@ -100,7 +108,11 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
       <Typography component="h2" variant="h6">{t("profile")}</Typography>
       <PanelFeedback error={error} />
       {saved && <Alert severity="success">{t("saved")}</Alert>}
-      {!admin && <Typography color="text.secondary">{t("publicationNotice")}</Typography>}
+      {!admin && baseline.published_slug && <Button component={Link} href={"/designers/" + encodeURIComponent(baseline.published_slug) + "/"}>{t("viewMyPage")}</Button>}
+      {!admin && baseline.review && <Alert severity={baseline.review === "pending" ? "info" : "warning"}>
+        {studio(baseline.review === "pending" ? "profilePending" : "profileChanges")} {baseline.reason}
+      </Alert>}
+      {!admin && <Typography color="text.secondary">{studio("publicationNotice")}</Typography>}
       <PanelLanguageTabs id={id} active={selected ?? false} label={t("profileLanguages")}
         languages={languages} onChange={setSelected} />
       {currentLanguage && (
@@ -108,7 +120,7 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
           aria-labelledby={`${id}-tab-${selected}`} lang={selected} dir={currentLanguage.direction}>
           <TextField id={`${id}-name`} name={prefix + "name"} label={t("name")} required={required}
             value={row.name ?? ""} onChange={event => change(currentLanguage.code, { name: event.target.value })} disabled={busy}
-            error={!!fields[prefix + "name"]} helperText={fields[prefix + "name"] && t("invalidField")} />
+            slotProps={{ htmlInput: { maxLength: admin ? 255 : 30 } }} error={!!fields[prefix + "name"] || !!fields.artist} helperText={fields[prefix + "name"] && t("invalidField")} />
           {admin && (
             <TextField id={`${id}-slug`} name={prefix + "slug"} label={t("slug")}
               value={row.slug ?? ""} onChange={event => change(currentLanguage.code, { slug: event.target.value })} disabled={busy}
@@ -137,6 +149,18 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
           ) : <Typography variant="caption">{t(row.status === "published" ? "published" : "draft")}</Typography>}
         </Stack>
       )}
+      {!admin && <>
+        {[0, 1, 2].map(index => <TextField key={index} label={studio("profileLink") + " " + (index + 1)}
+          type="url" value={links[index] ?? ""} disabled={busy} slotProps={{ htmlInput: { dir: "ltr", maxLength: 500 } }}
+          onChange={event => {
+            const next = [...links];
+            next[index] = event.target.value;
+            setLinks(next);
+            setSaved(false);
+          }} />)}
+        <FormControlLabel label={studio("guideConsent")} control={<Switch checked={guide} disabled={busy}
+          onChange={event => { setGuide(event.target.checked); setSaved(false); }} />} />
+      </>}
       {!admin && <TextField id={`${id}-phone`} name="phone" label={t("phone")} type="tel" value={phone}
         disabled={busy} slotProps={{ htmlInput: { dir: "ltr" } }} error={!!fields.phone}
         helperText={fields.phone && t("invalidField")} onChange={event => { setPhone(event.target.value); setSaved(false); }} />}

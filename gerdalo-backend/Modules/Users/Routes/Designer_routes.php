@@ -72,6 +72,8 @@ Route::middleware(['set-locale', 'api'])->prefix('api/{lang}/v1/designer')->grou
             ->middleware('permission:'.DesignerAccess::TERMS)->name('designer.terms.accept');
         Route::get('profile', [DesignerProfileController::class, 'own']);
         Route::put('profile', [DesignerProfileController::class, 'updateOwn']);
+        Route::get('templates/{model}/{index}', [DesignerProfileController::class, 'template'])->whereNumber(['model', 'index']);
+        Route::get('sales', [DesignerProfileController::class, 'sales']);
         Route::get('dashboard', [DesignerProfileController::class, 'dashboard']);
         Route::prefix('works')->controller(\Modules\Catalog\Http\Controllers\StudioWorkController::class)->group(function () {
             Route::get('/', 'index');

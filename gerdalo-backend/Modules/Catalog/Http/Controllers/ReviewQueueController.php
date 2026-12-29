@@ -5,6 +5,7 @@ namespace Modules\Catalog\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\Services\AdminTranslationService;
 use Modules\Catalog\Services\CollectionReview;
 use Modules\Catalog\Services\CollectionShelf;
 use Modules\Catalog\Services\Feedback\BuyerReviews;
@@ -18,7 +19,7 @@ final class ReviewQueueController
     private const CLAIM_MINUTES = 15;
 
     private const QUEUES = ['review' => ['catalog_reviews', 'submitted_at'], 'question' => ['catalog_questions', 'created_at'],
-        'collection' => ['catalog_collections', 'submitted_at']];
+        'profile' => ['designer_profile_reviews', 'submitted_at'], 'collection' => ['catalog_collections', 'submitted_at']];
 
     /** The rows of one queue that still wait for a decision. */
     private function waiting(string $kind)
@@ -29,19 +30,53 @@ final class ReviewQueueController
             : $query->where('status', 'pending');
     }
 
+    public function studio(Request $request)
+    {
+        $items = null;
+        foreach (['profile', 'collection', 'design'] as $kind) {
+            if ($kind === 'design' && !$request->user()->can('designers.designs.view')) {
+                continue;
+            }
+            $query = $kind === 'design'
+                ? DB::table('studio_works')->where('status', 'pending_review')
+                : $this->waiting($kind);
+            $query->select('id', 'submitted_at', 'reviewer_id', 'opened_at')->selectRaw('? as kind', [$kind]);
+            $items = $items ? $items->unionAll($query) : $query;
+        }
+        $page = DB::query()->fromSub($items, 'pending')->orderBy('submitted_at')->orderBy('kind')->orderBy('id')->paginate(20);
+        $rows = collect($page->items());
+        $reviewers = $this->people($rows->filter(fn ($row) => $this->claimed($row))->pluck('reviewer_id'));
+        $profiles = $this->people($rows->where('kind', 'profile')->pluck('id'));
+        $collections = $this->collectionNames($rows->where('kind', 'collection'));
+        $designs = DB::table('studio_works')->whereIn('id', $rows->where('kind', 'design')->pluck('id'))->pluck('name', 'id');
+        $page->through(fn ($row) => [
+            'id' => (int) $row->id, 'kind' => $row->kind, 'date' => $this->time($row->submitted_at),
+            'name' => match ($row->kind) {
+                'profile' => $profiles[$row->id] ?? '',
+                'design' => $designs[$row->id] ?? '',
+                default => $collections[$row->id] ?? '',
+            },
+            'reviewer' => $this->claimed($row) ? ($reviewers[$row->reviewer_id] ?? null) : null,
+        ]);
+
+        return $this->private($page->toArray() + ['counts' => $this->counts()]);
+    }
+
     public function index(Request $request)
     {
         $kind = $this->kind($request);
         $order = self::QUEUES[$kind][1];
         $page = $this->waiting($kind)->orderBy($order)->orderBy('id')->paginate(20);
-        if ($kind === 'collection') {
+        if ($kind === 'profile') {
+            $names = $this->people(collect($page->items())->pluck('id'));
+        } elseif ($kind === 'collection') {
             $names = $this->collectionNames(collect($page->items()));
         } else {
             $names = Subjects::names($page->items(), 'fa');
         }
         $reviewers = $this->people(collect($page->items())->filter(fn ($row) => $this->claimed($row))->pluck('reviewer_id'));
         $page->through(fn ($row) => [
-            'id' => (int) $row->id, 'name' => $kind === 'collection' ? ($names[$row->id] ?? '')
+            'id' => (int) $row->id, 'name' => in_array($kind, ['profile', 'collection']) ? ($names[$row->id] ?? '')
                 : ($names[$row->subject_type.':'.$row->subject_id]['name'] ?? ''),
             'date' => $this->time($row->$order),
             'reviewer' => $this->claimed($row) ? ($reviewers[$row->reviewer_id] ?? null) : null,
@@ -55,6 +90,7 @@ final class ReviewQueueController
         $id = (int) $request->route('id');
         $kind = $this->kind($request);
         [$table] = self::QUEUES[$kind];
+        if ($kind === 'profile') return $this->profile($request, $id);
         if ($kind === 'collection') return $this->collection($request, $id);
         $this->claim($request, $kind, $id);
         $row = DB::table($table)->where('id', $id)->first();
@@ -107,6 +143,35 @@ final class ReviewQueueController
         ]);
     }
 
+    private function profile(Request $request, int $id)
+    {
+        $this->claim($request, 'profile', $id);
+        $row = DB::table('designer_profile_reviews')->where('id', $id)->first();
+        abort_unless($row, 404);
+        $owner = \Modules\Users\Models\User::query()->designers()->findOrFail($id);
+        $proposal = json_decode($row->proposal, true);
+        $current = AdminTranslationService::map('designer', [$id])[$id] ?? [];
+        $version = function (array $translations, array $links, ?int $avatar) {
+            return [
+                'names' => array_map(fn ($value) => $value['name'] ?? '', $translations),
+                'bios' => array_map(fn ($value) => strip_tags($value['description'] ?? ''), $translations),
+                'links' => $links,
+                'image_url' => (new \Modules\Users\Models\User(['avatar_id' => $avatar]))->getAvatarForApi()['url'] ?? null,
+            ];
+        };
+        $author = $this->people(collect([$id]))->get($id);
+
+        return $this->private([
+            'id' => $id, 'status' => $row->status, 'author' => $author, 'name' => $author,
+            'version' => $owner->designer_profile_version, 'date' => $this->time($row->submitted_at),
+            'reviewer' => $this->claimed($row) && $row->reviewer_id != $request->user()->id
+                ? $this->people(collect([$row->reviewer_id]))->get($row->reviewer_id) : null,
+            'proposed' => $version(array_replace($current, $proposal['translations'] ?? []),
+                $proposal['links'] ?? $owner->artist_links ?? [], array_key_exists('avatar_id', $proposal) ? $proposal['avatar_id'] : $owner->avatar_id),
+            'published' => $version($current, $owner->artist_links ?? [], $owner->avatar_id),
+        ]);
+    }
+
     private function collectionNames($rows): array
     {
         $names = DB::table('content_translations')->whereIn('collection_id', $rows->pluck('id'))
@@ -147,13 +212,17 @@ final class ReviewQueueController
     {
         $id = (int) $request->route('id');
         $kind = $this->kind($request);
-        if ($kind === 'collection') {
+        if (in_array($kind, ['collection', 'profile'])) {
             $data = $request->validate([
                 'action' => 'required|in:approve,changes', 'version' => 'required|integer|min:1',
                 'reason' => 'required_if:action,changes|nullable|string|max:500',
             ]);
-            $collections->decide($request->user(), $id, (int) $data['version'], $data['action'] === 'approve',
-                isset($data['reason']) ? trim($data['reason']) : null);
+            if ($kind === 'profile') {
+                app(\Modules\Users\Services\DesignerProfileEditor::class)->decide($request, $id, $data);
+            } else {
+                $collections->decide($request->user(), $id, (int) $data['version'], $data['action'] === 'approve',
+                    isset($data['reason']) ? trim($data['reason']) : null);
+            }
         } elseif ($kind === 'review') {
             $data = $request->validate([
                 'action' => 'required|in:approve,reject', 'version' => 'required|integer|min:1',

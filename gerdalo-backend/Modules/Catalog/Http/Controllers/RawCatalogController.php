@@ -186,6 +186,9 @@ final class RawCatalogController
             DB::table('catalog_raw_model_translations')->upsert($translationRows, ['product_model_id', 'locale'], self::TEXT_FIELDS);
             $this->saveFiles($model->id, $media, $areas, $actor->can('catalog.images.manage'));
             $this->inventory->sync($model, $rows, $choices, $actor);
+            if ($previous === 'published' && $model->raw_status !== 'published') {
+                $this->inventory->stopDesignerProducts($model);
+            }
             \Modules\Catalog\Services\DiscountRules::lock();
             \Modules\Catalog\Services\DiscountRules::assertCompatible();
             $model->load('variants');

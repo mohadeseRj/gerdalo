@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Box, Skeleton } from '@mui/material';
+import { useTranslations } from 'next-intl';
+import { Box, Button, Skeleton } from '@mui/material';
 import { designBlob } from '@/services/designerWorkflowService';
 import Surface from '@/components/website/editor/Surface';
 import { layer, clamp } from '@/lib/editor';
@@ -9,17 +10,22 @@ import { queue, studio, type Model, type Placement } from '@/services/studioWork
 export default function Preview({ file, model, choice, admin, adjust }: {
   file?: number; model?: Model; choice?: Placement; admin?: boolean; adjust?: (data: Partial<Placement>) => void;
 }) {
+  const t = useTranslations('studio');
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [src, setSrc] = useState('');
   useEffect(() => {
     if (!file) return;
     const controller = new AbortController();
     let url = '';
+    setFailed(false);
     setSrc('');
     designBlob((admin ? queue : studio) + '/preview/' + file, controller.signal).then(blob => {
       if (!controller.signal.aborted) setSrc(url = URL.createObjectURL(blob));
-    }).catch(() => undefined);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => { controller.abort(); URL.revokeObjectURL(url); };
-  }, [admin, file]);
+  }, [admin, file, retry]);
+  if (failed) return <Button onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button>;
   const background = model?.colors[choice?.cover ?? ''] ?? Object.values(model?.colors ?? {})[0];
   const p = model?.placement;
   if (adjust && src && model?.area && model.pixels && choice) {
@@ -47,8 +53,8 @@ export default function Preview({ file, model, choice, admin, adjust }: {
     </Box>;
   }
   return <Box sx={{ position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 'var(--radius-md)' }}>
-    {background && <Box component="img" src={background} alt={model?.name} sx={{ width: '100%', height: '100%' }} />}
-    {src ? <Box component="img" alt="" src={src} sx={p ? { position: 'absolute', left: p.x + '%', top: p.y + '%',
+    {background && <Box component="img" src={background} alt={model?.name} onError={() => setFailed(true)} sx={{ width: '100%', height: '100%' }} />}
+    {src ? <Box component="img" alt="" src={src} onError={() => setFailed(true)} sx={p ? { position: 'absolute', left: p.x + '%', top: p.y + '%',
       width: p.width + '%', height: p.height + '%' } : { width: '100%', height: '100%', objectFit: 'contain' }} />
       : file && <Skeleton variant="rounded" height="100%" />}
   </Box>;

@@ -1,4 +1,4 @@
-import { canonicalAdminPath } from "@/lib/admin-locale";
+import { canonicalAdminPath, isPanelSignInRewrite } from "@/lib/admin-locale";
 import createMiddleware from "next-intl/middleware";
 import { routing, locales as supportedLocales, defaultLocale } from "@/i18n/routing";
 import { NextRequest, NextResponse } from "next/server";
@@ -199,9 +199,7 @@ export async function proxy(request: NextRequest) {
     if (!isAuthenticated || userTypeFromToken !== "admin") {
       if (!isAuthenticated) {
         if (normalizedPath === PANEL_SIGN_IN_PATH) {
-          const url = request.nextUrl.clone();
-          url.pathname = "/fa/authentication/sign-in/";
-          const response = NextResponse.rewrite(url);
+          const response = servePersianRoute(request, "/authentication/sign-in", false);
           if (hasStaleToken) response.cookies.delete("auth_token");
           return response;
         }
@@ -213,6 +211,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const isDesignerAuth = normalizedPath === DESIGNER_SIGN_IN_PATH || normalizedPath === DESIGNER_REGISTER_PATH;
+  // The admin sign-in rewrite can pass through the proxy a second time.
+  if (isPanelSignInRewrite(pathname, request.headers.get("X-NEXT-INTL-LOCALE"),
+    request.nextUrl.searchParams.get("redirect"), PANEL_SIGN_IN_PATH)) {
+    return servePersianRoute(request, normalizedPath, true);
+  }
   if (isDesignerAuth || isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = localizePath(MARKETPLACE_SIGN_IN_PATH, locale);

@@ -578,6 +578,13 @@ final class Cart
 
     private function addLine(CartOwner $owner, object $new, string $key, int $expected, Closure $label): string
     {
+        // The raw-model editor takes the same lock before changing availability or inventory.
+        $sourceId = $this->sourceId((int) $new->variant_id);
+        $modelId = Variant::whereKey($sourceId)->value('product_model_id');
+        $model = ProductModel::lockForUpdate()->find($modelId);
+        if (!$model || ($model->raw_status !== null && $model->raw_status !== 'published')) {
+            throw new CartError('unavailable');
+        }
         $found = $this->inspect($new);
         if ($found['problem']) throw new CartError($found['problem'] === 'design' ? 'design' : 'unavailable');
         $source = $found['source'];

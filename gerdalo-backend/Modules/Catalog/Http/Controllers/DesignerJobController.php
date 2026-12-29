@@ -55,6 +55,7 @@ final class DesignerJobController
         $values = MarketplaceSettings::read()['values'];
 
         return $this->private($summary + [
+            'model_id' => (int) $job->model_id,
             'brief' => $job->brief,
             'items' => collect($lines)->map(function ($line) use ($english) {
                 $label = json_decode($line->label, true);

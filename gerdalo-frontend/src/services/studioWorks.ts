@@ -20,6 +20,7 @@ export type Work = {
 export type Model = {
   id: number; name: string; type: string; slug: string; colors: Record<string, string>; reason?: string; ppi?: number;
   placement?: { x: number; y: number; width: number; height: number };
+  areas?: (import('@/lib/editor').Area & { safe_margin_mm: number })[];
   area?: import('@/lib/editor').Area & { safe_margin_mm: number };
   pixels?: { width: number; height: number };
   estimate?: { unit: number; design: number };

@@ -11,6 +11,45 @@ use Modules\Users\Models\User;
 
 final class RawCatalogInventory
 {
+    /** Stop only the offers tied to the withdrawn model, in the same transaction as the model. */
+    public function stopDesignerProducts(ProductModel $model): void
+    {
+        $products = \Modules\Catalog\Models\Product::query()->whereNotNull('designer_id')
+            ->where('status', 'published')->where(function ($query) use ($model) {
+                $query->where('product_model_id', $model->id)
+                    ->orWhereHas('selectedModels', fn ($models) => $models->whereKey($model->id))
+                    ->orWhereHas('productModel.variants', fn ($variants) =>
+                        $variants->whereIn('source_variant_id', $model->variants()->select('id')));
+            })->orderBy('id')->lockForUpdate()->get();
+        foreach ($products as $product) {
+            $product->status = 'draft';
+            $product->is_visible = false;
+            $product->published_at = null;
+            $product->version++;
+            $product->save();
+
+            $link = DB::table('studio_work_products')->where('product_id', $product->id)->first();
+            if ($link) {
+                DB::table('studio_work_products')->where('product_id', $product->id)
+                    ->update(['stopped' => true, 'customizable' => false]);
+                $work = \Modules\Catalog\Models\StudioWork::lockForUpdate()->findOrFail($link->studio_work_id);
+                $work->issues = [$model->id => 'مدل خام غیرفعال شد.'] + ($work->issues ?? []);
+                if ($work->status === 'published' && !$work->products()->where('stopped', false)->exists()) {
+                    $work->status = 'stopped';
+                }
+                $work->revision++;
+                $work->save();
+            }
+
+            $designer = User::find($product->designer_id);
+            if ($designer) {
+                \Modules\Users\Notifications\NoticePublisher::publish($designer, 'model_stopped', [
+                    'name' => $product->name, 'model' => $model->name,
+                ]);
+            }
+        }
+    }
+
     public function changeReservation(int $variantId, int $delta): void
     {
         DB::transaction(function () use ($variantId, $delta) {

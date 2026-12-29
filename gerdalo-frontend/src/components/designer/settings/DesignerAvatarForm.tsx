@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { PanelForm } from "@/components/panel/PanelForm";
 import { Alert, Avatar, Button, Stack, TextField, Typography } from "@mui/material";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { usePanelUnsaved } from "@/components/panel/usePanelUnsaved";
 import apiClient, { ApiError } from "@/lib/api-client";
@@ -12,6 +13,7 @@ export default function DesignerAvatarForm({ initial }: { initial: DesignerAvata
   const t = useTranslations("designer");
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   const [avatar, setAvatar] = useState(initial);
   const [hasFile, setHasFile] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,7 @@ export default function DesignerAvatarForm({ initial }: { initial: DesignerAvata
         method, body, requiresAuth: true, disable401Redirect: true,
       });
       setAvatar(data?.avatar ?? null);
+      router.refresh();
       form.current?.reset();
       setHasFile(false);
       setSaved(true);

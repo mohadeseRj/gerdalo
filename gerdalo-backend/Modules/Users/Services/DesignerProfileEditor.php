@@ -24,8 +24,10 @@ final class DesignerProfileEditor
                 abort_unless(DesignerPanelPolicy::access($owner), 403);
                 abort_unless($owner->designer_profile_version === (int) $data['version'], 409);
                 $existing = self::translations($owner);
-                $changes = Translations::prepare('designer', $data['translations'], $existing);
-                $fa = $changes['fa'] ?? $existing['fa'] ?? [];
+                $original = $proposal = self::proposal($owner);
+                $previous = array_replace($existing, $proposal['translations'] ?? []);
+                $changes = Translations::prepare('designer', $data['translations'], $previous);
+                $fa = $changes['fa'] ?? $previous['fa'] ?? [];
                 $errors = [];
                 if (blank($fa['name'] ?? null)) {
                     $errors['translations.fa.name'] = 'A Persian display name is required.';
@@ -37,19 +39,32 @@ final class DesignerProfileEditor
                     throw ValidationException::withMessages($errors);
                 }
                 foreach ($changes as $code => &$row) {
-                    $before = $existing[$code] ?? [];
+                    $before = $previous[$code] ?? [];
                     if (blank($row['slug'] ?? null) && filled($row['name'] ?? null)) {
                         $slug = Translations::normalizeSlug($row['name']);
                         $row['slug'] = ($slug === '' ? 'designer' : mb_substr($slug, 0, 180)).'-'.$owner->id;
                     }
                     if (($row['name'] ?? null) !== ($before['name'] ?? null)
                         || ($row['description'] ?? null) !== ($before['description'] ?? null)) {
+                        if (filled($row['name'] ?? null)) {
+                            SellerRequests::checkName($owner, $row['name']);
+                        }
+                        if (mb_strlen(strip_tags($row['description'] ?? '')) > 300) {
+                            throw ValidationException::withMessages(["translations.$code.description" => 'max:300']);
+                        }
                         $row['status'] = 'draft';
                         $row['published_at'] = null;
+                        $proposal['translations'][$code] = $row;
                     }
                 }
                 unset($row);
-                Translations::save($request, $owner, 'designer', $changes, $existing);
+                if (isset($data['links']) && $data['links'] !== ($proposal['links'] ?? $owner->artist_links ?? [])) {
+                    $proposal['links'] = $data['links'];
+                }
+                if ($proposal !== $original) {
+                    self::submit($owner, $proposal);
+                }
+                $owner->guide_consent = $data['guide_consent'] ?? $owner->guide_consent ?? false;
                 $owner->phone = $data['phone'];
                 $owner->designer_profile_version++;
                 $owner->save();
@@ -93,6 +108,73 @@ final class DesignerProfileEditor
         });
 
         return $owner;
+    }
+
+    public static function proposal(User $owner): array
+    {
+        $json = DB::table('designer_profile_reviews')->where('id', $owner->id)->value('proposal');
+
+        return json_decode($json ?? '[]', true);
+    }
+
+    public static function submitAvatar(User $owner, ?int $avatar): void
+    {
+        $proposal = self::proposal($owner);
+        $proposal['avatar_id'] = $avatar;
+        self::submit($owner, $proposal);
+        $owner->designer_profile_version++;
+        $owner->save();
+    }
+
+    public static function submit(User $owner, array $proposal): void
+    {
+        DB::table('designer_profile_reviews')->updateOrInsert(['id' => $owner->id], [
+            'proposal' => json_encode($proposal, JSON_THROW_ON_ERROR),
+            'status' => 'pending', 'submitted_at' => now(),
+            'reviewer_id' => null, 'opened_at' => null, 'reason' => null,
+        ]);
+    }
+
+    public function decide(Request $request, int $id, array $data): void
+    {
+        DB::transaction(function () use ($request, $id, $data) {
+            $owner = User::query()->designers()->lockForUpdate()->findOrFail($id);
+            $queue = DB::table('designer_profile_reviews')->where('id', $id);
+            $review = $queue->first();
+            abort_unless($review?->status === 'pending' && $owner->designer_profile_version === (int) $data['version'], 409);
+            $approved = $data['action'] === 'approve';
+            if ($approved) {
+                $proposal = self::proposal($owner);
+                $existing = self::translations($owner);
+                $changes = Translations::prepare('designer', $proposal['translations'] ?? [], $existing);
+                foreach ($changes as $code => &$row) {
+                    SellerRequests::checkName($owner, $row['name']);
+                    $old = $existing[$code]['slug'] ?? null;
+                    $row['slug'] = DesignerSlugs::next($id, $old, $row['slug'], $row['name']);
+                    $row['status'] = 'published';
+                    $row['published_at'] = null;
+                    DesignerSlugs::remember($id, $code, $old, $row['slug']);
+                }
+                unset($row);
+                Translations::save($request, $owner, 'designer', $changes, $existing);
+                if (isset($changes['fa'])) {
+                    $owner->artist_key = SellerRequests::nameKey($changes['fa']['name']);
+                }
+                if (isset($proposal['links'])) {
+                    $owner->artist_links = $proposal['links'];
+                }
+                if (array_key_exists('avatar_id', $proposal)) {
+                    $owner->avatar_id = $proposal['avatar_id'];
+                }
+                $queue->delete();
+            } else {
+                $queue->update(['status' => 'changes', 'reason' => trim($data['reason'])]);
+            }
+            $owner->designer_profile_version++;
+            $owner->save();
+            \Modules\Users\Notifications\NoticePublisher::publish($owner, 'profile_review', ['status' => $approved
+                ? ['fa' => 'تأیید شد', 'en' => 'approved'] : ['fa' => 'نیاز به اصلاح', 'en' => 'changes needed']]);
+        });
     }
 
     private static function translations(User $owner): array

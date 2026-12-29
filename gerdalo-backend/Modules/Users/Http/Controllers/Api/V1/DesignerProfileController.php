@@ -18,7 +18,7 @@ final class DesignerProfileController extends Controller
 {
     public function own(Request $request): JsonResponse
     {
-        return $this->panelData((new DesignerProfileResource($request->user()))->resolve($request));
+        return $this->panelData((new DesignerProfileResource($request->user()->refresh()))->resolve($request));
     }
 
     public function updateOwn(UpdateOwnDesignerProfileRequest $request, DesignerProfileEditor $editor): JsonResponse
@@ -33,6 +33,39 @@ final class DesignerProfileController extends Controller
         $owner = $editor->updateByAdmin($request, $request->validated(), $id);
 
         return $this->panelData((new DesignerProfileResource($owner))->resolve($request));
+    }
+
+    public function template(int $model, int $index)
+    {
+        $area = \Modules\Catalog\Services\Orders\DesignJobs::areas($model)[$index] ?? null;
+        abort_unless($area, 404);
+        $width = $area['width_mm'];
+        $height = $area['height_mm'];
+        $margin = $area['safe_margin_mm'];
+        abort_if(min($width, $height) <= 2 * $margin || $margin < 0, 422);
+        $pdf = new \Mpdf\Mpdf(['format' => [$width, $height], 'margin_top' => 0, 'margin_bottom' => 0,
+            'margin_left' => 0, 'margin_right' => 0, 'orientation' => $width > $height ? 'L' : 'P']);
+        $pdf->SetLineWidth(0.2);
+        $pdf->Rect(0.1, 0.1, $width - 0.2, $height - 0.2);
+        $pdf->SetDrawColor(180, 0, 0);
+        $pdf->Rect($margin, $margin, $width - 2 * $margin, $height - 2 * $margin);
+
+        return response($pdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=template-$model-$index.pdf",
+        ]);
+    }
+
+    public function sales(Request $request, \Modules\Users\Services\StudioSales $sales): JsonResponse
+    {
+        $data = $request->validate([
+            'days' => 'sometimes|in:7,30,90,all,custom',
+            'start' => 'required_if:days,custom|date_format:Y-m-d|before_or_equal:end',
+            'end' => 'required_if:days,custom|date_format:Y-m-d|before_or_equal:today',
+            'group' => 'sometimes|in:day,month',
+        ]);
+
+        return $this->panelData($sales->report($request->user()->id, $data));
     }
 
     public function dashboard(Request $request): JsonResponse

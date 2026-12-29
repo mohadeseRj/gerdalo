@@ -70,6 +70,7 @@ final class StudioPublishing
                 ->map(fn ($row) => $this->prices->estimate($model, $row['variant'], $factor))->sortBy('unit')->first();
             $result[$model->id] = ['id' => $model->id, 'name' => $model->name, 'slug' => $model->slug, 'type' => $model->product_type,
                 'colors' => (object) $colors->filter()->all(), 'placement' => $placement, 'reason' => $reason,
+                'areas' => $areas[$model->id] ?? [],
                 'area' => $area ? (array) $area + ($model->raw_settings['area_details'][0] ?? []) : null,
                 'pixels' => $file?->only('width', 'height'),
                 'ppi' => $ppi ? floor($ppi) : null, 'estimate' => $prices];

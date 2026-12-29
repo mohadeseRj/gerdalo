@@ -3,7 +3,7 @@ import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/ma
 import apiClient from '@/lib/api-client';
 import { hasPermission } from '@/lib/permissions';
 import { useAuth } from '@/contexts/AuthContext';
-import { adminEndpoint, auth, type GuideText } from '@/services/sellerService';
+import { adminEndpoint, auth, type GuideText, type Lesson } from '@/services/sellerService';
 import fa from '@/dictionaries/fa/common.json';
 import en from '@/dictionaries/en/common.json';
 
@@ -49,7 +49,7 @@ export default function SellerGuideAdmin() {
     } catch { setMessage('ثبت انجام نشد. متن‌ها و مبلغ را بررسی کنید.'); }
     finally { setBusy(false); }
   }
-  function field(key: keyof GuideText, label: string, index?: number) {
+  function field(key: Exclude<keyof GuideText, "lessons">, label: string, index?: number) {
     if (!values) return null;
     return <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} key={key + String(index)}>
       {(['fa', 'en'] as const).map(lang => {
@@ -76,9 +76,26 @@ export default function SellerGuideAdmin() {
           {field('title', 'عنوان')}{field('intro', 'معرفی')}
           {Object.entries(groups).map(([key, title]) => <Box key={key}>
             <Typography variant="h6">{title}</Typography>
-            <Stack gap={1}>{values.fa[key as keyof typeof groups].map((_, i) => field(key as keyof GuideText, title, i))}</Stack>
+            <Stack gap={1}>{values.fa[key as keyof typeof groups].map((_, i) => field(key as keyof typeof groups, title, i))}</Stack>
           </Box>)}
           {field('terms', 'قوانین')}
+          <Typography variant="h6">آموزش استودیو</Typography>
+          {(['fa', 'en'] as const).map(lang => {
+            const lessons = values[lang].lessons ?? [];
+            const update = (next: Lesson[]) => setValues({ ...values, [lang]: { ...values[lang], lessons: next } });
+            return <Stack key={lang} spacing={2}>
+              <Typography>{lang === 'fa' ? 'فارسی' : 'انگلیسی'}</Typography>
+              {lessons.map((lesson, index) => <Stack key={index} spacing={1}>
+                {(['title', 'description', 'url'] as const).map(key => preview
+                  ? <Typography key={key}>{lesson[key]}</Typography>
+                  : <TextField key={key} label={{ title: 'عنوان', description: 'توضیح', url: 'لینک ویدئو یا آموزش' }[key]}
+                    multiline={key === 'description'} value={lesson[key]} onChange={event =>
+                      update(lessons.map((row, i) => i === index ? { ...row, [key]: event.target.value } : row))} />)}
+                {!preview && <Button onClick={() => update(lessons.filter((_, i) => i !== index))}>حذف آموزش</Button>}
+              </Stack>)}
+              {!preview && <Button disabled={lessons.length >= 50} onClick={() => update([...lessons, { title: '', description: '', url: '' }])}>افزودن آموزش</Button>}
+            </Stack>;
+          })}
           <Stack direction="row" gap={1}>
             <Button onClick={() => setPreview(!preview)}>{preview ? 'ویرایش' : 'پیش‌نمایش'}</Button>
             <Button disabled={busy} onClick={() => void send(false)}>ذخیرهٔ پیش‌نویس</Button>

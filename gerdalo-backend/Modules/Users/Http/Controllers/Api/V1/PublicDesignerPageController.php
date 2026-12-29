@@ -31,6 +31,9 @@ final class PublicDesignerPageController
         }
         $id = (int) $profile->id;
         $tag = $this->showcase->tag($id, $data['tag'] ?? null);
+        $day = now('Asia/Tehran')->toDateString();
+        DB::table('designer_profile_views')->insertOrIgnore(['designer_id' => $id, 'day' => $day, 'views' => 0]);
+        DB::table('designer_profile_views')->where('designer_id', $id)->where('day', $day)->increment('views');
         $totals = $this->showcase->counts($locale, $id);
         $collections = $this->showcase->collections($locale, $id);
         $avatar = (new User(['avatar_id' => $profile->avatar_id]))->getAvatarForApi();
@@ -80,6 +83,9 @@ final class PublicDesignerPageController
         ]);
         $id = (int) $this->designer($locale, $slug)->id;
         $tag = $this->showcase->tag($id, $data['tag'] ?? null);
+        $day = now('Asia/Tehran')->toDateString();
+        DB::table('designer_profile_views')->insertOrIgnore(['designer_id' => $id, 'day' => $day, 'views' => 0]);
+        DB::table('designer_profile_views')->where('designer_id', $id)->where('day', $day)->increment('views');
 
         return $this->reply($this->showcase->works($locale, $id, $data['tab'], $data['sort'] ?? 'newest',
             $data['category'] ?? null, (int) ($data['page'] ?? 1), $tag['products'] ?? null));

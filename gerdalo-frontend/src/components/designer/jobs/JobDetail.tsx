@@ -1,6 +1,7 @@
 'use client';
 
 import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import { notFound } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 import AuthImage from '@/components/common/AuthImage';
@@ -8,6 +9,7 @@ import { Link } from '@/i18n/routing';
 import { ApiError } from '@/lib/api-client';
 import { studioJobs, studioPath, type StudioJobDetail } from '@/services/designJobService';
 import { useJobFormat } from './useJobFormat';
+import PrintTemplate from '../PrintTemplate';
 import VersionForm from './VersionForm';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
@@ -54,7 +56,7 @@ export default function JobDetail({ id }: { id: number }) {
     }
   }
 
-  if (failed === 'missing') return <Alert severity="info" action={<Button component={Link} href="/studio/jobs/">{t('back')}</Button>}>{t('missing')}</Alert>;
+  if (failed === 'missing') notFound();
   if (!job) return failed ? <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button>}>{t('loadError')}</Alert>
     : <LinearProgress aria-label={t('loading')} />;
   const working = job.status === 'designing' || job.status === 'changes';
@@ -91,6 +93,7 @@ export default function JobDetail({ id }: { id: number }) {
         {[job.product, item.color, item.size].filter(Boolean).map(isolate).join(' · ')} · {t('quantity', { count: format.number(item.quantity) })}
       </Typography>)}
       <Typography variant="body2" fontWeight={700}>{t('places')}</Typography>
+      {job.model_id && job.places.map(place => <PrintTemplate key={place.index} model={job.model_id!} area={place} index={place.index} />)}
       {job.places.map(place => <Typography key={place.index} variant="body2">
         {t('placeSize', { place: isolate(place.name), width: format.number(place.width_mm / 10), height: format.number(place.height_mm / 10) })}
       </Typography>)}

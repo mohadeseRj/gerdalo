@@ -11,7 +11,10 @@ export default function WorkList({ admin = false }: { admin?: boolean }) {
   const t = useTranslations('studio');
   const fmt = useFormatter();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => {
+    const filter = !admin && typeof window !== 'undefined' ? new URLSearchParams(location.search).get('status') : null;
+    return filter && states.includes(filter) ? filter : '';
+  });
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [data, setData] = useState<List>();

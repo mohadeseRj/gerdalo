@@ -87,6 +87,10 @@ class DesignerProfileTest extends TestCase
             ->assertJsonPath('data.translations.en.slug', 'english-name-'.$one->id)
             ->assertJsonPath('data.translations.en.status', 'draft')
             ->assertJsonPath('data.phone', '09123456781')->assertJsonPath('data.version', 2);
+        $this->admin(['panel.reviews.view']);
+        $this->getJson('/api/v1/admin/reviews/profile/'.$one->id)->assertOk()
+            ->assertJsonPath('proposed.names.fa', 'نام فارسی')->assertJsonPath('proposed.names.en', 'English name');
+        $this->actingAs($one, 'api');
         $this->getJson('/api/v1/designers/'.$response->json('data.translations.fa.slug'))->assertNotFound();
         $this->putJson(self::API.'/profile', $request)->assertConflict();
         $this->assertSame('09123456780', $two->fresh()->phone);
@@ -139,7 +143,7 @@ class DesignerProfileTest extends TestCase
         $this->getJson('/api/v1/designers/en-author?locale=en')->assertNotFound();
     }
 
-    public function test_admin_edits_and_publishes_languages_separately_and_self_edit_withdraws_only_changed_language(): void
+    public function test_admin_edits_and_publishes_languages_separately_and_self_edit_keeps_live_language_until_review(): void
     {
         $owner = $this->user('studio');
         $this->translation($owner, 'fa', 'persian-profile');
@@ -164,8 +168,53 @@ class DesignerProfileTest extends TestCase
             'version' => 3, 'phone' => null, 'translations' => ['fa' => ['name' => 'نام تازه']],
         ])->assertOk()->assertJsonPath('data.translations.fa.status', 'draft')
             ->assertJsonPath('data.translations.en.status', 'published');
-        $this->getJson('/api/v1/designers/persian-profile')->assertNotFound();
+        $this->getJson('/api/v1/designers/persian-profile')->assertOk()
+            ->assertJsonPath('data.profile.name', 'Persian-profile');
         $this->getJson('/api/v1/designers/english-profile?locale=en')->assertOk();
+    }
+
+    public function test_profile_edit_keeps_the_approved_biography_and_links_live_until_approval(): void
+    {
+        $owner = $this->user('author');
+        $this->translation($owner, 'fa', 'public-author');
+        $owner->forceFill(['artist_links' => ['https://example.test/old']])->save();
+        $this->actingAs($owner, 'api')->putJson(self::API.'/profile', [
+            'version' => 1, 'phone' => null, 'translations' => ['fa' => ['description' => '<p>معرفی تازه</p>']],
+            'links' => ['https://example.test/new'],
+        ])->assertOk()->assertJsonPath('data.review', 'pending')->assertJsonPath('data.published_slug', 'public-author');
+        $this->getJson('/api/v1/designers/public-author')->assertOk()
+            ->assertJsonPath('data.profile.description', '<p>Bio with <strong>formatting</strong></p>')
+            ->assertJsonPath('data.profile.links.0', 'https://example.test/old');
+        $this->admin(['panel.reviews.view', 'panel.reviews.approve']);
+        $this->postJson('/api/v1/admin/reviews/profile/'.$owner->id, ['action' => 'approve', 'version' => 2])->assertOk();
+        $this->getJson('/api/v1/designers/public-author')->assertOk()
+            ->assertJsonPath('data.profile.description', '<p>معرفی تازه</p>')
+            ->assertJsonPath('data.profile.links.0', 'https://example.test/new');
+    }
+
+    public function test_studio_queue_reviews_profiles_and_refuses_a_stale_decision(): void
+    {
+        $owner = $this->user('review');
+        $this->translation($owner, 'fa', 'persian-profile');
+        $this->actingAs($owner, 'api')->putJson(self::API.'/profile', [
+            'version' => 1, 'phone' => null, 'translations' => ['fa' => ['name' => 'نام تازه']],
+        ])->assertOk();
+        $admin = $this->admin(['panel.reviews.view', 'panel.reviews.approve']);
+
+        $queue = '/api/v1/admin/reviews/profile/'.$owner->id;
+        $this->getJson('/api/v1/admin/reviews/studio')->assertOk()->assertJsonPath('data.0.kind', 'profile');
+        $this->getJson($queue)->assertOk()->assertJsonPath('proposed.names.fa', 'نام تازه')
+            ->assertJsonPath('published.names.fa', 'Persian-profile');
+        $this->postJson($queue, ['action' => 'changes', 'version' => 2])->assertUnprocessable();
+        $this->postJson($queue, ['action' => 'changes', 'version' => 2, 'reason' => 'اصلاح نام'])->assertOk();
+        $this->getJson('/api/v1/designers/persian-profile')->assertOk();
+        $this->actingAs($owner, 'api')->putJson(self::API.'/profile', [
+            'version' => 3, 'phone' => null, 'translations' => ['fa' => ['name' => 'نام اصلاح‌شده']],
+        ])->assertOk();
+        $this->actingAs($admin, 'api')->postJson($queue, ['action' => 'approve', 'version' => 2])->assertConflict();
+        $this->postJson($queue, ['action' => 'approve', 'version' => 4])->assertOk();
+        $this->getJson('/api/v1/designers/persian-profile')->assertOk()
+            ->assertJsonPath('data.profile.name', 'نام اصلاح‌شده');
     }
 
     public function test_dashboard_counts_only_owned_visible_products_and_catalog_admin_can_filter_by_owner(): void
@@ -202,10 +251,12 @@ class DesignerProfileTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('avatar');
         $this->postJson('/api/fa/v1/users/avatar', ['avatar' => UploadedFile::fake()->image('avatar.png', 150, 150), 'user_id' => $two->id])
             ->assertCreated()->assertJsonPath('data.avatar.width', 400);
-        $this->assertNotNull($one->fresh()->avatar_id);
+        $this->assertNull($one->fresh()->avatar_id);
+        $this->assertDatabaseHas('designer_profile_reviews', ['id' => $one->id, 'status' => 'pending']);
         $this->assertNull($two->fresh()->avatar_id);
         $this->getJson(self::API.'/profile')->assertOk()->assertJsonPath('data.avatar.width', 400);
         $this->deleteJson('/api/fa/v1/users/avatar')->assertOk();
+        $this->getJson(self::API.'/profile')->assertOk()->assertJsonPath('data.avatar', null);
         $this->assertNull($one->fresh()->avatar_id);
 
         $this->postJson('/api/fa/v1/auth/password/request-code')->assertOk();

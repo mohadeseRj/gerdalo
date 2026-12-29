@@ -11,7 +11,7 @@ export type JobCard = {
   deadline: string | null; changes: boolean; questions: number;
 };
 
-export type Area = { index: number; name: string; width_mm: number; height_mm: number };
+export type Area = { safe_margin_mm: number; index: number; name: string; width_mm: number; height_mm: number };
 export type Assignment = {
   id: number; designer_id: number; designer: string; fee: number | null; status: string; reason: string | null; accepted: boolean;
   deadline: string; answer_due: string; created_at: string;
@@ -44,6 +44,7 @@ export type StudioJob = {
   deadline: string; answer_due: string; fee: number | null;
 };
 export type StudioJobDetail = StudioJob & {
+  model_id?: number;
   brief?: string | null;
   items?: { color: string | null; size: string | null; quantity: number }[];
   places?: Area[];

@@ -3,7 +3,8 @@ import { authService } from './auth.service';
 import type { DesignerCard } from './designerDirectoryService';
 import type { DesignerStatus } from './designerService';
 
-export type GuideText = { title: string; intro: string; steps: string[]; benefits: string[]; questions: string[]; answers: string[]; terms?: string };
+export type Lesson = { title: string; description: string; url: string };
+export type GuideText = { lessons?: Lesson[]; title: string; intro: string; steps: string[]; benefits: string[]; questions: string[]; answers: string[]; terms?: string };
 export type Guide = {
   guide: GuideText | null; version: number; terms: string | null; fee: number; translated: boolean;
   cards: (DesignerCard & { specialties?: string[] })[];

@@ -50,6 +50,11 @@ export type DesignerProfile = {
   version: number;
   phone: string | null;
   avatar: DesignerAvatar | null;
+  review?: "pending" | "changes" | null;
+  reason?: string | null;
+  published_slug?: string | null;
+  links?: string[];
+  guide_consent?: boolean;
   translations: Translations;
 };
 

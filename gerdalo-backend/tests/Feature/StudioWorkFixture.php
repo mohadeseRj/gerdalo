@@ -24,6 +24,7 @@ abstract class StudioWorkFixture extends TestCase
     protected User $admin;
     protected User $owner;
     protected array $draft;
+    protected array $rawInputs;
 
     protected function setUp(): void
     {
@@ -43,7 +44,7 @@ abstract class StudioWorkFixture extends TestCase
             $url = '/api/v1/admin/catalog/raw-products';
             $photo = $this->post($url.'/media', ['kind' => 'photo', 'file' => UploadedFile::fake()->image("$name.png", 100, 100)],
                 ['Accept' => 'application/json'])->assertCreated()->json('id');
-            $id = $this->postJson($url, ['category_id' => $category->id, 'product_type' => 'mug', 'status' => 'published',
+            $input = ['category_id' => $category->id, 'product_type' => 'mug', 'status' => 'published',
                 'translations' => ['fa' => ['name' => $name, 'description' => 'For print']],
                 'color_keys' => ['red'], 'size_keys' => ['m'], 'options' => [],
                 'print_areas' => [['name' => 'Front', 'width_mm' => 100, 'height_mm' => 100, 'safe_margin_mm' => 0,
@@ -53,7 +54,9 @@ abstract class StudioWorkFixture extends TestCase
                 'prices' => ['production' => [['from' => 1, 'amount' => 1000]], 'design' => [['from' => 1, 'amount' => 500]],
                     'platform' => [['from' => 1, 'amount' => 100]], 'packaging' => [['from' => 1, 'amount' => 20]],
                     'factor' => 100, 'include_print' => false, 'rate' => 0, 'additions' => []],
-            ])->assertCreated()->json('id');
+            ];
+            $id = $this->postJson($url, $input)->assertCreated()->json('id');
+            $this->rawInputs[$id] = $input;
             $models[$id] = ['colors' => ['red'], 'cover' => 'red', 'scale' => 100, 'x' => 50, 'y' => 50];
         }
         $this->owner = $this->panelAccount(acceptedTerms: true);

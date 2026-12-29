@@ -78,7 +78,7 @@ final class DesignJobs
         return DB::table('catalog_model_print_areas')->where('product_model_id', $model)->orderBy('position')->get()
             ->values()->map(fn ($area, $index) => [
                 'index' => $index, 'name' => $area->name,
-                'width_mm' => (float) $area->width_mm, 'height_mm' => (float) $area->height_mm,
+                'safe_margin_mm' => (float) $area->safe_margin_mm, 'width_mm' => (float) $area->width_mm, 'height_mm' => (float) $area->height_mm,
             ])->all();
     }
 

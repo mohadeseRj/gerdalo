@@ -45,8 +45,10 @@ class UserAvatarRepo
 
             DB::beginTransaction();
             try {
+                $user = User::lockForUpdate()->findOrFail($user->id);
+                $review = $user->isDesigner();
                 // Delete old avatar if exists
-                if ($user->avatar_id) {
+                if (!$review && $user->avatar_id) {
                     $oldAvatar = Media::find($user->avatar_id);
                     if ($oldAvatar) {
                         // Force delete to remove file from storage
@@ -76,7 +78,11 @@ class UserAvatarRepo
                 ]);
 
                 // Update user's avatar_id
-                $user->update(['avatar_id' => $avatar->id]);
+                if ($review) {
+                    \Modules\Users\Services\DesignerProfileEditor::submitAvatar($user, $avatar->id);
+                } else {
+                    $user->update(['avatar_id' => $avatar->id]);
+                }
 
                 DB::commit();
 
@@ -188,12 +194,20 @@ class UserAvatarRepo
             /** @var User $user */
             $user = Auth::user();
 
-            if (!$user->avatar_id) {
+            $proposal = $user->isDesigner() ? \Modules\Users\Services\DesignerProfileEditor::proposal($user) : [];
+            if (!$user->avatar_id && empty($proposal['avatar_id'])) {
                 return $this->errorResponse('NO_AVATAR_TO_DELETE', 'No avatar to delete.', 400);
             }
 
             DB::beginTransaction();
             try {
+                $user = User::lockForUpdate()->findOrFail($user->id);
+                if ($user->isDesigner()) {
+                    \Modules\Users\Services\DesignerProfileEditor::submitAvatar($user, null);
+                    DB::commit();
+
+                    return $this->successResponse(null, 'AVATAR_DELETED', 'Avatar removal submitted for review.');
+                }
                 $avatar = Media::find($user->avatar_id);
 
                 // Update user to remove avatar reference

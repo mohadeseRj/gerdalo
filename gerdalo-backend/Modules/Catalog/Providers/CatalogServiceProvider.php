@@ -399,9 +399,10 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware([...$admin, 'permission:panel.reviews.view'])->prefix('api/v1/admin/reviews')
             ->controller(\Modules\Catalog\Http\Controllers\ReviewQueueController::class)->group(function () {
                 Route::get('images/{id}/{image}', 'image')->whereNumber('id')->whereUuid('image');
-                Route::get('{kind}', 'index')->whereIn('kind', ['review', 'question', 'collection']);
-                Route::get('{kind}/{id}', 'show')->whereIn('kind', ['review', 'question', 'collection'])->whereNumber('id');
-                Route::post('{kind}/{id}', 'decide')->whereIn('kind', ['review', 'question', 'collection'])->whereNumber('id')
+                Route::get('studio', 'studio');
+                Route::get('{kind}', 'index')->whereIn('kind', ['review', 'question', 'collection', 'profile']);
+                Route::get('{kind}/{id}', 'show')->whereIn('kind', ['review', 'question', 'collection', 'profile'])->whereNumber('id');
+                Route::post('{kind}/{id}', 'decide')->whereIn('kind', ['review', 'question', 'collection', 'profile'])->whereNumber('id')
                     ->middleware('permission:panel.reviews.approve');
             });
         Route::middleware(['api', 'throttle:60,1,header-search'])->get('/api/v1/search-suggestions',

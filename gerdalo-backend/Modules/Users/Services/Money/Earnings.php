@@ -119,6 +119,10 @@ final class Earnings
                 'created_at' => now(),
             ]);
             Ledger::post($item['designer'], 'sale', ['pending' => $item['share']], ['earning_id' => $id, 'entry_key' => "sale:$id"]);
+            $designer = \Modules\Users\Models\User::find($item['designer']);
+            if ($designer) {
+                NoticePublisher::publish($designer, 'daily_sales', ['amount' => $item['share'], 'count' => $item['quantity']]);
+            }
             if ($reasons && !$told) {
                 $told = true;
                 DB::afterCommit(fn () => rescue(fn () => NoticePublisher::admins('admin_hold', ['order' => $order->id])));

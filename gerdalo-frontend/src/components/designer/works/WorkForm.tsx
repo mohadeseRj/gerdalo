@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, LinearProgress, MenuItem, Paper, Slider, Stack, TextField, Typography } from '@mui/material';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
+import { notFound, useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import { ApiError } from '@/lib/api-client';
 import { uploadDesign } from '@/services/designerWorkflowService';
 import { call, initial, options, queue, studio, type Detail, type Draft, type Model, type Options, type Partner, type Placement, type Work } from '@/services/studioWorks';
+import PrintTemplate from '../PrintTemplate';
 import Preview from './Preview';
 import ResponseEstimate from './ResponseEstimate';
 
@@ -34,7 +35,9 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
   const [dirty, setDirty] = useState(false);
   const [editing, setEditing] = useState<number>();
   const [ready, setReady] = useState(!id && !project);
+  const [retryFile, setRetryFile] = useState<File>();
   const [fileName, setFileName] = useState('');
+  const [missing, setMissing] = useState(false);
   const [reload, setReload] = useState(0);
   const [tagText, setTagText] = useState('');
   const lock = useRef(false);
@@ -56,7 +59,11 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
         setPartners(data.work.partners ?? []);
         setFileName(data.file?.original_name ?? '');
         setReady(true);
-      }).catch(() => { if (!signal.aborted) setError('error'); });
+      }).catch(failure => {
+        if (signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 404) setMissing(true);
+        else setError('error');
+      });
     } else if (project) {
       call<{ file: number; name: string; source?: number }>(studio + '/import/' + project, {}, 'POST', signal).then(data => {
         setDraft({ ...initial, ...data });
@@ -123,12 +130,15 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
   async function upload(file: File) {
     const type = models?.models.find(m => m.type)?.type ?? models?.upload_type;
     if (!type) { setError('unavailable'); return; }
+    setRetryFile(undefined);
+    setError('');
     setProgress(0);
     try {
       const result = await uploadDesign(file, type, null, setProgress, new AbortController().signal, false, brand ? endpoint + '/upload' : undefined);
       setFileName(result.original_name);
       change({ file: result.id, rights: false, matches: false });
     } catch (failure) {
+      setRetryFile(file);
       setError(failure instanceof ApiError && failure.errors?.file?.[0] === 'design.exclusive' ? 'exclusiveArt' : 'uploadError');
     } finally { setProgress(undefined); }
   }
@@ -148,6 +158,7 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
     if (step === 3 && weight <= 0) return setError('shares');
     change({ step: step + 1 });
   }
+  if (missing) notFound();
   if (!ready || !models) return error ? <Alert severity="error" action={<Button onClick={() => setReload(n => n + 1)}>{t('retry')}</Button>}>{t(error)}</Alert> : <LinearProgress />;
   const disabled = readOnly || progress != null;
   const check = (key: 'auto' | 'custom' | 'rights' | 'matches') => <FormControlLabel label={t(key)} control={
@@ -163,7 +174,8 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
     {work?.issues && Object.entries(work.issues).map(([id, issue]) => <Alert key={id} severity="warning">
       {models.models.find(m => m.id === Number(id))?.name} · {issue}</Alert>)}
     {!models.terms && <Alert severity="warning" action={<Button component={Link} href="/studio/terms/">{t('terms')}</Button>}>{t('termsNeeded')}</Alert>}
-    {error && <Alert severity="error" action={<Button onClick={() => { setError(''); setReload(n => n + 1); }}>{t('retry')}</Button>}>{t(error)}</Alert>}
+    {error && <Alert severity="error" action={<Button onClick={() => { if (retryFile) void upload(retryFile);
+      else { setError(''); setReload(n => n + 1); } }}>{t('retry')}</Button>}>{t(error)}</Alert>}
     <Stack direction="row" gap={1} flexWrap="wrap">
       {steps.map((key, index) => <Button key={key} variant={index + 1 === step ? 'contained' : 'outlined'}
         disabled={!readOnly && index + 1 > step} onClick={() => readOnly ? setDraft({ ...draft, step: index + 1 }) : change({ step: index + 1 })}>
@@ -238,6 +250,8 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
             {step === 2 ? <FormControlLabel label={model.name} control={<Checkbox checked={!!choice}
               disabled={disabled || (!!model.reason && !choice)} onChange={e => select(model, e.target.checked)} />} />
               : <Typography fontWeight={700}>{model.name}</Typography>}
+            {step === 2 && !brand && model.areas?.map((area, index) =>
+              <PrintTemplate key={index} model={model.id} area={area} index={index} />)}
             <Preview model={model} file={draft.file} choice={choice} admin={brand}
               adjust={!disabled && step === 2 && editing === model.id ? data => update(model, data) : undefined} />
             {model.ppi && <Typography>{fmt.number(model.ppi)} PPI</Typography>}

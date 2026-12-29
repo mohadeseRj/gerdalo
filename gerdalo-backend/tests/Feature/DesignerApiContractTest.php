@@ -29,6 +29,8 @@ final class DesignerApiContractTest extends TestCase
         $expected = [
             'POST auth/login' => 'throttle:12,1,designer-login',
             'GET|HEAD dashboard' => null,
+            'GET|HEAD sales' => null,
+            'GET|HEAD templates/{model}/{index}' => null,
             'GET|HEAD designs' => null,
             'POST designs' => 'throttle:10,1,designer-upload',
             'GET|HEAD designs/{design}' => null,

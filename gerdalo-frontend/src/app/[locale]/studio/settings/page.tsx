@@ -22,7 +22,7 @@ export default async function Page() {
     <Stack spacing={2}>
       <PanelBreadcrumb title={t("settings")} heading="h1"
         items={[{ href: "/studio/", label: t("dashboard"), home: true }, { label: t("settings") }]} />
-      <PanelFormCard><DesignerProfileForm initial={data} languages={languages} /></PanelFormCard>
+      <PanelFormCard><DesignerProfileForm key={data.version} initial={data} languages={languages} /></PanelFormCard>
       <PanelFormCard><AcceptsToggle /></PanelFormCard>
       <PanelFormCard><DesignerAvatarForm initial={data.avatar} /></PanelFormCard>
       <PanelFormCard><DesignerPasswordForm /></PanelFormCard>
