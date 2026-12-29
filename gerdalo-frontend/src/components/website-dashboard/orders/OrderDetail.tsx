@@ -13,6 +13,7 @@ import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { designBlob } from "@/services/designerWorkflowService";
 import { normalizeNumber } from "@/lib/marketplace-format";
+import PaymentLinkBox from "./PaymentLinkBox";
 import { date, day, endpoint, failure, nextActions, number, plain, statuses } from "./shared";
 
 const REASONS = ["نوشته بیرون از کادر است", "کیفیت تصویر برای چاپ کافی نیست", "طرح بخشی از محل چاپ را می‌پوشاند", "محتوای طرح قابل چاپ نیست"];
@@ -20,7 +21,7 @@ const EVENTS: Record<string, string> = {
   start: "شروع بررسی", approve: "تأیید برای چاپ", revise: "نیاز به اصلاح طرح", ship: "ثبت ارسال", deliver: "ثبت تحویل",
   back: "برگشت وضعیت", cancel: "لغو سفارش", revised: "ارسال دوبارهٔ طرح توسط مشتری", refunded: "ثبت بازگشت وجه", received: "مشتری تحویل را تأیید کرد", not_received: "مشتری گفت بسته نرسیده",
   unanswered: "پرسش تحویل بی‌پاسخ ماند", follow_up: "نتیجهٔ پیگیری", note: "یادداشت", printer: "تغییر چاپخانه",
-  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک",
+  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک", manual: "ثبت دستی سفارش",
 };
 const attempts: Record<string, string> = {
   open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
@@ -35,7 +36,7 @@ type Page = { page: number; name: string; width_cm: number; height_cm: number };
 type Data = {
   id: number; status: string; total: number; created_at: string; paid_at: string | null; revision_reason: string | null;
   tracking: string | null; shipped_at: string | null; delivered_at: string | null; follow_up: boolean; delivery_answer: string | null;
-  slot_full: boolean; has_design: boolean;
+  slot_full: boolean; has_design: boolean; manual: boolean; link: { url: string; expires_at: string } | null;
   lines: { id: number; label: { name: string; color?: string | null; size?: string | null; model?: string | null }; image: string | null;
     quantity: number; unit: number; original: number; total: number; kind: string; model_name: string | null; pages: Page[] | null }[];
   buyer: { id: number; name: string; phone: string | null };
@@ -163,6 +164,7 @@ export default function OrderDetail({ id }: { id: number }) {
           <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
             <Chip label={statuses[data.status] ?? data.status} />
             <Typography variant="body2" color="text.secondary">ثبت {date(data.created_at)}</Typography>
+            {data.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
           </Stack>
         </Box>
         <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
@@ -175,6 +177,7 @@ export default function OrderDetail({ id }: { id: number }) {
             <Button color="error" disabled={busy} onClick={() => setCancel({ reason: "", restock: false })}>لغو سفارش</Button>}
         </Stack>
       </Stack>
+      {data.link && <Box sx={{ mt: 2 }}><PaymentLinkBox url={data.link.url} expires={data.link.expires_at} total={data.total} /></Box>}
       {data.status === "needs_revision" && <Alert severity="info" sx={{ mt: 2 }}>در انتظار اصلاح مشتری. دلیل: {data.revision_reason}</Alert>}
       {data.slot_full && <Alert severity="warning" sx={{ mt: 2 }}>بازهٔ پیک این سفارش پر شده است. با مشتری هماهنگ کنید و زمان تازه را در «ارسال» ثبت کنید.</Alert>}
       {data.follow_up && <Alert severity="warning" sx={{ mt: 2 }}>

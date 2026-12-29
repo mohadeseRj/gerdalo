@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Orders\ManualOrders;
 use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderConflict;
 use Modules\Catalog\Services\Orders\OrderMoney;
@@ -92,6 +93,7 @@ final class OrderPanelController
                     'name' => json_decode($line->label, true)['fa']['name'] ?? '', 'quantity' => (int) $line->quantity,
                 ])->values(),
                 'urgent' => (bool) $row->urgent,
+                'manual' => (bool) $row->manual,
                 'late' => in_array($row->status, self::WAITING, true) && $row->due_date && substr($row->due_date, 0, 10) < $today,
                 'slot_full' => $row->problem === 'slot' && in_array($row->status, self::WAITING, true),
                 'follow_up' => $row->follow_up === 'open', 'printer' => $row->printer, 'tracking' => $row->tracking_code,
@@ -136,6 +138,11 @@ final class OrderPanelController
             'revision_reason' => $row->revision_reason, 'tracking' => $row->tracking_code,
             'shipped_at' => $this->time($row->shipped_at), 'delivered_at' => $this->time($row->delivered_at),
             'follow_up' => $row->follow_up === 'open', 'delivery_answer' => $row->delivery_answer,
+            'manual' => $row->manual,
+            // Shown again for sending; opening or copying it never moves the deadline (F-380).
+            'link' => $row->manual && $row->status === 'pending_payment' && $row->reserved_until?->isFuture()
+                && $request->user()->can('panel.orders.create')
+                ? ['url' => ManualOrders::link($row), 'expires_at' => $row->reserved_until->toIso8601ZuluString()] : null,
             'slot_full' => $row->problem === 'slot' && in_array($row->status, self::WAITING, true),
             'has_design' => $lines->contains(fn ($line) => $line->project_id !== null),
             'lines' => $lines->map(fn ($line) => [
@@ -445,7 +452,7 @@ final class OrderPanelController
     {
         $user = $request->user();
 
-        return ['update' => $user->can('panel.orders.update'), 'approve' => $user->can('panel.orders.approve'),
+        return ['create' => $user->can('panel.orders.create'), 'update' => $user->can('panel.orders.update'), 'approve' => $user->can('panel.orders.approve'),
             'export' => $user->can('panel.orders.export'), 'refund' => $user->can('panel.payments.approve')];
     }
 

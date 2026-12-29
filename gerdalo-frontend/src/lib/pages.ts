@@ -31,6 +31,7 @@ export const PageUrls = {
     Payments: "/grdl-pnl/payments/",
     Orders: "/grdl-pnl/orders/",
     Printers: "/grdl-pnl/orders/printers/",
+    OrderNew: "/grdl-pnl/orders/new/",
     DiscountCodes: "/grdl-pnl/discount-codes/",
     SEOSettings: "/grdl-pnl/seo/settings/",
     CatalogCategories: "/grdl-pnl/catalog/categories/",

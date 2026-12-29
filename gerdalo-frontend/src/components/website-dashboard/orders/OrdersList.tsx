@@ -17,12 +17,12 @@ import { date, endpoint, failure, number, plain, statuses } from "./shared";
 type Row = {
   id: number; status: string; total: number; buyer: string; created_at: string;
   images: { url: string | null; name: string; quantity: number }[];
-  urgent: boolean; late: boolean; slot_full: boolean; follow_up: boolean; printer: string | null; tracking: string | null;
+  urgent: boolean; manual: boolean; late: boolean; slot_full: boolean; follow_up: boolean; printer: string | null; tracking: string | null;
 };
 type Data = {
   data: Row[]; current_page: number; last_page: number; total: number;
   attention: { slot: number; follow_up: number; review: number };
-  can: { update: boolean; approve: boolean };
+  can: { create: boolean; update: boolean; approve: boolean };
 };
 
 const EMPTY = { status: "", type: "", from: "", to: "", number: "", urgent: false, late: false, slot: false, follow_up: false };
@@ -91,7 +91,10 @@ export default function OrdersList() {
     control={<Checkbox checked={filters[key]} onChange={(_, checked) => filter({ [key]: checked })} />} />;
 
   return <Stack spacing={3}>
-    <Button component={Link} href={PageUrls.WebsiteDashboard.Printers} variant="outlined" sx={{ alignSelf: "flex-start" }}>چاپخانه‌ها</Button>
+    <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
+      {data.can.create && <Button component={Link} href={PageUrls.WebsiteDashboard.OrderNew} variant="contained">ثبت دستی</Button>}
+      <Button component={Link} href={PageUrls.WebsiteDashboard.Printers} variant="outlined">چاپخانه‌ها</Button>
+    </Stack>
     {data.attention.slot > 0 && <Alert severity="warning" action={<Button onClick={() => filter({ ...EMPTY, slot: true })}>دیدن</Button>}>
       بازهٔ پیک {number.format(data.attention.slot)} سفارش پر شده است. برای زمان تازه با مشتری هماهنگ کنید.
     </Alert>}
@@ -156,6 +159,7 @@ export default function OrdersList() {
                 <Stack spacing={0.5} alignItems="flex-start">
                   <Typography variant="body2">{statuses[row.status] ?? row.status}</Typography>
                   {row.urgent && <Chip size="small" color="error" label="فوری" />}
+                  {row.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
                   {row.late && <Chip size="small" color="error" variant="outlined" label="دیرشده" />}
                   {row.slot_full && <Chip size="small" color="warning" label="بازهٔ پیک پر شده" />}
                   {row.follow_up && <Chip size="small" color="info" label="پیگیری تحویل" />}

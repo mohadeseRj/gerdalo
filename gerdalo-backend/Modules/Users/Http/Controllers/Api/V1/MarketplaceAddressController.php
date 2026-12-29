@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Modules\Users\Models\MarketplaceAddress;
 use Modules\Users\Models\User;
+use Modules\Users\Support\AddressInput;
 use Modules\Users\Support\IranAddressLocations;
 use Modules\Users\Support\MarketplaceIdentity;
 
@@ -31,50 +32,15 @@ final class MarketplaceAddressController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(Request $request, IranAddressLocations $locations, ?int $address = null): JsonResponse
+    public function store(Request $request, AddressInput $input, ?int $address = null): JsonResponse
     {
-        \App\Support\InputText::normalizeNumbers($request, 'national_id', 'postal_code', 'recipient_phone');
-        foreach (['address_line', 'recipient_name', 'first_name', 'last_name', 'plate', 'unit'] as $field) {
+        \App\Support\InputText::normalizeNumbers($request, 'national_id');
+        foreach (['first_name', 'last_name'] as $field) {
             if (is_string($request->input($field))) {
                 $request->merge([$field => \App\Support\InputText::normalize($request->input($field))]);
             }
         }
-
-        $provinces = collect($locations->all())->keyBy('id');
-        $provinceId = $request->input('province_id');
-        $selectedProvince = is_numeric($provinceId) ? $provinces->get((int) $provinceId) : null;
-        $fields = $request->validate([
-            'province_id' => ['required', 'integer', Rule::in($provinces->keys()->all())],
-            'city_id' => ['required', 'integer', Rule::in(array_column($selectedProvince['cities'] ?? [], 'id'))],
-            'latitude' => ['required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
-            'address_line' => ['required', 'string', 'min:10', 'max:500'],
-            'no_plate' => ['sometimes', 'boolean'],
-            'plate' => [Rule::requiredIf(!$request->boolean('no_plate')), 'nullable', 'string', 'max:20'],
-            'is_default' => ['sometimes', 'boolean'],
-            'unit' => ['nullable', 'string', 'max:20'],
-            'postal_code' => ['required', 'string', 'regex:/\A[0-9]{10}\z/'],
-            'recipient_is_other' => ['required', 'boolean'],
-            'recipient_name' => [Rule::excludeIf(! $request->boolean('recipient_is_other')), 'required', 'string', 'max:200'],
-            'recipient_phone' => [Rule::excludeIf(! $request->boolean('recipient_is_other')), 'required', 'string', 'regex:/\A(?:09|\+989)[0-9]{9}\z/'],
-        ]);
-        $location = Arr::only($fields, ['province_id', 'city_id']);
-        if (isset($fields['latitude'])) {
-            $scale = cos(deg2rad($fields['latitude']));
-            $nearest = collect($provinces)->pluck('cities')->collapse()->sortBy(fn ($city) =>
-                ($city['latitude'] - $fields['latitude']) ** 2 + (($city['longitude'] - $fields['longitude']) * $scale) ** 2
-            )->first();
-            if ($nearest['id'] !== (int) $fields['city_id']) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['latitude' => 'outside_city']);
-            }
-        }
-        $details = Arr::except($fields, ['province_id', 'city_id', 'is_default']);
-        $details['no_plate'] = $request->boolean('no_plate');
-        if ($details['no_plate']) $details['plate'] = null;
-        $details['recipient_is_other'] = $request->boolean('recipient_is_other');
-        foreach (['latitude', 'longitude'] as $axis) {
-            $details[$axis] = isset($details[$axis]) ? (float) $details[$axis] : null;
-        }
+        [$location, $details] = $input->validate($request->all());
 
         $creating = $address === null;
         [$address, $requiredIdentity] = DB::transaction(function () use ($request, $location, $details, $address) {

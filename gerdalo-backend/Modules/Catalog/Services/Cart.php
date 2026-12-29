@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\ProductModel;
 use Modules\Catalog\Models\Variant;
+use Modules\Catalog\Services\Orders\OrderHold;
 
 /**
  * The shopping cart of one owner (F-231 to F-241). Before shipping every line has its own
@@ -27,6 +28,7 @@ final class Cart
         private readonly OrderRows $orders,
         private readonly PriceEngine $engine,
         private readonly RawCatalogInventory $inventory,
+        private readonly OrderHold $holds,
     ) {}
 
     /** Releases ended reservations and drops ended lines of every owner. */
@@ -51,6 +53,7 @@ final class Cart
             }, 3);
         }
         DB::table('cart_lines')->where('removed_at', '<=', now()->subDay())->delete();
+        $this->holds->sweep();
     }
 
     /** @param bool $basis adds each live line's discountable parts, for discount codes on the server only */
@@ -174,6 +177,26 @@ final class Cart
 
             return null;
         });
+    }
+
+    /**
+     * A basket the team fills for a manual order: the same checks and prices as the shop. It belongs to
+     * a throwaway owner, so the customer's own cart is never touched. A null item gets a fresh line.
+     *
+     * @param object $new variant_id and product_id, or the saved design of the customer
+     * @throws CartError stock, design or unavailable
+     */
+    public function put(CartOwner $owner, object $new, int $quantity): string
+    {
+        $new->design ??= null;
+        $item = $new->design ? json_decode($new->design, true, flags: JSON_THROW_ON_ERROR) : null;
+        $found = $this->inspect($new);
+        if ($found['problem']) throw new CartError($found['problem'] === 'design' ? 'design' : 'unavailable');
+        $label = fn () => $item ? $this->designLabel($item) : $this->readyLabel((int) $new->product_id, (int) $new->variant_id);
+        $id = $this->addLine($owner, $new, $item ? self::designKey($item) : '', $this->single($found), $label);
+        if ($quantity > 1) DB::table('cart_lines')->where('id', $id)->increment('quantity', $quantity - 1);
+
+        return $id;
     }
 
     public function setQuantity(CartOwner $owner, string $id, int $quantity, string $locale): array

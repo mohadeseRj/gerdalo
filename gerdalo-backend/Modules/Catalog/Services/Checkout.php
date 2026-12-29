@@ -62,7 +62,7 @@ final class Checkout
     private function own(User $user, ?int $code): array
     {
         $held = DB::table('discount_code_uses')->join('orders', 'orders.id', 'order_id')->where('code_id', $code)
-            ->where('orders.user_id', $user->id)->where('orders.status', 'pending_payment')->whereNotNull('quote')->whereNull('consumed_at')
+            ->where('orders.user_id', $user->id)->where('orders.status', 'pending_payment')->where('orders.manual', false)->whereNotNull('quote')->whereNull('consumed_at')
             ->selectRaw('count(*) as places, coalesce(sum(amount_toman), 0) as amount')->first();
 
         return [(int) $held->places, (int) $held->amount];

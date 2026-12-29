@@ -92,6 +92,27 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('{order}/brief/link', 'briefLink')->whereNumber('order');
             });
         });
+        // Manual orders of the team (F-380).
+        Route::middleware([...$admin, 'permission:panel.orders.create'])->prefix('api/v1/admin/orders/manual')
+            ->controller(\Modules\Catalog\Http\Controllers\ManualOrderController::class)->group(function () {
+                Route::get('options', 'options');
+                Route::get('customers', 'customers');
+                Route::get('customers/{id}', 'customer')->whereNumber('id');
+                Route::get('products', 'products');
+                Route::post('review', 'review');
+                Route::post('', 'store');
+            });
+        Route::middleware($admin)->prefix('api/v1/admin/sales-stop')
+            ->controller(\Modules\Catalog\Http\Controllers\SalesStopController::class)->group(function () {
+                Route::get('', 'show');
+                Route::put('', 'stop');
+                Route::delete('', 'resume');
+            });
+        // The payment link of a manual order; only its long random token opens it (D-13).
+        Route::middleware(['api', 'throttle:60,1,pay-link'])->prefix('api/v1/pay')->controller($payments)->group(function () {
+            Route::get('{token}', 'link')->whereAlphaNumeric('token');
+            Route::post('{token}', 'payLink')->whereAlphaNumeric('token');
+        });
         // The seven day link for a print shop; only the signature opens it.
         Route::middleware(['api', 'signed:relative', 'throttle:60,1,brief'])->get('api/v1/print-briefs/{order}', [$orders, 'sharedBrief'])
             ->whereNumber('order')->name('orders.brief');

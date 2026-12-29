@@ -43,10 +43,12 @@ export default function PaymentResult() {
   }, [loading, user, id, router]);
 
   const show = useCallback((next: OrderResult) => {
+    // A manual order waits for payment on its own link page.
+    if (next.link && next.status === 'pending_payment') { router.replace(`/pay/${next.link}/`); return; }
     setOrder(next);
     setSkew(Date.parse(next.now) - Date.now());
     setFailed(undefined);
-  }, []);
+  }, [router]);
 
   const load = useCallback(async () => {
     const mine = ++turn.current;

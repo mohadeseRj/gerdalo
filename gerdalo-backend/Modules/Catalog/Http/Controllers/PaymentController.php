@@ -49,8 +49,36 @@ final class PaymentController
         rescue(fn () => $this->payments->resolve($attempt->id, returned: true));
         $order = Order::findOrFail($attempt->order_id);
         $prefix = $order->locale === 'en' ? '/en' : '';
+        // The payer of a link has no account session here; the link page shows the result.
+        $page = $order->manual ? "/pay/$order->pay_token/" : "/checkout/result/?order=$order->id";
 
-        return redirect()->away(rtrim(config('app.frontend_url'), '/')."$prefix/checkout/result/?order=$order->id");
+        return redirect()->away(rtrim(config('app.frontend_url'), '/').$prefix.$page);
+    }
+
+    public function link(Request $request, string $token)
+    {
+        return $this->guest($request, fn ($locale) => $this->payments->linkStatus($token, $locale));
+    }
+
+    public function payLink(Request $request, string $token)
+    {
+        $data = $request->validate(['gateway' => 'nullable|string|max:20']);
+
+        return $this->guest($request, fn ($locale) => $this->payments->payLink($token, $data['gateway'] ?? null, $locale));
+    }
+
+    private function guest(Request $request, Closure $action)
+    {
+        $this->cart->sweep();
+        try {
+            $data = $action($request->query('locale') === 'en' ? 'en' : 'fa');
+            $status = 200;
+        } catch (CartError $error) {
+            $data = ['code' => $error->reason];
+            $status = $error->status;
+        }
+
+        return response()->json($data, $status)->header('Cache-Control', 'private, no-store')->header('X-Robots-Tag', 'noindex');
     }
 
     public function testPage(string $token)

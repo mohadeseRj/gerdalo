@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, FormControlLabel, FormGroup, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { PanelForm, PanelFormCard } from "@/components/panel/PanelForm";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
+import SalesStop from "@/components/website-dashboard/SalesStop";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { formatMarketplaceDate, normalizeNumber } from "@/lib/marketplace-format";
 
@@ -154,6 +155,7 @@ export default function MarketplaceSettings() {
   const holidays = values.holidays as string[];
   const weekly = values.weekly_days_off as number[];
   return <Stack spacing={3}>
+    <SalesStop />
     <PanelForm onSubmit={save} busy={busy}>
       <PanelFormCard>
         <Typography sx={{ mb: 2 }}>مقدارهای خالی را پیش از شروع وارد کنید. تغییر تنظیمات روی سفارش‌های پرداخت‌شده اثر ندارد.</Typography>

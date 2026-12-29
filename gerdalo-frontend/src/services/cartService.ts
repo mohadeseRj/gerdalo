@@ -45,6 +45,8 @@ export type Checkout = {
 /** `url` is the gateway page; without it the order needs no payment or its result is already known. */
 export type Payment = { order: number; url: string | null };
 export type OrderResult = {
+  /** Set for a manual order, which is paid through its own link. */
+  link: string | null;
   id: number; status: string; result: 'paid' | 'failed' | 'unknown' | 'expired' | 'cancelled' | 'mismatch' | 'refund';
   total: number; quote: string; tracking: string | null; gateway: string | null; reserved_until: string | null; now: string;
   delivery: {

@@ -11,11 +11,13 @@ use Modules\Catalog\Services\CartOwner;
 use Modules\Catalog\Services\Checkout;
 use Modules\Catalog\Services\DiscountCodes;
 use Modules\Catalog\Services\Orders\OrderArtwork;
+use Modules\Catalog\Services\Orders\OrderHold;
+use Modules\Catalog\Services\Orders\OrderWriter;
+use Modules\Catalog\Services\SalesStop;
 use Modules\Catalog\Services\Shipping;
 use Modules\Users\Models\Order;
 use Modules\Users\Models\User;
 use Modules\Users\Notifications\NoticePublisher;
-use Modules\Users\Support\IranAddressLocations;
 
 /**
  * Placing an order and settling its payment (F-260 to F-269).
@@ -35,7 +37,8 @@ final class Payments
         private readonly DiscountCodes $codes,
         private readonly Shipping $shipping,
         private readonly Gateways $gateways,
-        private readonly IranAddressLocations $locations,
+        private readonly OrderWriter $writer,
+        private readonly OrderHold $hold,
     ) {}
 
     /**
@@ -149,6 +152,8 @@ final class Payments
         $delivery = $snapshot['delivery'];
 
         return [
+            // A manual order is paid again through its own link.
+            'link' => $order->manual ? $order->pay_token : null,
             'id' => $order->id, 'status' => $order->status, 'result' => $result,
             'total' => (int) $order->total_toman, 'quote' => $order->quote,
             'tracking' => $attempt?->tracking_code, 'gateway' => $attempt?->gateway,
@@ -168,20 +173,101 @@ final class Payments
         ];
     }
 
-    public static function salesStop(): ?string
+    /** What the guest of a payment link sees: the goods, the amount and the time, nothing personal (D-13). */
+    public function linkStatus(string $token, string $locale): array
     {
-        return DB::table('marketplace_settings')->where('id', 1)->value('sales_stop_message');
+        $order = $this->linked($token);
+        $due = DB::table('payment_attempts')->where('open_order_id', $order->id)->where('updated_at', '<=', now()->subSeconds(4))->value('id');
+        if ($due) rescue(fn () => $this->resolve($due));
+        if ($order->reserved_until?->isPast()) rescue(fn () => $this->sweep());
+        $order->refresh();
+
+        $attempt = DB::table('payment_attempts')->where('order_id', $order->id)->orderByDesc('id')->first();
+        $state = match (true) {
+            $order->status === 'cancelled' => $order->problem ? 'cancelled' : 'expired',
+            $order->status === 'finance_review' => 'mismatch',
+            $order->status === 'refund_due', $order->status === 'refunded' => 'refund',
+            $order->status === 'checking_payment' => 'unknown',
+            $order->status !== 'pending_payment' => 'paid',
+            $attempt?->status === 'unknown' => 'unknown',
+            // An ended time waits only for the answer of a payment already at the bank.
+            $order->reserved_until?->isPast() => $attempt?->status === 'open' ? 'unknown' : 'expired',
+            $attempt?->status === 'open' => 'open',
+            $attempt !== null => 'failed',
+            default => 'ready',
+        };
+
+        return [
+            'state' => $state, 'total' => (int) $order->total_toman,
+            'items' => DB::table('order_lines')->where('order_id', $order->id)->orderBy('id')->get()->map(function ($line) use ($locale) {
+                $label = json_decode($line->label, true);
+                $text = $label[$locale] ?? $label['fa'];
+
+                return ['name' => $text['name'] ?? '', 'color' => $text['color'] ?? null, 'size' => $text['size'] ?? null,
+                    'image' => $label['image'] ?? null, 'quantity' => (int) $line->quantity, 'total' => (int) $line->total_toman];
+            })->all(),
+            'shipping' => (int) $order->amounts['shipping'],
+            'expires_at' => $order->reserved_until->toIso8601ZuluString(), 'now' => now()->toIso8601ZuluString(),
+            'gateways' => in_array($state, ['ready', 'failed'], true) ? $this->gateways->active($locale) : [],
+        ];
+    }
+
+    /**
+     * Pays a manual order through its link. Opening it again never moves the deadline, and a stop of
+     * sales does not close a link that was made before it.
+     *
+     * @return array{url: ?string}
+     */
+    public function payLink(string $token, ?string $gateway, string $locale): array
+    {
+        $found = $this->linked($token);
+
+        return $this->cart->exclusive(CartOwner::user($found->user_id), function () use ($found, $gateway, $locale) {
+            foreach ($this->openAttempts($found->user_id, $found->id) as $id) $this->settle($id);
+            $attempt = DB::transaction(function () use ($found, $gateway, $locale) {
+                $order = Order::lockForUpdate()->findOrFail($found->id);
+                // Already settled or waiting for an answer: the page shows which.
+                if ($order->status !== 'pending_payment') return null;
+                if ($order->reserved_until?->isPast()) throw new CartError('expired', 410);
+                // The bank sends the payer back in the language they pressed pay in.
+                if ($order->locale !== $locale) $order->forceFill(['locale' => $locale])->save();
+
+                return DB::table('payment_attempts')->where('open_order_id', $order->id)->first()
+                    ?? $this->attempt($order, $gateway, $locale);
+            }, 5);
+
+            return ['url' => $attempt ? $this->open($attempt) : null];
+        });
+    }
+
+    private function linked(string $token): Order
+    {
+        $order = Order::where('manual', true)->where('pay_token', $token)->first();
+        if (!$order) throw new CartError('missing', 404);
+
+        return $order;
     }
 
     /** Writes the order and its first payment attempt; returns [order id, attempt] or a refusal. */
     private function place(User $user, CartOwner $owner, string $quote, ?string $gateway, string $locale): array
     {
-        if (($stop = self::salesStop()) !== null) throw new CartError('sales_stopped', 409, ['message' => $stop]);
+        $stop = SalesStop::lockedMessage();
+        // Orders of the team have their own link; paying on the site never replaces one.
+        $unpaid = fn () => Order::where('user_id', $user->id)->where('manual', false)->whereNotNull('quote')
+            ->whereIn('status', ['pending_payment', 'checking_payment'])->lockForUpdate()->latest('id')->get();
+        if ($stop !== null) {
+            // No new order; the one confirmed before the stop stays payable until its time ends (F-426).
+            $old = $unpaid()->first(fn ($order) => $order->status === 'pending_payment' && $order->quote === $quote
+                && $order->reserved_until?->isFuture());
+            if (!$old) throw new CartError('sales_stopped', 409, ['message' => $stop]);
+            $open = DB::table('payment_attempts')->where('open_order_id', $old->id)->first();
+
+            return [$old->id, $open ?? $this->attempt($old, $gateway, $locale)];
+        }
         $cart = $this->cart->view($owner, $locale, true);
         $state = $cart['lines'] ? $this->checkout->state($user, $cart, $locale) : null;
 
-        $unpaid = Order::where('user_id', $user->id)->whereNotNull('quote')
-            ->whereIn('status', ['pending_payment', 'checking_payment'])->lockForUpdate()->latest('id')->get();
+        $unpaid = $unpaid();
         foreach ($unpaid as $order) {
             if ($order->status === 'checking_payment' && $order->reserved_until?->isFuture()) {
                 throw new CartError('payment_checking', 409, ['order' => $order->id]);
@@ -210,17 +296,22 @@ final class Payments
 
             return [$order->id, null];
         }
+
+        return [$order->id, $this->attempt($order, $gateway, $locale)];
+    }
+
+    private function attempt(Order $order, ?string $gateway, string $locale): object
+    {
         $active = array_column($this->gateways->active($locale), 'key');
         $gateway ??= count($active) === 1 ? $active[0] : null;
         if (!in_array($gateway, $active, true)) throw new CartError('gateway', 422);
-        $token = Str::random(40);
         $id = DB::table('payment_attempts')->insertGetId([
-            'order_id' => $order->id, 'open_order_id' => $order->id, 'gateway' => $gateway, 'token' => $token,
+            'order_id' => $order->id, 'open_order_id' => $order->id, 'gateway' => $gateway, 'token' => Str::random(40),
             'amount_toman' => $order->total_toman, 'amounts' => json_encode($order->amounts, JSON_THROW_ON_ERROR),
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return [$order->id, DB::table('payment_attempts')->find($id)];
+        return DB::table('payment_attempts')->find($id);
     }
 
     private function create(User $user, array $cart, array $state, string $locale): Order
@@ -229,57 +320,11 @@ final class Payments
         $code = $state['code'] && !$state['code']['problem'] ? $state['code'] : null;
         $codeId = $code ? (int) $this->codes->find($code['code'])->id : null;
         $address = $user->marketplaceAddresses()->findOrFail($shipping['address_id']);
-        $details = $address->details;
-        $province = collect($this->locations->all())->firstWhere('id', $address->province_id);
-        $city = collect($province['cities'] ?? [])->firstWhere('id', $address->city_id);
         $method = collect($shipping['methods'])->firstWhere('id', $shipping['method_id']);
-        $names = DB::table('shipping_methods')->where('id', $method['id'])->first(['name_fa', 'name_en']);
-        $slot = collect($method['days'])->firstWhere('date', $shipping['date']);
-        $slot = collect($slot['slots'] ?? [])->firstWhere('key', $shipping['slot']);
-        $other = !empty($details['recipient_is_other']);
-
-        $order = new Order;
-        $order->forceFill([
-            'user_id' => $user->id, 'status' => 'pending_payment', 'total_toman' => $state['payable'],
-            'quote' => $state['quote'], 'locale' => $locale,
-            'reserved_until' => Carbon::parse($cart['reservation']['expires_at']),
-            'due_date' => $shipping['date'] ?? $method['to'],
-            'amounts' => [
-                'goods' => $shipping['goods'], 'original' => $state['original'], 'product_discount' => $state['product_discount'],
-                'code_discount' => $code['discount'] ?? 0, 'shipping' => $shipping['shipping'], 'payable' => $state['payable'],
-            ],
-            'snapshot' => [
-                'recipient' => [
-                    'name' => $other ? ($details['recipient_name'] ?? '') : trim($user->first_name.' '.$user->last_name),
-                    'phone' => $other ? ($details['recipient_phone'] ?? null) : $user->phone,
-                ],
-                'address' => [
-                    'id' => $address->id, 'province' => array_diff_key($province ?? [], ['cities' => 1]), 'city' => $city,
-                ] + array_intersect_key($details, array_flip(['address_line', 'postal_code', 'plate', 'unit', 'no_plate', 'latitude', 'longitude'])),
-                'delivery' => [
-                    'method_id' => $method['id'], 'kind' => $method['kind'], 'name' => ['fa' => $names->name_fa, 'en' => $names->name_en],
-                    'from' => $method['from'], 'to' => $method['to'], 'date' => $shipping['date'],
-                    'slot' => $slot ? ['key' => $slot['key'], 'from' => $slot['from'], 'to' => $slot['to']] : null,
-                ],
-                'code' => $code ? ['id' => $codeId, 'code' => $code['code'], 'discount' => $code['discount']] : null,
-            ],
-        ])->save();
-
-        foreach ($cart['lines'] as $line) {
-            $stored = DB::table('cart_lines')->where('id', $line['id'])->first();
-            $pricing = $cart['pricing'][$line['id']];
-            $product = $stored->product_id ? DB::table('products')->find($stored->product_id) : null;
-            $source = $product ? OrderArtwork::source($product, $pricing['source_variant']) : null;
-            DB::table('order_lines')->insert([
-                'order_id' => $order->id, 'cart_line_id' => $stored->id, 'variant_id' => $stored->variant_id,
-                'source_variant_id' => $pricing['source_variant'], 'product_id' => $stored->product_id,
-                'project_id' => $stored->project_id, 'print_revision' => $stored->print_revision, 'design' => $stored->design,
-                'label' => $stored->label, 'quantity' => $line['quantity'], 'unit_toman' => $line['unit'],
-                'original_toman' => $line['original_total'], 'total_toman' => $line['total'],
-                'pricing' => json_encode($pricing, JSON_THROW_ON_ERROR),
-                'print_source' => $source ? json_encode($source, JSON_THROW_ON_ERROR) : null,
-            ]);
-        }
+        $order = $this->writer->write($user, $address, $cart,
+            ['method' => $method, 'date' => $shipping['date'], 'slot' => $shipping['slot']],
+            $code ? ['id' => $codeId, 'code' => $code['code'], 'discount' => $code['discount']] : null,
+            $state['payable'], Carbon::parse($cart['reservation']['expires_at']), $locale, ['quote' => $state['quote']]);
 
         // The code and the courier time are checked once more under their own locks (F-256, D-14).
         if ($codeId && $this->codes->hold($order->id, $codeId, $cart['basis']) !== $code['discount']) {
@@ -402,6 +447,8 @@ final class Payments
         $snapshot = $order->snapshot;
         $code = $snapshot['code'];
         $delivery = $snapshot['delivery'];
+        // The goods the order held for itself become a sale.
+        $this->hold->release($order->id);
         $lines = DB::table('order_lines')->where('order_id', $order->id)->orderBy('id')->get();
         // Only missing goods send the money back (F-269).
         if (!$this->cart->sell($order->user_id, $order->id, $lines)) {
@@ -419,7 +466,9 @@ final class Payments
         // The order keeps its own copy of the print files from the moment it is paid (F-220).
         DB::afterCommit(fn () => rescue(fn () => app(OrderArtwork::class)->freeze($order->id)));
         $this->codes->consume($order->id);
-        DB::table('checkout_shipping')->where('user_id', $order->user_id)->update(['date' => null, 'slot' => null, 'discount_code_id' => null]);
+        if (!$order->manual) {
+            DB::table('checkout_shipping')->where('user_id', $order->user_id)->update(['date' => null, 'slot' => null, 'discount_code_id' => null]);
+        }
         $order->forceFill(['status' => 'paid', 'paid_at' => now(), 'problem' => $slotFull ? 'slot' : null])->save();
         $this->tell($order, 'order_created');
         if ($order->total_toman > 0) $this->tell($order, 'payment_result', ['status' => ['fa' => 'موفق بود', 'en' => 'successful']]);
@@ -430,6 +479,7 @@ final class Payments
     {
         $this->codes->release($order->id);
         $this->shipping->release($order->id);
+        $this->hold->release($order->id);
         $order->forceFill(['status' => 'refund_due', 'problem' => $problem])->save();
         $this->tell($order, 'refund', ['status' => ['fa' => 'در انتظار انجام است', 'en' => 'waiting to be paid']]);
     }
@@ -439,6 +489,7 @@ final class Payments
     {
         $this->codes->release($order->id);
         $this->shipping->release($order->id);
+        $this->hold->release($order->id);
         $order->forceFill(['status' => 'cancelled', 'problem' => $why])->save();
     }
 
