@@ -41,6 +41,13 @@ return [
             'throw' => true,
         ],
 
+        // Buyers' review pictures; only approved ones are served.
+        'review_images' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/review-images'),
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

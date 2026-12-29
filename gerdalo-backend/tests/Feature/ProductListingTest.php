@@ -50,7 +50,7 @@ class ProductListingTest extends TestCase
         }
         $this->getJson('/api/v1/products?q=%25')->assertJsonPath('total', 0);
         $this->getJson('/api/v1/products?category_id='.$c.'&type=shirt')->assertJsonPath('total', 0);
-        foreach (['sort=rating', 'category_id=-1', 'q[]=bad', 'type[]=bad'] as $query) {
+        foreach (['sort=unknown', 'category_id=-1', 'q[]=bad', 'type[]=bad'] as $query) {
             $this->getJson('/api/v1/products?'.$query)->assertStatus(422);
         }
     }

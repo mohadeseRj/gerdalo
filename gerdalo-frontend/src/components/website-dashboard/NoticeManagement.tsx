@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, Button, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PanelForm, PanelFormCard } from "@/components/panel/PanelForm";
 import apiClient from "@/lib/api-client";
@@ -10,7 +11,7 @@ type Text = { fa: string; en: string };
 type Management = {
   editable: boolean;
   templates: Record<string, { title: Text; body: Text }>;
-  inbox: { title: string; message: string; time: string }[];
+  inbox: { title: string; message: string; time: string; path: string | null }[];
   failed: { notice_id: string; channel: string; section: string; attempts: number; updated_at: string; retry: boolean }[];
 };
 
@@ -65,6 +66,7 @@ export default function NoticeManagement() {
             <Typography fontWeight={700}>{item.title}</Typography>
             <Typography>{item.message}</Typography>
             <Typography variant="caption">{formatMarketplaceDate(item.time, "fa", true)}</Typography>
+            {item.path && <Button component={Link} href={item.path} variant="outlined" sx={{ alignSelf: "flex-start" }}>رفتن به صف بررسی</Button>}
           </Stack>)}
         </Stack>
       </PanelFormCard>

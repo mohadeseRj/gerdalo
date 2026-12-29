@@ -18,7 +18,7 @@ class ProductIndexController
             'q' => ['sometimes', 'string', 'max:200'],
             'category_id' => ['sometimes', 'integer', 'min:1'],
             'type' => ['sometimes', 'string', 'max:100'],
-            'sort' => ['sometimes', 'in:price_asc,price_desc,newest,discount'],
+            'sort' => ['sometimes', 'in:price_asc,price_desc,newest,discount,bestseller,rating'],
             'purchasable' => ['sometimes', 'boolean'],
             'discounted' => ['sometimes', 'boolean'],
             'category_filters' => ['sometimes', 'boolean'],
@@ -54,6 +54,12 @@ class ProductIndexController
             $query->orderByRaw('displayed.price_toman IS NULL')->orderBy('final_price', $sort === 'price_asc' ? 'asc' : 'desc');
         } elseif ($sort === 'discount') {
             $query->orderByDesc('discount_percent');
+        } elseif ($sort === 'bestseller') {
+            $query->orderByRaw("COALESCE((SELECT s.units FROM catalog_sales s WHERE s.type = 'ready' AND s.item_id = products.id), 0) DESC");
+        } elseif ($sort === 'rating') {
+            // Unrated products count as zero and follow the rated ones.
+            $query->orderByRaw("COALESCE((SELECT AVG(r.published_rating) FROM catalog_reviews r
+                WHERE r.subject_type = 'ready' AND r.subject_id = products.id), 0) DESC");
         }
         $page = $query->orderByDesc('products.published_at')->orderByDesc('products.id')
             ->paginate($data['per_page'] ?? 24)->withQueryString();

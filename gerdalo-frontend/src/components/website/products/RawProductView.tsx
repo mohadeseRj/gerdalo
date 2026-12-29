@@ -11,6 +11,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import PackDialog, { usePackOffers } from '@/components/website/design/PackDialog';
 import Section from '@/components/website/ds/Section';
+import ProductFeedback from '@/components/website/reviews/ProductFeedback';
 import { Link } from '@/i18n/routing';
 import { formatProductPrice } from '@/lib/product-format';
 import { changeChoice, initialVariant, type Selection } from '@/lib/variant-choice';
@@ -33,6 +34,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
 }) {
   const t = useTranslations('common.rawProduct');
   const detail = useTranslations('common.productDetail');
+  const feedback = useTranslations('common.reviews');
   const list = useTranslations('common.products');
   const pricing = useTranslations('common.pricing');
   const editor = useTranslations('common.editor');
@@ -182,6 +184,8 @@ export default function RawProductView({ item, content, choice, preferred }: {
     item.description && { id: 'introduction', label: detail('introduction') },
     item.specifications.length > 0 && { id: 'specifications', label: detail('specifications') },
     { id: 'print-guide', label: t('guide') },
+    { id: 'reviews', label: feedback('title') },
+    { id: 'questions', label: feedback('questions.title') },
   ].filter((entry): entry is { id: string; label: string } => !!entry);
   const listing = '/products?type=raw';
   const category = item.category_path.at(-1);
@@ -305,6 +309,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
         <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{t('guide')}</Typography>
         <PrintGuide item={item} siteText={content.print_guide} />
       </Box>
+      <ProductFeedback key={item.id} type="raw" id={item.id} name={item.name} />
       {row('similar', t('similar'), item.similar, category ? `${listing}&category=${encodeURIComponent(category.slug)}` : listing)}
     </Stack>
 

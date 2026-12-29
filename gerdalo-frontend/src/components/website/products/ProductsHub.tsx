@@ -15,7 +15,7 @@ import {
 } from "@/lib/products-hub";
 import { productService, type Category, type Product } from "@/services/productService";
 
-const rows = ["hub-latest", "hub-categories", "hub-designs", "hub-deals"];
+const rows = ["hub-latest", "hub-categories", "hub-designs", "hub-bestsellers", "hub-deals"];
 const productCard = (product: Product) => <ProductCard product={product} heading="h3" oneLine />;
 
 /** Keeps the vertical position in the history entry, for the browser "back" button. */
@@ -103,10 +103,12 @@ export default function ProductsHub({ categories, latest }: {
           <Button {...(shown?.length ? { href: "#hub-categories" } : { component: Link, href: categoriesPath })}
             variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("bannerTitle")}</Button>
         </Stack>
-        {/* Units sold need order lines, which checkout does not record yet: the empty row stays hidden. */}
+        {/* The server answers with nothing until three products have sold (F-097). */}
         <ProductsHubRow<Product> id="hub-bestsellers" cacheKey={`hub-bestsellers-${locale}`} title={t("bestsellers")}
-          href={bestsellersPath} initial={noSales} render={productCard} load={async () => noSales}
-          errorMessage={t("productError")} />
+          href={bestsellersPath} render={productCard}
+          load={signal => productService.listing(new URLSearchParams({ type: "ready", sort: "bestseller", hub: "1" }), signal, locale)
+            .then(page => page.data)}
+          errorMessage={t("productError")} onEmpty={onEmpty} />
         <ProductsHubRow<Product> id="hub-deals" cacheKey={`hub-deals-${locale}`} title={t("deals")} href={dealsPath}
           load={signal => productService.list(hubProductParams({ deals: true }), signal, locale).then(page => page.data)}
           render={productCard} errorMessage={t("productError")} onEmpty={onEmpty} />
@@ -115,5 +117,3 @@ export default function ProductsHub({ categories, latest }: {
     </Box>
   );
 }
-
-const noSales: Product[] = [];

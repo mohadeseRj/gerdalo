@@ -118,6 +118,7 @@ export default function AccountOrder({ id }: { id: number }) {
           onClick={() => void run(() => accountOrders.delivery(locale, order.id, false), t('notReceivedSent'))}>{t('arrivedNo')}</Button>}
       </>;
       case 'delivered': return <>
+        {order.can_review && <Button component={Link} href="/account/reviews?tab=waiting" variant="contained">{t('writeReview')}</Button>}
         <ReorderButton order={order.id} />
         <Button component={Link} href={`/contact?order=${order.id}`} variant="outlined">{t('report')}</Button>
       </>;

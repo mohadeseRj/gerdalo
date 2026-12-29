@@ -50,6 +50,10 @@ const OVERVIEW_LINKS: AdminLink[] = [
   },
 ];
 
+const FEEDBACK_LINK: AdminLink = {
+  href: PageUrls.WebsiteDashboard.Reviews, titleKey: "sidebar.feedback", icon: "chat_bubble", permission: "panel.reviews.view",
+};
+
 const BLOG_LINKS: AdminLink[] = [
   {
     href: PageUrls.WebsiteDashboard.Blog,
@@ -167,7 +171,7 @@ export function adminPanelNavigation(
       { label: t("sidebar.dashboard"), links: links(OVERVIEW_LINKS.filter(item => item.exact)) },
       { label: t("sidebar.orders"), links: links(ORDER_LINKS) },
       { label: t("sidebar.reviews"), links: links([
-        ...BLOG_LINKS.filter(item => item.badgeKey), CATALOG_LINKS[1], DESIGNER_LINKS[2],
+        FEEDBACK_LINK, ...BLOG_LINKS.filter(item => item.badgeKey), CATALOG_LINKS[1], DESIGNER_LINKS[2],
       ]) },
       { label: t("sidebar.catalog"), links: links([
         CATALOG_LINKS[0], CATALOG_LINKS[2], CATALOG_LINKS[5], CATALOG_LINKS[6], CATALOG_LINKS[7], ...CATALOG_SETTINGS_LINKS, DESIGNER_LINKS[1],

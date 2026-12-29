@@ -98,6 +98,9 @@ final class StorefrontListing
         $stock = $this->type !== 'design' && $request->query('in_stock') === '1';
         $sort = $request->query('sort');
         if ($this->type !== 'ready' && in_array($sort, ['discount', 'rating'], true)) $sort = null;
+        $sold = SalesRanking::units($this->type);
+        $rated = $sort === 'rating' ? DB::table('catalog_reviews')->where('subject_type', 'ready')->whereNotNull('published_rating')
+            ->groupBy('subject_id')->selectRaw('subject_id, AVG(published_rating) AS average')->pluck('average', 'subject_id') : collect();
         $cards = [];
         $matches = [];
         $seen = [];
@@ -149,6 +152,11 @@ final class StorefrontListing
                 ])->values();
             }
         }
+        foreach ($cards as $id => $card) {
+            $card->sold = $sold[$id] ?? 0;
+            // Without a review it is zero, so it comes after every rated product (F-117).
+            if ($sort === 'rating') $card->rating_average = (float) ($rated[$id] ?? 0);
+        }
         $list = collect($cards)->sortBy([
             ['is_purchasable', 'desc'],
             ...($term && (!$sort || $sort === 'relevance') ? [['relevance', 'desc']] : []),
@@ -156,12 +164,19 @@ final class StorefrontListing
                 'price_asc' => [['final_price', 'asc']],
                 'price_desc' => [['final_price', 'desc']],
                 'discount' => [['discount_percent', 'desc']],
+                'bestseller' => [['sold', 'desc']],
+                'rating' => [['rating_average', 'desc']],
                 default => [],
             },
             ['published', 'desc'], ['id', 'desc'],
         ])->values();
         // Home rail of /products: purchasable only, at most three designs per designer, twelve cards.
         if ($request->query('hub') === '1') {
+            // The bestseller row holds sold products only and hides below three of them (F-097).
+            if ($sort === 'bestseller') {
+                $list = $list->filter(fn ($card) => $card->is_purchasable && $card->sold > 0);
+                if ($list->count() < SalesRanking::MINIMUM_ITEMS) $list = collect();
+            }
             $perDesigner = [];
             $list = $list->filter(function ($card) use (&$perDesigner) {
                 if (!$card->is_purchasable) return false;

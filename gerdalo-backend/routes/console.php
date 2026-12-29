@@ -30,6 +30,12 @@ Schedule::call(fn () => app(\Modules\Catalog\Services\Orders\DesignJobs::class)-
 Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
     ->name('restock-notices')->everyMinute()->withoutOverlapping();
 
+// Bestsellers and "bought together" follow the orders of the last 90 days (F-097, F-153).
+Artisan::command('catalog:sales', fn () => app(\Modules\Catalog\Services\SalesRanking::class)->refresh())
+    ->purpose('Rebuild the sales numbers of the lists');
+Schedule::call(fn () => app(\Modules\Catalog\Services\SalesRanking::class)->refresh())
+    ->name('sales-ranking')->dailyAt('03:30')->withoutOverlapping();
+
 Schedule::call(function () {
     \Illuminate\Support\Facades\DB::table('notifications')
         ->where('type', \Modules\Users\Notifications\MarketplaceNotice::TYPE)

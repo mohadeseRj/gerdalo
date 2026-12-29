@@ -830,6 +830,92 @@
     "sending": "Sending…",
     "send": "Send notification"
   },
+  "reviews": {
+    "title": "Ratings and reviews",
+    "loading": "Loading…",
+    "loadError": "This section could not be loaded.",
+    "retry": "Retry",
+    "offline": "You are offline. Please try again.",
+    "empty": "No reviews yet.",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "photos": "Buyer photos",
+    "openPhoto": "View photo {number, number}",
+    "photoOf": "Buyer photo from the review by {name}",
+    "imageNumber": "Photo {number, number}",
+    "close": "Close",
+    "cancel": "Cancel",
+    "yours": "Your review",
+    "status": {
+      "pending": "Awaiting review",
+      "published": "Published",
+      "rejected": "Rejected"
+    },
+    "questionStatus": {
+      "pending": "Awaiting an answer",
+      "published": "Answered",
+      "hidden": "Not published"
+    },
+    "reason": "Reason: {reason}",
+    "write": "Write a review",
+    "edit": "Edit review",
+    "resend": "Edit and send again",
+    "delete": "Delete",
+    "deleted": "Deleted.",
+    "deleteFailed": "It could not be deleted. Refresh the page and check again.",
+    "afterPurchase": "You can write a review after buying and receiving it",
+    "sort": "Sort by",
+    "sorts": {
+      "newest": "Newest",
+      "highest": "Highest rating",
+      "lowest": "Lowest rating"
+    },
+    "onlyPhotos": "With photos only",
+    "noPhotos": "No review has a photo.",
+    "color": "Color",
+    "size": "Size",
+    "more": "Show more",
+    "sent": "It will be shown after we check it",
+    "conflict": "This review changed somewhere else. The latest version is shown.",
+    "form": {
+      "title": "Review {name}",
+      "editTitle": "Edit your review of {name}",
+      "rating": "Rating (required)",
+      "body": "Your review (optional)",
+      "images": "Photos (optional) · {count, number} of {limit, number}",
+      "addImage": "Add photo",
+      "removeImage": "Remove photo {number, number}",
+      "send": "Send",
+      "ratingRequired": "Choose a rating.",
+      "tooMany": "You can send up to 5 photos.",
+      "badImage": "This photo was not accepted. Send a JPG, PNG or WebP file.",
+      "failed": "It was not sent. Please try again.",
+      "note": "It will be shown after we check it",
+      "editNote": "The previous version stays on the site until the edit is approved."
+    },
+    "questions": {
+      "title": "Questions and answers",
+      "ask": "Ask a question",
+      "label": "Your question",
+      "send": "Send question",
+      "sent": "Your question was saved. It is published once answered, and we will let you know.",
+      "failed": "Your question was not saved. Please try again.",
+      "empty": "No published questions yet.",
+      "shop": "Gerdalo"
+    },
+    "account": {
+      "tabs": {
+        "waiting": "Waiting for your review",
+        "mine": "My reviews",
+        "questions": "My questions",
+        "blog": "Blog comments"
+      },
+      "emptyWaiting": "You have no delivered item without a review.",
+      "emptyMine": "You have not written a review yet.",
+      "emptyQuestions": "You have not asked a question yet.",
+      "previousStays": "The previous version is still shown on the site."
+    }
+  },
   "accountComments": {
     "title": "Comments and questions",
     "empty": "You haven't posted any comments with this account.",
@@ -865,6 +951,7 @@
     "restockError": "Your notification request could not be saved. Please try again."
   },
   "accountOrders": {
+    "writeReview": "Write a review",
     "title": "My orders",
     "tabs": {
       "current": "Current",
@@ -1291,6 +1378,7 @@
     },
     "sidebar": {
       "reviews": "Reviews",
+      "feedback": "Product reviews and questions",
       "users": "Users",
       "messages": "Messages",
       "marketplaceSettings": "Settings",

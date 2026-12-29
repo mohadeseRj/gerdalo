@@ -82,10 +82,11 @@ final class RawProductPage
             ]))->values()->all();
     }
 
-    /** Designs allowed on this model, newest first until sales data exists; three per designer. */
+    /** Designs allowed on this model, best sellers of 90 days first, then newest; three per designer. */
     private function designs(ProductModel $model, ContentLocale $locale): array
     {
-        return DesignPages::perDesigner($this->listing->cards($locale, 'design', $this->prices, $model->slug)->values())
+        return DesignPages::perDesigner($this->listing->cards($locale, 'design', $this->prices, $model->slug)
+            ->sortBy([['sold', 'desc'], ['published', 'desc'], ['id', 'desc']])->values())
             ->take(self::ROW_LIMIT)->map(function ($card) {
                 $card->kind = 'design';
 
@@ -93,15 +94,18 @@ final class RawProductPage
             })->values()->all();
     }
 
-    /** Ready products of this model. Newest first until sales data exists. */
+    /** Ready products of this model, best sellers first. */
     private function samples(ProductModel $model, ContentLocale $locale): array
     {
         $derived = DB::table('catalog_variants as v')->join('catalog_variants as source', 'source.id', 'v.source_variant_id')
             ->where('source.product_model_id', $model->id)->select('v.product_model_id');
         $rows = ProductOffer::query($locale)
             ->where(fn ($q) => $q->where('products.product_model_id', $model->id)->orWhereIn('products.product_model_id', $derived))
-            ->orderByDesc('products.published_at')->orderByDesc('products.id')->limit(60)->get()
-            ->filter(fn ($row) => $row->is_purchasable)->take(self::ROW_LIMIT)->values();
+            ->orderByDesc('products.published_at')->orderByDesc('products.id')->limit(200)->get()
+            ->filter(fn ($row) => $row->is_purchasable);
+        $sold = SalesRanking::units('ready');
+        // A stable sort keeps the newest first among equal sales.
+        $rows = $rows->sortByDesc(fn ($row) => $sold[$row->id] ?? 0)->take(self::ROW_LIMIT)->values();
 
         return ProductOffer::presentCards($rows, $locale)->map(function ($card) {
             $card->is_purchasable = (bool) $card->is_purchasable;

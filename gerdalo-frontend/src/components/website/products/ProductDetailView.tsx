@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Section from '@/components/website/ds/Section';
 import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
+import ProductFeedback from '@/components/website/reviews/ProductFeedback';
 import { Link } from '@/i18n/routing';
 import { formatProductPrice, productImageUrl } from '@/lib/product-format';
 import { changeChoice, initialVariant, type Selection } from '@/lib/variant-choice';
@@ -28,6 +29,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
 }) {
   const t = useTranslations('common.productDetail');
   const list = useTranslations('common.products');
+  const feedback = useTranslations('common.reviews');
   const pricing = useTranslations('common.pricing');
   const locale = useLocale();
   // Choices are matched by their stable keys; the labels are only for display.
@@ -123,6 +125,8 @@ export default function ProductDetailView({ product, extras, content, choice }: 
   const sections = [
     extras.intro.length > 0 && { id: 'introduction', label: t('introduction') },
     extras.specifications.length > 0 && { id: 'specifications', label: t('specifications') },
+    { id: 'reviews', label: feedback('title') },
+    { id: 'questions', label: feedback('questions.title') },
   ].filter((item): item is { id: string; label: string } => !!item);
   const breadcrumb = [
     { href: '/', label: t('home') }, { href: '/products', label: t('products') },
@@ -217,6 +221,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
           </TableRow>)}
         </TableBody></Table></Paper>
       </Box>}
+      <ProductFeedback key={product.id} type="ready" id={product.id} name={title} />
       <Box ref={rows.anchor} />
       {!nothingLeft && <><RowsFeedback {...rows} /><ProductRow productId={product.id} name="similar" rows={rows.rows} /></>}
       <ProductRow productId={product.id} name="designer" rows={rows.rows}

@@ -37,7 +37,7 @@ export type OrderPage = {
   cancel: { paid: number; fee: number; refund: number } | null;
   pack: boolean; design: Design | null; packs: { name: string; price: number; urgent_fee: number }[];
   refund: { status: OrderStatus; paid: number; fee: number; amount: number; date: string | null; reference: string | null } | null;
-  can_reorder: boolean;
+  can_reorder: boolean; can_review: boolean;
 };
 export type Reorder = { added: number; unavailable: { name: string; reason: 'stock' | 'design' | 'stopped' | 'custom' }[] };
 export const cancelReasons = ['changed_mind', 'mistake', 'late', 'other'] as const;

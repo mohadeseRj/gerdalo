@@ -223,9 +223,9 @@ final class DesignPages
 
             return $topic && $style ? 3 : ($topic ? 2 : ($style ? 1 : 0));
         };
-        // Sales of the last 90 days order each group once orders exist; the newest come first until then.
+        // Inside each group the best sellers of 90 days come first, then the newest (F-191).
         $similar = self::perDesigner($others->filter(fn ($card) => $rank($card) > 0)
-            ->sortBy([fn ($a, $b) => $rank($b) <=> $rank($a), ['published', 'desc'], ['id', 'desc']])->values())
+            ->sortBy([fn ($a, $b) => $rank($b) <=> $rank($a), ['sold', 'desc'], ['published', 'desc'], ['id', 'desc']])->values())
             ->take(self::ROW_LIMIT)->values();
 
         return ['same_designer' => $own->all(), 'similar' => $similar->all()];

@@ -49,9 +49,7 @@ export default function AccountComments() {
   }, [loading, userId, locale, page, retry]);
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
       <Stack spacing={2.5}>
-        <Typography component="h1" variant="h5" fontWeight={800}>{t("title")}</Typography>
         {failed || (!loading && !userId) ? (
           <Alert severity="error" action={userId && <Button onClick={() => setRetry((count) => count + 1)}>{t("retry")}</Button>}>
             {t("error")}
@@ -97,6 +95,5 @@ export default function AccountComments() {
           </Stack>
         )}
       </Stack>
-    </Paper>
   );
 }

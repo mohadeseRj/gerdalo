@@ -142,16 +142,23 @@ final class ProductPage
         $similar = $take($similar);
 
         $designer = $record->designer_id ? $take($newest()->where('products.designer_id', $record->designer_id)->limit(60)->get()) : [];
-        // Automatic co-purchase suggestions join this list once paid orders exist (F-153).
-        $companions = $take($this->chosen('product_companions', $productId, $locale), 2);
+        // The admin's picks first, then what was bought together most often (F-153).
+        $together = DB::table('catalog_co_purchases')->where('product_id', $productId)
+            ->orderByDesc('orders')->orderBy('related_product_id')->pluck('related_product_id');
+        $companions = $take($this->chosen('product_companions', $productId, $locale)
+            ->concat($this->ordered($together, $locale))->unique('id')->values(), 2);
 
         return ['same_design' => $sameDesign, 'similar' => $similar, 'designer' => $designer, 'companions' => $companions];
     }
 
     private function chosen(string $table, int $productId, ContentLocale $locale): Collection
     {
-        $ids = DB::table($table)->where('product_id', $productId)->orderBy('position')->orderBy('related_product_id')
-            ->pluck('related_product_id');
+        return $this->ordered(DB::table($table)->where('product_id', $productId)->orderBy('position')->orderBy('related_product_id')
+            ->pluck('related_product_id'), $locale);
+    }
+
+    private function ordered(Collection $ids, ContentLocale $locale): Collection
+    {
         if ($ids->isEmpty()) return collect();
         $order = $ids->flip();
 

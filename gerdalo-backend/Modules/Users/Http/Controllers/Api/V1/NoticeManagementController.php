@@ -19,6 +19,8 @@ final class NoticeManagementController extends Controller
         $inbox = $user->notifications()->where('notice_group', 'admin')->whereIn('notice_section', $sections)
             ->where('created_at', '>', now()->subDays(90))->latest()->limit(100)->get()->map(fn ($row) => [
                 'title' => $row->data['title']['fa'], 'message' => $row->data['body']['fa'], 'time' => $row->created_at,
+                // A new question opens its queue from here.
+                'path' => ($row->data['kind'] ?? null) === 'admin_question' ? '/grdl-pnl/reviews/?type=question' : null,
             ]);
         $failed = DB::table('notice_deliveries')->whereIn('section', $sections)->where('status', 'failed')
             ->join('notifications', 'notifications.id', '=', 'notice_deliveries.notice_id')

@@ -375,6 +375,30 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1'])
             ->post('/api/v1/raw-products/{id}/restock', [RawCatalogController::class, 'subscribe'])->whereNumber('id');
         Route::middleware('api')->get('/api/v1/products/{id}/localized-slug', [\Modules\Catalog\Http\Controllers\ProductShowController::class, 'localizedSlug'])->whereNumber('id');
+        $feedback = \Modules\Catalog\Http\Controllers\PublicFeedbackController::class;
+        Route::middleware('api')->controller($feedback)->group(function () {
+            Route::get('/api/v1/catalog-reviews/{type}/{id}', 'reviews')->whereIn('type', ['ready', 'raw'])->whereNumber('id');
+            Route::get('/api/v1/catalog-questions/{type}/{id}', 'questions')->whereIn('type', ['ready', 'raw'])->whereNumber('id');
+            Route::get('/api/v1/review-images/{review}/{image}', 'image')->whereNumber('review')->whereUuid('image');
+        });
+        Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer'])
+            ->prefix('api/{lang}/v1/account')->controller(\Modules\Catalog\Http\Controllers\AccountFeedbackController::class)->group(function () {
+                Route::get('reviews', 'index');
+                Route::get('reviews/state/{type}/{id}', 'state')->whereIn('type', ['ready', 'raw'])->whereNumber('id');
+                Route::post('reviews/{type}/{id}', 'submit')->whereIn('type', ['ready', 'raw'])->whereNumber('id')->middleware('throttle:20,1,reviews');
+                Route::delete('reviews/{id}', 'destroy')->whereNumber('id');
+                Route::get('reviews/{id}/images/{image}', 'image')->whereNumber('id')->whereUuid('image');
+                Route::post('questions/{type}/{id}', 'ask')->whereIn('type', ['ready', 'raw'])->whereNumber('id')->middleware('throttle:10,1,questions');
+                Route::delete('questions/{id}', 'destroyQuestion')->whereNumber('id');
+            });
+        Route::middleware([...$admin, 'permission:panel.reviews.view'])->prefix('api/v1/admin/reviews')
+            ->controller(\Modules\Catalog\Http\Controllers\ReviewQueueController::class)->group(function () {
+                Route::get('images/{id}/{image}', 'image')->whereNumber('id')->whereUuid('image');
+                Route::get('{kind}', 'index')->whereIn('kind', ['review', 'question']);
+                Route::get('{kind}/{id}', 'show')->whereIn('kind', ['review', 'question'])->whereNumber('id');
+                Route::post('{kind}/{id}', 'decide')->whereIn('kind', ['review', 'question'])->whereNumber('id')
+                    ->middleware('permission:panel.reviews.approve');
+            });
         Route::middleware('api')->get('/api/v1/catalog-listing', \Modules\Catalog\Services\StorefrontListing::class);
         Route::middleware('api')->get('/api/v1/products', ProductIndexController::class);
         Route::middleware('api')->get('/api/v1/catalog-filters', [CatalogFilterController::class, 'index']);

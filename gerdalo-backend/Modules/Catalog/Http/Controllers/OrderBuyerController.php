@@ -108,7 +108,19 @@ final class OrderBuyerController
             'packs' => array_map(fn ($item) => ['name' => $item['name'][$locale], 'price' => $item['price'],
                 'urgent_fee' => $item['urgent_fee']], $snapshot['packs'] ?? []),
             'can_reorder' => in_array($order->status, self::ENDED, true),
+            // Something of this order still has no review (F-305).
+            'can_review' => $order->delivered_at !== null && $this->unreviewed($order, $lines),
         ]);
+    }
+
+    private function unreviewed(Order $order, $lines): bool
+    {
+        $models = DB::table('catalog_variants')->whereIn('id', $lines->pluck('source_variant_id'))->pluck('product_model_id', 'id');
+        $done = DB::table('catalog_reviews')->where('user_id', $order->user_id)->get(['subject_type', 'subject_id'])
+            ->mapWithKeys(fn ($row) => [$row->subject_type.':'.$row->subject_id => true]);
+
+        return $lines->contains(fn ($line) => !$done->has($line->product_id
+            ? 'ready:'.$line->product_id : 'raw:'.($models[$line->source_variant_id] ?? 0)));
     }
 
     public function preview(Request $request)
