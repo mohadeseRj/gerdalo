@@ -36,6 +36,11 @@ export type Shipping = {
   problem: 'blocked' | 'reservation' | 'profile' | 'address' | 'method' | 'slot' | null;
 };
 
+export type CheckoutCode = { code: string; discount: number; problem: string | null };
+export type Checkout = {
+  shipping: Shipping; code: CheckoutCode | null; original: number; product_discount: number; payable: number;
+};
+
 const keyName = 'cart-key';
 
 /** The secret of this browser's guest cart; it survives closing the browser. */
@@ -69,6 +74,9 @@ export const cartService = {
   selectShipping: (locale: string, choice: { address_id?: number; method_id?: number; date?: string; slot?: string }) =>
     request<Shipping>(locale, '/shipping', 'PUT', choice),
   confirmShipping: (locale: string) => request<Shipping>(locale, '/shipping/confirm', 'POST'),
+  checkout: (locale: string) => request<Checkout>(locale, '/checkout'),
+  applyCode: (locale: string, code: string) => request<Checkout>(locale, '/checkout/code', 'PUT', { code }),
+  removeCode: (locale: string) => request<Checkout>(locale, '/checkout/code', 'DELETE'),
   addDesigns: (locale: string, data: { project: string; revision: number; items: { index: number; expected: number }[] }) =>
     request(locale, '/designs', 'POST', { ...data, consent: true }),
   updateDesign: (locale: string, id: string, revision: number, expected: number) =>

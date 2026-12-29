@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Modules\Catalog\Services\Cart;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\CartOwner;
+use Modules\Catalog\Services\Checkout;
 use Modules\Catalog\Services\EditorProjects;
 use Modules\Catalog\Services\Shipping;
 use Modules\Users\Models\User;
@@ -147,13 +148,30 @@ final class CartController
         return $this->shippingAction($request, fn ($user, $cart, $locale) => $shipping->confirm($user, $cart, $locale));
     }
 
-    private function shippingAction(Request $request, Closure $action)
+    public function checkout(Request $request, Checkout $checkout)
+    {
+        return $this->shippingAction($request, fn ($user, $cart, $locale) => $checkout->state($user, $cart, $locale), basis: true);
+    }
+
+    public function applyCode(Request $request, Checkout $checkout)
+    {
+        $code = $request->validate(['code' => 'required|string|max:80'])['code'];
+
+        return $this->shippingAction($request, fn ($user, $cart, $locale) => $checkout->apply($user, $cart, $code, $locale), basis: true);
+    }
+
+    public function removeCode(Request $request, Checkout $checkout)
+    {
+        return $this->shippingAction($request, fn ($user, $cart, $locale) => $checkout->remove($user, $cart, $locale), basis: true);
+    }
+
+    private function shippingAction(Request $request, Closure $action, bool $basis = false)
     {
         $owner = $this->owner($request, true);
         $user = $this->member($request);
         $locale = $this->locale($request);
 
-        return $this->answer(fn () => $action($user, $this->cart->show($owner, $locale), $locale));
+        return $this->answer(fn () => $action($user, $this->cart->show($owner, $locale, $basis), $locale));
     }
 
     public function addDesigns(Request $request)

@@ -69,7 +69,10 @@ final class PriceEngine
             foreach ($shown as $key => $value) {
                 $display[$key] += $value * $count;
             }
+            // The printing inside the production share; discount codes treat it apart from the goods.
+            $printed = ($table['include_print'] ?? false) ? $factor->multipliedBy($print) : Amount::of($print);
             $lines[] = [
+                'print' => (string) $printed->simplified(),
                 'unit' => $this->round($unit), 'total' => $this->round($line), 'display' => $shown,
                 'net' => array_map($this->round(...), $net),
                 'exact' => array_map(fn (Amount $value) => (string) $value->simplified(), $net),

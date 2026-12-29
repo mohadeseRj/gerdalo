@@ -33,7 +33,6 @@ export default function ShippingEntry() {
   const [stateFailed, setStateFailed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
   const turn = useRef(0);
   const now = useNow(entered, skew);
 
@@ -71,16 +70,13 @@ export default function ShippingEntry() {
   // A change of goods, from here or another tab, can change the cost and the time.
   const goods = cart?.lines.map(line => `${line.id}:${line.quantity}:${line.total}:${line.problem}`).join();
   useEffect(() => {
-    if (!entered) return;
-    setConfirmed(false);
-    void load();
+    if (entered) void load();
   }, [entered, goods, load]);
 
   async function change(action: () => Promise<Shipping>, done?: () => void) {
     const mine = ++turn.current;
     setBusy(true);
     setError('');
-    setConfirmed(false);
     try {
       const next = await action();
       if (mine !== turn.current) return;
@@ -102,7 +98,7 @@ export default function ShippingEntry() {
   const needs = problem === 'profile' || problem === 'address' || problem === 'method' || problem === 'slot' ? text(`need_${problem}`)
     : problem === 'blocked' ? t('blocked') : '';
   const proceed = <Button variant="contained" size="large" loading={busy} disabled={!state || !!problem}
-    onClick={() => void change(() => cartService.confirmShipping(locale), () => setConfirmed(true))}>{text('toPayment')}</Button>;
+    onClick={() => void change(() => cartService.confirmShipping(locale), () => router.push('/checkout/payment/'))}>{text('toPayment')}</Button>;
   const row = (label: string, value: string, strong = false) => <Stack direction="row" justifyContent="space-between" gap={2}>
     <Typography fontWeight={strong ? 800 : 400}>{label}</Typography><Typography fontWeight={strong ? 800 : 400}>{value}</Typography>
   </Stack>;
@@ -129,7 +125,6 @@ export default function ShippingEntry() {
                   {row(text('shippingCost'), state.shipping === null ? text('chooseMethodCost') : state.shipping ? money(state.shipping) : text('free'))}
                   <Box sx={{ borderTop: '1px solid var(--line)', pt: 1.5 }}>{row(text('payable'), money(state.total), true)}</Box>
                   {error && <Alert severity="error">{error}</Alert>}
-                  {confirmed && <Alert severity="success">{text('paymentSoon')}</Alert>}
                   {needs && <Typography variant="caption" color="text.secondary">{needs}</Typography>}
                   <Box sx={{ display: { xs: 'none', md: 'grid' } }}>{proceed}</Box>
                   <Button component={Link} href="/cart" variant="text">{t('backToCart')}</Button>
@@ -137,7 +132,6 @@ export default function ShippingEntry() {
               </Paper>
               <Paper sx={{ display: { xs: 'block', md: 'none' }, position: 'fixed', insetInline: 0, bottom: 0, zIndex: 1100, borderTop: '1px solid var(--line)', bgcolor: 'var(--paper-0)', borderRadius: 0, p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))' }}>
                 <Stack gap={1}>
-                  {confirmed && <Alert severity="success">{text('paymentSoon')}</Alert>}
                   {error && <Alert severity="error">{error}</Alert>}
                   <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2}>
                     <Box><Typography variant="caption">{text('payable')}</Typography><Typography fontWeight={800}>{money(state.total)}</Typography></Box>

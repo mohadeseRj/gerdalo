@@ -40,6 +40,10 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('shipping', 'shipping');
                 Route::put('shipping', 'selectShipping');
                 Route::post('shipping/confirm', 'confirmShipping');
+                Route::get('checkout', 'checkout');
+                // Kept tight so codes cannot be guessed one after another.
+                Route::put('checkout/code', 'applyCode')->middleware('throttle:20,1,discount-code');
+                Route::delete('checkout/code', 'removeCode');
                 Route::put('{line}', 'quantity')->whereUuid('line');
                 Route::delete('{line}', 'remove')->whereUuid('line');
                 Route::post('{line}/restore', 'restore')->whereUuid('line');
@@ -52,6 +56,13 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('', 'index');
                 Route::post('', 'save')->middleware('permission:settings.update');
                 Route::put('{id}', 'save')->whereNumber('id')->middleware('permission:settings.update');
+            });
+        Route::middleware([...$admin, 'permission:catalog.products.update'])->prefix('api/v1/admin/discount-codes')
+            ->controller(\Modules\Catalog\Http\Controllers\DiscountCodeController::class)->group(function () {
+                Route::get('', 'index');
+                Route::post('', 'save');
+                Route::put('{id}', 'save')->whereNumber('id');
+                Route::delete('{id}', 'destroy')->whereNumber('id');
             });
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
             Route::middleware('permission:catalog.products.update')->controller(\Modules\Catalog\Http\Controllers\EditorToolsController::class)->group(function () {

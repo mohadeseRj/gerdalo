@@ -4,6 +4,7 @@ namespace Modules\Catalog\Services;
 
 use App\Services\ContentLocale;
 use App\Services\MarketplaceSettings;
+use Brick\Math\BigRational;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -52,9 +53,15 @@ final class Cart
         DB::table('cart_lines')->where('removed_at', '<=', now()->subDay())->delete();
     }
 
-    public function show(CartOwner $owner, string $locale): array
+    /** @param bool $basis adds each live line's discountable parts, for discount codes on the server only */
+    public function show(CartOwner $owner, string $locale, bool $basis = false): array
     {
-        return $this->locked($owner, fn () => $this->present($owner, $this->sync($owner), $locale));
+        return $this->locked($owner, function () use ($owner, $locale, $basis) {
+            $state = $this->sync($owner);
+
+            return $this->present($owner, $state, $locale)
+                + ($basis ? ['basis' => $state->lines->whereNull('problem')->pluck('basis')->values()->all()] : []);
+        });
     }
 
     public function add(CartOwner $owner, int $product, int $variant, int $expected, string $locale): array
@@ -499,6 +506,17 @@ final class Cart
                 'total' => ListingPrice::finalToman($amounts['total'], 0, $discount),
                 'original_unit' => $amounts['unit'], 'original_total' => $amounts['total'], 'display' => $amounts['display'],
                 'saving_percent' => $single ? round(100 * ($single - $amounts['unit']) / $single, 1) : 0,
+            ];
+            // Product discounts lower the goods and printing parts; the designer's net share is fixed (D-19).
+            $count = (int) $line->quantity;
+            $left = fn (BigRational $value) => (string) $value->multipliedBy($count)->multipliedBy(100 - $discount)->dividedBy(100)->simplified();
+            $print = BigRational::of($amounts['print']);
+            $line->basis = [
+                'category' => $found[$line->id]['source']->productModel->category_id,
+                'raw' => $left(BigRational::of($amounts['exact']['production'])->minus($print)),
+                'print' => $left($print),
+                'design' => (string) BigRational::of($amounts['exact']['design'])->multipliedBy($count)->simplified(),
+                'total' => $line->amounts['total'],
             ];
         }
 
