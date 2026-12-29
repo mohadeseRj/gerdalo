@@ -37,12 +37,21 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('reserve', 'reserve');
                 Route::post('restore', 'restore');
                 Route::post('designs', 'addDesigns');
+                Route::get('shipping', 'shipping');
+                Route::put('shipping', 'selectShipping');
+                Route::post('shipping/confirm', 'confirmShipping');
                 Route::put('{line}', 'quantity')->whereUuid('line');
                 Route::delete('{line}', 'remove')->whereUuid('line');
                 Route::post('{line}/restore', 'restore')->whereUuid('line');
                 Route::delete('{line}/notice', 'dismiss')->whereUuid('line');
                 Route::put('{line}/design', 'updateDesign')->whereUuid('line');
                 Route::get('{line}/preview/{page}', 'preview')->whereUuid('line')->whereNumber('page');
+            });
+        Route::middleware([...$admin, 'permission:settings.view'])->prefix('api/v1/admin/shipping-methods')
+            ->controller(\Modules\Catalog\Http\Controllers\ShippingMethodController::class)->group(function () {
+                Route::get('', 'index');
+                Route::post('', 'save')->middleware('permission:settings.update');
+                Route::put('{id}', 'save')->whereNumber('id')->middleware('permission:settings.update');
             });
         Route::middleware($admin)->prefix('api/v1/admin/catalog')->group(function () {
             Route::middleware('permission:catalog.products.update')->controller(\Modules\Catalog\Http\Controllers\EditorToolsController::class)->group(function () {

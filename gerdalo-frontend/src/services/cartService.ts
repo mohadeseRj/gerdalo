@@ -24,6 +24,18 @@ export type Cart = {
   line?: string; added?: string[]; draft?: string | null; refused?: string; failed?: number;
 };
 
+export type ShippingSlot = { key: string; from: string; to: string; full: boolean };
+export type ShippingMethod = {
+  id: number; kind: 'post' | 'courier'; name: string; cost: number; free_remaining: number | null;
+  from: string | null; to: string | null; days: { date: string; closed: boolean; slots: ShippingSlot[] }[];
+};
+export type Shipping = {
+  profile_missing: string[]; address_id: number | null; methods: ShippingMethod[]; method_id: number | null;
+  date: string | null; slot: string | null; notice: 'method' | 'slot' | null;
+  goods: number; shipping: number | null; total: number;
+  problem: 'blocked' | 'reservation' | 'profile' | 'address' | 'method' | 'slot' | null;
+};
+
 const keyName = 'cart-key';
 
 /** The secret of this browser's guest cart; it survives closing the browser. */
@@ -53,6 +65,10 @@ export const cartService = {
   restore: (locale: string, id?: string) => request(locale, id ? '/' + id + '/restore' : '/restore', 'POST'),
   dismiss: (locale: string, id: string) => request(locale, '/' + id + '/notice', 'DELETE'),
   reserve: (locale: string) => request(locale, '/reserve', 'POST'),
+  shipping: (locale: string) => request<Shipping>(locale, '/shipping'),
+  selectShipping: (locale: string, choice: { address_id?: number; method_id?: number; date?: string; slot?: string }) =>
+    request<Shipping>(locale, '/shipping', 'PUT', choice),
+  confirmShipping: (locale: string) => request<Shipping>(locale, '/shipping/confirm', 'POST'),
   addDesigns: (locale: string, data: { project: string; revision: number; items: { index: number; expected: number }[] }) =>
     request(locale, '/designs', 'POST', { ...data, consent: true }),
   updateDesign: (locale: string, id: string, revision: number, expected: number) =>

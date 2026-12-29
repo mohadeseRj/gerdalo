@@ -20,8 +20,8 @@ class UpdateMyProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'first_name' => 'nullable|string|max:100',
-            'last_name' => 'nullable|string|max:100',
+            'first_name' => 'sometimes|required|string|max:100',
+            'last_name' => 'sometimes|required|string|max:100',
             'region_id' => 'nullable|integer|exists:regions,id',
             'country_id' => 'nullable|integer|exists:countries,id',
             'position' => 'nullable|string|max:100',
@@ -42,6 +42,8 @@ class UpdateMyProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'first_name.required' => 'نام را وارد کنید.',
+            'last_name.required' => 'نام خانوادگی را وارد کنید.',
             'region_id.exists' => 'Selected region does not exist',
             'country_id.exists' => 'Selected country does not exist',
         ];

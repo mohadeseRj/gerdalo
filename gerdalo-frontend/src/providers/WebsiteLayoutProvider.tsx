@@ -4,6 +4,7 @@ import React, { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { useTranslations } from "next-intl";
 import { PublicHeader, PublicFooter } from "@/components/website";
+import CheckoutHeader from "@/components/website/checkout/CheckoutHeader";
 import { usePathname } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
 
@@ -22,6 +23,17 @@ export default function WebsiteLayoutProvider({ children, activeLocales }: Websi
   const t = useTranslations("common.shared");
   const pathname = usePathname();
   const isHome = pathname === PageUrls.Website.Home;
+  // From shipping on there is only the simple header: no footer and no bottom bar (F-230).
+  if (pathname.startsWith("/checkout/")) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+        <CheckoutHeader />
+        <Box component="main" sx={{ flex: 1, minWidth: 0 }} role="main" aria-label={t("accessibility.mainContent")}>
+          {children}
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Box

@@ -30,6 +30,24 @@ final class MarketplaceProfileTest extends TestCase
         $this->putJson(self::URL, ['display_name' => 'New'])->assertOk()->assertJsonPath('data.identity_locked', true);
     }
 
+    public function test_empty_name_is_rejected_with_a_persian_message(): void
+    {
+        $user = User::create(['first_name' => '', 'last_name' => '', 'password' => Hash::make('fixture'),
+            'is_active' => true, 'type' => User::TYPE_CUSTOMER]);
+        $this->actingAs($user, 'api');
+        foreach ([self::URL, '/api/fa/v1/users/profile'] as $url) {
+            foreach (['', '   ', null] as $empty) {
+                $this->putJson($url, ['first_name' => $empty, 'last_name' => $empty])->assertUnprocessable()
+                    ->assertJsonPath('errors.first_name.0', 'نام را وارد کنید.')
+                    ->assertJsonPath('errors.last_name.0', 'نام خانوادگی را وارد کنید.');
+            }
+        }
+        // A partial save without the name fields still works.
+        $this->putJson(self::URL, ['display_name' => 'Sample'])->assertOk();
+        $this->putJson(self::URL, ['first_name' => 'First', 'last_name' => 'Last'])->assertOk()
+            ->assertJsonPath('data.first_name', 'First');
+    }
+
     public function test_logout_all_revokes_both_tokens(): void
     {
         $user = User::create(['first_name' => 'First', 'last_name' => 'Last', 'password' => Hash::make('fixture'),

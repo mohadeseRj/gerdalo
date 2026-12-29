@@ -9,6 +9,7 @@ use Modules\Catalog\Services\Cart;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\CartOwner;
 use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Shipping;
 use Modules\Users\Models\User;
 
 final class CartController
@@ -124,6 +125,35 @@ final class CartController
         $owner = $this->owner($request, true);
 
         return $this->answer(fn () => $this->cart->reserve($owner, $this->locale($request)));
+    }
+
+    public function shipping(Request $request, Shipping $shipping)
+    {
+        return $this->shippingAction($request, fn ($user, $cart, $locale) => $shipping->state($user, $cart, $locale));
+    }
+
+    public function selectShipping(Request $request, Shipping $shipping)
+    {
+        $choice = $request->validate([
+            'address_id' => 'sometimes|integer|min:1', 'method_id' => 'sometimes|integer|min:1',
+            'date' => 'required_with:slot|date_format:Y-m-d', 'slot' => 'required_with:date|string|max:11',
+        ]);
+
+        return $this->shippingAction($request, fn ($user, $cart, $locale) => $shipping->select($user, $cart, $choice, $locale));
+    }
+
+    public function confirmShipping(Request $request, Shipping $shipping)
+    {
+        return $this->shippingAction($request, fn ($user, $cart, $locale) => $shipping->confirm($user, $cart, $locale));
+    }
+
+    private function shippingAction(Request $request, Closure $action)
+    {
+        $owner = $this->owner($request, true);
+        $user = $this->member($request);
+        $locale = $this->locale($request);
+
+        return $this->answer(fn () => $action($user, $this->cart->show($owner, $locale), $locale));
     }
 
     public function addDesigns(Request $request)

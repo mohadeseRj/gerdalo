@@ -36,15 +36,20 @@ final class MarketplaceProfileController extends Controller
                 $request->merge([$key => \App\Support\InputText::normalize($request->input($key))]);
             }
         }
+        $fa = app()->getLocale() === 'fa';
         $fields = $request->validate([
             ...MarketplaceIdentity::RULES,
-            'first_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['nullable', 'string', 'max:100'],
+            // The name columns are NOT NULL: a name may be left out of a partial save, but not sent empty.
+            'first_name' => ['sometimes', 'required', 'string', 'max:100'],
+            'last_name' => ['sometimes', 'required', 'string', 'max:100'],
             'display_name' => ['nullable', 'string', 'max:100'],
             'national_id' => array_replace(MarketplaceIdentity::RULES['national_id'], ['nullable']),
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'gender' => ['nullable', 'string', Rule::in(self::GENDERS)],
             'contact_email' => ['nullable', 'string', 'email', 'max:190'],
+        ], [
+            'first_name.required' => $fa ? 'نام را وارد کنید.' : 'Enter your first name.',
+            'last_name.required' => $fa ? 'نام خانوادگی را وارد کنید.' : 'Enter your last name.',
         ]);
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $fields) {
             $user = \Modules\Users\Models\User::lockForUpdate()->findOrFail($request->user()->id);

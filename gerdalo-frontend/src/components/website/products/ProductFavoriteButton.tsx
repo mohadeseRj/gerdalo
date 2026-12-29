@@ -5,10 +5,12 @@ import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import IconButton from "@mui/material/IconButton";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { favoriteKey, useWishlist } from "@/contexts/WishlistContext";
 import type { FavoriteType } from "@/services/favoriteService";
 
+const subscribe = () => () => {};
 
 export default function ProductFavoriteButton({ product, type = "ready", onToggle, sx }: {
   product: { id: number; name: string };
@@ -20,15 +22,17 @@ export default function ProductFavoriteButton({ product, type = "ready", onToggl
 
   const { user } = useAuth();
   const { isFavorite, loading, isSaving, toggle } = useWishlist();
-  if (user?.type === "admin") return null;
+  // A card can hydrate after sign-in has already resolved; its first render must still match the server's.
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  if (hydrated && user?.type === "admin") return null;
 
-  const selected = isFavorite(type, product.id);
+  const selected = hydrated && isFavorite(type, product.id);
   return (
     <IconButton
       type="button"
       size="small"
-      disabled={loading}
-      loading={isSaving(favoriteKey(type, product.id))}
+      disabled={!hydrated || loading}
+      loading={hydrated && isSaving(favoriteKey(type, product.id))}
       aria-pressed={selected}
       aria-label={t(selected ? "removeProduct" : "addProduct", { name: product.name })}
       onClick={() => {
