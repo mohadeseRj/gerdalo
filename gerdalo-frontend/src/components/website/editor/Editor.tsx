@@ -26,6 +26,7 @@ import Gallery from './Gallery';
 import { Preview, type Output } from './Preview';
 import Surface from './Surface';
 import { rememberChoice, takeFile } from './handoff';
+import PackDialog, { usePackOffers } from '@/components/website/design/PackDialog';
 import { withLocalePrefix } from '@/lib/redirects';
 import { artLayer, DesignGallery, useModelDesigns } from './DesignGallery';
 import { editorDesigns } from '@/services/designService';
@@ -274,6 +275,10 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
   // For a cart line the loaded design is saved again first, so the print and the approval match it.
   const saved = useSave(state, owner, project, resume || !!line || !!revision);
   const dirty = changed && (!owner || saved.status !== 'saved');
+  const { offers } = usePackOffers(model.slug && variant.ready && variant.stock > 0 ? variant.id : undefined);
+  const canPack = !!offers?.packs.length;
+  const [packing, setPacking] = useState(false);
+  const packText = useTranslations('common.designPacks');
   const order = useCartOrder({ state, saved, owner, line, revision, report: setMessage, repriced: next => setPrice(next) });
   function chooseItem(i: number, list = state.designs) {
     setItems(list);
@@ -509,6 +514,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
         </Stack>)}
       </Stack>}
       {!preview && <Button onClick={() => open('layers')}>{t('layers')} · {layers.length}/20</Button>}
+      {!preview && !line && !revision && canPack && <Button variant="text" disabled={!online} onClick={() => setPacking(true)}>{packText('ourDesigners')}</Button>}
       {!preview && !line && !revision && state.designs.some(item => item.approved && item.model.slug) &&
         <Button variant="outlined" loading={order.busy} disabled={!online} onClick={() => void order.start()}>{cartText('add')}</Button>}
       {!outputs && <Button variant="contained" disabled={printing || order.busy || !online || !design.pages.some(p => p.length)}
@@ -520,6 +526,9 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
         <Button variant="contained" onClick={() => removeItem(dropping!)}>{t('remove')}</Button></DialogActions>
     </Dialog>
     {order.dialogs}
+    {canPack && <PackDialog open={packing} onClose={() => setPacking(false)} variant={variant.id} stock={variant.stock} name={model.name}
+      combination={[model.colors.find(item => item.key === variant.color_key)?.label, variant.label].filter(Boolean).join('، ')}
+      beforeAdd={async () => !changed || !!await saved.save()} />}
     {swap && <Swap catalog={catalog} work={work} load={load} close={() => setSwap(false)} />}
     <Dialog open={help} onClose={() => setHelp(false)}>
       <DialogTitle>{t('help')}</DialogTitle>

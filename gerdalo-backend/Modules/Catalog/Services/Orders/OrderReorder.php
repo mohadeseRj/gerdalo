@@ -19,7 +19,9 @@ final class OrderReorder
         $added = 0;
         $unavailable = [];
         foreach (DB::table('order_lines')->where('order_id', $order->id)->orderBy('id')->get() as $line) {
-            $reason = $this->cart->again(CartOwner::user($buyer->id), $line, $locale);
+            // Ordering a custom design again comes with "my designs"; it must not buy a pack twice (F-293).
+            $reason = empty(json_decode($line->pricing, true)['row']['pack'])
+                ? $this->cart->again(CartOwner::user($buyer->id), $line, $locale) : 'custom';
             if ($reason === null) {
                 $added++;
                 continue;

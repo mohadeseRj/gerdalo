@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Orders\DesignRequests;
 use Modules\Catalog\Services\Orders\ManualOrders;
 use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderConflict;
@@ -51,7 +52,7 @@ final class OrderPanelController
     {
         $data = $request->validate([
             'status' => ['sometimes', Rule::in(self::LISTED)],
-            'type' => ['sometimes', Rule::in(['ready', 'custom', 'plain'])],
+            'type' => ['sometimes', Rule::in(['ready', 'custom', 'plain', 'pack'])],
             'from' => 'sometimes|date_format:Y-m-d',
             'to' => 'sometimes|date_format:Y-m-d',
             'urgent' => 'sometimes|boolean',
@@ -74,7 +75,8 @@ final class OrderPanelController
             ->when($data['type'] ?? null, fn ($q, $type) => $q->whereExists(fn ($inner) => match ($type) {
                 'ready' => $lines($inner)->whereNotNull('product_id'),
                 'custom' => $lines($inner)->whereNotNull('project_id'),
-                'plain' => $lines($inner)->whereNull('product_id')->whereNull('project_id'),
+                'plain' => $lines($inner)->whereNull('product_id')->whereNull('project_id')->whereNull('pack_id'),
+                'pack' => $lines($inner)->whereNotNull('pack_id'),
             }))
             ->when($data['urgent'] ?? false, fn ($q) => $q->where('orders.urgent', true))
             ->when($data['late'] ?? false, fn ($q) => $q->whereIn('orders.status', self::WAITING)->where('orders.due_date', '<', $today))
@@ -93,6 +95,7 @@ final class OrderPanelController
                     'name' => json_decode($line->label, true)['fa']['name'] ?? '', 'quantity' => (int) $line->quantity,
                 ])->values(),
                 'urgent' => (bool) $row->urgent,
+                'design_stage' => $row->design_stage,
                 'manual' => (bool) $row->manual,
                 'late' => in_array($row->status, self::WAITING, true) && $row->due_date && substr($row->due_date, 0, 10) < $today,
                 'slot_full' => $row->problem === 'slot' && in_array($row->status, self::WAITING, true),
@@ -145,10 +148,18 @@ final class OrderPanelController
                 ? ['url' => ManualOrders::link($row), 'expires_at' => $row->reserved_until->toIso8601ZuluString()] : null,
             'slot_full' => $row->problem === 'slot' && in_array($row->status, self::WAITING, true),
             'has_design' => $lines->contains(fn ($line) => $line->project_id !== null),
+            'urgent' => (bool) $row->urgent,
+            // The design step of a pack, with how to reach the buyer; printing waits for its approval.
+            'design' => ($design = DesignRequests::present($row)) || OrderMoney::hasPack($row->id) ? [
+                'stage' => $design['stage'] ?? null, 'contact' => $design['contact'] ?? null,
+                'packs' => array_map(fn ($pack) => ['name' => $pack['name']['fa'], 'price' => $pack['price'],
+                    'urgent_fee' => $pack['urgent_fee']], $snapshot['packs'] ?? []),
+            ] : null,
             'lines' => $lines->map(fn ($line) => [
                 'id' => $line->id, 'label' => json_decode($line->label, true)['fa'], 'image' => json_decode($line->label, true)['image'] ?? null,
                 'quantity' => (int) $line->quantity, 'unit' => (int) $line->unit_toman, 'original' => (int) $line->original_toman,
-                'total' => (int) $line->total_toman, 'kind' => $line->project_id ? 'custom' : ($line->product_id ? 'ready' : 'plain'),
+                'total' => (int) $line->total_toman,
+                'kind' => $line->pack_id ? 'pack' : ($line->project_id ? 'custom' : ($line->product_id ? 'ready' : 'plain')),
                 'model' => $models[$line->source_variant_id] ?? null, 'model_name' => $names[$models[$line->source_variant_id] ?? 0] ?? null,
                 // Null means the files could not be copied yet; an empty list means nothing is printed.
                 'pages' => $line->print_files === null ? null : collect(json_decode($line->print_files, true))->map(fn ($page) => [

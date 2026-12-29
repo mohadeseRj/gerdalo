@@ -2,7 +2,7 @@
 
 import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useMoney, useNow } from '@/components/website/cart/parts';
 import Section from '@/components/website/ds/Section';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +22,7 @@ const CODE_PROBLEMS = ['code_invalid', 'code_time', 'code_capacity', 'code_goods
 /** The final review before paying: everything is shown once, with the discount code (F-255 to F-259). */
 export default function PaymentReview() {
   const t = useTranslations('common.checkoutPayment');
+  const packText = useTranslations('common.designPacks');
   const shoppingCart = useTranslations('common.shoppingCart');
   const delivery = useTranslations('common.checkoutShipping');
   const pricing = useTranslations('common.pricing');
@@ -124,10 +125,15 @@ export default function PaymentReview() {
                 {row(delivery('goods'), money(state.original))}
                 {state.product_discount > 0 && row(t('productDiscount'), money(state.product_discount), false, 'error.main')}
                 {discount > 0 && row(t('codeDiscount'), money(discount), false, 'error.main')}
+                {state.packs.map(pack => <Fragment key={pack.key}>
+                  {row(packText('packFor', { name: pack.name, product: pack.product }), money(pack.price))}
+                  {pack.urgent && row(packText('urgent'), money(pack.urgent_fee))}
+                </Fragment>)}
                 {row(delivery('shippingCost'), state.shipping.shipping ? money(state.shipping.shipping) : delivery('free'))}
                 <Box sx={{ borderTop: '1px solid var(--line)', pt: 1.5 }}>{row(t('payable'), money(state.payable), true)}</Box>
                 <Typography variant="caption" color="text.secondary">{pricing('notice')}</Typography>
                 {error && <Alert severity="error">{error}</Alert>}
+                {state.packs.length > 0 && <Alert severity="warning">{packText('noCancel')}</Alert>}
                 <PayOptions paying={paying} />
                 <Button component={Link} href="/checkout/shipping" variant="text">{t('backToShipping')}</Button>
               </Stack>
@@ -136,6 +142,7 @@ export default function PaymentReview() {
               <Stack direction="row" justifyContent="space-between" gap={2} sx={{ mb: 1 }}>
                 <Typography fontWeight={800}>{t('payable')}</Typography><Typography fontWeight={800}>{money(state.payable)}</Typography>
               </Stack>
+              {state.packs.length > 0 && <Typography variant="caption" component="p" sx={{ mb: 1 }} fontWeight={700}>{packText('noCancel')}</Typography>}
               <PayButton paying={paying} />
             </Paper>
           </Box>}

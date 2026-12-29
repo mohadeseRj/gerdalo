@@ -21,7 +21,7 @@ const EVENTS: Record<string, string> = {
   start: "شروع بررسی", approve: "تأیید برای چاپ", revise: "نیاز به اصلاح طرح", ship: "ثبت ارسال", deliver: "ثبت تحویل",
   back: "برگشت وضعیت", cancel: "لغو سفارش", revised: "ارسال دوبارهٔ طرح توسط مشتری", refunded: "ثبت بازگشت وجه", received: "مشتری تحویل را تأیید کرد", not_received: "مشتری گفت بسته نرسیده",
   unanswered: "پرسش تحویل بی‌پاسخ ماند", follow_up: "نتیجهٔ پیگیری", note: "یادداشت", printer: "تغییر چاپخانه",
-  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک", manual: "ثبت دستی سفارش",
+  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک", manual: "ثبت دستی سفارش", design_contact: "ثبت اطلاعات تماس طرح توسط مشتری",
 };
 const attempts: Record<string, string> = {
   open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
@@ -33,7 +33,12 @@ const parts: Record<string, string> = {
 };
 
 type Page = { page: number; name: string; width_cm: number; height_cm: number };
+const stages: Record<string, string> = { contact: "در انتظار تکمیل اطلاعات تماس", coordination: "هماهنگی و طراحی" };
+const messengers: Record<string, string> = { telegram: "تلگرام", bale: "بله", eitaa: "ایتا", rubika: "روبیکا", whatsapp: "واتساپ" };
 type Data = {
+  urgent: boolean;
+  design: { stage: string | null; contact: { phone: string; messenger: string; handle: string } | null;
+    packs: { name: string; price: number; urgent_fee: number }[] } | null;
   id: number; status: string; total: number; created_at: string; paid_at: string | null; revision_reason: string | null;
   tracking: string | null; shipped_at: string | null; delivered_at: string | null; follow_up: boolean; delivery_answer: string | null;
   slot_full: boolean; has_design: boolean; manual: boolean; link: { url: string; expires_at: string } | null;
@@ -45,7 +50,7 @@ type Data = {
   delivery: { kind: "post" | "courier"; name: string; from: string | null; to: string | null; date: string | null;
     slot: { key: string; from: string; to: string } | null;
     days: { date: string; closed: boolean; slots: { key: string; from: string; to: string; full: boolean }[] }[] };
-  amounts: { goods: number; original: number; product_discount: number; code_discount: number; shipping: number; payable: number; code: string | null };
+  amounts: { packs?: number; urgent?: number; goods: number; original: number; product_discount: number; code_discount: number; shipping: number; payable: number; code: string | null };
   net: Record<string, number>;
   payments: { id: number; gateway: string; amount: number; result: string; tracking: string | null; reference: string | null; duplicate: boolean; at: string }[];
   refund: { status: string; paid: number; fee: number; amount: number; date: string | null; reference: string | null; note: string | null } | null;
@@ -142,7 +147,8 @@ export default function OrderDetail({ id }: { id: number }) {
     }
   }
 
-  const next = data.can.update && (data.status !== "processing" || data.can.approve) ? nextActions[data.status] : undefined;
+  // An order whose design is not approved yet cannot be approved for printing.
+  const next = data.can.update && (data.status !== "processing" || (data.can.approve && !data.design)) ? nextActions[data.status] : undefined;
   const waiting = ["paid", "processing", "needs_revision", "preparing"].includes(data.status);
   const row = (label: string, value: string, strong = false) => <Stack direction="row" justifyContent="space-between" gap={2}>
     <Typography variant="body2" color={strong ? "text.primary" : "text.secondary"} fontWeight={strong ? 700 : 400}>{label}</Typography>
@@ -165,6 +171,8 @@ export default function OrderDetail({ id }: { id: number }) {
             <Chip label={statuses[data.status] ?? data.status} />
             <Typography variant="body2" color="text.secondary">ثبت {date(data.created_at)}</Typography>
             {data.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
+            {data.design && <Chip size="small" variant="outlined" label="طراحی اختصاصی" />}
+            {data.urgent && <Chip size="small" color="error" label="فوری" />}
           </Stack>
         </Box>
         <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
@@ -185,6 +193,19 @@ export default function OrderDetail({ id }: { id: number }) {
       </Alert>}
     </PanelFormCard>
 
+    {data.design && section("طرح اختصاصی", <>
+      {data.design.stage && row("مرحلهٔ طراحی", stages[data.design.stage] ?? data.design.stage, true)}
+      {data.design.packs.map((pack, index) => <Box key={index}>
+        {row("پک", `${pack.name}${pack.urgent_fee ? " · فوری" : ""}`)}
+      </Box>)}
+      {data.design.contact ? <>
+        {row("شمارهٔ هماهنگی", data.design.contact.phone)}
+        {row("پیام‌رسان", messengers[data.design.contact.messenger] ?? data.design.contact.messenger)}
+        {row("شناسه", data.design.contact.handle)}
+      </> : <Typography variant="body2">خریدار هنوز اطلاعات تماس را ثبت نکرده است.</Typography>}
+      <Alert severity="info">تا طرح اختصاصی تأیید نشود، «تأیید برای چاپ» انجام نمی‌شود و سفارش «در حال پردازش» می‌ماند.</Alert>
+    </>)}
+
     {section("کالاها و فایل چاپ", <>
       {data.lines.map(line => <Stack key={line.id} spacing={1.5}>
         <Stack direction="row" gap={2} alignItems="center">
@@ -193,7 +214,7 @@ export default function OrderDetail({ id }: { id: number }) {
             <Typography fontWeight={700}>{line.label.name}</Typography>
             <Typography variant="body2" color="text.secondary">
               {[line.label.color, line.label.size, line.label.model].filter(Boolean).join(" · ")} · تعداد {number.format(line.quantity)} ·{" "}
-              {line.kind === "custom" ? "طرح شخصی" : line.kind === "ready" ? "محصول آماده" : "بدون چاپ"}
+              {line.kind === "pack" ? "طراحی اختصاصی" : line.kind === "custom" ? "طرح شخصی" : line.kind === "ready" ? "محصول آماده" : "بدون چاپ"}
             </Typography>
           </Box>
         </Stack>
@@ -273,6 +294,8 @@ export default function OrderDetail({ id }: { id: number }) {
         {data.lines.map(line => <Box key={line.id}>{row(`${line.label.name} × ${number.format(line.quantity)}`, number.format(line.original))}</Box>)}
         {data.amounts.product_discount > 0 && row("تخفیف محصول", `−${number.format(data.amounts.product_discount)}`)}
         {data.amounts.code_discount > 0 && row(`کد تخفیف ${data.amounts.code ?? ""}`, `−${number.format(data.amounts.code_discount)}`)}
+        {!!data.amounts.packs && row("پک طراحی", number.format(data.amounts.packs))}
+        {!!data.amounts.urgent && row("فوریت", number.format(data.amounts.urgent))}
         {row("ارسال", number.format(data.amounts.shipping ?? 0))}
         <Divider />
         {row("جمع پرداختی (تومان)", number.format(data.amounts.payable), true)}

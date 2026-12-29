@@ -21,6 +21,7 @@ import { useMoney, useNow } from './parts';
 export default function ShippingEntry() {
   const t = useTranslations('common.shoppingCart');
   const text = useTranslations('common.checkoutShipping');
+  const packText = useTranslations('common.designPacks');
   const locale = useLocale();
   const router = useRouter();
   const money = useMoney();
@@ -122,6 +123,8 @@ export default function ShippingEntry() {
               <Paper component="aside" sx={{ ...card, position: { md: 'sticky' }, top: { md: 88 } }}>
                 <Stack gap={1.5}>
                   {row(text('goods'), money(state.goods))}
+                  {state.packs > 0 && row(packText('packsRow'), money(state.packs))}
+                  {state.urgent > 0 && row(packText('urgent'), money(state.urgent))}
                   {row(text('shippingCost'), state.shipping === null ? text('chooseMethodCost') : state.shipping ? money(state.shipping) : text('free'))}
                   <Box sx={{ borderTop: '1px solid var(--line)', pt: 1.5 }}>{row(text('payable'), money(state.total), true)}</Box>
                   {error && <Alert severity="error">{error}</Alert>}

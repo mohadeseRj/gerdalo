@@ -66,8 +66,11 @@ final class Shipping
             'slot' => $slot,
             'notice' => $notice,
             'goods' => $goods,
+            // Packs and urgency are services; free shipping is still measured on the goods.
+            'packs' => (int) $cart['summary']['packs'],
+            'urgent' => (int) $cart['summary']['urgent'],
             'shipping' => $method['cost'] ?? null,
-            'total' => $goods + ($method['cost'] ?? 0),
+            'total' => (int) $cart['summary']['payable'] + ($method['cost'] ?? 0),
             'problem' => $problem,
         ];
     }

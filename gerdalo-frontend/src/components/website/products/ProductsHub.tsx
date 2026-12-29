@@ -99,7 +99,7 @@ export default function ProductsHub({ categories, latest }: {
             <Typography component="h2" variant="h5" fontWeight={800} mb={0.5}>{t("bannerTitle")}</Typography>
             <Typography>{t("bannerText")}</Typography>
           </Box>
-          {/* Until the custom-design flow exists this opens the list of categories. */}
+          {/* F-273: the categories first; the product page then offers the three ways. */}
           <Button {...(shown?.length ? { href: "#hub-categories" } : { component: Link, href: categoriesPath })}
             variant="dark" sx={{ flexShrink: 0, minHeight: 44 }}>{t("bannerTitle")}</Button>
         </Stack>

@@ -11,6 +11,8 @@ import { Link } from "@/i18n/routing";
 import { normalizeNumber } from "@/lib/marketplace-format";
 import { productImageUrl } from "@/lib/product-format";
 import { accountOrders, type OrderRow } from "@/services/accountOrdersService";
+import DesignStep from "@/components/website/design/DesignStep";
+import type { Design } from "@/services/designPackService";
 import ReorderButton from "./orders/ReorderButton";
 import { useOrderFormat } from "./orders/useOrderFormat";
 
@@ -54,11 +56,20 @@ function Pages({ result, select }: { result: { current_page: number; last_page: 
 
 function OrderCard({ order, reload }: { order: OrderRow; reload: () => void }) {
   const t = useTranslations("common.accountOrders");
+  const packText = useTranslations("common.designPacks");
   const format = useOrderFormat();
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
   const page = `/account/orders/${order.id}`;
+  // The list only names the step; the form reads the order for the mobile it offers.
+  const [design, setDesign] = useState<Design | null>(null);
+  useEffect(() => {
+    if (!order.design_stage) return;
+    const abort = new AbortController();
+    accountOrders.show(format.locale, order.id, abort.signal).then((next) => setDesign(next.design)).catch(() => undefined);
+    return () => abort.abort();
+  }, [order.id, order.design_stage, order.status, format.locale]);
 
   async function answer(received: boolean) {
     setSending(true);
@@ -99,8 +110,12 @@ function OrderCard({ order, reload }: { order: OrderRow; reload: () => void }) {
       <Stack spacing={1.5}>
         <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
           <Typography component="h2" fontWeight={700}>{t("orderNumber", { number: format.number(order.id) })}</Typography>
-          <Chip size="small" variant="outlined" label={t(`statuses.${order.status}`)} />
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            {order.design_stage && <Chip size="small" label={packText("custom")} />}
+            <Chip size="small" variant="outlined" label={t(`statuses.${order.status}`)} />
+          </Stack>
         </Stack>
+        {design?.open && <DesignStep order={order.id} design={design} onSaved={reload} />}
         <Divider />
         <Stack direction="row" useFlexGap gap={1.5} flexWrap="wrap" justifyContent="space-between" alignItems="center">
           <Stack direction="row" gap={1}>

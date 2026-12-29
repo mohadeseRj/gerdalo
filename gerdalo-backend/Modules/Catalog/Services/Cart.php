@@ -145,6 +145,62 @@ final class Cart
     }
 
     /**
+     * A raw product with a design pack (F-277 to F-280). The pack is one per model and pack however
+     * many pieces or combinations carry it, and "urgent" belongs to that pack (D-04).
+     *
+     * @param int $expected goods price of one piece the buyer saw
+     * @param int $expectedPack pack price, with the rush tariff when it was chosen
+     */
+    public function addPack(CartOwner $owner, int $variant, int $pack, bool $urgent, int $quantity, int $expected, int $expectedPack, string $locale): array
+    {
+        return $this->locked($owner, function () use ($owner, $variant, $pack, $urgent, $quantity, $expected, $expectedPack, $locale) {
+            $this->sync($owner);
+            $new = (object) ['variant_id' => $variant, 'product_id' => null, 'design' => null, 'pack_id' => $pack, 'pack_urgent' => $urgent];
+            $found = $this->inspect($new);
+            if ($found['problem']) throw new CartError($found['problem'] === 'pack' ? 'pack' : 'unavailable');
+            $rush = DesignPacks::rush();
+            if ($urgent && $rush === null) throw new CartError('rush', 409);
+            $amount = (int) $found['pack']->price_toman + ($urgent ? $rush : 0);
+            if ($amount !== $expectedPack) throw new CartError('price', 409, ['price' => $expected, 'pack' => $amount]);
+
+            $label = fn () => $this->designLabel(['variant' => $variant, 'pages' => []]);
+            $id = $this->addLine($owner, $new, "pack:$pack", $expected, $label);
+            $wanted = (int) DB::table('cart_lines')->where('id', $id)->value('quantity') + $quantity - 1;
+            DB::table('cart_lines')->where('id', $id)->update(['quantity' => $wanted]);
+            $this->rush($owner, $found['source']->product_model_id, $pack, $urgent, $amount);
+
+            $state = $this->sync($owner);
+            // Never fewer pieces than asked for without saying so.
+            if ($state->lines->firstWhere('id', $id)->quantity < $wanted) throw new CartError('stock');
+
+            return $this->present($owner, $state, $locale) + ['line' => $id];
+        });
+    }
+
+    /** "I am in a hurry" for the pack of one line, and so for every line sharing that pack. */
+    public function setUrgent(CartOwner $owner, string $id, bool $urgent, string $locale): array
+    {
+        return $this->locked($owner, function () use ($owner, $id, $urgent, $locale) {
+            $line = $this->sync($owner)->lines->firstWhere('id', $id);
+            if (!$line) throw new CartError('expired', 410);
+            if (!$line->pack) throw new CartError('pack');
+            $rush = DesignPacks::rush();
+            if ($urgent && $rush === null) throw new CartError('rush', 409);
+            // The buyer chose this tariff on screen, so it is not announced again as a price change.
+            $this->rush($owner, $line->pack['model'], (int) $line->pack_id, $urgent, (int) $line->pack['row']->price_toman + ($urgent ? $rush : 0));
+
+            return $this->present($owner, $this->sync($owner), $locale);
+        });
+    }
+
+    private function rush(CartOwner $owner, int $model, int $pack, bool $urgent, int $seen): void
+    {
+        $variants = DB::table('catalog_variants')->where('product_model_id', $model)->pluck('id');
+        $owner->lines()->where('pack_id', $pack)->whereIn('variant_id', $variants)
+            ->update(['pack_urgent' => $urgent, 'seen_pack' => $seen]);
+    }
+
+    /**
      * One more of an ordered line, in exactly the ordered version and at today's price. Returns null,
      * or why it cannot be bought again: stock, design (permission or a deleted design) or stopped.
      */
@@ -422,6 +478,8 @@ final class Cart
             'project_id' => $new->project_id ?? null, 'design_key' => $key, 'design' => $new->design,
             'print_revision' => $new->print_revision ?? null, 'label' => json_encode($label(), JSON_THROW_ON_ERROR),
             'quantity' => 1, 'seen_price' => $price, 'added_at' => now(), 'expires_at' => $expires,
+            'pack_id' => $new->pack_id ?? null, 'pack_urgent' => $new->pack_urgent ?? false,
+            'seen_pack' => isset($found['pack']) ? $found['pack']->price_toman + (($new->pack_urgent ?? false) ? DesignPacks::rush() : 0) : 0,
         ]);
 
         return $id;
@@ -529,7 +587,7 @@ final class Cart
     /** Whether a combination can still be sold, and the price row for one unit of it. */
     private function inspect(object $line): array
     {
-        $result = ['problem' => 'stopped', 'source' => null, 'row' => null, 'discount' => 0];
+        $result = ['problem' => 'stopped', 'source' => null, 'row' => null, 'discount' => 0, 'pack' => null];
         $variant = Variant::with('productModel')->whereKey($line->variant_id)->where('is_active', true)->where('selection_enabled', true)->first();
         if (!$variant) return $result;
         $source = $variant->source_variant_id
@@ -547,7 +605,13 @@ final class Cart
         $product = null;
         $areas = null;
         $designs = [];
-        if ($line->product_id) {
+        if ($line->pack_id ?? null) {
+            if ($variant->source_variant_id || $model->raw_status !== 'published') return $result;
+            $pack = DesignPacks::find((int) $line->pack_id, $model);
+            if (!$pack) return ['problem' => 'pack'] + $result;
+            $result['pack'] = $pack;
+            $areas = [];
+        } elseif ($line->product_id) {
             $discount = OrderRows::discount($line->product_id, $variant->id, false);
             if ($discount === null) return $result;
             $product = DB::table('products')->find($line->product_id);
@@ -564,6 +628,8 @@ final class Cart
         }
         $row = $this->orders->row($model, $source, $product, 1, $areas, $designs);
         if (!$row) return ['problem' => 'design'] + $result;
+        // The pack includes printing, so no print tariff is charged (D-01, D-04).
+        if ($result['pack']) $row['pack'] = true;
 
         return ['problem' => null, 'row' => $row] + $result;
     }
@@ -651,6 +717,8 @@ final class Cart
             ];
         }
 
+        $this->packs($lines, $priced, $found);
+
         // Releases go first, so one line can use what another one gave back.
         $wanted = fn ($line) => $reservation && !$line->problem ? (int) $line->quantity : 0;
         foreach ($lines->sortBy(fn ($line) => $wanted($line) - $line->held) as $line) {
@@ -658,10 +726,41 @@ final class Cart
             DB::table('cart_lines')->where('id', $line->id)->update([
                 'quantity' => $line->quantity, 'stock_reduced' => $line->stock_reduced,
                 'price_changed' => $line->price_changed, 'seen_price' => $line->seen_price,
+                'pack_urgent' => $line->pack_urgent, 'seen_pack' => $line->seen_pack,
             ]);
         }
 
         return (object) ['lines' => $lines, 'reservation' => $reservation, 'changed' => $changed];
+    }
+
+    /** Gives every priced pack line the pack it shares with the other lines of its model (D-04). */
+    private function packs(Collection $lines, array $priced, array $found): void
+    {
+        foreach ($lines as $line) $line->pack = null;
+        $rush = DesignPacks::rush();
+        $urgent = [];
+        foreach ($priced as $line) {
+            if (!$line->pack_id) continue;
+            $key = $found[$line->id]['source']->product_model_id.':'.$line->pack_id;
+            $urgent[$key] = ($urgent[$key] ?? false) || $line->pack_urgent;
+        }
+        foreach ($priced as $line) {
+            if (!$line->pack_id) continue;
+            $model = (int) $found[$line->id]['source']->product_model_id;
+            $key = $model.':'.$line->pack_id;
+            $row = $found[$line->id]['pack'];
+            // A tariff that was withdrawn takes the hurry off and says the price changed.
+            $line->pack_urgent = $urgent[$key] && $rush !== null;
+            $fee = $line->pack_urgent ? $rush : 0;
+            $seen = (int) $row->price_toman + $fee;
+            if ($seen !== (int) $line->seen_pack) {
+                $line->price_changed = true;
+                $line->seen_pack = $seen;
+            }
+            $line->pack = ['key' => $key, 'model' => $model, 'row' => $row, 'price' => (int) $row->price_toman,
+                'urgent' => $line->pack_urgent, 'fee' => $fee, 'rush' => $rush];
+            $line->pricing['pack'] = ['key' => $key, 'id' => (int) $row->id];
+        }
     }
 
     private function present(CartOwner $owner, object $state, string $locale): array
@@ -680,7 +779,8 @@ final class Cart
             }
 
             return $text($line) + [
-                'id' => $line->id, 'kind' => $design ? 'design' : 'ready', 'product_id' => $line->product_id,
+                'id' => $line->id, 'kind' => $design ? 'design' : ($line->pack_id ? 'pack' : 'ready'), 'product_id' => $line->product_id,
+                'pack_key' => $line->pack['key'] ?? null,
                 'variant_id' => (int) $line->variant_id, 'project_id' => $line->project_id, 'pages' => $pages,
                 'quantity' => (int) $line->quantity, 'max' => (int) $line->max, 'problem' => $line->problem,
                 'price_changed' => (bool) $line->price_changed, 'stock_reduced' => (bool) $line->stock_reduced,
@@ -692,6 +792,14 @@ final class Cart
                 'id' => $line->id, 'reason' => $line->removed_reason, 'quantity' => (int) $line->quantity,
             ])->values();
         $priced = $lines->filter(fn ($line) => $line['problem'] === null);
+        // One entry per pack, however many lines share it.
+        $packs = $state->lines->filter(fn ($line) => $line->problem === null && $line->pack)->unique(fn ($line) => $line->pack['key'])
+            ->map(fn ($line) => DesignPacks::present($line->pack['row'], $locale) + [
+                'key' => $line->pack['key'], 'line' => $line->id, 'urgent' => $line->pack['urgent'],
+                'urgent_fee' => $line->pack['fee'], 'rush' => $line->pack['rush'],
+                'product' => $text($line)['name'],
+            ])->values();
+        $goods = (int) $priced->sum('total');
 
         return [
             'lines' => $lines->all(),
@@ -701,8 +809,13 @@ final class Cart
                 'quantity' => (int) $priced->sum('quantity'),
                 'original' => (int) $priced->sum('original_total'),
                 'discount' => (int) ($priced->sum('original_total') - $priced->sum('total')),
-                'total' => (int) $priced->sum('total'),
+                'total' => $goods,
+                'packs' => (int) $packs->sum('price'),
+                'urgent' => (int) $packs->sum('urgent_fee'),
+                // Goods, packs and urgency; shipping comes on the next page.
+                'payable' => $goods + (int) $packs->sum('price') + (int) $packs->sum('urgent_fee'),
             ],
+            'packs' => $packs->all(),
             'reservation' => $state->reservation ? ['expires_at' => $time($state->reservation->expires_at)] : null,
             'now' => now()->toIso8601ZuluString(),
         ];

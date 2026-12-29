@@ -54,7 +54,7 @@ export default function HeaderCart({ sx }: { sx?: SxProps<Theme> }) {
               </Stack>)}
             </Stack>
             <Stack direction="row" justifyContent="space-between">
-              <Typography fontWeight={800}>{t('total')}</Typography><Typography fontWeight={800}>{money(cart!.summary.total)}</Typography>
+              <Typography fontWeight={800}>{t('total')}</Typography><Typography fontWeight={800}>{money(cart!.summary.payable)}</Typography>
             </Stack>
           </> : <Typography variant="body2">{t('empty')}</Typography>}
           <Button component={Link} prefetch={false} href={PageUrls.Website.Cart} variant="contained">{t('view')}</Button>

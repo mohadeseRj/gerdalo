@@ -78,6 +78,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return <CartContext.Provider value={{ cart: admin ? undefined : cart, failed, skew, reload, run }}>{children}</CartContext.Provider>;
 }
 
+/** For pieces also shown where there is no cart around them, such as the editor. */
+export const useOptionalCart = () => useContext(CartContext);
+
 export function useCart() {
   const context = useContext(CartContext);
   if (!context) throw new Error("useCart must be used within a CartProvider");

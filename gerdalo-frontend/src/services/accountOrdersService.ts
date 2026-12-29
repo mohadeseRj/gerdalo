@@ -1,13 +1,14 @@
 import apiClient from '@/lib/api-client';
 import { authService } from '@/services/auth.service';
 import { ApiError } from '@/lib/api-client';
+import type { Design } from './designPackService';
 
 export type OrderStatus = 'pending_payment' | 'checking_payment' | 'finance_review' | 'paid' | 'processing' | 'needs_revision'
   | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'refund_due' | 'refunded';
 
 export type OrderRow = {
   id: number; status: OrderStatus; total_toman: number; created_at: string | null; tracking_code: string | null;
-  delivery_question: boolean; detail: boolean; images: { url: string | null; name: string }[];
+  delivery_question: boolean; detail: boolean; design_stage: Design['stage'] | null; images: { url: string | null; name: string }[];
 };
 export type Attempt = {
   id: number; gateway: string; amount: number; result: string; reference: string | null; tracking: string | null; at: string;
@@ -33,10 +34,11 @@ export type OrderPage = {
   amounts: { goods: number; original: number; product_discount: number; code_discount: number; shipping: number; payable: number; code: string | null };
   payments: Attempt[];
   cancel: { paid: number; fee: number; refund: number } | null;
+  pack: boolean; design: Design | null; packs: { name: string; price: number; urgent_fee: number }[];
   refund: { status: OrderStatus; paid: number; fee: number; amount: number; date: string | null; reference: string | null } | null;
   can_reorder: boolean;
 };
-export type Reorder = { added: number; unavailable: { name: string; reason: 'stock' | 'design' | 'stopped' }[] };
+export type Reorder = { added: number; unavailable: { name: string; reason: 'stock' | 'design' | 'stopped' | 'custom' }[] };
 export const cancelReasons = ['changed_mind', 'mistake', 'late', 'other'] as const;
 
 const get = <T>(path: string, locale: string, signal?: AbortSignal) =>

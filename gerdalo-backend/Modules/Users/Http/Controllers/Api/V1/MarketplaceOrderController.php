@@ -36,7 +36,7 @@ final class MarketplaceOrderController extends Controller
             $orders->where('id', $filters['number']);
         }
 
-        $page = $orders->paginate(12, ['id', 'status', 'total_toman', 'created_at', 'tracking_code', 'delivery_asked_at', 'delivery_answer', 'quote'])
+        $page = $orders->paginate(12, ['id', 'status', 'total_toman', 'created_at', 'tracking_code', 'delivery_asked_at', 'delivery_answer', 'quote', 'design_stage'])
             ->withQueryString();
         $lines = DB::table('order_lines')->whereIn('order_id', collect($page->items())->pluck('id'))->orderBy('id')
             ->get(['order_id', 'label'])->groupBy('order_id');
@@ -45,6 +45,8 @@ final class MarketplaceOrderController extends Controller
                 'created_at' => $order->created_at, 'tracking_code' => $order->tracking_code,
                 // The "did it arrive?" question is open until it is answered (F-309).
                 'delivery_question' => $order->status === 'shipped' && $order->delivery_asked_at !== null && $order->delivery_answer === null,
+                // "Contact details missing" and its button, for an order with a design pack (F-284).
+                'design_stage' => $order->design_stage,
                 // Only orders placed through checkout have a page of their own.
                 'detail' => $order->quote !== null,
                 'images' => ($lines[$order->id] ?? collect())->take(4)->map(function ($line) use ($locale) {

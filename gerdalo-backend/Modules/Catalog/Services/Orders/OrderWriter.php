@@ -34,16 +34,24 @@ final class OrderWriter
         $slot = collect($slot['slots'] ?? [])->firstWhere('key', $slotKey);
         $other = !empty($details['recipient_is_other']);
         $goods = (int) $cart['summary']['total'];
+        // Names and prices are kept with the order; a later change of a pack leaves it as it is (F-401).
+        $packs = array_map(function (array $pack) {
+            $row = DB::table('design_packs')->find($pack['id']);
+
+            return ['key' => $pack['key'], 'id' => $pack['id'], 'name' => ['fa' => $row->name_fa, 'en' => $row->name_en],
+                'price' => $pack['price'], 'urgent' => $pack['urgent'], 'urgent_fee' => $pack['urgent_fee']];
+        }, $cart['packs']);
 
         $order = new Order;
         $order->forceFill($columns + [
             'user_id' => $user->id, 'status' => 'pending_payment', 'total_toman' => $payable,
             'locale' => $locale, 'reserved_until' => $until, 'due_date' => $date ?? $method['to'],
+            'urgent' => in_array(true, array_column($packs, 'urgent'), true),
             'amounts' => [
                 'goods' => $goods, 'original' => (int) $cart['summary']['original'],
                 'product_discount' => (int) $cart['summary']['discount'],
                 'code_discount' => $code['discount'] ?? 0, 'shipping' => $method['cost'], 'payable' => $payable,
-            ],
+            ] + ($packs ? ['packs' => (int) $cart['summary']['packs'], 'urgent' => (int) $cart['summary']['urgent']] : []),
             'snapshot' => [
                 'recipient' => [
                     'name' => $other ? ($details['recipient_name'] ?? '') : trim($user->first_name.' '.$user->last_name),
@@ -58,7 +66,7 @@ final class OrderWriter
                     'slot' => $slot ? ['key' => $slot['key'], 'from' => $slot['from'], 'to' => $slot['to']] : null,
                 ],
                 'code' => $code,
-            ],
+            ] + ($packs ? ['packs' => $packs] : []),
         ])->save();
 
         foreach ($cart['lines'] as $line) {
@@ -74,6 +82,7 @@ final class OrderWriter
                 'original_toman' => $line['original_total'], 'total_toman' => $line['total'],
                 'pricing' => json_encode($pricing, JSON_THROW_ON_ERROR),
                 'print_source' => $source ? json_encode($source, JSON_THROW_ON_ERROR) : null,
+                'pack_id' => $stored->pack_id,
             ]);
         }
 

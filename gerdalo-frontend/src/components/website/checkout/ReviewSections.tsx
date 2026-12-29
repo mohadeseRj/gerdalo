@@ -62,6 +62,7 @@ function Recipient({ id }: { id: number }) {
 
 export default function ReviewSections({ shipping, lines }: { shipping: Shipping; lines: CartLine[] }) {
   const t = useTranslations('common.checkoutPayment');
+  const packText = useTranslations('common.designPacks');
   const delivery = useTranslations('common.checkoutShipping');
   const locale = useLocale();
   const money = useMoney();
@@ -92,6 +93,7 @@ export default function ReviewSections({ shipping, lines }: { shipping: Shipping
           <Stack gap={0.25} sx={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
             <Typography fontWeight={700}>{line.name}</Typography>
             {lineOptions(line) && <Typography variant="body2" color="text.secondary">{lineOptions(line)}</Typography>}
+            {line.kind === 'pack' && <Typography variant="body2" fontWeight={700}>{packText('custom')}</Typography>}
             <Typography variant="body2">{t('quantity', { count: formatProductPrice(line.quantity, locale) })}</Typography>
             {line.total !== undefined && <Stack direction="row" gap={1} flexWrap="wrap">
               {line.original_total! > line.total && <Typography component="del" variant="body2" color="text.secondary">{money(line.original_total!)}</Typography>}

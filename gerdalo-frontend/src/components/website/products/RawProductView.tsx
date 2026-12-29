@@ -8,7 +8,8 @@ import {
   TextField, ToggleButton, Tooltip, Typography,
 } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import PackDialog, { usePackOffers } from '@/components/website/design/PackDialog';
 import Section from '@/components/website/ds/Section';
 import { Link } from '@/i18n/routing';
 import { formatProductPrice } from '@/lib/product-format';
@@ -35,6 +36,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
   const list = useTranslations('common.products');
   const pricing = useTranslations('common.pricing');
   const editor = useTranslations('common.editor');
+  const packText = useTranslations('common.designPacks');
   const locale = useLocale();
   const variants = item.variants.map(entry => ({
     ...entry, color: entry.color_key, size: entry.size_key ?? null, model: entry.model ?? null,
@@ -51,6 +53,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
   const [showArea, setShowArea] = useState(false);
   const [upload, setUpload] = useState(false);
   const [paths, setPaths] = useState(false);
+  const [packing, setPacking] = useState(false);
   const [guide, setGuide] = useState(false);
   const [shared, setShared] = useState<string>();
   const [offline, setOffline] = useState(false);
@@ -86,6 +89,17 @@ export default function RawProductView({ item, content, choice, preferred }: {
     setShowArea(true);
     showSide(index);
   }
+
+  const { offers } = usePackOffers(variant?.ready && !soldOut ? variant.id : undefined);
+  const canPack = !!offers?.packs.length;
+  // "Let our designers do it" from elsewhere opens the pack choice once it is known to exist.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current && canPack && new URLSearchParams(window.location.search).get('design') === 'pack') {
+      asked.current = true;
+      setPacking(true);
+    }
+  }, [canPack]);
 
   // The address carries the combination, so a shared link or a notice opens the same one.
   function address(next: typeof variants[number]) {
@@ -148,7 +162,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
     }
   }
 
-  // Ordering a design from our designers is the third way; it arrives with the design packs.
+  // Ordering a design from our designers is the third way, only while an allowed pack is active (F-162, F-163).
   const ways = <Stack spacing={1.5}>
     <Box>
       <Button fullWidth variant="contained" size="large" disabled={!item.areas.length} onClick={() => { setPaths(false); setUpload(true); }}>{editor('readyFile')}</Button>
@@ -157,6 +171,10 @@ export default function RawProductView({ item, content, choice, preferred }: {
     {editorHref && <Box>
       <Button fullWidth variant="outlined" size="large" component={Link} href={editorHref} prefetch={false}>{editor('start')}</Button>
       <Typography variant="caption" color="text.secondary">{t('selfHint')}</Typography>
+    </Box>}
+    {canPack && <Box>
+      <Button fullWidth variant="outlined" size="large" onClick={() => { setPaths(false); setPacking(true); }}>{packText('way')}</Button>
+      <Typography variant="caption" color="text.secondary">{packText('wayHint')}</Typography>
     </Box>}
   </Stack>;
 
@@ -309,6 +327,9 @@ export default function RawProductView({ item, content, choice, preferred }: {
     </Drawer>
     {variant && <ReadyFilePanel open={upload} onClose={() => setUpload(false)} item={item} variant={variant} area={area}
       onArea={chooseArea} siteGuide={content.print_guide} />}
+
+    {variant && <PackDialog open={packing} onClose={() => setPacking(false)} variant={variant.id} stock={variant.stock}
+      name={item.name} combination={combination} />}
 
     <SizeGuide open={guide} guide={item.size_guide} onClose={() => setGuide(false)} />
     <Snackbar open={!!shared} autoHideDuration={3000} message={shared} onClose={() => setShared(undefined)} />

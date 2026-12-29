@@ -2,9 +2,10 @@
 
 import { Alert, Box, Button, Chip, Divider, Paper, Stack, Step, StepLabel, Stepper, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { locationName, type AddressProvince } from '@/components/website/account/addresses/addressTypes';
 import { day, hour } from '@/components/website/checkout/parts';
+import DesignStep from '@/components/website/design/DesignStep';
 import { useAuth } from '@/contexts/AuthContext';
 import { Link } from '@/i18n/routing';
 import { ApiError } from '@/lib/api-client';
@@ -21,6 +22,7 @@ const POST_TRACKING = 'https://tracking.post.ir/';
 export default function AccountOrder({ id }: { id: number }) {
   const t = useTranslations('common.accountOrders');
   const shipping = useTranslations('common.checkoutShipping');
+  const packText = useTranslations('common.designPacks');
   const format = useOrderFormat();
   const { locale, money } = format;
   const { user, loading } = useAuth();
@@ -131,10 +133,14 @@ export default function AccountOrder({ id }: { id: number }) {
         <Button component={Link} href="/account/orders" variant="text" size="small" sx={{ alignSelf: 'flex-start' }}>{t('backToList')}</Button>
         <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
           <Typography component="h1" variant="h5" fontWeight={800}>{t('orderNumber', { number: format.number(order.id) })}</Typography>
-          <Chip variant="outlined" label={t(`statuses.${order.status}`)} />
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            {order.pack && <Chip label={packText('custom')} />}
+            <Chip variant="outlined" label={t(`statuses.${order.status}`)} />
+          </Stack>
         </Stack>
         <Typography variant="body2" color="text.secondary">{format.date(order.created_at, true)}</Typography>
         {message && <Alert severity={message.severity}>{message.text}</Alert>}
+        {order.design && <DesignStep order={order.id} design={order.design} onSaved={reload} />}
         {order.revision && <Alert severity="warning">
           <Typography variant="body2" fontWeight={700}>{t('revisionReason', { reason: order.revision.reason })}</Typography>
           <Typography variant="body2">{editable.length ? t('revisionHow') : t('revisionContact')}</Typography>
@@ -217,6 +223,10 @@ export default function AccountOrder({ id }: { id: number }) {
       {row(t('goods'), money(amounts.original))}
       {amounts.product_discount > 0 && row(t('productDiscount'), `−${money(amounts.product_discount)}`)}
       {amounts.code_discount > 0 && row(t('codeDiscount', { code: amounts.code ?? '' }), `−${money(amounts.code_discount)}`)}
+      {order.packs.map((pack, index) => <Fragment key={index}>
+        {row(pack.name, money(pack.price))}
+        {pack.urgent_fee > 0 && row(packText('urgent'), money(pack.urgent_fee))}
+      </Fragment>)}
       {row(t('shippingCost'), money(amounts.shipping))}
       <Divider />
       {row(t('payable'), money(amounts.payable), true)}

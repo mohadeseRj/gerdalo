@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, Paper, Snackbar, Stack, Typography,
+  Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, Paper, Snackbar, Stack, Typography,
 } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +22,7 @@ const card = { border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)'
 
 export default function CartView() {
   const t = useTranslations('common.shoppingCart');
+  const packText = useTranslations('common.designPacks');
   const detail = useTranslations('common.productDetail');
   const locale = useLocale();
   const router = useRouter();
@@ -122,6 +123,9 @@ export default function CartView() {
                   <Button size="small" variant="text" onClick={() => setViewing(line)}>{t('viewDesign')}</Button>
                   <Button size="small" variant="text" component={Link} href={'/editor/?project=' + line.project_id + '&line=' + line.id}>{t('editDesign')}</Button>
                 </Stack>}
+                {line.kind === 'pack' && <Typography variant="body2" fontWeight={700}>
+                  {line.problem ? packText('custom') : packText('lineWith', { name: cart.packs.find(pack => pack.key === line.pack_key)?.name ?? '' })}
+                </Typography>}
                 {line.unit !== undefined && <>
                   <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
                     <Typography variant="body2">{t('unit')}:</Typography>
@@ -159,9 +163,19 @@ export default function CartView() {
           {cart.summary.discount > 0 && <Stack direction="row" justifyContent="space-between" gap={2}>
             <Typography>{t('discount')}</Typography><Typography color="error.main">{money(cart.summary.discount)}</Typography>
           </Stack>}
+          {cart.packs.map(pack => <Stack key={pack.key} gap={0.5}>
+            <Stack direction="row" justifyContent="space-between" gap={2}>
+              <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{packText('packFor', { name: pack.name, product: pack.product })}</Typography>
+              <Typography sx={{ flexShrink: 0 }}>{money(pack.price)}</Typography>
+            </Stack>
+            {pack.rush !== null && <FormControlLabel sx={{ m: 0 }} label={<Typography variant="body2">{packText('urgentChoice', { price: money(pack.rush) })}</Typography>}
+              control={<Checkbox size="small" checked={pack.urgent} disabled={busy}
+                onChange={event => void act(() => cartService.urgent(locale, pack.line, event.target.checked))} />} />}
+          </Stack>)}
           <Stack direction="row" justifyContent="space-between" gap={2} sx={{ borderTop: '1px solid var(--line)', pt: 1.5 }}>
-            <Typography fontWeight={800}>{t('total')}</Typography><Typography fontWeight={800}>{money(cart.summary.total)}</Typography>
+            <Typography fontWeight={800}>{t('total')}</Typography><Typography fontWeight={800}>{money(cart.summary.payable)}</Typography>
           </Stack>
+          {cart.packs.length > 0 && <Alert severity="warning">{packText('noCancel')}</Alert>}
           {blocked && <Alert severity="warning">{t('blocked')}</Alert>}
           <Typography variant="caption" color="text.secondary">{t('shippingNote')}</Typography>
           <Button variant="contained" size="large" disabled={blocked || busy || loading} onClick={proceed}>{t('continue')}</Button>

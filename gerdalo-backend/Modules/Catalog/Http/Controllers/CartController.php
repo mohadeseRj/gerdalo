@@ -73,6 +73,27 @@ final class CartController
             (int) $data['expected'], $this->locale($request)));
     }
 
+    public function addPack(Request $request)
+    {
+        $owner = $this->owner($request);
+        $data = $request->validate([
+            'variant_id' => 'required|integer|min:1', 'pack_id' => 'required|integer|min:1', 'urgent' => 'required|boolean',
+            'quantity' => 'required|integer|between:1,1000000', 'expected' => 'required|integer|min:0',
+            'expected_pack' => 'required|integer|min:0',
+        ]);
+
+        return $this->answer(fn () => $this->cart->addPack($owner, (int) $data['variant_id'], (int) $data['pack_id'],
+            (bool) $data['urgent'], (int) $data['quantity'], (int) $data['expected'], (int) $data['expected_pack'], $this->locale($request)));
+    }
+
+    public function urgent(Request $request, string $line)
+    {
+        $owner = $this->owner($request);
+        $urgent = (bool) $request->validate(['urgent' => 'required|boolean'])['urgent'];
+
+        return $this->answer(fn () => $this->cart->setUrgent($owner, $line, $urgent, $this->locale($request)));
+    }
+
     public function quantity(Request $request, string $line)
     {
         $owner = $this->owner($request);

@@ -17,7 +17,7 @@ import { date, endpoint, failure, number, plain, statuses } from "./shared";
 type Row = {
   id: number; status: string; total: number; buyer: string; created_at: string;
   images: { url: string | null; name: string; quantity: number }[];
-  urgent: boolean; manual: boolean; late: boolean; slot_full: boolean; follow_up: boolean; printer: string | null; tracking: string | null;
+  design_stage: string | null; urgent: boolean; manual: boolean; late: boolean; slot_full: boolean; follow_up: boolean; printer: string | null; tracking: string | null;
 };
 type Data = {
   data: Row[]; current_page: number; last_page: number; total: number;
@@ -116,6 +116,7 @@ export default function OrdersList() {
             <MenuItem value="ready">محصول آماده</MenuItem>
             <MenuItem value="custom">طرح شخصی</MenuItem>
             <MenuItem value="plain">بدون چاپ</MenuItem>
+            <MenuItem value="pack">طراحی اختصاصی</MenuItem>
           </TextField>
           <TextField type="date" label="از تاریخ (میلادی)" value={filters.from} onChange={event => filter({ from: event.target.value })}
             size="small" slotProps={{ inputLabel: { shrink: true } }} />
@@ -158,6 +159,7 @@ export default function OrdersList() {
               <TableCell>
                 <Stack spacing={0.5} alignItems="flex-start">
                   <Typography variant="body2">{statuses[row.status] ?? row.status}</Typography>
+                  {row.design_stage && <Chip size="small" variant="outlined" label={row.design_stage === "contact" ? "منتظر اطلاعات تماس" : "هماهنگی و طراحی"} />}
                   {row.urgent && <Chip size="small" color="error" label="فوری" />}
                   {row.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
                   {row.late && <Chip size="small" color="error" variant="outlined" label="دیرشده" />}

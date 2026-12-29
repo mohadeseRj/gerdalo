@@ -38,6 +38,8 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('reserve', 'reserve');
                 Route::post('restore', 'restore');
                 Route::post('designs', 'addDesigns');
+                Route::post('packs', 'addPack');
+                Route::put('{line}/urgent', 'urgent')->whereUuid('line');
                 Route::get('shipping', 'shipping');
                 Route::put('shipping', 'selectShipping');
                 Route::post('shipping/confirm', 'confirmShipping');
@@ -119,6 +121,7 @@ class CatalogServiceProvider extends ServiceProvider
         Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:120,1,order-views'])
             ->prefix('api/{lang}/v1/account')->controller(\Modules\Catalog\Http\Controllers\OrderBuyerController::class)->group(function () {
                 Route::get('payments', 'payments');
+                Route::get('design-requests', 'designRequests');
                 Route::get('orders/{order}', 'show')->whereNumber('order');
                 Route::get('orders/{order}/lines/{line}/preview/{page}', 'preview')->whereNumber(['order', 'line', 'page']);
             });
@@ -128,6 +131,7 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('delivery', 'delivery')->whereNumber('order');
                 Route::post('revision', 'revision')->whereNumber('order');
                 Route::post('reorder', 'reorder')->whereNumber('order');
+                Route::post('design-contact', 'designContact')->whereNumber('order');
             });
         Route::middleware([...$admin, 'permission:panel.orders.view', 'permission:panel.payments.approve'])
             ->post('api/v1/admin/orders/{order}/refund', [$orders, 'refund'])->whereNumber('order');
@@ -149,6 +153,15 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('', 'index');
                 Route::post('', 'save')->middleware('permission:settings.update');
                 Route::put('{id}', 'save')->whereNumber('id')->middleware('permission:settings.update');
+            });
+        $packs = \Modules\Catalog\Http\Controllers\DesignPackController::class;
+        Route::middleware(['api', 'throttle:180,1,design-packs'])->get('api/v1/design-packs', [$packs, 'offers']);
+        Route::middleware([...$admin, 'permission:catalog.products.update'])->prefix('api/v1/admin/design-packs')
+            ->controller($packs)->group(function () {
+                Route::get('', 'index');
+                Route::post('', 'save');
+                Route::put('rush', 'rush');
+                Route::put('{id}', 'save')->whereNumber('id');
             });
         Route::middleware([...$admin, 'permission:catalog.products.update'])->prefix('api/v1/admin/discount-codes')
             ->controller(\Modules\Catalog\Http\Controllers\DiscountCodeController::class)->group(function () {

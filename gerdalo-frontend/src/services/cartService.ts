@@ -1,6 +1,7 @@
 import apiClient, { ApiError } from '@/lib/api-client';
 import { authService } from '@/services/auth.service';
 import { cartProblemKey } from '@/lib/cart-problem';
+import type { Design } from './designPackService';
 import type { Display } from './priceService';
 
 export type CartText = {
@@ -9,16 +10,22 @@ export type CartText = {
   frame: { x: number; y: number; width: number; height: number } | null;
 };
 export type CartLine = CartText & {
-  id: string; kind: 'ready' | 'design'; product_id: number | null; variant_id: number; project_id: string | null;
+  id: string; kind: 'ready' | 'design' | 'pack'; pack_key: string | null; product_id: number | null; variant_id: number; project_id: string | null;
   pages: { index: number; name: string }[]; quantity: number; max: number;
   problem: 'sold_out' | 'stopped' | 'design' | 'price' | null; price_changed: boolean; stock_reduced: boolean; expires_at: string;
   unit?: number; total?: number; original_unit?: number; original_total?: number; display?: Display; saving_percent?: number;
 };
+/** One pack of the cart, shared by the lines of its model that carry it (D-04). */
+export type CartPack = {
+  id: number; key: string; line: string; name: string; description: string | null; price: number; product: string;
+  urgent: boolean; urgent_fee: number; rush: number | null;
+};
 export type Cart = {
+  packs: CartPack[];
   lines: CartLine[];
   removed: (CartText & { id: string; reason: 'expired' | 'reservation'; quantity: number })[];
   count: number;
-  summary: { quantity: number; original: number; discount: number; total: number };
+  summary: { quantity: number; original: number; discount: number; total: number; packs: number; urgent: number; payable: number };
   reservation: { expires_at: string } | null;
   now: string;
   line?: string; added?: string[]; draft?: string | null; refused?: string; failed?: number;
@@ -32,13 +39,13 @@ export type ShippingMethod = {
 export type Shipping = {
   profile_missing: string[]; address_id: number | null; methods: ShippingMethod[]; method_id: number | null;
   date: string | null; slot: string | null; notice: 'method' | 'slot' | null;
-  goods: number; shipping: number | null; total: number;
+  goods: number; packs: number; urgent: number; shipping: number | null; total: number;
   problem: 'blocked' | 'reservation' | 'profile' | 'address' | 'method' | 'slot' | null;
 };
 
 export type CheckoutCode = { code: string; discount: number; problem: string | null };
 export type Checkout = {
-  shipping: Shipping; code: CheckoutCode | null; original: number; product_discount: number; payable: number;
+  shipping: Shipping; packs: CartPack[]; code: CheckoutCode | null; original: number; product_discount: number; payable: number;
   /** Sent back when paying; a different value means something changed and must be confirmed again. */
   quote: string; gateways: { key: string; name: string }[];
 };
@@ -47,6 +54,8 @@ export type Payment = { order: number; url: string | null };
 export type OrderResult = {
   /** Set for a manual order, which is paid through its own link. */
   link: string | null;
+  /** The order has a design pack; its contact form and stage follow payment. */
+  pack: boolean; design: Design | null;
   id: number; status: string; result: 'paid' | 'failed' | 'unknown' | 'expired' | 'cancelled' | 'mismatch' | 'refund';
   total: number; quote: string; tracking: string | null; gateway: string | null; reserved_until: string | null; now: string;
   delivery: {
@@ -85,6 +94,10 @@ export const cartService = {
   add: (locale: string, item: { product_id: number; variant_id: number; expected: number }) => request(locale, '', 'POST', item),
   quantity: (locale: string, id: string, quantity: number) => request(locale, '/' + id, 'PUT', { quantity }),
   remove: (locale: string, id?: string) => request(locale, id ? '/' + id : '', 'DELETE'),
+  addPack: (locale: string, item: {
+    variant_id: number; pack_id: number; urgent: boolean; quantity: number; expected: number; expected_pack: number;
+  }) => request(locale, '/packs', 'POST', item),
+  urgent: (locale: string, id: string, urgent: boolean) => request(locale, '/' + id + '/urgent', 'PUT', { urgent }),
   restore: (locale: string, id?: string) => request(locale, id ? '/' + id + '/restore' : '/restore', 'POST'),
   dismiss: (locale: string, id: string) => request(locale, '/' + id + '/notice', 'DELETE'),
   reserve: (locale: string) => request(locale, '/reserve', 'POST'),

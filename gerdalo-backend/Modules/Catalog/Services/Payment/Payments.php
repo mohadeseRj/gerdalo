@@ -10,6 +10,8 @@ use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\CartOwner;
 use Modules\Catalog\Services\Checkout;
 use Modules\Catalog\Services\DiscountCodes;
+use Modules\Catalog\Services\Orders\DesignRequests;
+use Modules\Catalog\Services\Orders\OrderMoney;
 use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderHold;
 use Modules\Catalog\Services\Orders\OrderWriter;
@@ -165,6 +167,9 @@ final class Payments
                 // The paid courier time was full; a new one is agreed by phone.
                 'reschedule' => $order->problem === 'slot',
             ],
+            // Shown before paying again, and the contact form once the order is paid.
+            'pack' => OrderMoney::hasPack($order->id),
+            'design' => DesignRequests::present($order),
             'address' => [
                 'recipient' => $snapshot['recipient']['name'], 'phone' => $snapshot['recipient']['phone'],
                 'province' => $snapshot['address']['province'], 'city' => $snapshot['address']['city'],
@@ -469,7 +474,9 @@ final class Payments
         if (!$order->manual) {
             DB::table('checkout_shipping')->where('user_id', $order->user_id)->update(['date' => null, 'slot' => null, 'discount_code_id' => null]);
         }
-        $order->forceFill(['status' => 'paid', 'paid_at' => now(), 'problem' => $slotFull ? 'slot' : null])->save();
+        // A pack starts its own design step; the contact details are asked for now (F-281).
+        $order->forceFill(['status' => 'paid', 'paid_at' => now(), 'problem' => $slotFull ? 'slot' : null,
+            'design_stage' => OrderMoney::hasPack($order->id) ? DesignRequests::CONTACT : null])->save();
         $this->tell($order, 'order_created');
         if ($order->total_toman > 0) $this->tell($order, 'payment_result', ['status' => ['fa' => 'موفق بود', 'en' => 'successful']]);
         $this->tellAdmins('admin_paid', ['order' => $order->id]);

@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { locationName, type AddressProvince } from '@/components/website/account/addresses/addressTypes';
 import { useMoney, useNow } from '@/components/website/cart/parts';
+import DesignContactForm from '@/components/website/design/DesignContactForm';
 import Section from '@/components/website/ds/Section';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
@@ -20,6 +21,7 @@ import { card, day, hour } from './parts';
 /** What became of one payment (F-266): paid, not paid, not known yet, out of time, or for finance. */
 export default function PaymentResult() {
   const t = useTranslations('common.checkoutResult');
+  const packText = useTranslations('common.designPacks');
   const delivery = useTranslations('common.checkoutShipping');
   const locale = useLocale();
   const router = useRouter();
@@ -140,6 +142,10 @@ export default function PaymentResult() {
         </Stack>
         {row(t('order'), <bdi>{number}</bdi>)}
         {row(t('amount'), money(order.total))}
+        {/* The order is paid whatever happens to this form (F-283, F-284). */}
+        {order.result === 'paid' && order.design?.open && (order.design.stage === 'contact'
+          ? <DesignContactForm order={order.id} design={order.design} onSaved={design => setOrder({ ...order, design })} />
+          : <Alert severity="success">{packText('saved')}</Alert>)}
         {order.result === 'paid' && <>
           {order.tracking && row(t('tracking'), <bdi>{order.tracking}</bdi>)}
           {row(t('delivery'), `${parcel.name} — ${time}`)}
@@ -150,6 +156,7 @@ export default function PaymentResult() {
           </>)}
         </>}
         {order.result === 'failed' && <>
+          {order.pack && <Alert severity="warning">{packText('noCancel')}</Alert>}
           {left > 0 && <Alert severity="info" role="timer">{t('timeLeft', { time: clock(left, locale) })}</Alert>}
           <Typography variant="body2" color="text.secondary">{t('bankNote')}</Typography>
         </>}

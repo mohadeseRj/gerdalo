@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 use Modules\Catalog\Services\Cart;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Orders\DesignRequests;
 use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderConflict;
 use Modules\Catalog\Services\Orders\OrderMoney;
@@ -100,6 +101,10 @@ final class OrderBuyerController
                 ->map(fn ($attempt) => $this->attempt($attempt, $locale, $gateways)),
             'cancel' => $cancel,
             'refund' => OrderMoney::refund($order),
+            'pack' => $pack,
+            'design' => DesignRequests::present($order),
+            'packs' => array_map(fn ($item) => ['name' => $item['name'][$locale], 'price' => $item['price'],
+                'urgent_fee' => $item['urgent_fee']], $snapshot['packs'] ?? []),
             'can_reorder' => in_array($order->status, self::ENDED, true),
         ]);
     }
@@ -123,6 +128,49 @@ final class OrderBuyerController
 
         return response(ob_get_clean(), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** Orders with a design pack, under their own order number (F-315). */
+    public function designRequests(Request $request): JsonResponse
+    {
+        $request->validate(['page' => 'sometimes|integer|min:1']);
+        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $page = Order::where('user_id', $request->user()->id)->whereNotNull('design_stage')->latest('id')->paginate(12);
+        $lines = DB::table('order_lines')->whereIn('order_id', collect($page->items())->pluck('id'))->whereNotNull('pack_id')
+            ->orderBy('id')->get(['order_id', 'label', 'quantity'])->groupBy('order_id');
+
+        return $this->private([
+            'data' => collect($page->items())->map(fn (Order $order) => [
+                'id' => $order->id, 'status' => $order->status, 'total' => (int) $order->total_toman,
+                'created_at' => $this->time($order->created_at), 'urgent' => (bool) $order->urgent,
+                'design' => DesignRequests::present($order),
+                'packs' => array_map(fn ($pack) => $pack['name'][$locale], $order->snapshot['packs'] ?? []),
+                'items' => ($lines[$order->id] ?? collect())->map(function ($line) use ($locale) {
+                    $label = json_decode($line->label, true);
+
+                    return ['name' => ($label[$locale] ?? $label['fa'])['name'] ?? '', 'image' => $label['image'] ?? null,
+                        'quantity' => (int) $line->quantity];
+                })->values(),
+            ]),
+            'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(),
+        ]);
+    }
+
+    /** "Save contact details" after paying for a pack (F-281 to F-283); nothing is paid again. */
+    public function designContact(Request $request, DesignRequests $requests): JsonResponse
+    {
+        $request->merge(['phone' => DesignRequests::mobile((string) $request->input('phone'))]);
+        $data = $request->validate([
+            'phone' => ['required', 'regex:/^09\d{9}$/'],
+            'messenger' => ['required', Rule::in(DesignRequests::MESSENGERS)],
+            'handle' => 'required|string|max:100',
+        ]);
+
+        return $this->answer(function () use ($request, $requests, $data) {
+            $order = $requests->submit((int) $request->route('order'), $request->user(), $data);
+
+            return ['design' => DesignRequests::present($order)];
+        });
     }
 
     /** Every try to pay, newest first (F-306). */

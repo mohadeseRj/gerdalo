@@ -90,6 +90,10 @@ final class OrderWorkflow
             } else {
                 [$required, $to] = self::FORWARD[$action] ?? abort(404);
                 if ($from !== $required) throw new OrderConflict($order->status);
+                // Printing waits until the design made for the pack is approved (F-377).
+                if ($action === 'approve' && DesignRequests::waits($order)) {
+                    throw ValidationException::withMessages(['design' => 'طرح اختصاصی این سفارش هنوز تأیید نشده است.']);
+                }
                 if ($action === 'revise') {
                     if (!$reason) throw ValidationException::withMessages(['reason' => 'دلیل را انتخاب کنید یا بنویسید.']);
                     // The art of a ready product was already reviewed in the studio (F-383).

@@ -36,6 +36,7 @@ final class Checkout
             'code' => $code,
             'original' => (int) $cart['summary']['original'],
             'product_discount' => (int) $cart['summary']['discount'],
+            'packs' => $cart['packs'],
             'payable' => $shipping['total'] - ($code['discount'] ?? 0),
         ];
 
@@ -84,6 +85,7 @@ final class Checkout
                 $line['total'] ?? null, $line['problem'], $revisions[$line['id']] ?? null], $cart['lines']),
             $address, $shipping['method_id'], $shipping['date'], $shipping['slot'], $shipping['shipping'],
             $state['code']['code'] ?? null, $state['code']['discount'] ?? 0, $state['payable'],
+            array_map(fn ($pack) => [$pack['key'], $pack['price'], $pack['urgent_fee']], $state['packs']),
         ], JSON_THROW_ON_ERROR));
     }
 }
