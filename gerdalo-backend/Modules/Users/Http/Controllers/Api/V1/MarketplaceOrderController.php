@@ -25,7 +25,7 @@ final class MarketplaceOrderController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'number' => ['sometimes', 'integer', 'min:1'],
         ]);
-        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
         $statuses = self::STATUSES[$filters['tab'] ?? 'all'];
         $orders = Order::query()->where('user_id', $request->user()->id)->latest('id');
         if ($statuses !== []) {

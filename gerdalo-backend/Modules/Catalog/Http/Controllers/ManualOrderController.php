@@ -49,6 +49,13 @@ final class ManualOrderController
         return $this->answer(fn () => ['data' => $this->orders->products($term)]);
     }
 
+    public function packs(Request $request): JsonResponse
+    {
+        $term = (string) $request->validate(['q' => 'required|string|max:80'])['q'];
+
+        return $this->answer(fn () => ['data' => $this->orders->packProducts($term)]);
+    }
+
     public function review(Request $request): JsonResponse
     {
         $data = $this->input($request);
@@ -78,9 +85,11 @@ final class ManualOrderController
             'customer_id' => 'nullable|integer|min:1',
             'phone' => [$create ? 'required_without:customer_id' : 'nullable', 'string', 'regex:/\A09[0-9]{9}\z/'],
             'lines' => 'required|array|list|min:1|max:20',
-            'lines.*.product_id' => 'required_without:lines.*.project_id|integer|min:1',
+            'lines.*.product_id' => 'required_without_all:lines.*.project_id,lines.*.pack_id|integer|min:1',
             'lines.*.variant_id' => 'required_without:lines.*.project_id|integer|min:1',
             'lines.*.project_id' => 'nullable|uuid',
+            'lines.*.pack_id' => 'nullable|integer|min:1',
+            'lines.*.urgent' => 'nullable|boolean',
             'lines.*.quantity' => 'required|integer|between:1,10000',
             'address_id' => 'nullable|integer|min:1',
             'address' => 'nullable|array',

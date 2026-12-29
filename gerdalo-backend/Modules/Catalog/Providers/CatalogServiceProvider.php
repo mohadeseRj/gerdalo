@@ -101,6 +101,7 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('customers', 'customers');
                 Route::get('customers/{id}', 'customer')->whereNumber('id');
                 Route::get('products', 'products');
+                Route::get('packs', 'packs');
                 Route::post('review', 'review');
                 Route::post('', 'store');
             });
@@ -122,6 +123,7 @@ class CatalogServiceProvider extends ServiceProvider
             ->prefix('api/{lang}/v1/account')->controller(\Modules\Catalog\Http\Controllers\OrderBuyerController::class)->group(function () {
                 Route::get('payments', 'payments');
                 Route::get('design-requests', 'designRequests');
+                Route::get('private-products', 'privateProducts');
                 Route::get('orders/{order}', 'show')->whereNumber('order');
                 Route::get('orders/{order}/lines/{line}/preview/{page}', 'preview')->whereNumber(['order', 'line', 'page']);
             });
@@ -132,6 +134,49 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::post('revision', 'revision')->whereNumber('order');
                 Route::post('reorder', 'reorder')->whereNumber('order');
                 Route::post('design-contact', 'designContact')->whereNumber('order');
+            });
+        Route::middleware(['set-locale', 'api', 'auth:api', 'ensure-user-active', 'check-user-type:customer,designer', 'throttle:30,1,order-actions'])
+            ->post('api/{lang}/v1/account/private-products/{job}/cart', [\Modules\Catalog\Http\Controllers\OrderBuyerController::class, 'orderPrivate'])
+            ->whereNumber('job');
+        // Custom design jobs, stage by stage (F-387).
+        Route::middleware($admin)->prefix('api/v1/admin/design-orders')
+            ->controller(\Modules\Catalog\Http\Controllers\DesignJobPanelController::class)->group(function () {
+                Route::middleware('permission:panel.custom_orders.view')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('{order}', 'show')->whereNumber('order');
+                    Route::get('{order}/jobs/{job}/references/{reference}', 'reference')->whereNumber(['order', 'job', 'reference']);
+                    Route::get('{order}/jobs/{job}/versions/{version}/{name}', 'versionFile')->whereNumber(['order', 'job', 'version']);
+                });
+                Route::middleware('permission:panel.custom_orders.update')->group(function () {
+                    Route::put('{order}/contact', 'contact')->whereNumber('order');
+                    Route::prefix('{order}/jobs/{job}')->whereNumber(['order', 'job'])->group(function () {
+                        Route::put('', 'brief');
+                        Route::post('assign', 'assign');
+                        Route::post('changes', 'changes');
+                        Route::post('references', 'addReference');
+                        Route::delete('references/{reference}', 'removeReference')->whereNumber('reference');
+                        Route::put('questions/{question}', 'reply')->whereNumber('question');
+                    });
+                });
+                Route::middleware('permission:panel.custom_orders.approve')->prefix('{order}/jobs/{job}')->whereNumber(['order', 'job'])->group(function () {
+                    Route::post('approvals', 'approvals');
+                    Route::post('drop', 'drop');
+                    Route::post('restore', 'restore');
+                });
+            });
+        Route::middleware(['set-locale', 'api', 'auth:api', \Modules\Users\Http\Middleware\EnsureDesignerAccess::class, 'throttle:120,1,studio-jobs'])
+            ->prefix('api/{lang}/v1/designer')->controller(\Modules\Catalog\Http\Controllers\DesignerJobController::class)->group(function () {
+                Route::put('custom-work', 'availability');
+                Route::get('jobs', 'index');
+                Route::prefix('jobs/{job}')->whereNumber('job')->group(function () {
+                    Route::get('', 'show');
+                    Route::post('accept', 'accept');
+                    Route::post('reject', 'reject');
+                    Route::post('versions', 'submit');
+                    Route::post('questions', 'ask');
+                    Route::get('references/{reference}', 'reference')->whereNumber('reference');
+                    Route::get('versions/{version}/{name}', 'versionFile')->whereNumber('version');
+                });
             });
         Route::middleware([...$admin, 'permission:panel.orders.view', 'permission:panel.payments.approve'])
             ->post('api/v1/admin/orders/{order}/refund', [$orders, 'refund'])->whereNumber('order');

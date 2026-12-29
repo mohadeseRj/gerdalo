@@ -1,5 +1,6 @@
 import { Stack } from "@mui/material";
 import { getTranslations } from "next-intl/server";
+import AcceptsToggle from "@/components/designer/jobs/AcceptsToggle";
 import DesignerAvatarForm from "@/components/designer/settings/DesignerAvatarForm";
 import DesignerPasswordForm from "@/components/designer/settings/DesignerPasswordForm";
 import DesignerProfileForm from "@/components/designer/settings/DesignerProfileForm";
@@ -21,6 +22,7 @@ export default async function Page() {
       <PanelBreadcrumb title={t("settings")} heading="h1"
         items={[{ href: "/studio/", label: t("dashboard"), home: true }, { label: t("settings") }]} />
       <PanelFormCard><DesignerProfileForm initial={data} languages={languages} /></PanelFormCard>
+      <PanelFormCard><AcceptsToggle /></PanelFormCard>
       <PanelFormCard><DesignerAvatarForm initial={data.avatar} /></PanelFormCard>
       <PanelFormCard><DesignerPasswordForm /></PanelFormCard>
     </Stack>

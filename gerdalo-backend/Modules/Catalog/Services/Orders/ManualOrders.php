@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Models\ProductModel;
 use Modules\Catalog\Models\Variant;
 use Modules\Catalog\Services\Cart;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\CartOwner;
+use Modules\Catalog\Services\DesignPacks;
 use Modules\Catalog\Services\ProductOffer;
 use Modules\Catalog\Services\SalesStop;
 use Modules\Catalog\Services\Shipping;
@@ -210,13 +212,17 @@ final class ManualOrders
             [$date, $slot] = [$data['date'], $data['slot']];
         }
         $goods = (int) $cart['summary']['total'];
+        // Packs and urgency are final amounts next to the goods (D-04).
+        $payable = (int) $cart['summary']['payable'];
 
         return [[
             'missing' => $user ? Shipping::missingProfile($user) : ['first_name', 'last_name', 'national_id', 'birth_date', 'gender', 'contact_email'],
             'lines' => array_values($rows),
             'original' => (int) $cart['summary']['original'], 'discount' => (int) $cart['summary']['discount'], 'goods' => $goods,
+            'packs' => (int) $cart['summary']['packs'], 'urgent' => (int) $cart['summary']['urgent'],
+            'rush' => DesignPacks::rush(),
             'methods' => $methods, 'method_id' => $method['id'] ?? null, 'date' => $date, 'slot' => $slot,
-            'shipping' => $method['cost'] ?? null, 'payable' => $goods + (int) ($method['cost'] ?? 0),
+            'shipping' => $method['cost'] ?? null, 'payable' => $payable + (int) ($method['cost'] ?? 0),
             'problem' => match (true) {
                 $blocked => 'blocked',
                 !$city => 'address',
@@ -227,9 +233,34 @@ final class ManualOrders
         ], $cart, $method, $owner];
     }
 
-    /** A ready product, or a design the customer saved before. */
+    /** Raw products by name that have an active design pack, with those packs (F-276, F-380). */
+    public function packProducts(string $term): array
+    {
+        $term = InputText::normalize($term);
+        if (mb_strlen($term) < 2) return [];
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return ProductModel::where('raw_status', 'published')->where('price_ready', true)->where('studio_generated', false)
+            ->where('name', 'like', $like)->orderByDesc('id')->limit(20)->get()
+            ->map(fn (ProductModel $model) => [
+                'id' => $model->id, 'name' => $model->name,
+                'packs' => array_map(fn ($pack) => DesignPacks::present($pack, 'fa'), DesignPacks::forModel($model)),
+                'variants' => Variant::where('product_model_id', $model->id)->whereNull('source_variant_id')->where('is_active', true)
+                    ->where('selection_enabled', true)->whereColumn('stock', '>', 'reserved_stock')->get()
+                    ->map(fn ($variant) => [
+                        'id' => $variant->id, 'stock' => $variant->stock - $variant->reserved_stock,
+                        'label' => implode('، ', array_filter([$variant->color, $variant->size, $variant->model])) ?: $variant->sku,
+                    ])->values(),
+            ])->filter(fn ($model) => $model['packs'] && $model['variants']->isNotEmpty())->values()->all();
+    }
+
+    /** A ready product, a raw one with a design pack, or a design the customer saved before. */
     private function item(?User $user, array $line): object
     {
+        if (!empty($line['pack_id'])) {
+            return (object) ['variant_id' => (int) $line['variant_id'], 'product_id' => null,
+                'pack_id' => (int) $line['pack_id'], 'pack_urgent' => !empty($line['urgent'])];
+        }
         if (empty($line['project_id'])) {
             return (object) ['variant_id' => (int) $line['variant_id'], 'product_id' => (int) $line['product_id']];
         }

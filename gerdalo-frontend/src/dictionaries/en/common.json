@@ -917,7 +917,7 @@
     "reordered": "{count, plural, one {# item was added to your cart.} other {# items were added to your cart.}}",
     "nothingReordered": "Nothing was added to your cart.",
     "unavailable": {
-      "custom": "a custom design cannot be ordered again",
+      "custom": "The custom design has not been approved yet",
       "stock": "out of stock",
       "design": "the design or its permission is no longer available",
       "stopped": "can no longer be ordered"
@@ -1304,6 +1304,7 @@
       "payments": "Payments",
       "discountCodes": "Discount codes",
       "designPacks": "Design packs",
+      "designOrders": "Design orders",
       "orders": "Orders",
       "catalogRestockDemand": "Restock requests",
       "catalogProductPages": "Product pages",
@@ -3729,11 +3730,31 @@
     "completeContact": "Add contact details",
     "stages": {
       "contact": "Waiting for your contact details",
-      "coordination": "Coordination and design"
+      "coordination": "Coordination and design",
+      "review": "Reviewing your design",
+      "approved": "Approved"
     },
     "requestsTitle": "My design requests",
     "requestsError": "Your requests could not be loaded.",
     "requestsEmpty": "You have no design orders yet.",
-    "ownDesign": "Make your own design"
+    "ownDesign": "Make your own design",
+    "linkContact": "To arrange your design, add your contact details in “My design requests”.",
+    "privateTitle": "Work of a Gerdalo designer",
+    "privateEmpty": "You have no approved design yet.",
+    "privateError": "Could not load your designs.",
+    "privateUnavailable": "This product cannot be ordered right now.",
+    "privateVariant": "Color and size",
+    "orderAgain": "Order again",
+    "privateAdded": "Added to your cart.",
+    "privateStock": "Not enough stock.",
+    "privateOrderError": "Could not add to the cart. Try again.",
+    "seeCart": "View cart",
+    "privateLine": "Your private design · no design fee",
+    "seePrivate": "My designs",
+    "stageHints": {
+      "coordination": "Stay in touch with the Gerdalo team by phone or the messenger you chose.",
+      "review": "Tell us outside the site whether you approve or want changes; the team records it for that version.",
+      "approved": "Follow production and shipping in “My orders”. Your private product is in “My designs”."
+    }
   }
 }

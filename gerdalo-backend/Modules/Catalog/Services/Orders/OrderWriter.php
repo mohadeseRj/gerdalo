@@ -82,7 +82,7 @@ final class OrderWriter
                 'original_toman' => $line['original_total'], 'total_toman' => $line['total'],
                 'pricing' => json_encode($pricing, JSON_THROW_ON_ERROR),
                 'print_source' => $source ? json_encode($source, JSON_THROW_ON_ERROR) : null,
-                'pack_id' => $stored->pack_id,
+                'pack_id' => $stored->pack_id, 'design_version_id' => $stored->design_version_id,
             ]);
         }
 

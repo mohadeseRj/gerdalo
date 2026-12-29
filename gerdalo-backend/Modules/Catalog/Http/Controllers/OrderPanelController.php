@@ -15,6 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Services\CartError;
 use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Orders\DesignJobs;
 use Modules\Catalog\Services\Orders\DesignRequests;
 use Modules\Catalog\Services\Orders\ManualOrders;
 use Modules\Catalog\Services\Orders\OrderArtwork;
@@ -152,6 +153,7 @@ final class OrderPanelController
             // The design step of a pack, with how to reach the buyer; printing waits for its approval.
             'design' => ($design = DesignRequests::present($row)) || OrderMoney::hasPack($row->id) ? [
                 'stage' => $design['stage'] ?? null, 'contact' => $design['contact'] ?? null,
+                'waits' => DesignJobs::waits($row->id),
                 'packs' => array_map(fn ($pack) => ['name' => $pack['name']['fa'], 'price' => $pack['price'],
                     'urgent_fee' => $pack['urgent_fee']], $snapshot['packs'] ?? []),
             ] : null,

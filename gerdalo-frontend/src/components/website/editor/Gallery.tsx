@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { fileUrl, request, type Project } from './projects';
 import { studioSet } from './library';
+import PrivateProducts from '@/components/website/design/PrivateProducts';
 
 function Thumbnail({ project }: { project: Project }) {
   const [url, setUrl] = useState('');
@@ -189,5 +190,6 @@ export function AccountGallery() {
     {failed ? <Alert severity="error">{t('error')}</Alert>
       : projects ? <Gallery projects={projects} setProjects={setProjects} /> : <LinearProgress />}
     <KeptDesigns />
+    <PrivateProducts />
   </Stack>;
 }

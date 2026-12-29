@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\ProductModel;
 use Modules\Catalog\Models\Variant;
 use Modules\Catalog\Services\Orders\OrderHold;
+use Modules\Catalog\Services\Orders\OrderWorkflow;
 
 /**
  * The shopping cart of one owner (F-231 to F-241). Before shipping every line has its own
@@ -209,8 +210,15 @@ final class Cart
         return $this->locked($owner, function () use ($owner, $ordered) {
             $this->sync($owner);
             $new = (object) ['variant_id' => (int) $ordered->variant_id, 'product_id' => $ordered->product_id,
-                'design' => $ordered->design, 'project_id' => $ordered->project_id, 'print_revision' => $ordered->print_revision];
-            if (!$ordered->product_id) {
+                'design' => $ordered->design, 'project_id' => $ordered->project_id, 'print_revision' => $ordered->print_revision,
+                'design_version_id' => $ordered->design_version_id ?? null];
+            if ($new->design_version_id) {
+                // A private product belongs to the buyer of the order it was designed for.
+                if (!self::ownsDesign($owner->user, (int) $new->design_version_id)) return 'design';
+                $new->product_id = $new->design = $new->project_id = $new->print_revision = null;
+                $key = "private:$new->design_version_id";
+                $label = fn () => $this->designLabel(['variant' => $new->variant_id, 'pages' => []]);
+            } elseif (!$ordered->product_id) {
                 if (!$ordered->project_id) return 'stopped';
                 if (!DB::table('editor_projects')->where('id', $ordered->project_id)->where('user_id', $owner->user)->exists()) {
                     return 'design';
@@ -235,6 +243,12 @@ final class Cart
         });
     }
 
+    private static function ownsDesign(?int $user, int $version): bool
+    {
+        return $user !== null && DB::table('design_job_versions as v')->join('design_jobs as j', 'j.id', 'v.job_id')
+            ->join('orders as o', 'o.id', 'j.order_id')->where('v.id', $version)->where('o.user_id', $user)->exists();
+    }
+
     /**
      * A basket the team fills for a manual order: the same checks and prices as the shop. It belongs to
      * a throwaway owner, so the customer's own cart is never touched. A null item gets a fresh line.
@@ -248,8 +262,15 @@ final class Cart
         $item = $new->design ? json_decode($new->design, true, flags: JSON_THROW_ON_ERROR) : null;
         $found = $this->inspect($new);
         if ($found['problem']) throw new CartError($found['problem'] === 'design' ? 'design' : 'unavailable');
-        $label = fn () => $item ? $this->designLabel($item) : $this->readyLabel((int) $new->product_id, (int) $new->variant_id);
-        $id = $this->addLine($owner, $new, $item ? self::designKey($item) : '', $this->single($found), $label);
+        $pack = $new->pack_id ?? null;
+        if ($pack && ($new->pack_urgent ?? false) && DesignPacks::rush() === null) throw new CartError('rush');
+        $label = fn () => match (true) {
+            $item !== null => $this->designLabel($item),
+            $pack !== null => $this->designLabel(['variant' => $new->variant_id, 'pages' => []]),
+            default => $this->readyLabel((int) $new->product_id, (int) $new->variant_id),
+        };
+        $key = $item ? self::designKey($item) : ($pack ? "pack:$pack" : '');
+        $id = $this->addLine($owner, $new, $key, $this->single($found), $label);
         if ($quantity > 1) DB::table('cart_lines')->where('id', $id)->increment('quantity', $quantity - 1);
 
         return $id;
@@ -479,6 +500,7 @@ final class Cart
             'print_revision' => $new->print_revision ?? null, 'label' => json_encode($label(), JSON_THROW_ON_ERROR),
             'quantity' => 1, 'seen_price' => $price, 'added_at' => now(), 'expires_at' => $expires,
             'pack_id' => $new->pack_id ?? null, 'pack_urgent' => $new->pack_urgent ?? false,
+            'design_version_id' => $new->design_version_id ?? null,
             'seen_pack' => isset($found['pack']) ? $found['pack']->price_toman + (($new->pack_urgent ?? false) ? DesignPacks::rush() : 0) : 0,
         ]);
 
@@ -605,7 +627,15 @@ final class Cart
         $product = null;
         $areas = null;
         $designs = [];
-        if ($line->pack_id ?? null) {
+        if ($line->design_version_id ?? null) {
+            if ($variant->source_variant_id || $model->raw_status !== 'published') return $result;
+            // Only while this version is still the approved one of a paid order.
+            $job = DB::table('design_jobs as j')->join('orders as o', 'o.id', 'j.order_id')
+                ->where('j.approved_version_id', $line->design_version_id)->where('j.model_id', $model->id)
+                ->whereIn('o.status', OrderWorkflow::STATUSES)->first(['j.places']);
+            if (!$job) return ['problem' => 'design'] + $result;
+            $areas = json_decode($job->places, true);
+        } elseif ($line->pack_id ?? null) {
             if ($variant->source_variant_id || $model->raw_status !== 'published') return $result;
             $pack = DesignPacks::find((int) $line->pack_id, $model);
             if (!$pack) return ['problem' => 'pack'] + $result;
@@ -779,7 +809,7 @@ final class Cart
             }
 
             return $text($line) + [
-                'id' => $line->id, 'kind' => $design ? 'design' : ($line->pack_id ? 'pack' : 'ready'), 'product_id' => $line->product_id,
+                'id' => $line->id, 'kind' => $design ? 'design' : ($line->pack_id ? 'pack' : ($line->design_version_id ? 'private' : 'ready')), 'product_id' => $line->product_id,
                 'pack_key' => $line->pack['key'] ?? null,
                 'variant_id' => (int) $line->variant_id, 'project_id' => $line->project_id, 'pages' => $pages,
                 'quantity' => (int) $line->quantity, 'max' => (int) $line->max, 'problem' => $line->problem,

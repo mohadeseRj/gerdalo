@@ -56,10 +56,12 @@ final class OrderArtwork
     /** Writes the files of every line that has none yet; safe to call again. */
     public function freeze(int $order): void
     {
-        foreach (DB::table('order_lines')->where('order_id', $order)->whereNull('print_files')->orderBy('id')->get() as $line) {
+        // The files of a pack line come with the approval of its design, never before.
+        foreach (DB::table('order_lines')->where('order_id', $order)->whereNull('print_files')->whereNull('pack_id')->orderBy('id')->get() as $line) {
             // Each version of the buyer's design gets its own folder, so a revision overwrites nothing.
             $folder = "orders/$order/{$line->id}".($line->print_revision ? "/{$line->print_revision}" : '');
             $pages = match (true) {
+                $line->design_version_id !== null => $this->approved($line, DB::table('design_job_versions')->find($line->design_version_id), $folder),
                 $line->project_id !== null => $this->copied($line, $folder),
                 $line->print_source !== null => [$this->rendered(json_decode($line->print_source, true), $folder)],
                 default => [],
@@ -68,6 +70,33 @@ final class OrderArtwork
             unset($page);
             DB::table('order_lines')->where('id', $line->id)->update(['print_files' => json_encode($pages, JSON_THROW_ON_ERROR)]);
         }
+    }
+
+    /** Writes the approved version of a custom design as the print files of its pack lines (F-288). */
+    public function designed(int $order, array $lines, object $version): void
+    {
+        foreach ($lines as $line) {
+            $folder = "orders/$order/{$line->id}/v{$version->number}";
+            $pages = $this->approved($line, $version, $folder);
+            foreach ($pages as &$page) $page['preview'] = $this->preview($line, $page, $folder);
+            unset($page);
+            DB::table('order_lines')->where('id', $line->id)->update(['print_files' => json_encode($pages, JSON_THROW_ON_ERROR)]);
+        }
+    }
+
+    /** The order's own copy of an approved custom design. */
+    private function approved(object $line, object $version, string $folder): array
+    {
+        $disk = EditorProjects::disk();
+        $pages = [];
+        foreach (json_decode($version->files, true, flags: JSON_THROW_ON_ERROR)['places'] as $place) {
+            $file = "$folder/{$place['place']}.png";
+            $disk->put($file, $disk->get($place['file']));
+            $pages[] = ['page' => $place['place'], 'name' => $place['name'], 'width_cm' => $place['width_cm'],
+                'height_cm' => $place['height_cm'], 'layers' => [$place['layer']], 'file' => $file];
+        }
+
+        return $pages;
     }
 
     /** The buyer's own design was composed when it went to the cart; its files are copied. */

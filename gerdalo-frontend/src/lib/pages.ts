@@ -34,6 +34,8 @@ export const PageUrls = {
     OrderNew: "/grdl-pnl/orders/new/",
     DiscountCodes: "/grdl-pnl/discount-codes/",
     DesignPacks: "/grdl-pnl/design-packs/",
+    DesignOrders: "/grdl-pnl/design-orders/",
+    DesignOrder: (id: number) => `/grdl-pnl/design-orders/${id}/`,
     SEOSettings: "/grdl-pnl/seo/settings/",
     CatalogCategories: "/grdl-pnl/catalog/categories/",
     CatalogProducts: "/grdl-pnl/catalog/products/",

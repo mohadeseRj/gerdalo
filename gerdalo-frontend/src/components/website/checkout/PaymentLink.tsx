@@ -15,6 +15,7 @@ import { card } from './parts';
 /** The page of a manual order's payment link; the buyer needs no account (D-13). */
 export default function PaymentLink({ token }: { token: string }) {
   const t = useTranslations('common.paymentLink');
+  const packText = useTranslations('common.designPacks');
   const locale = useLocale();
   const money = useMoney();
   const [link, setLink] = useState<PayLink>();
@@ -107,6 +108,10 @@ export default function PaymentLink({ token }: { token: string }) {
             <Typography fontWeight={700}>{money(item.total)}</Typography>
           </Stack>)}
         </Stack>
+        {link.packs?.map((pack, index) => <Stack key={index} direction="row" justifyContent="space-between" gap={2}>
+          <Typography color="text.secondary">{[pack.name, pack.urgent_fee ? packText('urgentOrder') : ''].filter(Boolean).join(' · ')}</Typography>
+          <Typography>{money(pack.price + pack.urgent_fee)}</Typography>
+        </Stack>)}
         <Stack direction="row" justifyContent="space-between" gap={2}>
           <Typography color="text.secondary">{t('shipping')}</Typography>
           <Typography>{money(link.shipping)}</Typography>
@@ -115,6 +120,9 @@ export default function PaymentLink({ token }: { token: string }) {
           <Typography fontWeight={800}>{t('amount')}</Typography>
           <Typography fontWeight={800}>{money(link.total)}</Typography>
         </Stack>
+        {!!link.packs?.length && payable && <Alert severity="warning">{packText('noCancel')}</Alert>}
+        {!!link.packs?.length && link.state === 'paid' && <Alert severity="info"
+          action={<Button component={Link} href="/account/design-requests">{packText('completeContact')}</Button>}>{packText('linkContact')}</Alert>}
         {payable && <Alert severity="info" icon={<HourglassTop />}>{t('timeLeft', { time: clock(left, locale) })}</Alert>}
         {payFailed && <Alert severity="error">{t('payError')}</Alert>}
         {(link.state === 'ready' || link.state === 'failed') && <>

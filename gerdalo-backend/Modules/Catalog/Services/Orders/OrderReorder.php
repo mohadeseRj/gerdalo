@@ -19,9 +19,10 @@ final class OrderReorder
         $added = 0;
         $unavailable = [];
         foreach (DB::table('order_lines')->where('order_id', $order->id)->orderBy('id')->get() as $line) {
-            // Ordering a custom design again comes with "my designs"; it must not buy a pack twice (F-293).
-            $reason = empty(json_decode($line->pricing, true)['row']['pack'])
-                ? $this->cart->again(CartOwner::user($buyer->id), $line, $locale) : 'custom';
+            // A custom design is ordered again from its approved version, without a second pack (F-293).
+            if ($line->pack_id) $line->design_version_id = $this->approved($order, $line);
+            $reason = $line->pack_id && !$line->design_version_id
+                ? 'custom' : $this->cart->again(CartOwner::user($buyer->id), $line, $locale);
             if ($reason === null) {
                 $added++;
                 continue;
@@ -31,5 +32,12 @@ final class OrderReorder
         }
 
         return compact('added', 'unavailable');
+    }
+
+    private function approved(Order $order, object $line): ?int
+    {
+        $key = json_decode($line->pricing, true)['pack']['key'] ?? null;
+
+        return DB::table('design_jobs')->where('order_id', $order->id)->where('pack_key', $key)->value('approved_version_id');
     }
 }

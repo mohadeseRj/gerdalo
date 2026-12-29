@@ -9,6 +9,7 @@ import { Link } from '@/i18n/routing';
 import { productImageUrl } from '@/lib/product-format';
 import { designPacks, type DesignRequest } from '@/services/designPackService';
 import DesignStep from './DesignStep';
+import OrderPreview from '@/components/website/account/orders/OrderPreview';
 
 /** Design orders bought with a pack, under the same order number as in "my orders" (F-315). */
 export default function DesignRequests() {
@@ -62,6 +63,10 @@ export default function DesignRequests() {
                         </Typography>
                       </Stack>;
                     })}
+                    {request.items.some(item => item.previews.length > 0) && <Stack direction="row" gap={1} flexWrap="wrap">
+                      {request.items.flatMap(item => item.previews.map(page => <OrderPreview key={`${item.line}-${page.page}`}
+                        order={request.id} line={item.line} page={page.page} alt={orders('preview', { name: page.name })} size={92} />))}
+                    </Stack>}
                     <Typography variant="body2" color="text.secondary">
                       {[request.packs.join('، '), format.date(request.created_at), format.money(request.total)].filter(Boolean).join(' · ')}
                     </Typography>

@@ -53,7 +53,12 @@ final class PrintBrief
             .'td,th{border:1px solid #bbb;padding:5px 8px;text-align:right}table{border-collapse:collapse;width:100%;margin-bottom:8px}</style>'
             ."<h1>بریف چاپ سفارش <span dir=\"ltr\">$order</span></h1>";
         $attached = [];
-        foreach (DB::table('order_lines')->where('order_id', $order)->orderBy('id')->get() as $index => $line) {
+        // A part that could not be designed is not printed (F-387).
+        $dropped = DB::table('design_jobs')->where('order_id', $order)->where('state', 'dropped')->pluck('pack_key')->all();
+        $lines = DB::table('order_lines')->where('order_id', $order)->orderBy('id')->get()
+            ->reject(fn ($line) => $line->pack_id && in_array(json_decode($line->pricing, true)['pack']['key'] ?? null, $dropped, true))
+            ->values();
+        foreach ($lines as $index => $line) {
             $label = json_decode($line->label, true)['fa'];
             $model = ProductModel::findOrFail(DB::table('catalog_variants')->where('id', $line->source_variant_id)->value('product_model_id'));
             $category = Category::find($model->category_id);

@@ -99,6 +99,12 @@ final class DesignFiles
         if (! $dimensions || $dimensions['mime'] !== $mime) {
             $this->invalid('invalid');
         }
+        // Art of a custom design belongs to its buyer and cannot be published (F-356).
+        $hash = hash_file('sha256', $path);
+        if (DB::table('design_job_versions')->where('files', 'like', "%$hash%")->exists()
+            || DB::table('design_job_references')->where('hash', $hash)->exists()) {
+            $this->invalid('exclusive');
+        }
         [$width, $height] = $dimensions;
         if ($width < $policy->min_width || $height < $policy->min_height) {
             $this->invalid('dimensions');

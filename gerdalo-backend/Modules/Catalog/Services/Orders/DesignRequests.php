@@ -18,13 +18,13 @@ final class DesignRequests
     /** The buyer's details are in; the team talks with them outside the site. */
     public const COORDINATION = 'coordination';
 
-    public const MESSENGERS = ['telegram', 'bale', 'eitaa', 'rubika', 'whatsapp'];
+    /** A version is with the team and the buyer, outside the site. */
+    public const REVIEW = 'review';
 
-    /** An order with a design still to be approved is not ready for printing. */
-    public static function waits(Order $order): bool
-    {
-        return OrderMoney::hasPack($order->id);
-    }
+    /** The buyer and the team both approved; printing can follow. */
+    public const APPROVED = 'approved';
+
+    public const MESSENGERS = ['telegram', 'bale', 'eitaa', 'rubika', 'whatsapp'];
 
     /** @return array{stage: string, open: bool, phone: string, contact: ?array}|null */
     public static function present(Order $order): ?array

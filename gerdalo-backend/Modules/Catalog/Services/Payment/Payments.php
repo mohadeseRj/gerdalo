@@ -202,7 +202,11 @@ final class Payments
             default => 'ready',
         };
 
-        return [
+        // Design packs are bought with the goods and cannot be cancelled once paid (F-279).
+        $packs = array_map(fn ($pack) => ['name' => $pack['name'][$locale], 'price' => $pack['price'],
+            'urgent_fee' => $pack['urgent_fee']], $order->snapshot['packs'] ?? []);
+
+        return ($packs ? ['packs' => $packs] : []) + [
             'state' => $state, 'total' => (int) $order->total_toman,
             'items' => DB::table('order_lines')->where('order_id', $order->id)->orderBy('id')->get()->map(function ($line) use ($locale) {
                 $label = json_decode($line->label, true);

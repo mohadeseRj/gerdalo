@@ -10,7 +10,9 @@ import PanelConfirmDialog from "@/components/panel/PanelConfirmDialog";
 import { PanelFormCard } from "@/components/panel/PanelForm";
 import { PanelTable } from "@/components/panel/PanelList";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
+import { Link } from "@/i18n/routing";
 import apiClient, { ApiError } from "@/lib/api-client";
+import { PageUrls } from "@/lib/pages";
 import { designBlob } from "@/services/designerWorkflowService";
 import { normalizeNumber } from "@/lib/marketplace-format";
 import PaymentLinkBox from "./PaymentLinkBox";
@@ -21,7 +23,12 @@ const EVENTS: Record<string, string> = {
   start: "شروع بررسی", approve: "تأیید برای چاپ", revise: "نیاز به اصلاح طرح", ship: "ثبت ارسال", deliver: "ثبت تحویل",
   back: "برگشت وضعیت", cancel: "لغو سفارش", revised: "ارسال دوبارهٔ طرح توسط مشتری", refunded: "ثبت بازگشت وجه", received: "مشتری تحویل را تأیید کرد", not_received: "مشتری گفت بسته نرسیده",
   unanswered: "پرسش تحویل بی‌پاسخ ماند", follow_up: "نتیجهٔ پیگیری", note: "یادداشت", printer: "تغییر چاپخانه",
-  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک", manual: "ثبت دستی سفارش", design_contact: "ثبت اطلاعات تماس طرح توسط مشتری",
+  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک", manual: "ثبت دستی سفارش", design_contact: "ثبت اطلاعات تماس طرح",
+  design_brief: "ثبت توضیح طرح", design_assign: "ارجاع به طراح", design_reassign: "واگذاری به طراح دیگر",
+  design_accept: "پذیرش کار توسط طراح", design_reject: "رد کار توسط طراح", design_unanswered: "بی‌پاسخ ماندن کار",
+  design_late: "گذشتن مهلت طراح", design_version: "نسخهٔ تازهٔ طرح", design_changes: "درخواست تغییر طرح",
+  design_client_ok: "تأیید مشتری", design_client_undo: "برداشتن تأیید مشتری", design_print_ok: "تأیید مناسب بودن برای چاپ",
+  design_print_undo: "برداشتن تأیید چاپ", design_drop: "کنار گذاشتن بخشی از طراحی", design_restore: "بازگرداندن بخش طراحی",
 };
 const attempts: Record<string, string> = {
   open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
@@ -33,11 +40,11 @@ const parts: Record<string, string> = {
 };
 
 type Page = { page: number; name: string; width_cm: number; height_cm: number };
-const stages: Record<string, string> = { contact: "در انتظار تکمیل اطلاعات تماس", coordination: "هماهنگی و طراحی" };
+const stages: Record<string, string> = { contact: "در انتظار تکمیل اطلاعات تماس", coordination: "هماهنگی و طراحی", review: "بررسی طرح اختصاصی", approved: "پس از تأیید و ممیزی" };
 const messengers: Record<string, string> = { telegram: "تلگرام", bale: "بله", eitaa: "ایتا", rubika: "روبیکا", whatsapp: "واتساپ" };
 type Data = {
   urgent: boolean;
-  design: { stage: string | null; contact: { phone: string; messenger: string; handle: string } | null;
+  design: { waits: boolean; stage: string | null; contact: { phone: string; messenger: string; handle: string } | null;
     packs: { name: string; price: number; urgent_fee: number }[] } | null;
   id: number; status: string; total: number; created_at: string; paid_at: string | null; revision_reason: string | null;
   tracking: string | null; shipped_at: string | null; delivered_at: string | null; follow_up: boolean; delivery_answer: string | null;
@@ -148,7 +155,7 @@ export default function OrderDetail({ id }: { id: number }) {
   }
 
   // An order whose design is not approved yet cannot be approved for printing.
-  const next = data.can.update && (data.status !== "processing" || (data.can.approve && !data.design)) ? nextActions[data.status] : undefined;
+  const next = data.can.update && (data.status !== "processing" || (data.can.approve && !data.design?.waits)) ? nextActions[data.status] : undefined;
   const waiting = ["paid", "processing", "needs_revision", "preparing"].includes(data.status);
   const row = (label: string, value: string, strong = false) => <Stack direction="row" justifyContent="space-between" gap={2}>
     <Typography variant="body2" color={strong ? "text.primary" : "text.secondary"} fontWeight={strong ? 700 : 400}>{label}</Typography>
@@ -203,7 +210,8 @@ export default function OrderDetail({ id }: { id: number }) {
         {row("پیام‌رسان", messengers[data.design.contact.messenger] ?? data.design.contact.messenger)}
         {row("شناسه", data.design.contact.handle)}
       </> : <Typography variant="body2">خریدار هنوز اطلاعات تماس را ثبت نکرده است.</Typography>}
-      <Alert severity="info">تا طرح اختصاصی تأیید نشود، «تأیید برای چاپ» انجام نمی‌شود و سفارش «در حال پردازش» می‌ماند.</Alert>
+      {data.design.waits && <Alert severity="info">تا طرح اختصاصی تأیید نشود، «تأیید برای چاپ» انجام نمی‌شود و سفارش «در حال پردازش» می‌ماند.</Alert>}
+      <Button component={Link} href={PageUrls.WebsiteDashboard.DesignOrder(id)} variant="outlined" sx={{ alignSelf: "flex-start" }}>پروندهٔ طراحی</Button>
     </>)}
 
     {section("کالاها و فایل چاپ", <>
@@ -218,7 +226,8 @@ export default function OrderDetail({ id }: { id: number }) {
             </Typography>
           </Box>
         </Stack>
-        {line.pages === null && <Alert severity="error">فایل‌های چاپ این کالا هنوز آماده نیستند. صفحه را دوباره باز کنید.</Alert>}
+        {line.pages === null && line.kind === "pack" && <Alert severity="info">فایل‌های چاپ پس از تأیید طرح ساخته می‌شوند.</Alert>}
+        {line.pages === null && line.kind !== "pack" && <Alert severity="error">فایل‌های چاپ این کالا هنوز آماده نیستند. صفحه را دوباره باز کنید.</Alert>}
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" } }}>
           {line.pages?.map(page => <Stack key={page.page} spacing={1} alignItems="flex-start">
             <Typography variant="body2">{page.name} — عرض {number.format(page.width_cm)} × ارتفاع {number.format(page.height_cm)} سانتی‌متر</Typography>

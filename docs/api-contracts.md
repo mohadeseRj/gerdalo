@@ -42,6 +42,15 @@
 | DELETE | `tags/{id}` | D → `throttle:30,1,studio-taxonomy` | — | `204 بدون بدنه` | 404، 409، 422، 429 |
 | GET / HEAD | `terms` | D | — | `200 Terms` | — |
 | POST | `terms` | D → `permission:designer.terms.accept` | designer.terms.accept | `200 Terms` | 403 permission، 422 |
+| PUT | `custom-work` | D → `throttle:120,1,studio-jobs` | — | `200` پذیرش کار سفارشی `{accepts}` | 422 |
+| GET / HEAD | `jobs` | D → `throttle:120,1,studio-jobs` | — | `200` کارهای همین طراح | — |
+| GET / HEAD | `jobs/{job}` | D → `throttle:120,1,studio-jobs` | — | `200 {data: Job}` بدون اطلاعات تماس مشتری | 404 |
+| POST | `jobs/{job}/accept` | D → `throttle:120,1,studio-jobs` | — | `200` پذیرش کار | 404، 409 |
+| POST | `jobs/{job}/reject` | D → `throttle:120,1,studio-jobs` | — | `200` رد کار | 404، 409، 422 |
+| POST | `jobs/{job}/versions` | D → `throttle:120,1,studio-jobs` | — | `200` ارسال نسخه (multipart) | 404، 409، 422 |
+| POST | `jobs/{job}/questions` | D → `throttle:120,1,studio-jobs` | — | `200` ثبت سؤال | 404، 409، 422 |
+| GET / HEAD | `jobs/{job}/references/{reference}` | D → `throttle:120,1,studio-jobs` | — | فایل تصویر مرجع | 404 |
+| GET / HEAD | `jobs/{job}/versions/{version}/{name}` | D → `throttle:120,1,studio-jobs` | — | فایل نسخه | 404 |
 
 ## شکل داده‌ها
 

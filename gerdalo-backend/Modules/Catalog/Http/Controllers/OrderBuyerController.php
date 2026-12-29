@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Catalog\Services\Cart;
 use Modules\Catalog\Services\CartError;
+use Modules\Catalog\Services\CartOwner;
 use Modules\Catalog\Services\EditorProjects;
+use Modules\Catalog\Services\Orders\DesignJobs;
 use Modules\Catalog\Services\Orders\DesignRequests;
 use Modules\Catalog\Services\Orders\OrderArtwork;
 use Modules\Catalog\Services\Orders\OrderConflict;
@@ -34,7 +36,7 @@ final class OrderBuyerController
     public function show(Request $request, OrderArtwork $artwork): JsonResponse
     {
         $order = $this->find($request);
-        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
         if (in_array($order->status, OrderWorkflow::STATUSES, true)) rescue(fn () => $artwork->freeze($order->id));
         $snapshot = $order->snapshot;
         $delivery = $snapshot['delivery'];
@@ -85,9 +87,8 @@ final class OrderBuyerController
                     'id' => $line->id, 'image' => $label['image'] ?? null, 'quantity' => (int) $line->quantity,
                     'unit' => (int) $line->unit_toman, 'original' => (int) $line->original_toman, 'total' => (int) $line->total_toman,
                     'project' => $line->project_id,
-                    // Only the buyer's own design has a preview of its own.
-                    'previews' => $line->project_id ? collect(json_decode($line->print_files ?? '[]', true))
-                        ->map(fn ($page) => ['page' => $page['page'], 'name' => $page['name']])->values() : [],
+                    // The buyer's own design, or the approved one made for them.
+                    'previews' => $this->previews($line),
                 ];
             }),
             'recipient' => $snapshot['recipient'],
@@ -113,13 +114,13 @@ final class OrderBuyerController
     {
         $order = $this->find($request);
         $line = DB::table('order_lines')->where('order_id', $order->id)->where('id', (int) $request->route('line'))
-            ->whereNotNull('project_id')->first();
+            ->where(fn ($q) => $q->whereNotNull('project_id')->orWhereNotNull('pack_id')->orWhereNotNull('design_version_id'))->first();
         abort_unless($line && $line->print_files, 404);
         $page = collect(json_decode($line->print_files, true))->firstWhere('page', (int) $request->route('page'));
         abort_unless($page && EditorProjects::disk()->exists($page['preview']), 404);
         $image = imagecreatefromstring(EditorProjects::disk()->get($page['preview']));
         // Gallery art belongs to its designer; the buyer sees it marked, as before paying.
-        if (collect(json_decode($line->design, true)['pages'])->flatten(1)->pluck('design')->filter()->isNotEmpty()) {
+        if (collect(json_decode($line->design ?? 'null', true)['pages'] ?? [])->flatten(1)->pluck('design')->filter()->isNotEmpty()) {
             Watermark::apply($image);
         }
         imagesavealpha($image, true);
@@ -134,10 +135,10 @@ final class OrderBuyerController
     public function designRequests(Request $request): JsonResponse
     {
         $request->validate(['page' => 'sometimes|integer|min:1']);
-        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
         $page = Order::where('user_id', $request->user()->id)->whereNotNull('design_stage')->latest('id')->paginate(12);
         $lines = DB::table('order_lines')->whereIn('order_id', collect($page->items())->pluck('id'))->whereNotNull('pack_id')
-            ->orderBy('id')->get(['order_id', 'label', 'quantity'])->groupBy('order_id');
+            ->orderBy('id')->get(['id', 'order_id', 'label', 'quantity', 'project_id', 'pack_id', 'design_version_id', 'print_files'])->groupBy('order_id');
 
         return $this->private([
             'data' => collect($page->items())->map(fn (Order $order) => [
@@ -149,11 +150,69 @@ final class OrderBuyerController
                     $label = json_decode($line->label, true);
 
                     return ['name' => ($label[$locale] ?? $label['fa'])['name'] ?? '', 'image' => $label['image'] ?? null,
-                        'quantity' => (int) $line->quantity];
+                        'quantity' => (int) $line->quantity, 'line' => $line->id, 'previews' => $this->previews($line)];
                 })->values(),
             ]),
             'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(),
         ]);
+    }
+
+    /** Designs made for this buyer, ready to be ordered again (F-291, F-315). Only the buyer sees them. */
+    public function privateProducts(Request $request): JsonResponse
+    {
+        $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
+        $jobs = $this->approvedJobs($request->user()->id)->orderByDesc('j.id')->limit(100)->get(['j.id', 'j.order_id', 'j.pack_key']);
+
+        return $this->private(['data' => $jobs->map(function ($job) use ($locale) {
+            $lines = collect(DesignJobs::packLines($job->order_id)[$job->pack_key] ?? []);
+            $text = function (object $line) use ($locale) {
+                $label = json_decode($line->label, true);
+
+                return $label[$locale] ?? $label['fa'];
+            };
+
+            return [
+                'id' => $job->id, 'order' => $job->order_id, 'name' => $lines->first() ? $text($lines->first())['name'] : '',
+                'line' => $lines->first()?->id, 'previews' => $lines->first() ? $this->previews($lines->first()) : [],
+                'variants' => $lines->unique('variant_id')->values()->map(fn ($line) => [
+                    'id' => (int) $line->variant_id, 'color' => $text($line)['color'] ?? null, 'size' => $text($line)['size'] ?? null,
+                ]),
+            ];
+        })->values()]);
+    }
+
+    /** The same product with the same design at today's price; no design fee again (F-293). */
+    public function orderPrivate(Request $request, Cart $cart): JsonResponse
+    {
+        $variant = (int) $request->validate(['variant_id' => 'required|integer'])['variant_id'];
+        $job = $this->approvedJobs($request->user()->id)->where('j.id', (int) $request->route('job'))
+            ->first(['j.order_id', 'j.pack_key', 'j.approved_version_id']);
+        abort_unless($job, 404);
+        $line = collect(DesignJobs::packLines($job->order_id)[$job->pack_key] ?? [])->firstWhere('variant_id', $variant);
+        abort_unless($line, 404);
+        $line->design_version_id = $job->approved_version_id;
+        $cart->sweep();
+
+        return $this->answer(function () use ($request, $cart, $line) {
+            $reason = $cart->again(CartOwner::user($request->user()->id), $line, app()->getLocale() === 'en' ? 'en' : 'fa');
+            if ($reason !== null) throw new CartError($reason);
+
+            return ['added' => 1];
+        });
+    }
+
+    private function approvedJobs(int $buyer): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('design_jobs as j')->join('orders as o', 'o.id', 'j.order_id')->where('o.user_id', $buyer)
+            ->where('j.state', 'approved')->whereIn('o.status', OrderWorkflow::STATUSES);
+    }
+
+    private function previews(object $line): array
+    {
+        if (!$line->project_id && !$line->pack_id && !$line->design_version_id) return [];
+
+        return collect(json_decode($line->print_files ?? '[]', true))
+            ->map(fn ($page) => ['page' => $page['page'], 'name' => $page['name']])->values()->all();
     }
 
     /** "Save contact details" after paying for a pack (F-281 to F-283); nothing is paid again. */
@@ -177,7 +236,7 @@ final class OrderBuyerController
     public function payments(Request $request): JsonResponse
     {
         $request->validate(['page' => 'sometimes|integer|min:1']);
-        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
         $page = DB::table('payment_attempts as a')->join('orders as o', 'o.id', 'a.order_id')
             ->where('o.user_id', $request->user()->id)->orderByDesc('a.id')->paginate(12, ['a.*']);
         $gateways = [];
@@ -227,7 +286,7 @@ final class OrderBuyerController
     public function reorder(Request $request, OrderReorder $reorder, Cart $cart): JsonResponse
     {
         $order = $this->find($request);
-        $locale = $request->route('lang') === 'en' ? 'en' : 'fa';
+        $locale = app()->getLocale() === 'en' ? 'en' : 'fa';
         $cart->sweep();
 
         return $this->answer(function () use ($order, $request, $reorder, $locale) {

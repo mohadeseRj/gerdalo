@@ -10,7 +10,7 @@ export type CartText = {
   frame: { x: number; y: number; width: number; height: number } | null;
 };
 export type CartLine = CartText & {
-  id: string; kind: 'ready' | 'design' | 'pack'; pack_key: string | null; product_id: number | null; variant_id: number; project_id: string | null;
+  id: string; kind: 'ready' | 'design' | 'pack' | 'private'; pack_key: string | null; product_id: number | null; variant_id: number; project_id: string | null;
   pages: { index: number; name: string }[]; quantity: number; max: number;
   problem: 'sold_out' | 'stopped' | 'design' | 'price' | null; price_changed: boolean; stock_reduced: boolean; expires_at: string;
   unit?: number; total?: number; original_unit?: number; original_total?: number; display?: Display; saving_percent?: number;

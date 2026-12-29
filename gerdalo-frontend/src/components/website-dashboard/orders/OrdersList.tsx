@@ -159,7 +159,7 @@ export default function OrdersList() {
               <TableCell>
                 <Stack spacing={0.5} alignItems="flex-start">
                   <Typography variant="body2">{statuses[row.status] ?? row.status}</Typography>
-                  {row.design_stage && <Chip size="small" variant="outlined" label={row.design_stage === "contact" ? "منتظر اطلاعات تماس" : "هماهنگی و طراحی"} />}
+                  {row.design_stage && <Chip size="small" variant="outlined" label={({ contact: "منتظر اطلاعات تماس", review: "بررسی طرح", approved: "طرح تأییدشده" } as Record<string, string>)[row.design_stage] ?? "هماهنگی و طراحی"} />}
                   {row.urgent && <Chip size="small" color="error" label="فوری" />}
                   {row.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
                   {row.late && <Chip size="small" color="error" variant="outlined" label="دیرشده" />}

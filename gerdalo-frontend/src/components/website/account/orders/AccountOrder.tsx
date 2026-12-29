@@ -11,6 +11,7 @@ import { Link } from '@/i18n/routing';
 import { ApiError } from '@/lib/api-client';
 import { productImageUrl } from '@/lib/product-format';
 import { withLocalePrefix } from '@/lib/redirects';
+import OrderPreview from './OrderPreview';
 import { accountOrders, revisionProblem, type OrderLine, type OrderPage } from '@/services/accountOrdersService';
 import CancelDialog from './CancelDialog';
 import ReorderButton from './ReorderButton';
@@ -202,7 +203,7 @@ export default function AccountOrder({ id }: { id: number }) {
           </Box>
         </Stack>
         {line.previews.length > 0 && <Stack direction="row" gap={1} flexWrap="wrap">
-          {line.previews.map(page => <Preview key={`${line.id}-${page.page}-${retry}`} order={order.id} line={line.id} page={page.page}
+          {line.previews.map(page => <OrderPreview key={`${line.id}-${page.page}-${retry}`} order={order.id} line={line.id} page={page.page}
             alt={t('preview', { name: page.name })} />)}
         </Stack>}
         {editable.length > 1 && line.project && <Button size="small" variant="outlined" href={editor(line)} sx={{ alignSelf: 'flex-start' }}>{t('fixDesign')}</Button>}
@@ -248,24 +249,4 @@ export default function AccountOrder({ id }: { id: number }) {
       reload();
     }} />}
   </Stack>;
-}
-
-/** The buyer's own design as it was ordered; a private picture fetched with the signed-in token. */
-function Preview({ order, line, page, alt }: { order: number; line: number; page: number; alt: string }) {
-  const { locale } = useOrderFormat();
-  const [source, setSource] = useState('');
-
-  useEffect(() => {
-    const abort = new AbortController();
-    let url = '';
-    accountOrders.preview(locale, order, line, page, abort.signal).then(value => {
-      url = value;
-      if (abort.signal.aborted) URL.revokeObjectURL(value);
-      else setSource(value);
-    }).catch(() => undefined);
-    return () => { abort.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [locale, order, line, page]);
-
-  return source ? <Box component="img" src={source} alt={alt}
-    sx={{ width: 140, height: 140, objectFit: 'contain', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)' }} /> : null;
 }

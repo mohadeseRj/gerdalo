@@ -128,7 +128,9 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
       const result = await uploadDesign(file, type, null, setProgress, new AbortController().signal, false, brand ? endpoint + '/upload' : undefined);
       setFileName(result.original_name);
       change({ file: result.id, rights: false, matches: false });
-    } catch { setError('uploadError'); } finally { setProgress(undefined); }
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.errors?.file?.[0] === 'design.exclusive' ? 'exclusiveArt' : 'uploadError');
+    } finally { setProgress(undefined); }
   }
 
   function select(model: Model, enabled: boolean) {

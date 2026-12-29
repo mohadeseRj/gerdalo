@@ -5,6 +5,7 @@ export type PayState = 'ready' | 'open' | 'failed' | 'unknown' | 'paid' | 'expir
 export type PayLink = {
   state: PayState; total: number; shipping: number; expires_at: string; now: string;
   items: { name: string; color: string | null; size: string | null; image: string | null; quantity: number; total: number }[];
+  packs?: { name: string; price: number; urgent_fee: number }[];
   gateways: { key: string; name: string }[];
 };
 

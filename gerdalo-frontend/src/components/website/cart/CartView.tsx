@@ -123,6 +123,7 @@ export default function CartView() {
                   <Button size="small" variant="text" onClick={() => setViewing(line)}>{t('viewDesign')}</Button>
                   <Button size="small" variant="text" component={Link} href={'/editor/?project=' + line.project_id + '&line=' + line.id}>{t('editDesign')}</Button>
                 </Stack>}
+                {line.kind === 'private' && <Typography variant="body2" fontWeight={700}>{packText('privateLine')}</Typography>}
                 {line.kind === 'pack' && <Typography variant="body2" fontWeight={700}>
                   {line.problem ? packText('custom') : packText('lineWith', { name: cart.packs.find(pack => pack.key === line.pack_key)?.name ?? '' })}
                 </Typography>}

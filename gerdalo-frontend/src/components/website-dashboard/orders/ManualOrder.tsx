@@ -26,7 +26,8 @@ type Customer = Found & {
   designs: { id: string; name: string }[];
 };
 type Product = { id: number; name: string; variants: { id: number; label: string; stock: number }[] };
-type Line = { product_id?: number; variant_id?: number; project_id?: string; quantity: string; title: string };
+type PackProduct = Product & { packs: { id: number; name: string; price: number }[] };
+type Line = { product_id?: number; variant_id?: number; project_id?: string; pack_id?: number; urgent?: boolean; quantity: string; title: string };
 type Method = {
   id: number; kind: "post" | "courier"; name: string; cost: number; from: string | null; to: string | null;
   days: { date: string; closed: boolean; slots: { key: string; from: string; to: string; full: boolean }[] }[];
@@ -35,6 +36,7 @@ type Review = {
   missing: string[];
   lines: { index: number; problem: string | null; max?: number; unit?: number; total?: number }[];
   goods: number; discount: number; shipping: number | null; payable: number;
+  packs: number; urgent: number; rush: number | null;
   methods: Method[]; method_id: number | null; date: string | null; slot: string | null;
   problem: "blocked" | "address" | "method" | "slot" | null;
 };
@@ -45,7 +47,7 @@ const IDENTITY: Record<string, string> = {
 };
 const LINE_PROBLEMS: Record<string, string> = {
   stock: "موجودی کافی نیست", unavailable: "این ترکیب قابل فروش نیست", stopped: "فروش این کالا متوقف است",
-  design: "این طرح قابل استفاده نیست", price: "قیمت این مدل ناقص است",
+  design: "این طرح قابل استفاده نیست", price: "قیمت این مدل ناقص است", pack: "این پک دیگر برای این محصول فعال نیست", rush: "گزینهٔ فوریت دیگر در دسترس نیست",
 };
 const PROBLEMS: Record<string, string> = {
   blocked: "یکی از کالاها قابل ثبت نیست.", address: "آدرس را انتخاب یا کامل کنید.",
@@ -83,6 +85,11 @@ export default function ManualOrder() {
   const [identity, setIdentity] = useState<Record<string, string>>({});
   const [lines, setLines] = useState<Line[]>([]);
   const [productTerm, setProductTerm] = useState("");
+  const [packTerm, setPackTerm] = useState("");
+  const [packProduct, setPackProduct] = useState<PackProduct>();
+  const [packVariant, setPackVariant] = useState<number | "">("");
+  const [pack, setPack] = useState<number | "">("");
+  const [urgent, setUrgent] = useState(false);
   const [product, setProduct] = useState<Product>();
   const [variant, setVariant] = useState<number | "">("");
   const [addressId, setAddressId] = useState("");
@@ -106,6 +113,7 @@ export default function ManualOrder() {
 
   const customers = useSearch<Found>("customers", customer || isNew ? "" : term, 3);
   const products = useSearch<Product>("products", productTerm, 2);
+  const packProducts = useSearch<PackProduct>("packs", packTerm, 2);
 
   const usingNew = isNew || addressId === NEW;
   // Everything the price and the delivery depend on; an answer for an older form is never shown.
@@ -147,7 +155,7 @@ export default function ManualOrder() {
 
   function reset() {
     setCustomer(undefined); setNew(false); setPhone(""); setTerm(""); setIdentity({}); setAddressId(""); setAddress(newAddress);
-    setDelivery({}); setLines([]); setReview(undefined); setMessage(""); setErrors({});
+    setDelivery({}); setLines([]); setUrgent(false); setReview(undefined); setMessage(""); setErrors({});
   }
 
   async function choose(found: Found) {
@@ -166,6 +174,14 @@ export default function ManualOrder() {
     setLines(value => value.some(line => line.variant_id === chosen.id && line.product_id === product!.id) ? value
       : [...value, { product_id: product!.id, variant_id: chosen.id, quantity: "1", title: `${product!.name} · ${chosen.label}` }]);
     setVariant("");
+  }
+
+  function addPack() {
+    const chosen = packProduct!.variants.find(item => item.id === packVariant)!;
+    const design = packProduct!.packs.find(item => item.id === pack)!;
+    setLines(value => value.some(line => line.variant_id === chosen.id && line.pack_id === design.id) ? value
+      : [...value, { variant_id: chosen.id, pack_id: design.id, urgent, quantity: "1", title: `${packProduct!.name} · ${chosen.label} · ${design.name}` }]);
+    setPackVariant("");
   }
 
   async function create() {
@@ -270,9 +286,32 @@ export default function ManualOrder() {
         }}>
         {customer.designs.map(item => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
       </TextField>}
+      <Typography variant="body2" fontWeight={700}>محصول خام همراه پک طراحی</Typography>
+      <Autocomplete options={packProducts ?? []} value={packProduct ?? null} filterOptions={items => items}
+        getOptionLabel={item => item.name} isOptionEqualToValue={(a, b) => a.id === b.id}
+        noOptionsText={packTerm.trim().length < 2 ? "نام محصول خام را بنویسید" : packProducts ? "محصولی با پک فعال پیدا نشد" : "در حال جست‌وجو…"}
+        onInputChange={(_, value, reason) => { if (reason === "input") setPackTerm(value); }}
+        onChange={(_, value) => {
+          setPackProduct(value ?? undefined);
+          setPackVariant(value?.variants.length === 1 ? value.variants[0].id : "");
+          setPack(value?.packs.length === 1 ? value.packs[0].id : "");
+        }}
+        renderInput={params => <TextField {...params} label="محصول خام" />} />
+      {packProduct && <>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+          <TextField select label="رنگ و سایز" value={packVariant} onChange={event => setPackVariant(Number(event.target.value))} fullWidth>
+            {packProduct.variants.map(item => <MenuItem key={item.id} value={item.id}>{item.label} (موجودی {number.format(item.stock)})</MenuItem>)}
+          </TextField>
+          <TextField select label="پک طراحی" value={pack} onChange={event => setPack(Number(event.target.value))} fullWidth>
+            {packProduct.packs.map(item => <MenuItem key={item.id} value={item.id}>{item.name} · {number.format(item.price)} تومان</MenuItem>)}
+          </TextField>
+        </Stack>
+        <FormControlLabel label="فوری (هزینهٔ فوریت طبق تنظیم)" control={<Checkbox checked={urgent} onChange={(_, checked) => setUrgent(checked)} />} />
+        <Button variant="outlined" disabled={packVariant === "" || pack === ""} onClick={addPack} sx={{ alignSelf: "flex-start" }}>افزودن کالا با پک</Button>
+      </>}
       {lines.map((line, index) => {
         const priced = shown?.lines.find(item => item.index === index);
-        return <Stack key={line.project_id ?? `${line.product_id}-${line.variant_id}`} spacing={0.5}>
+        return <Stack key={line.project_id ?? `${line.product_id}-${line.variant_id}-${line.pack_id}`} spacing={0.5}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
             <Typography sx={{ flex: 1, overflowWrap: "anywhere" }}>{line.title}</Typography>
             <TextField label="تعداد" value={line.quantity} size="small" sx={{ width: 110 }} inputMode="numeric"
@@ -346,6 +385,8 @@ export default function ManualOrder() {
           : !current ? <LinearProgress aria-label="محاسبهٔ مبلغ" />
             : <>
               <Typography>کالاها: {number.format(current.goods)} تومان{current.discount > 0 && ` (پس از ${number.format(current.discount)} تومان تخفیف)`}</Typography>
+              {current.packs > 0 && <Typography>پک طراحی: {number.format(current.packs)} تومان</Typography>}
+              {current.urgent > 0 && <Typography>فوریت: {number.format(current.urgent)} تومان</Typography>}
               <Typography>ارسال: {current.shipping === null ? "—" : `${number.format(current.shipping)} تومان`}</Typography>
               <Typography fontWeight={700}>مبلغ قابل پرداخت: {number.format(current.payable)} تومان</Typography>
               {current.problem && <Alert severity="info">{PROBLEMS[current.problem]}</Alert>}

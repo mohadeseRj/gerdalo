@@ -91,7 +91,7 @@ final class OrderWorkflow
                 [$required, $to] = self::FORWARD[$action] ?? abort(404);
                 if ($from !== $required) throw new OrderConflict($order->status);
                 // Printing waits until the design made for the pack is approved (F-377).
-                if ($action === 'approve' && DesignRequests::waits($order)) {
+                if ($action === 'approve' && DesignJobs::waits($order->id)) {
                     throw ValidationException::withMessages(['design' => 'طرح اختصاصی این سفارش هنوز تأیید نشده است.']);
                 }
                 if ($action === 'revise') {
@@ -336,6 +336,7 @@ final class OrderWorkflow
         if ($restock) $this->cart->takeBack($order->user_id, $order->id);
         $this->shipping->release($order->id);
         $this->codes->free($order->id);
+        DesignJobs::close($order->id);
         $refund = max(0, $paid - $fee);
         $to = $refund ? 'refund_due' : 'cancelled';
         $order->forceFill(['status' => $to, 'problem' => $actor ? 'team' : 'buyer', 'cancel_reason' => $reason,

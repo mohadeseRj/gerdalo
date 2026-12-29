@@ -22,6 +22,10 @@ Schedule::call(fn () => app(\Modules\Catalog\Services\Payment\Payments::class)->
 Schedule::call(fn () => app(\Modules\Catalog\Services\Orders\OrderWorkflow::class)->sweep())
     ->name('delivery-check')->hourly()->withoutOverlapping();
 
+// Unanswered and late custom design jobs go back to the team; designers are reminded (F-356).
+Schedule::call(fn () => app(\Modules\Catalog\Services\Orders\DesignJobs::class)->sweep())
+    ->name('design-job-deadlines')->everyFiveMinutes()->withoutOverlapping();
+
 // Catches stock that became orderable through publication, category activation or released reservations.
 Schedule::call(fn () => \Modules\Catalog\Services\RestockRequests::dispatch())
     ->name('restock-notices')->everyMinute()->withoutOverlapping();

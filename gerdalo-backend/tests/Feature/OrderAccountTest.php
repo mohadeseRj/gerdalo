@@ -46,6 +46,32 @@ final class OrderAccountTest extends TestCase
         $this->actingAs($this->buyer, 'api');
     }
 
+    public function test_the_english_address_answers_in_english(): void
+    {
+        $this->order();
+        $order = (int) DB::table('orders')->max('id');
+        $line = DB::table('order_lines')->where('order_id', $order)->first();
+        $label = json_decode($line->label, true);
+        $label['fa']['name'] = 'ماگ';
+        $label['en']['name'] = 'Mug';
+        DB::table('order_lines')->where('id', $line->id)->update(['label' => json_encode($label)]);
+        $english = '/api/en/v1/account';
+
+        $this->assertSame('Mug', $this->getJson("$english/orders")->assertOk()->json('data.0.images.0.name'));
+        $page = $this->getJson("$english/orders/$order")->assertOk();
+        $this->assertSame('Post', $page->json('delivery.name'));
+        $this->assertSame('Mug', $page->json('lines.0.name'));
+        $gateway = $this->getJson("$english/payments")->assertOk()->json('data.0.gateway');
+        $this->assertDoesNotMatchRegularExpression('/\p{Arabic}/u', $gateway);
+        $this->assertDoesNotMatchRegularExpression('/\p{Arabic}/u', $page->json('payments.0.gateway'));
+        // Persian stays as it was.
+        $this->assertSame('ماگ', $this->getJson(self::ORDERS."/$order")->assertOk()->json('lines.0.name'));
+
+        DB::table('orders')->where('id', $order)->update(['status' => 'delivered']);
+        DB::table('catalog_variants')->where('id', $line->variant_id)->update(['stock' => 0]);
+        $this->assertSame('Mug', $this->postJson("$english/orders/$order/reorder")->assertOk()->json('unavailable.0.name'));
+    }
+
     private function buyer(): User
     {
         $user = User::create(['first_name' => 'Buyer', 'last_name' => 'Fixture', 'type' => 'customer',

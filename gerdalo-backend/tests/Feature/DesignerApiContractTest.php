@@ -59,6 +59,19 @@ final class DesignerApiContractTest extends TestCase
             'POST works/{id}/{action}' => null,
             'POST works/import/{project}' => 'throttle:10,1,studio-import',
         ];
+        foreach ([
+            'PUT custom-work',
+            'GET|HEAD jobs',
+            'GET|HEAD jobs/{job}',
+            'POST jobs/{job}/accept',
+            'POST jobs/{job}/reject',
+            'POST jobs/{job}/versions',
+            'POST jobs/{job}/questions',
+            'GET|HEAD jobs/{job}/references/{reference}',
+            'GET|HEAD jobs/{job}/versions/{version}/{name}',
+        ] as $key) {
+            $expected[$key] = 'throttle:120,1,studio-jobs';
+        }
         foreach (['collections', 'tags'] as $resource) {
             $expected += [
                 "GET|HEAD $resource" => null,
