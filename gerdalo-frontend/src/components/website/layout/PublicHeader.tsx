@@ -7,9 +7,6 @@ import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Drawer from "@mui/material/Drawer";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { allProductsPath, categoriesPath, designsPath } from "@/lib/products-hub";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -50,7 +47,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
     { href: categoriesPath, label: products("raw") },
     { href: designsPath, label: products("design") },
   ];
-  const [productsAnchor, setProductsAnchor] = useState<HTMLElement | null>(null);
   const notificationText = useTranslations("common.marketplaceNotifications");
   const { unreadCount } = useMarketplaceNotifications();
   const pathname = usePathname();
@@ -131,13 +127,11 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
 
   useEffect(() => {
     setMobileOpen(false);
-    setProductsAnchor(null);
     setMobileAccountOpen(false);
     setMobileSearchOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!desktopHeader) setProductsAnchor(null);
     if (desktopHeader) setMobileSearchOpen(false);
     if (desktopHeader || !isMarketplaceUser) setMobileAccountOpen(false);
   }, [desktopHeader, isMarketplaceUser]);
@@ -201,25 +195,6 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
   };
 
   const renderDesktopNavItem = (item: (typeof HEADER_MAIN_NAV)[number]) => {
-    if (item.id === "products") {
-      return (
-        <Stack key={item.id} direction="row" alignItems="center">
-          <Box component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
-            {t("nav.products")}
-          </Box>
-          <IconButton size="small" aria-label={t("nav.products")} aria-haspopup="menu"
-            aria-expanded={Boolean(productsAnchor)} onClick={event => setProductsAnchor(event.currentTarget)}>
-            <ExpandMoreIcon fontSize="small" />
-          </IconButton>
-          <Menu anchorEl={desktopHeader ? productsAnchor : null} open={desktopHeader && Boolean(productsAnchor)} onClose={() => setProductsAnchor(null)}>
-            {productLinks.map(link => (
-              <MenuItem key={link.href} component={Link} prefetch={false} href={link.href}
-                onClick={() => setProductsAnchor(null)}>{link.label}</MenuItem>
-            ))}
-          </Menu>
-        </Stack>
-      );
-    }
     return (
       <Box key={item.id} component={Link} prefetch={false} href={item.href} sx={navItemSx(isActive(item.href))}>
         {t(`nav.${item.labelKey}`)}
