@@ -62,8 +62,20 @@ final class EditorToolsController
     public function asset(int $id)
     {
         $asset = DB::table('catalog_editor_tools')->where('published', true)->whereNotNull('path')->find($id);
+        return $this->fileResponse($asset);
+    }
+
+    public function preview(int $id)
+    {
+        $asset = DB::table('catalog_editor_tools')->whereNotNull('path')->find($id);
+        return $this->fileResponse($asset);
+    }
+
+    private function fileResponse(?object $asset)
+    {
         abort_unless($asset, 404);
         return Storage::disk('catalog_print_files')->response($asset->path, null, [
+            'Cache-Control' => 'private, no-store',
             'Content-Type' => $asset->kind === 'font' ? 'font/woff2' : 'image/webp',
             'X-Content-Type-Options' => 'nosniff',
         ]);

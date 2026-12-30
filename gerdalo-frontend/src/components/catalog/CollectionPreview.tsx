@@ -18,7 +18,7 @@ export default function CollectionPreview({ name, description, image, products, 
     <DialogTitle id="collection-preview">{t('preview')}</DialogTitle>
     <DialogContent>
       <Stack spacing={2} dir={direction} sx={{ overflowWrap: 'anywhere' }}>
-        {image && <Box component="img" src={source(image)} alt="" sx={{ width: '100%', maxHeight: 280, objectFit: 'cover' }} />}
+        {image && <Box component="img" src={image.startsWith("blob:") ? image : source(image)} alt="" sx={{ width: '100%', maxHeight: 280, objectFit: 'cover' }} />}
         <Typography component="h3" variant="h5">{name || '—'}</Typography>
         {text && <Typography sx={{ whiteSpace: 'pre-line' }}>{text}</Typography>}
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' } }}>

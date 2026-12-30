@@ -1,7 +1,7 @@
 import "server-only";
 import type { Category, Product } from "@/services/productService";
 import type { Blog } from "@/types/blog";
-import type { FeaturedDesign, HomeContent } from "@/lib/site-content";
+import type { DirectoryContent, FeaturedDesign, HomeContent } from "@/lib/site-content";
 
 export type HomepageData = {
   categories: Category[] | null;
@@ -29,5 +29,8 @@ export const getHomepage = (locale: string) => get<HomepageData>("/v1/home" + qu
 export const getFeaturedDesigns = (locale: string) => get<FeaturedDesign[]>("/v1/home-designs" + query(locale));
 export const getHomeContent = (locale: string) => get<HomeContent>("/v1/site-content/home" + query(locale));
 /** Draft preview; the API only answers for an admin token. */
+export const getDirectoryPreview = (locale: string, token: string) =>
+  get<DirectoryContent>("/v1/website/site-content/designers/preview" + query(locale), token);
+
 export const getHomePreview = (locale: string, token: string) =>
   get<HomeContent>("/v1/website/site-content/home/preview" + query(locale), token);

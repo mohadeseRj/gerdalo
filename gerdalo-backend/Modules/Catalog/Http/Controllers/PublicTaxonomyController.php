@@ -5,6 +5,7 @@ namespace Modules\Catalog\Http\Controllers;
 use App\Services\ContentLocale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -122,7 +123,12 @@ final class PublicTaxonomyController
             'is_indexable' => (bool) $entry->is_indexable,
             'image_url' => CollectionShelf::url($entry->image_path),
             'description' => CatalogHtmlSanitizer::forDisplay($entry->description),
-            'seo' => ['title' => $seo['title'] ?? null, 'description' => $seo['description'] ?? null],
+            'seo' => [
+                'title' => filled($seo['title'] ?? null) ? $seo['title']
+                    : ($entry->designer_name ? "$entry->name | $entry->designer_name" : $entry->name),
+                'description' => filled($seo['description'] ?? null) ? $seo['description']
+                    : (Str::limit(Str::squish(strip_tags($entry->description ?? '')), 160, '') ?: $entry->name),
+            ],
         ];
         if ($request->boolean('intro')) {
             return $this->reply($result + ['products_count' => (clone $base)->count(),

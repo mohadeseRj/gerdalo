@@ -13,6 +13,7 @@ const colors = { draft: "default", pending_review: "info", approved: "success", 
 
 export default function DesignerProducts() {
   const t = useTranslations("designer");
+  const deletion = useTranslations("common.catalogDeletion");
   const common = useTranslations("common.dashboard.common");
   const [list, setList] = useState<Paged<ProductSummary>>();
   const [status, setStatus] = useState<ReviewState | "">("");
@@ -73,7 +74,7 @@ export default function DesignerProducts() {
       </TableRow>)}
     </PanelTable>}
     {list && <PanelPagination count={list.last_page} page={page} onPage={setPage} />}
-    <PanelConfirmDialog open={!!confirm} title={t("deleteProduct")} description={t("deleteProductConfirm")}
+    <PanelConfirmDialog open={!!confirm} title={t("deleteProduct")} description={deletion("product", { name: confirm?.name ?? "" })}
       cancel={common("cancel")} confirm={t("deleteProduct")}
       onCancel={() => setConfirm(undefined)} onConfirm={() => { if (confirm) void remove(confirm); }} />
   </Stack>;

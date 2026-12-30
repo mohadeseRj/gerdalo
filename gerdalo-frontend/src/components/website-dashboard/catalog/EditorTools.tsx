@@ -3,6 +3,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
+import { authService } from '@/services/auth.service';
 import { hasPermission } from '@/lib/permissions';
 import apiClient, { ApiError } from '@/lib/api-client';
 import type { Catalog, Tool } from '@/lib/editor';
@@ -41,6 +42,37 @@ function PrintSettings() {
   </Paper>;
 }
 
+function DraftPreview({ tool }: { tool: Tool }) {
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    fetch(api + endpoint + '/' + tool.id + '/preview', {
+      headers: { Authorization: 'Bearer ' + authService.getToken() },
+      signal: controller.signal, cache: 'no-store',
+    }).then(response => {
+      if (!response.ok) throw new Error();
+      return response.blob();
+    }).then(blob => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    }).catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [tool.id]);
+  if (error) return <Alert severity="error">پیش‌نمایش دریافت نشد.</Alert>;
+  if (!url) return <Typography role="status">در حال بارگذاری…</Typography>;
+  if (tool.kind === 'graphic') return <Box component="img" src={url} alt={tool.fa} sx={{ maxWidth: 120, maxHeight: 120 }} />;
+  return <>
+    <style>{'@font-face{font-family:draft' + tool.id + ';src:url("' + url + '")}'}</style>
+    <Typography sx={{ fontFamily: 'draft' + tool.id, fontSize: 24 }}>{tool.fa} {tool.en}</Typography>
+  </>;
+}
+
 export default function EditorTools() {
   const { user, loading } = useAuth();
   const allowed = hasPermission(user?.permissions, 'catalog.products.update');
@@ -50,6 +82,7 @@ export default function EditorTools() {
   const [icon, setIcon] = useState('heart');
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState('');
+  const [preview, setPreview] = useState<number>();
   const [tools, setTools] = useState<Tool[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -134,6 +167,11 @@ export default function EditorTools() {
       <Typography>{labels[tool.kind]} · {tool.fa} · {tool.en || 'ترجمه ندارد'} · {tool.published ? 'منتشر شده' : 'پیش‌نویس'}</Typography>
       {tool.license && <Typography>{tool.license}</Typography>}
       {tool.kind === 'graphic' && tool.published && <Box component="img" src={api + tool.asset} alt={tool.fa} sx={{ width: 80 }} />}
+      {tool.kind === 'template' && tool.icon && <Typography>{symbols[tool.icon]} {tool.fa} {tool.en}</Typography>}
+      {!tool.published && tool.asset && <Button onClick={() => setPreview(preview === tool.id ? undefined : tool.id)}>
+        {preview === tool.id ? 'بستن پیش‌نمایش' : 'پیش‌نمایش'}
+      </Button>}
+      {!tool.published && preview === tool.id && <DraftPreview key={tool.id} tool={tool} />}
       {!tool.published && <Button disabled={busy} onClick={() => submit(new FormData(), tool.id)}>انتشار</Button>}
     </Paper>)}
   </Stack>;

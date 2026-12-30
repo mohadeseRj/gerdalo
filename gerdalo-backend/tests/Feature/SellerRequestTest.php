@@ -140,9 +140,17 @@ final class SellerRequestTest extends TestCase
         $data = ['fa' => ['title' => 'راهنما'] + $text, 'en' => $text];
         $this->postJson($url, ['published' => false] + $data)->assertOk();
         $this->getJson('/api/v1/seller-guide?locale=en')->assertOk()->assertJsonPath('guide', null);
-        $this->postJson($url, ['published' => true] + $data)->assertOk()->assertJsonPath('terms.version', 2);
+        $this->postJson($url, ['published' => true] + $data)->assertOk()->assertJsonPath('terms.version', 2)
+            ->assertJsonPath('draft', null)->assertJsonCount(2, 'terms_history');
         $this->postJson($url, ['published' => true] + $data)->assertOk()->assertJsonPath('terms.version', 2);
         $this->getJson('/api/v1/seller-guide?locale=en')->assertOk()->assertJsonPath('guide.title', 'Guide')
-            ->assertJsonPath('terms', 'New terms');
+            ->assertJsonPath('terms', 'New terms')->assertJsonMissingPath('guide.terms');
+        $data['en']['intro'] = '';
+        $data['fa']['cta'] = 'درخواست تازه';
+        $this->postJson($url, ['published' => true, 'revision' => 1] + $data)->assertConflict();
+        $data['en']['steps'][1] = '';
+        $data['fa']['steps'][1] = 'گام دوم';
+        $this->postJson($url, ['published' => true] + $data)->assertOk()->assertJsonPath('terms.version', 2);
+        $this->getJson('/api/v1/seller-guide?locale=en')->assertJsonPath('guide.steps.1', 'گام دوم')->assertJsonPath('guide.cta', 'درخواست تازه');
     }
 }

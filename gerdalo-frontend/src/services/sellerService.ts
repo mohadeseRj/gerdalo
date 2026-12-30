@@ -4,7 +4,9 @@ import type { DesignerCard } from './designerDirectoryService';
 import type { DesignerStatus } from './designerService';
 
 export type Lesson = { title: string; description: string; url: string };
-export type GuideText = { lessons?: Lesson[]; title: string; intro: string; steps: string[]; benefits: string[]; questions: string[]; answers: string[]; terms?: string };
+export type GuideText = {
+  cta?: string; how?: string; why?: string; faq?: string; designers?: string; seeAll?: string;
+  lessons?: Lesson[]; title: string; intro: string; steps: string[]; benefits: string[]; questions: string[]; answers: string[]; terms?: string };
 export type Guide = {
   guide: GuideText | null; version: number; terms: string | null; fee: number; translated: boolean;
   cards: (DesignerCard & { specialties?: string[] })[];

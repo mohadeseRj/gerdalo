@@ -32,7 +32,7 @@ final class FeaturedDesigns
     /** Every approved work with the reason it cannot be picked, or null. */
     public function candidates(): array
     {
-        $works = StudioWork::whereNotNull('approved')->orderByDesc('id')->limit(500)->get(['id', 'name', 'designer_id']);
+        $works = StudioWork::whereNotNull('approved')->orderByDesc('id')->get(['id', 'name', 'designer_id']);
         $links = $this->links($works->modelKeys());
         $active = $this->activeDesigners($works->pluck('designer_id')->all());
 

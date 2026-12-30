@@ -72,6 +72,8 @@ final class ManageTaxonomyTest extends TestCase
                 DB::table('products')->where('id', $two)->update(['status' => 'published']);
                 $member = $this->postJson($path, $this->payload('holder') + ['product_ids' => [$one, $two]])->assertCreated()->json('data.id');
                 $this->deleteJson("$path/$member", ['version' => 1])->assertNoContent();
+                $this->assertDatabaseMissing('catalog_collections', ['id' => $member]);
+                $this->assertDatabaseMissing('content_translations', ['collection_id' => $member]);
             }
             $id = $this->postJson($path, $data + ['product_ids' => [$one, $two]])->assertCreated()->json('data.id');
             DB::table('products')->where('id', $two)->update(['status' => 'draft']);

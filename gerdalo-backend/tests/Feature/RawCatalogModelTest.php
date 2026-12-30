@@ -23,6 +23,7 @@ final class RawCatalogModelTest extends TestCase
     {
         $url = '/api/v1/admin/catalog/editor-tools';
         $this->getJson($url)->assertUnauthorized();
+        $this->getJson("$url/1/preview")->assertUnauthorized();
         $this->admin();
         $this->postJson($url, ['kind' => 'font', 'fa' => 'فونت', 'published' => true])
             ->assertUnprocessable()->assertJsonValidationErrors(['license', 'commercial', 'file']);
@@ -37,6 +38,20 @@ final class RawCatalogModelTest extends TestCase
         $this->putJson("$url/settings", ['maxKb' => 10240, 'formats' => ['png', 'svg']])->assertOk();
         $this->getJson('/api/v1/editor?locale=fa')->assertOk()->assertJsonCount(1, 'tools')
             ->assertJsonPath('formats', ['png', 'svg'])->assertJsonPath('maxKb', 10240);
+    }
+
+    public function test_editor_graphic_preview_is_private_until_publication(): void
+    {
+        Storage::fake('catalog_print_files');
+        $this->admin();
+        $url = '/api/v1/admin/catalog/editor-tools';
+        $id = $this->post($url, ['kind' => 'graphic', 'fa' => 'نشان', 'category' => 'love',
+            'published' => '0', 'file' => UploadedFile::fake()->image('graphic.png', 100, 100)],
+            ['Accept' => 'application/json'])->assertCreated()->json('id');
+        $this->get("/api/v1/editor-assets/$id")->assertNotFound();
+        $this->get("$url/$id/preview")->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->postJson("$url/$id/publish")->assertOk();
+        $this->get("/api/v1/editor-assets/$id")->assertOk();
     }
 
     public function test_incomplete_draft_is_private_and_does_not_change_inventory(): void

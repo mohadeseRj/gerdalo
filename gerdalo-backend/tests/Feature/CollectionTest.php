@@ -191,7 +191,7 @@ final class CollectionTest extends TestCase
         $this->getJson('/api/v1/collections/yalda')->assertNotFound();
         $this->getJson('/api/v1/collections')->assertOk()->assertJsonPath('total', 0);
         $this->travel(25)->hours();
-        $this->getJson('/api/v1/collections/yalda')->assertOk()->assertJsonPath('is_indexable', true)->assertJsonPath('seo.title', 'عنوان گوگل');
+        $this->getJson('/api/v1/collections/yalda')->assertOk()->assertJsonPath('is_indexable', true)->assertJsonPath('seo.title', 'عنوان گوگل')->assertJsonPath('seo.description', 'yalda');
         $this->getJson('/api/v1/collections')->assertJsonPath('data.0.path', '/collections/yalda')->assertJsonPath('data.0.products_count', 3);
         $this->getJson('/api/v1/collections/yalda?locale=en')->assertNotFound();
         $this->getJson('/api/v1/collections?locale=en')->assertJsonPath('total', 0);

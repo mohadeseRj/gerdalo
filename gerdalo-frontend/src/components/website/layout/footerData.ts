@@ -18,9 +18,9 @@ export type FooterNavLink = {
 };
 
 export type FooterSocialLink = {
-  id: "instagram" | "facebook" | "linkedin" | "x";
+  id: "instagram" | "facebook" | "linkedin" | "x" | "bale" | "eitaa" | "rubika" | "telegram";
   href: string;
-  labelKey: "instagram" | "facebook" | "linkedin" | "x";
+  labelKey: FooterSocialLink["id"];
 };
 
 export type FooterBadge = {
@@ -73,6 +73,12 @@ export const FOOTER_SOCIAL_LINKS: FooterSocialLink[] = [
     href: "https://www.instagram.com/gerdalo",
     labelKey: "instagram",
   },
+  {
+    id: "bale", href: "", labelKey: "bale",
+  },
+  { id: "eitaa", href: "", labelKey: "eitaa" },
+  { id: "rubika", href: "", labelKey: "rubika" },
+  { id: "telegram", href: "", labelKey: "telegram" },
   {
     id: "facebook",
     href: "https://www.facebook.com/gerdalo",

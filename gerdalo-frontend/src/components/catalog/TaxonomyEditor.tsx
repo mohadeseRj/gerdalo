@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import { JalaliDateTimePicker } from '@/components/common/JalaliDatePicker';
@@ -35,6 +35,7 @@ const designerName = (designer: TaxonomyDesigner) => `${designer.first_name} ${d
 export default function TaxonomyEditor({ service, loadDesigners, type, permissions, languages, locale, initial, close, complete }: Props) {
   const admin = !!loadDesigners;
   const t = useTranslations('taxonomyPanel');
+  const deletion = useTranslations('common.catalogDeletion');
   const id = useId();
   // A name that waits for approval is what the designer is editing, not the live one.
   const [translations, setTranslations] = useState<Record<string, TaxonomyTranslation>>(() => {
@@ -55,6 +56,16 @@ export default function TaxonomyEditor({ service, loadDesigners, type, permissio
   const [blocked, setBlocked] = useState(initial?.is_blocked ?? false);
   const [position, setPosition] = useState(String(initial?.position ?? 0));
   const [image, setImage] = useState<File>();
+  const [imagePreview, setImagePreview] = useState<string>();
+  useEffect(() => {
+    if (!image) {
+      setImagePreview(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(image);
+    setImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
   const [removeImage, setRemoveImage] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -190,23 +201,25 @@ export default function TaxonomyEditor({ service, loadDesigners, type, permissio
         </>}
         {fieldError('designer_id') && <Alert severity="error">{t('fieldError')}</Alert>}
       </>}
-      <PanelLanguageTabs id={id} active={tab} label={t('languages')} onChange={setTab}
+      {!collection && <PanelLanguageTabs id={id} active={tab} label={t('languages')} onChange={setTab}
         languages={languages.map(({ code, name }) => ({
           code, name: name + (fieldError('translations.' + code) ? ' · ' + t('invalidTab')
             : collection && !translations[code]?.name?.trim() ? ' · ' + t('untranslated') : ''),
-        }))} />
+        }))} />}
+      <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
       {languages.map(({ code, direction }) => {
         const translation = translations[code] ?? {};
         const prefix = 'translations.' + code + '.';
         const fields = studioCollection ? ['name', 'description'] as const
           : collection ? ['name', 'slug', 'description'] as const : ['name', 'slug'] as const;
-        return <Box key={code} role="tabpanel" hidden={tab !== code} dir={direction} lang={code}
-          id={`${id}-panel-${code}`} aria-labelledby={`${id}-tab-${code}`}>
+        return <Box key={code} sx={{ flex: 1, minWidth: 0 }} role={collection ? undefined : "tabpanel"} hidden={!collection && tab !== code} dir={direction} lang={code}
+          id={`${id}-panel-${code}`} aria-labelledby={collection ? undefined : `${id}-tab-${code}`}>
+          {collection && <Typography fontWeight={700} mb={1}>{languages.find(row => row.code === code)?.name}</Typography>}
           <Stack spacing={2}>
             {fields.map(field => <TextField key={field} id={`${id}-${code}-${field}`} label={t(field)}
               disabled={disabled || !canEdit || readOnly} value={translation[field] ?? ''} multiline={field === 'description'}
               minRows={field === 'description' ? 3 : undefined} error={Boolean(fieldError(prefix + field))}
-              helperText={fieldError(prefix + field)} onChange={event => updateTranslation(code, { [field]: event.target.value })} />)}
+              helperText={fieldError(prefix + field) || (collection && !translation[field]?.trim() ? t('untranslated') : undefined)} onChange={event => updateTranslation(code, { [field]: event.target.value })} />)}
             {!studioCollection && <TextField id={`${id}-${code}-status`} select label={t('publication')} value={translation.status ?? 'draft'}
               disabled={disabled || !can('publish') || readOnly} error={Boolean(fieldError(prefix + 'status'))} helperText={fieldError(prefix + 'status')}
               onChange={event => updateTranslation(code, { status: event.target.value === 'published' ? 'published' : 'draft' })}>
@@ -215,11 +228,13 @@ export default function TaxonomyEditor({ service, loadDesigners, type, permissio
             </TextField>}
             {gerdalo && (['title', 'description'] as const).map(field => <TextField key={field} id={`${id}-${code}-seo-${field}`}
               label={t(field === 'title' ? 'seoTitle' : 'seoDescription')} disabled={disabled || !canEdit}
+              placeholder={field === 'title' ? translation.name ?? undefined : translation.description?.replace(/<[^>]*>/g, ' ').trim().slice(0, 160) || translation.name || undefined}
               value={seo[code]?.[field] ?? ''} multiline={field === 'description'}
               onChange={event => { setSeo(current => ({ ...current, [code]: { ...current[code], [field]: event.target.value } })); setDirty(true); }} />)}
           </Stack>
         </Box>;
       })}
+      </Stack>
       <Stack direction="row" gap={2} flexWrap="wrap">
         <FormControlLabel label={t('active')} control={<Checkbox checked={active} disabled={disabled || moderateOwner || !can('moderate')}
           onChange={event => { setActive(event.target.checked); setDirty(true); }} />} />
@@ -279,7 +294,8 @@ export default function TaxonomyEditor({ service, loadDesigners, type, permissio
         {studioCollection && initial && !initial.is_blocked && initial.review_status !== 'pending' && (!initial.published_at || initial.proposal)
           && <Button variant="outlined" disabled={busy || dirty} onClick={() => void review('submit')}>{t('submit')}</Button>}
         {studioCollection && initial?.review_status && <Button disabled={busy || dirty} onClick={() => void review('withdraw')}>{t('withdraw')}</Button>}
-        {collection && <Button disabled={busy} onClick={() => setPreview(true)}>{t('preview')}</Button>}
+        {collection && languages.map(({ code, name }) => <Button key={code} disabled={busy}
+          onClick={() => { setTab(code); setPreview(true); }}>{t('preview')} · {name}</Button>)}
         <Button onClick={closeForm} disabled={busy}>{t('close')}</Button>
         {initial && can('delete') && <Button color="error" disabled={busy} onClick={() => collection ? setConfirmDelete(true) : void destroy()}>{t('delete')}</Button>}
       </Stack>
@@ -288,9 +304,9 @@ export default function TaxonomyEditor({ service, loadDesigners, type, permissio
     {preview && <CollectionPreview name={translations[tab]?.name ?? translations.fa?.name ?? ''}
       description={translations[tab]?.description ?? translations.fa?.description ?? ''}
       direction={languages.find(language => language.code === tab)?.direction ?? 'rtl'}
-      image={removeImage ? null : initial?.proposal?.image_url ?? initial?.image_url ?? null} products={members} close={() => setPreview(false)} />}
+      image={removeImage ? null : imagePreview ?? initial?.proposal?.image_url ?? initial?.image_url ?? null} products={members} close={() => setPreview(false)} />}
     <PanelConfirmDialog open={confirmDelete} busy={busy} title={t('deleteTitle')}
-      description={t('deleteNamed', { name: initial?.translations.fa?.name || `#${initial?.id}` })}
+      description={deletion('collection', { name: initial?.translations[locale]?.name || initial?.translations.fa?.name || `#${initial?.id}` })}
       cancel={t('close')} confirm={t('delete')} onCancel={() => setConfirmDelete(false)}
       onConfirm={() => { setConfirmDelete(false); void destroy(); }} />
   </Paper>;

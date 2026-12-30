@@ -51,9 +51,9 @@ final class SiteContent
 
         if ($key === 'footer') {
             $text('content.description', 600);
-            $rules['content.social'] = 'required|array:instagram,facebook,linkedin,x';
+            $rules['content.social'] = 'required|array:instagram,facebook,linkedin,x,bale,eitaa,rubika,telegram';
             $rules['content.badges'] = 'required|array:enamad,samandehi';
-            foreach (['social.instagram', 'social.facebook', 'social.linkedin', 'social.x', 'badges.enamad', 'badges.samandehi'] as $field) {
+            foreach (['social.instagram', 'social.bale', 'social.eitaa', 'social.rubika', 'social.telegram', 'social.facebook', 'social.linkedin', 'social.x', 'badges.enamad', 'badges.samandehi'] as $field) {
                 $rules["content.$field"] = 'nullable|string|url:https|max:500';
             }
 
@@ -112,7 +112,7 @@ final class SiteContent
             $words = fn (string $locale) => self::dictionary($locale);
 
             return ['description' => $t($words('fa')['footer'], $words('en')['footer']),
-                'social' => ['instagram' => 'https://www.instagram.com/gerdalo', 'facebook' => 'https://www.facebook.com/gerdalo',
+                'social' => ['bale' => null, 'eitaa' => null, 'rubika' => null, 'telegram' => null, 'instagram' => 'https://www.instagram.com/gerdalo', 'facebook' => 'https://www.facebook.com/gerdalo',
                     'linkedin' => 'https://www.linkedin.com/company/gerdalo', 'x' => 'https://x.com/gerdalo'],
                 'badges' => ['enamad' => null, 'samandehi' => null]];
         }

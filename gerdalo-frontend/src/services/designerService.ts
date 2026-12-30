@@ -15,7 +15,7 @@ export type DesignerApplication = {
 
 export type Acceptance = { version: number; accepted_at: string };
 export type DesignerTerms = {
-  current: { version: number; body: string; effective_at: string } | null;
+  current: { version: number; body: string; body_en?: string | null; effective_at: string } | null;
   accepted: boolean;
   latest_acceptance: Acceptance | null;
 };

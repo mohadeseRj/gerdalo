@@ -228,6 +228,7 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('editor-tools/settings', 'settings');
                 Route::put('editor-tools/settings', 'updateSettings');
                 Route::post('editor-tools', 'save');
+                Route::get('editor-tools/{id}/preview', 'preview')->whereNumber('id');
                 Route::post('editor-tools/{id}/publish', 'publish')->whereNumber('id');
             });
             Route::prefix('discounts')->controller(\Modules\Catalog\Http\Controllers\DiscountController::class)

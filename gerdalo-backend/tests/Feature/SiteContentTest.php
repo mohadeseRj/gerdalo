@@ -48,7 +48,11 @@ class SiteContentTest extends TestCase
         $content['badges']['enamad'] = 'javascript:alert(1)';
         $this->putJson($footer, ['version' => 1, 'content' => $content])->assertUnprocessable();
         $content['badges']['enamad'] = 'https://trustseal.example/check';
+        $content['social']['bale'] = 'https://bale.example/gerdalo';
         $this->putJson($footer, ['version' => 1, 'content' => $content])->assertOk();
+        $this->getJson($footer.'/preview')->assertJsonPath('social.bale', 'https://bale.example/gerdalo');
+        $this->postJson($footer.'/publish', ['version' => 2])->assertOk();
+        $this->getJson('/api/v1/site-content/footer?locale=fa')->assertJsonPath('social.bale', 'https://bale.example/gerdalo');
     }
 
     public function test_a_design_needs_permission_and_a_third_published_product(): void

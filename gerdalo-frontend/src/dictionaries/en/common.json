@@ -39,6 +39,10 @@
     "sameDesigner": "More by this designer",
     "similar": "Similar designs"
   },
+  "catalogDeletion": {
+    "product": "Permanently delete “{name}”? This cannot be undone.",
+    "collection": "Permanently delete “{name}”? This cannot be undone. Products will remain."
+  },
   "seller": {
     "untranslated": "No translation is available. The original terms are shown.",
     "title": "You design. Gerdalo prints and ships.",
@@ -2164,6 +2168,10 @@
         "account": "My account"
       },
       "social": {
+        "bale": "Bale",
+        "eitaa": "Eitaa",
+        "rubika": "Rubika",
+        "telegram": "Telegram",
         "instagram": "Instagram",
         "facebook": "Facebook",
         "linkedin": "LinkedIn",

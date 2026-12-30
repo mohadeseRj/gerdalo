@@ -9,6 +9,8 @@ import DirectoryResults, { DirectoryCount, DirectoryFilters, DirectoryLoading } 
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { directoryQueryString, parseDirectoryQuery } from "@/lib/designer-directory-query";
 import { fetchActivePublicLocales } from "@/lib/public-languages";
+import { cookies } from "next/headers";
+import { getDirectoryPreview } from "@/lib/homepage-server";
 import { getSiteContent, type DirectoryContent } from "@/lib/site-content";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -40,7 +42,9 @@ export default async function Page({ searchParams }: Props) {
     getLocale(), getTranslations("common.designerDirectory"), getTranslations("common.products"), searchParams,
   ]);
   const query = parseDirectoryQuery(params);
-  const content = await getSiteContent<DirectoryContent>("designers", locale);
+  const token = params.preview ? (await cookies()).get("auth_token")?.value : undefined;
+  const draft = token ? await getDirectoryPreview(locale, token) : null;
+  const content = draft ?? await getSiteContent<DirectoryContent>("designers", locale);
 
   return (
     <Box sx={{ bgcolor: "var(--paper-0)", pb: 3 }}>

@@ -74,7 +74,7 @@
   "editProduct": "ویرایش محصول",
   "reviseProduct": "اصلاح و ارسال مجدد",
   "deleteProduct": "حذف پیش‌نویس",
-  "deleteProductConfirm": "این محصول حذف شود؟",
+  "deleteProductConfirm": "محصول «{name}» برای همیشه حذف شود؟ امکان بازیابی وجود ندارد.",
   "cannotDeleteProduct": "محصول تغییر کرده یا سابقهٔ وابسته دارد و قابل حذف نیست.",
   "noDesignerProducts": "محصولی با این وضعیت پیدا نشد.",
   "backToProducts": "بازگشت به محصولات",

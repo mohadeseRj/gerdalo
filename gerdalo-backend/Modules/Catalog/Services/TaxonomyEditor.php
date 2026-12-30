@@ -198,7 +198,14 @@ final class TaxonomyEditor
             $entry = TaxonomyPolicy::visibleTo($request->user(), $request->route('type'))->lockForUpdate()->findOrFail($id);
             abort_unless($entry->version === (int) $data['version'], 409);
             $before = $this->snapshot($entry);
-            $entry->delete();
+            if ($entry instanceof CatalogCollection) {
+                $paths = array_filter([$entry->image_path, $entry->proposal['image'] ?? null]);
+                $entry->translations()->delete();
+                $entry->forceDelete();
+                DB::afterCommit(fn () => Storage::disk(config('catalog.images.disk'))->delete($paths));
+            } else {
+                $entry->delete();
+            }
             TaxonomyMembership::audit($request->user(), $entry, 'delete', $before, $this->snapshot($entry));
         });
     }

@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     return {
       other: { 'catalog-raw-locales': item.available_locales.join(',') },
       title: item.seo_title || item.name,
-      description: item.seo_description || item.description.slice(0, 160),
+      description: item.seo_description || item.description?.slice(0, 160) || item.name,
       alternates: { canonical: path(locale), languages: Object.fromEntries(item.available_locales.map(code => [code, path(code)])) },
     };
   }
@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     other: { 'catalog-product-id': String(product.id), 'catalog-product-locales': product.available_locales.join(',') },
     title: product.seo?.seo_title || product.title || product.name,
-    description: product.seo?.seo_description || product.description?.replace(/<[^>]*>/g, '').slice(0, 160) || undefined,
+    description: product.seo?.seo_description || product.description?.replace(/<[^>]*>/g, '').slice(0, 160) || product.name,
     // Every color and size shares one indexed address.
     alternates: {
       canonical: path(locale, product.slug),

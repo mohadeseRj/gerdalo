@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, FormControlLabel, Typography } from "@mui/material";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PanelForm, PanelFormCard } from "@/components/panel/PanelForm";
 import { PanelFeedback } from "@/components/panel/PanelList";
 import apiClient, { ApiError } from "@/lib/api-client";
@@ -10,6 +10,8 @@ import { designerEndpoint, getDesignerTerms, type DesignerTerms } from "@/servic
 
 export default function DesignerTermsForm({ initial }: { initial: DesignerTerms }) {
   const t = useTranslations("designer");
+  const locale = useLocale();
+  const seller = useTranslations("common.seller");
   const [terms, setTerms] = useState(initial);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,10 @@ export default function DesignerTermsForm({ initial }: { initial: DesignerTerms 
         {!terms.current ? <Alert severity="warning">{t("noTerms")}</Alert> : (
           <>
             <Typography>{t("termsVersion", { version: terms.current.version })}</Typography>
-            <Typography sx={{ whiteSpace: "pre-wrap" }}>{terms.current.body}</Typography>
+            {locale === "en" && !terms.current.body_en && <Alert severity="info">{seller("untranslated")}</Alert>}
+            <Typography sx={{ whiteSpace: "pre-wrap" }}>
+              {locale === "en" ? terms.current.body_en || terms.current.body : terms.current.body}
+            </Typography>
             {terms.accepted ? <Alert severity="success">{t("accepted")}</Alert> : (
               <>
                 <FormControlLabel label={t("acceptTerms")}

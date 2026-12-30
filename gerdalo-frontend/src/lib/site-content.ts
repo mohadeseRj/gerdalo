@@ -11,7 +11,7 @@ export type HomeContent = {
 };
 export type FooterContent = {
   description: string;
-  social: Record<"instagram" | "facebook" | "linkedin" | "x", string | null>;
+  social: Record<"instagram" | "facebook" | "linkedin" | "x" | "bale" | "eitaa" | "rubika" | "telegram", string | null>;
   badges: Record<"enamad" | "samandehi", string | null>;
 };
 export type DirectoryContent = {

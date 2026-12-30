@@ -95,6 +95,7 @@ class SiteContentController
         DB::transaction(function () use ($key, $data) {
             $row = DB::table('site_contents')->where('key', $key)->lockForUpdate()->first();
             abort_unless($row && (int) $row->version === (int) $data['version'], 409, 'این محتوا هم‌زمان تغییر کرده است. صفحه را تازه کنید.');
+            if ($key === 'home') $this->assertEligible(json_decode($row->draft, true)['featured'] ?? []);
             DB::table('site_contents')->where('key', $key)->update(['published' => $row->draft, 'published_at' => now()]);
         });
 

@@ -175,7 +175,17 @@ final class DesignerProductWorkflow
                 || DB::table('inventory_changes')->whereIn('variant_id', $variants->select('id'))->exists()
                 || DB::table('product_images')->where('product_id', $productId)->exists()
                 || DB::table('product_related')->where('product_id', $productId)->orWhere('related_product_id', $productId)->exists(), 409);
-            $product->delete();
+            $subject = ['subject_type' => 'ready', 'subject_id' => $productId];
+            abort_if($product->published_at || DB::table('order_lines')->where('product_id', $productId)->exists()
+                || DB::table('catalog_reviews')->where($subject)->exists()
+                || DB::table('catalog_questions')->where($subject)->exists()
+                || DB::table('catalog_sales')->where(['type' => 'ready', 'item_id' => $productId])->exists()
+                || DB::table('catalog_co_purchases')->where('product_id', $productId)->orWhere('related_product_id', $productId)->exists()
+                || DB::table('catalog_restock_requests')->where('product_id', $productId)->exists()
+                || DB::table('cart_lines')->where('product_id', $productId)->exists()
+                || DB::table('studio_work_products')->where('product_id', $productId)->exists()
+                || DB::table('blog_products')->where('product_id', $productId)->exists(), 409);
+            $product->forceDelete();
         });
     }
 

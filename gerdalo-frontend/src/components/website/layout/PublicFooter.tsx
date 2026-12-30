@@ -12,6 +12,7 @@ import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import TelegramIcon from "@mui/icons-material/Telegram";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
@@ -34,6 +35,10 @@ import { getSiteContent, type FooterContent } from "@/lib/site-content";
 
 const SOCIAL_ICONS = {
   instagram: InstagramIcon,
+  telegram: TelegramIcon,
+  bale: null,
+  eitaa: null,
+  rubika: null,
   facebook: FacebookIcon,
   linkedin: LinkedInIcon,
   x: XIcon,
@@ -177,7 +182,9 @@ export default function PublicFooter() {
           href={social.href}
           label={t(`social.${social.labelKey}`)}
           tone="dark">
-          <SocialIcon id={social.id} />
+          {["bale", "eitaa", "rubika"].includes(social.id)
+            ? <Typography component="span" fontWeight={700}>{t(`social.${social.labelKey}`).slice(0, 1)}</Typography>
+            : <SocialIcon id={social.id} />}
         </SocialIconButton>
       ))}
     </Stack>

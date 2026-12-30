@@ -56,9 +56,9 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
     <Stack gap={1.5} alignItems="start" sx={{ bgcolor: 'var(--paper-100)', p: { xs: 2, md: 4 }, borderRadius: 'var(--radius-lg)' }}>
       <Typography variant="h4" component="h1" fontWeight={800}>{content.title}</Typography>
       <Typography>{content.intro}</Typography>
-      <Button variant="contained" onClick={jump}>{t('cta')}</Button>
+      <Button variant="contained" onClick={jump}>{content.cta || t('cta')}</Button>
     </Stack>
-    <Typography variant="h5" component="h2">{t('how')}</Typography>
+    <Typography variant="h5" component="h2">{content.how || t('how')}</Typography>
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4,1fr)' }, gap: 1.5 }}>
       {content.steps.map((item, index) => {
         const Icon = icons[index];
@@ -67,20 +67,20 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
         </Stack>;
       })}
     </Box>
-    <Typography variant="h5" component="h2">{t('why')}</Typography>
+    <Typography variant="h5" component="h2">{content.why || t('why')}</Typography>
     <Stack gap={1} sx={{ flexDirection: { xs: 'column', md: 'row' } }}>
       {content.benefits.map((item, index) => <Typography key={index} sx={{ flex: 1, p: 1.5, bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-sm)' }}>{item}</Typography>)}
     </Stack>
     {!!guide.cards.length && <>
-      <Stack direction="row" justifyContent="space-between"><Typography variant="h5">{t('designers')}</Typography>
-        <Button component={Link} href="/designers/">{t('seeAll')}</Button></Stack>
+      <Stack direction="row" justifyContent="space-between"><Typography variant="h5">{content.designers || t('designers')}</Typography>
+        <Button component={Link} href="/designers/">{content.seeAll || t('seeAll')}</Button></Stack>
       <Box component="ul" sx={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: { xs: '78%', md: '25%' },
         gap: 2, listStyle: 'none', p: 0, m: 0, overflowX: 'auto' }}>
         {guide.cards.map(card => <DirectoryCard key={card.slug} card={card} />)}
       </Box>
     </>}
     <Box>
-      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>{t('faq')}</Typography>
+      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>{content.faq || t('faq')}</Typography>
       {content.questions.map((question, index) => <Accordion key={index} disableGutters>
         <AccordionSummary expandIcon={<ExpandMore />}>{question}</AccordionSummary>
         <AccordionDetails>{content.answers[index]}</AccordionDetails>

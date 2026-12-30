@@ -28,8 +28,28 @@ final class SellerGuideController
         $locale = ContentLocale::fromRequest($request);
         $current = $terms->current();
         $cards = $directory->guide($request, $locale);
+        $published = self::latest();
+        $guide = $published[$locale->locale] ?? $published['fa'] ?? null;
+        if ($guide && $locale->locale === 'en') {
+            foreach (['steps', 'benefits', 'questions', 'answers'] as $key) {
+                foreach ($guide[$key] as $idx => $text) {
+                    if (blank($text)) $guide[$key][$idx] = $published['fa'][$key][$idx];
+                }
+            }
+            foreach (['title', 'intro', 'cta', 'how', 'why', 'faq', 'designers', 'seeAll'] as $key) {
+                if (blank($guide[$key] ?? null) && filled($published['fa'][$key] ?? null)) {
+                    $guide[$key] = $published['fa'][$key];
+                }
+            }
+            foreach ($published['fa']['lessons'] ?? [] as $idx => $lesson) {
+                foreach (['title', 'description', 'url'] as $key) {
+                    if (blank($guide['lessons'][$idx][$key] ?? null)) $guide['lessons'][$idx][$key] = $lesson[$key];
+                }
+            }
+        }
+        if ($guide) unset($guide['terms']);
         return response()->json([
-            'guide' => self::latest()[$locale->locale] ?? null,
+            'guide' => $guide,
             'fee' => self::amount(), 'version' => $current?->version,
             'terms' => $locale->locale === 'en' ? ($current->body_en ?? $current?->body) : $current?->body,
             'translated' => $locale->locale === 'fa' || filled($current->body_en ?? null),
@@ -39,42 +59,56 @@ final class SellerGuideController
 
     public function admin(DesignerTerms $terms)
     {
-        return response()->json(['draft' => self::latest('guide', false), 'published' => self::latest(),
-            'terms' => $terms->current(), 'fee' => self::amount()]);
+        $versions = DB::table('seller_guide_versions')->where('content->kind', 'guide')
+            ->latest('id')->get(['id', 'published', 'created_at']);
+        $draft = $versions->first()?->published ? null : self::latest('guide', false);
+        return response()->json(['draft' => $draft, 'published' => self::latest(),
+            'terms' => $terms->current(), 'fee' => self::amount(), 'versions' => $versions,
+            'terms_history' => DB::table('designer_terms_versions')->orderByDesc('version')->get()])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function save(Request $request)
     {
-        $rules = ['published' => 'required|boolean', 'fa' => 'required|array', 'en' => 'nullable|array'];
+        $rules = ['published' => 'required|boolean', 'fa' => 'required|array', 'en' => 'nullable|array',
+            'revision' => 'sometimes|integer|min:0'];
         foreach (['fa', 'en'] as $lang) {
-            $rules["$lang.title"] = 'required_with:'.$lang.'|string|max:150';
-            $rules["$lang.intro"] = 'required_with:'.$lang.'|string|max:400';
+            $required = $lang === 'fa' ? 'required' : 'nullable';
+            $rules["$lang.title"] = "$required|string|max:150";
+            $rules["$lang.intro"] = "$required|string|max:400";
+            foreach (['cta', 'how', 'why', 'faq', 'designers', 'seeAll'] as $key) {
+                $rules["$lang.$key"] = 'sometimes|nullable|string|max:120';
+            }
             $rules["$lang.steps"] = 'required_with:'.$lang.'|array|list|size:4';
             $rules["$lang.benefits"] = 'required_with:'.$lang.'|array|list|size:5';
             $rules["$lang.questions"] = 'required_with:'.$lang.'|array|list|size:6';
             $rules["$lang.answers"] = 'required_with:'.$lang.'|array|list|size:6';
-            foreach (['steps', 'benefits', 'questions', 'answers'] as $key) $rules["$lang.$key.*"] = 'required|string|max:500';
+            foreach (['steps', 'benefits', 'questions', 'answers'] as $key) $rules["$lang.$key.*"] = "$required|string|max:500";
             $rules["$lang.lessons"] = 'sometimes|array|list|max:50';
             $rules["$lang.lessons.*"] = 'array:title,description,url';
-            $rules["$lang.lessons.*.title"] = 'required|string|max:150';
-            $rules["$lang.lessons.*.description"] = 'required|string|max:1000';
-            $rules["$lang.lessons.*.url"] = 'required|url:http,https|max:500';
+            $rules["$lang.lessons.*.title"] = "$required|string|max:150";
+            $rules["$lang.lessons.*.description"] = "$required|string|max:1000";
+            $rules["$lang.lessons.*.url"] = "$required|url:http,https|max:500";
             $rules["$lang.terms"] = 'nullable|string|max:30000';
         }
         $data = $request->validate($rules);
         DB::transaction(function () use ($request, $data) {
+            DB::table('designer_terms_versions')->orderByDesc('version')->lockForUpdate()->first();
+            $last = DB::table('seller_guide_versions')->where('content->kind', 'guide')->latest('id')->value('id');
+            abort_if(isset($data['revision']) && (int) $data['revision'] !== (int) $last, 409);
             $before = self::latest();
             $this->record($request, ['kind' => 'guide'] + $data, $data['published']);
-            if ($data['published'] && ($before['fa']['lessons'] ?? []) !== ($data['fa']['lessons'] ?? [])) {
+            if ($data['published'] && (($before['fa']['lessons'] ?? []) !== ($data['fa']['lessons'] ?? [])
+                || ($before['en']['lessons'] ?? []) !== ($data['en']['lessons'] ?? []))) {
                 $this->notifyDesigners('training');
             }
             if ($data['published'] && filled($data['fa']['terms'] ?? null)) {
                 $latest = DB::table('designer_terms_versions')->orderByDesc('version')->lockForUpdate()->first();
                 $fa = $data['fa']['terms'];
                 $en = $data['en']['terms'] ?? null;
-                if ($latest->body !== $fa || $latest->body_en !== $en) {
+                if (!$latest || $latest->body !== $fa || $latest->body_en !== $en) {
                     $this->notifyDesigners('rules');
-                    DB::table('designer_terms_versions')->insert(['version' => $latest->version + 1,
+                    DB::table('designer_terms_versions')->insert(['version' => ($latest->version ?? 0) + 1,
                         'body' => $fa, 'body_en' => $en, 'effective_at' => now()]);
                 }
             }

@@ -185,7 +185,7 @@ class DesignerProductWorkflowTest extends TestCase
         $this->postJson($route, ['version' => 2])->assertConflict();
     }
 
-    public function test_soft_delete_checks_dependencies_and_list_query_count_is_constant(): void
+    public function test_permanent_delete_checks_dependencies_and_list_query_count_is_constant(): void
     {
         $owner = $this->person();
         $payload = $this->complete($owner);
@@ -207,8 +207,12 @@ class DesignerProductWorkflowTest extends TestCase
         DB::table('product_images')->insert(['product_id' => $id, 'url' => '/dependent.webp']);
         $this->deleteJson(self::API.'/'.$id, ['version' => 1])->assertConflict();
         DB::table('product_images')->where('product_id', $id)->delete();
+        DB::table('catalog_sales')->insert(['type' => 'ready', 'item_id' => $id, 'units' => 1]);
+        $this->deleteJson(self::API.'/'.$id, ['version' => 1])->assertConflict();
+        $this->assertDatabaseHas('catalog_sales', ['type' => 'ready', 'item_id' => $id, 'units' => 1]);
+        DB::table('catalog_sales')->where('item_id', $id)->delete();
         $this->deleteJson(self::API.'/'.$id, ['version' => 1])->assertNoContent();
-        $this->assertSoftDeleted('products', ['id' => $id]);
+        $this->assertDatabaseMissing('products', ['id' => $id]);
         $this->getJson(self::API.'/'.$id)->assertNotFound();
     }
 

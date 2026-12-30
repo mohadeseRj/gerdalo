@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, Checkbox, FormControlLabel, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, Dialog, DialogTitle, DialogContent, DialogActions, FormControlLabel, Stack, TextField, Typography } from "@mui/material";
 import { PanelFormCard } from "@/components/panel/PanelForm";
 import PanelLanguageTabs from "@/components/panel/PanelLanguageTabs";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { hasPermission } from "@/lib/permissions";
 import { useAuth } from "@/contexts/AuthContext";
+import { PageUrls } from "@/lib/pages";
 import { mediaUrl } from "@/lib/site-content";
 
 type Text = { fa: string | null; en: string | null };
@@ -31,7 +32,7 @@ const productLists = [["benefits", "مزیت‌های خرید", "مزیت"], ["
 const endpoint = "/v1/website/site-content/";
 const options = { requiresAuth: true, cache: "no-store" } as const;
 const reasons = { designer: "طراح غیرفعال است", permission: "مجوز شخصی‌سازی ندارد", products: "کمتر از سه محصول منتشرشده دارد" };
-const socialNames: Record<string, string> = { instagram: "اینستاگرام", facebook: "فیسبوک", linkedin: "لینکدین", x: "ایکس" };
+const socialNames: Record<string, string> = { instagram: "اینستاگرام", bale: "بله", eitaa: "ایتا", rubika: "روبیکا", telegram: "تلگرام", facebook: "فیسبوک", linkedin: "لینکدین", x: "ایکس" };
 const badgeNames: Record<string, string> = { enamad: "نماد اعتماد", samandehi: "ساماندهی" };
 
 function Bilingual({ label, value, onChange, disabled }: { label: string; value: Text; onChange: (value: Text) => void; disabled: boolean }) {
@@ -86,6 +87,7 @@ export default function SiteContentAdmin() {
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState<{ text: string; failed?: boolean }>();
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(false);
 
   const apply = useCallback((result: Record_) => {
     setRecord(current => ({ ...result, candidates: result.candidates ?? current?.candidates }));
@@ -152,6 +154,14 @@ export default function SiteContentAdmin() {
   }
 
   return <Stack gap={2} sx={{ pb: 4 }}>
+    <Stack direction="row" gap={1} flexWrap="wrap">
+      {hasPermission(user?.permissions, "panel.content.update") && hasPermission(user?.permissions, "designers.view") &&
+        <Button href={PageUrls.WebsiteDashboard.Designers + "#seller-guide"}>راهنما، آموزش و قوانین طراحان</Button>}
+      {hasPermission(user?.permissions, "catalog.taxonomies.view") &&
+        <Button href={PageUrls.WebsiteDashboard.CatalogTaxonomies}>کالکشن‌ها</Button>}
+      {hasPermission(user?.permissions, "catalog.products.update") &&
+        <Button href={PageUrls.WebsiteDashboard.EditorTools}>ابزارهای ادیتور</Button>}
+    </Stack>
     <PanelLanguageTabs<Key> id="site-content" label="بخش محتوا" active={key} onChange={next => {
       if (dirty && !window.confirm("تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟")) return;
       setNotice(undefined);
@@ -242,11 +252,31 @@ export default function SiteContentAdmin() {
         <Stack direction="row" flexWrap="wrap" gap={1}>
           <Button variant="outlined" disabled={disabled || !dirty} onClick={() => void send(false)}>ذخیرهٔ پیش‌نویس</Button>
           <Button variant="contained" disabled={disabled || dirty || !unpublished} onClick={() => void send(true)}>انتشار</Button>
-          {(key === "home" || key === "footer") && <>
-            <Button href="/?preview=1" target="_blank" disabled={dirty}>پیش‌نمایش فارسی</Button>
-            <Button href="/en/?preview=1" target="_blank" disabled={dirty}>پیش‌نمایش انگلیسی</Button>
+          {key === "product" ? <Button disabled={dirty} onClick={() => setPreview(true)}>پیش‌نمایش</Button> : <>
+            <Button href={key === "designers" ? "/designers/?preview=1" : "/?preview=1"} target="_blank" disabled={dirty}>پیش‌نمایش فارسی</Button>
+            <Button href={key === "designers" ? "/en/designers/?preview=1" : "/en/?preview=1"} target="_blank" disabled={dirty}>پیش‌نمایش انگلیسی</Button>
           </>}
         </Stack>
+        {key === "product" && <Dialog open={preview} onClose={() => setPreview(false)} fullWidth maxWidth="md">
+          <DialogTitle>پیش‌نمایش صفحهٔ محصول</DialogTitle>
+          <DialogContent>
+            <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
+              {(["fa", "en"] as const).map(lang => <Stack key={lang} flex={1} dir={lang === "fa" ? "rtl" : "ltr"} gap={1}>
+                <Typography variant="h6">{lang === "fa" ? "فارسی" : "English"}</Typography>
+                {productLists.map(([key, label]) => <Box key={key}>
+                  <Typography fontWeight={700}>{label}</Typography>
+                  {value[key].map((item, index) => <Typography key={index}>
+                    {item[lang] || item.fa} {!item[lang]?.trim() && " · ترجمه ندارد"}
+                    {"ready_only" in item && item.ready_only && " · فقط محصول آماده"}
+                  </Typography>)}
+                </Box>)}
+                <Typography fontWeight={700}>راهنمای فایل چاپ</Typography>
+                <Typography sx={{ whiteSpace: "pre-wrap" }}>{value.print_guide?.[lang] || value.print_guide?.fa}</Typography>
+              </Stack>)}
+            </Stack>
+          </DialogContent>
+          <DialogActions><Button onClick={() => setPreview(false)}>بستن</Button></DialogActions>
+        </Dialog>}
         {dirty && <Typography variant="caption">برای پیش‌نمایش و انتشار، ابتدا پیش‌نویس را ذخیره کنید.</Typography>}
       </Stack>}
     </Box>
