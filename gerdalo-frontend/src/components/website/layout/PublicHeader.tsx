@@ -17,7 +17,6 @@ import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import CloseIcon from "@mui/icons-material/Close";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
-import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SearchIcon from "@mui/icons-material/Search";
@@ -300,14 +299,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               gap: { xs: 1, md: 2 },
               display: mobileSearchOpen ? { xs: "none", lg: "flex" } : "flex",
             }}>
-            <IconButton
-              onClick={() => setMobileOpen(true)}
-              aria-label={t("openMenu")}
-              sx={{ ...iconBtnSx, display: { xs: "inline-flex", lg: "none" } }}>
-              <MenuIcon />
-            </IconButton>
-
-            <Stack direction="row" alignItems="center" spacing={{ lg: 4, xl: 5 }} sx={{ flexShrink: 0, display: { xs: "contents", lg: "flex" } }}>
+            <Stack direction="row" alignItems="center" spacing={{ lg: 4, xl: 5 }} sx={{ flexShrink: 0, order: { xs: isRtl ? 0 : 1, lg: 0 } }}>
               <Link prefetch={false} href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
                 <SiteLogo imageHeight={36} />
               </Link>
