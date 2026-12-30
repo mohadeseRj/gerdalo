@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { InputAdornment, Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import apiClient, { ApiError } from '@/lib/api-client';
-import { nationalIdDigits } from '@/lib/marketplace-format';
+import { iranianIban, nationalIdDigits } from '@/lib/marketplace-format';
 import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
 import { auth, type Fields, type FormState, type Guide } from '@/services/sellerService';
 import SellerFiles from './SellerFiles';
@@ -55,6 +55,15 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
       </Box>;
     }
     const displayed = number && locale === 'fa' ? value.replace(/[0-9]/g, c => String.fromCharCode(1776 + Number(c))) : value;
+    if (key === 'iban') {
+      return <TextField id={key} name={key} label={t(key)} required fullWidth
+        disabled={form.locked.includes(key)} error={!!error(key)} helperText={error(key)}
+        value={displayed.replace(/^IR/i, '')} onChange={event => change(key, iranianIban(event.target.value))}
+        slotProps={{
+          input: { dir: 'ltr', startAdornment: <InputAdornment position="start">IR</InputAdornment> },
+          htmlInput: { dir: 'ltr', inputMode: 'numeric' },
+        }} />;
+    }
     return <TextField key={key} id={key} name={key} label={t(key)} required={required} fullWidth value={displayed}
       multiline={key === 'address_line' || key === 'bio'} minRows={key === 'address_line' || key === 'bio' ? 3 : undefined}
       type={key === 'contact_email' ? 'email' : 'text'}
@@ -62,7 +71,7 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
       helperText={error(key) || (key === 'artist' && (checking ? t('checking') : name ? t(name) : ''))}
       slotProps={{ htmlInput: {
         dir: number ? 'ltr' : undefined,
-        inputMode: number && key !== 'iban' ? 'numeric' : undefined, maxLength: key === 'national_id' ? undefined : max,
+        inputMode: number ? 'numeric' : undefined, maxLength: key === 'national_id' ? undefined : max,
       } }} onChange={event => change(key, key === 'national_id' ? nationalIdDigits(event.target.value) : number ? digit(event.target.value) : event.target.value)} />;
   };
   const select = (key: string, choices: string[]) => <TextField select fullWidth required id={key} label={t(key)}
@@ -114,7 +123,7 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
       {error('national_id') && <Button component={Link} href="/contact/">{t('help')}</Button>}
     </>}
     {step === 2 && <>
-      {text('iban', true, 26)}{text('card', true, 16)}{text('holder', true, 200)}
+      {text('iban', true)}{text('card', true, 16)}{text('holder', true, 200)}
       <Typography>{t('holder_invalid')}</Typography>
     </>}
     {step === 3 && <>

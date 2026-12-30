@@ -46,7 +46,7 @@ export function useUploads(work: Workspace, catalog: Catalog, online: boolean, a
       const item = { ...layer('image', file.name, work.area, width / height), aspect: width / height, pixelWidth: vector ? undefined : width,
         pixelHeight: vector ? undefined : height, src };
       setImages(old => [...old, item]);
-      if (target.current.work.area === work.area) target.current.add([item]);
+      if (target.current.work.area === work.area) insert(item);
     } catch (reason) { setFailure({ file, key: reason instanceof Error && reason.message === 'singlePage' ? 'singlePage' : 'invalid' }); }
     finally { setBusy(false); }
   }

@@ -1,10 +1,10 @@
 'use client';
 
-import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { InputAdornment, Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/lib/api-client';
-import { normalizeDigits } from '@/lib/marketplace-format';
+import { iranianIban, normalizeDigits } from '@/lib/marketplace-format';
 import { earnings, type Earnings } from '@/services/earningsService';
 import { useMoneyError } from './useMoneyError';
 
@@ -62,7 +62,12 @@ export default function BankAccount({ data, changed }: { data: Earnings; changed
       {!data.bank_change && !open && <Button variant="outlined" sx={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>{t('bank.change')}</Button>}
       {!data.bank_change && open && <Stack component="form" gap={1.5} onSubmit={submit}>
         <Typography variant="body2" color="text.secondary">{t('bank.effect')}</Typography>
-        <TextField required label={t('bank.iban')} value={fields.iban} onChange={set('iban')} inputProps={{ dir: 'ltr', maxLength: 32 }} />
+        <TextField required label={t('bank.iban')} value={fields.iban.slice(2)}
+          onChange={event => setFields(value => ({ ...value, iban: iranianIban(event.target.value) }))}
+          slotProps={{
+            input: { dir: 'ltr', startAdornment: <InputAdornment position="start">IR</InputAdornment> },
+            htmlInput: { dir: 'ltr', inputMode: 'numeric' },
+          }} />
         <TextField required label={t('bank.card')} value={fields.card} onChange={set('card')} inputProps={{ dir: 'ltr', inputMode: 'numeric', maxLength: 19 }} />
         <TextField required label={t('bank.holder')} value={fields.holder} onChange={set('holder')} inputProps={{ maxLength: 200 }} />
         {sent && <>

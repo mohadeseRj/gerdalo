@@ -110,7 +110,8 @@ export async function serialize(draft: Draft): Promise<Snapshot> {
     for (const [index, layers] of design.pages.entries()) {
       const page = [];
       for (const l of layers) {
-        const { src, pixelWidth, pixelHeight, ...rest } = l;
+        // Older pending uploads can still carry the library's aspect ratio on the layer.
+        const { src, pixelWidth, pixelHeight, aspect, ...rest } = l as Layer & { aspect?: number };
         const hash = await asset(l, rasterWidth(design.model, index, l));
         page.push({ ...rest, asset: hash });
       }

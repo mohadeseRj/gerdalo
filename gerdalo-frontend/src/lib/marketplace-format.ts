@@ -7,6 +7,11 @@ export function nationalIdDigits(value: string) {
   return normalizeDigits(value).replace(/\D/g, "").slice(0, 10);
 }
 
+export function iranianIban(value: string) {
+  const digits = normalizeDigits(value).replace(/\D/g, "").slice(0, 24);
+  return digits ? "IR" + digits : "";
+}
+
 export function normalizeInput(value: string) {
   return normalizeDigits(value)
     .replaceAll("ي", "ی").replaceAll("ك", "ک").trim().replace(/\s+/gu, " ");
