@@ -10,8 +10,7 @@ class ProductOffer {
             ->whereNotNull('products.published_at')->where('products.published_at', '<=', now())
             ->whereNull('products.deleted_at')
             ->where(function ($query) {
-                $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from('studio_work_products as studio')
-                    ->whereColumn('studio.product_id', 'products.id'))->orWhereExists(fn ($q) => $q->selectRaw('1')->from('users as seller')
+                $query->whereNull('products.designer_id')->orWhereExists(fn ($q) => $q->selectRaw('1')->from('users as seller')
                     ->whereColumn('seller.id', 'products.designer_id')->where('seller.designer_status', 'approved')
                     ->where('seller.is_active', true)->whereNull('seller.deleted_at'));
             })

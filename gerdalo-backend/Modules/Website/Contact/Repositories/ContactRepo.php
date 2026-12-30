@@ -62,6 +62,7 @@ class ContactRepo
 
         try {
             $contact = Contact::create([
+                'user_id' => $request->user('api')?->id,
                 'name' => $request->input('name'),
                 'email' => $email !== '' ? $email : null,
                 'company_name' => $request->input('company_name'),
@@ -72,6 +73,7 @@ class ContactRepo
                 'ip_address' => $ip,
             ]);
 
+            rescue(fn () => \Modules\Users\Notifications\NoticePublisher::admins('admin_message')); 
             RateLimiter::hit($ipKey, self::RATE_LIMIT_IP_DECAY);
             RateLimiter::hit($contactKey, self::RATE_LIMIT_EMAIL_DECAY);
 
@@ -155,7 +157,7 @@ class ContactRepo
                 return $this->errorResponse('NOT_FOUND', 'Contact not found.', 404);
             }
 
-            $data = [];
+            $data = $request->only(['topic', 'reply_channel']);
             if ($request->has('read_at')) {
                 $data['read_at'] = $request->boolean('read_at') ? now() : null;
             }
@@ -166,6 +168,9 @@ class ContactRepo
                 $data['admin_notes'] = $request->input('admin_notes');
             }
 
+            if ($request->boolean('replied_at')) {
+                $data['read_at'] = $contact->read_at ?? now();
+            }
             $contact->update($data);
 
             $this->logService->log([
@@ -252,6 +257,8 @@ class ContactRepo
             'phone_number' => $contact->phone_number,
             'body' => $contact->body,
             'order_number' => $contact->order_number,
+            'topic' => $contact->topic,
+            'reply_channel' => $contact->reply_channel,
             'designer_name' => $contact->designer_name,
             'ip_address' => $contact->ip_address,
             'read_at' => $contact->read_at?->toIso8601String(),

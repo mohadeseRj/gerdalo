@@ -12,6 +12,8 @@ export interface Contact {
   company_name: string | null;
   phone_number: string | null;
   order_number: number | null;
+  topic: string;
+  reply_channel: string | null;
   designer_name: string | null;
   ip_address: string | null;
   read_at: string | null;
@@ -37,6 +39,8 @@ export interface ContactUpdateRequest {
   read_at?: boolean;
   replied_at?: boolean;
   admin_notes?: string | null;
+  topic?: string;
+  reply_channel?: string | null;
 }
 
 export interface ContactPaginatedData {

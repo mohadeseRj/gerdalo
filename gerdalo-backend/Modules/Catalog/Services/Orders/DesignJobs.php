@@ -115,6 +115,32 @@ final class DesignJobs
         });
     }
 
+    public static function openFor(int $designer)
+    {
+        return DB::table('design_assignments as a')->join('design_jobs as j', 'j.id', 'a.job_id')
+            ->join('orders as o', 'o.id', 'j.order_id')->where('a.designer_id', $designer)
+            ->whereIn('a.status', self::HELD)->whereIn('o.status', self::OPEN)
+            ->whereIn('j.state', ['assigned', 'designing', 'review', 'changes'])
+            ->orderBy('j.order_id')->orderBy('j.id');
+    }
+
+    public function transferOpen(User $designer, User $actor, ?int $replacement): void
+    {
+        $jobs = self::openFor($designer->id)->lockForUpdate()->get([
+            'j.id', 'j.order_id', 'j.revision', 'a.deadline', 'a.fee_toman',
+        ]);
+        if ($jobs->isEmpty()) return;
+        abort_unless($replacement && $replacement !== $designer->id, 422, 'برای کارهای باز یک طراح جایگزین انتخاب کنید.');
+        abort_unless($actor->can('panel.custom_orders.update'), 403);
+        foreach ($jobs as $job) {
+            $this->assign($job->order_id, $job->id, $actor, $job->revision, [
+                'designer_id' => $replacement, 'fee_toman' => $job->fee_toman,
+                'deadline' => max(Carbon::parse($job->deadline), now()->addDay()),
+                'reason' => 'توقف دسترسی طراح',
+            ]);
+        }
+    }
+
     /** Refers a job to a designer, the first time or instead of another one (F-356, F-387). */
     public function assign(int $order, int $job, User $actor, int $revision, array $data): void
     {
@@ -125,7 +151,7 @@ final class DesignJobs
             if (!filled($item->brief) || !json_decode($item->places, true)) {
                 throw ValidationException::withMessages(['designer_id' => 'ابتدا توضیح طرح و محل چاپ را ذخیره کنید.']);
             }
-            $designer = User::query()->designers()->find($data['designer_id']);
+            $designer = User::query()->designers()->lockForUpdate()->find($data['designer_id']);
             if (!$designer || !$designer->accepts_custom_work || !DesignerPanelPolicy::access($designer)) {
                 throw ValidationException::withMessages(['designer_id' => 'این طراح کار اختصاصی نمی‌پذیرد یا دسترسی طراحی ندارد.']);
             }

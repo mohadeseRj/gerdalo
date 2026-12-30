@@ -7,6 +7,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Log\Services\LogService;
+use Modules\Catalog\Services\Orders\DesignJobs;
+use Modules\Users\Services\Money\Ledger;
 use Modules\Users\Http\Requests\Api\V1\AdminDesignerIndexRequest;
 use Modules\Users\Http\Resources\Api\V1\DesignerProfileResource;
 use Modules\Users\Models\User;
@@ -66,6 +68,7 @@ final class AdminDesignerController extends Controller
             'accepted_current_terms' => $current && $terms->accepted($designer, $current->version),
             'latest_acceptance' => $terms->latestAcceptance($designer),
             'last_login_at' => $designer->last_login_at,
+            'portfolio' => $this->portfolio($designer, $request->user()),
         ]));
     }
 
@@ -74,6 +77,7 @@ final class AdminDesignerController extends Controller
         $data = $request->validate([
             'reason' => [in_array($action, ['reject', 'repair', 'block']) ? 'required' : 'nullable', 'string', 'max:2000'],
             'application_id' => ['nullable', 'uuid'],
+            'replacement' => ['nullable', 'integer', 'min:1'],
         ]);
         [$allowed, $target] = match ($action) {
             'approve' => [[DesignerAccess::PENDING], DesignerAccess::APPROVED],
@@ -92,6 +96,17 @@ final class AdminDesignerController extends Controller
             $row = DB::table('seller_requests')->where('user_id', $id)->lockForUpdate()->first();
             if ($action === 'approve' && $row?->submitted_at) {
                 abort_unless($request->user()->can('panel.identity.view') && $request->user()->can('panel.iban.view'), 403);
+            }
+            if ($action === 'disable') {
+                $voluntary = DB::table('designer_stop_requests')->where('open_designer_id', $id)->lockForUpdate()->first();
+                if ($voluntary) {
+                    Ledger::lock($designer->id);
+                    $balance = Ledger::balances($designer->id, true);
+                    abort_if($this->openOrders($designer)->exists() || DesignJobs::openFor($designer->id)->exists()
+                        || $balance['pending'] || $balance['available'] || $balance['settling'], 409,
+                        'ابتدا سفارش‌ها و کارهای باز را تعیین تکلیف و درآمد را تسویه کنید.');
+                }
+                app(DesignJobs::class)->transferOpen($designer, $request->user(), $data['replacement'] ?? null);
             }
             $before = $designer->only(['designer_status', 'designer_rejection_reason']);
             $designer->designer_status = $target;
@@ -131,6 +146,63 @@ final class AdminDesignerController extends Controller
             ->leftJoin('seller_requests as sr', 'sr.user_id', 'users.id')
             ->orderByRaw('COALESCE(sr.submitted_at, users.updated_at)')->orderBy('users.id')->value('users.id');
         return $this->panelData($this->summary($designer) + ['next_id' => $next]);
+    }
+
+    public function factor(Request $request, int $id): JsonResponse
+    {
+        $limit = (int) $request->validate(['limit' => 'required|integer|between:301,1000'])['limit'];
+        DB::transaction(function () use ($request, $id, $limit) {
+            $designer = User::designers()->lockForUpdate()->findOrFail($id);
+            abort_unless($designer->designer_status === DesignerAccess::APPROVED, 409);
+            abort_if(\Modules\Users\Support\MarketplaceIdentity::missing($designer), 422);
+            $previous = $designer->design_factor_limit;
+            $designer->forceFill(['design_factor_limit' => $limit])->save();
+            LogService::audit($request->user(), 'user', 'designer.factor', [
+                'before' => $previous, 'after' => $limit,
+            ], 'user', $id);
+            \Modules\Catalog\Models\StudioWork::owned($designer)->whereNull('factor_basis')
+                ->lockForUpdate()->each(function ($work) use ($limit) {
+                    abort_if(($work->draft['factor'] ?? 0) > $limit, 422);
+                    $work->factor_limit = $limit;
+                    $work->revision++;
+                    $work->save();
+                });
+        });
+        return response()->json(['limit' => $limit]);
+    }
+
+    private function openOrders(User $designer)
+    {
+        return DB::table('orders')->whereNotIn('orders.status', ['delivered', 'cancelled', 'refunded'])
+            ->where(function ($query) use ($designer) {
+                $query->whereIn('orders.id', DB::table('designer_earnings')->where('designer_id', $designer->id)->select('order_id'))
+                    ->orWhereIn('orders.id', DB::table('order_lines as l')->join('products as p', 'p.id', 'l.product_id')
+                        ->where('p.designer_id', $designer->id)->select('l.order_id'));
+            });
+    }
+
+    private function portfolio(User $designer, User $actor): array
+    {
+        $id = $designer->id;
+        $income = $actor->can('panel.settlements.view');
+        $jobs = DesignJobs::openFor($id)->get(['j.id', 'j.order_id']);
+        return [
+            'products' => DB::table('products')->where('designer_id', $id)->whereNull('deleted_at')->where('status', 'published')->count(),
+            'orders' => $this->openOrders($designer)->count(),
+            'jobs' => $jobs,
+            'limit' => $designer->design_factor_limit,
+            'can_limit' => $actor->can('panel.prices.update') && $designer->designer_status === DesignerAccess::APPROVED,
+            'replacements' => $jobs->isNotEmpty() && $actor->can('panel.custom_orders.update')
+                ? User::designers()->where('designer_status', 'approved')->where('is_active', true)
+                    ->where('accepts_custom_work', true)->whereKeyNot($id)->get(['id', 'first_name', 'last_name']) : [],
+            'stop' => DB::table('designer_stop_requests')->where('open_designer_id', $id)->first(['note', 'created_at']),
+            'works' => DB::table('studio_works')->where('designer_id', $id)->whereNull('deleted_at')
+                ->get(['id', 'name', 'status', 'factor_limit']),
+            'sales' => DB::table('designer_earnings')->where('designer_id', $id)->where('kind', 'sale')->whereNull('reversed_at')->count(),
+            'balances' => $income ? Ledger::balances($id) : null,
+            'payouts' => $income ? DB::table('designer_payouts')->where('designer_id', $id)->latest('id')
+                ->limit(50)->get(['id', 'amount_toman', 'status']) : [],
+        ];
     }
 
     private function summary(User $designer): array

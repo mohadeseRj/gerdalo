@@ -8,6 +8,19 @@ use Modules\Users\Models\User;
 
 final class NoticeDelivery
 {
+    public static function recordSmsResult(bool $success): void
+    {
+        $key = 'notice:sms-failures';
+        if ($success) {
+            Cache::forget($key);
+            return;
+        }
+        Cache::add($key, 0, now()->addHour());
+        if (Cache::increment($key) === 3) {
+            rescue(fn () => NoticePublisher::admins('admin_sms_error'));
+        }
+    }
+
     public static function attempt(string $id): void
     {
         $lock = Cache::lock("notice-delivery:$id", 30);
@@ -32,6 +45,7 @@ final class NoticeDelivery
             } catch (\Throwable) {
                 $error = 'delivery_failed';
             }
+            if ($delivery->channel === 'sms') self::recordSmsResult($error === null);
             DB::table('notice_deliveries')->where('notice_id', $id)->update([
                 'status' => $status, 'error' => $error,
                 'attempts' => $delivery->attempts + 1, 'updated_at' => now(),

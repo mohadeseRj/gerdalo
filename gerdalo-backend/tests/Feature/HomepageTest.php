@@ -95,7 +95,7 @@ class HomepageTest extends TestCase
         $product->update(['status' => 'published', 'designer_id' => $designer->id]);
         $this->getJson($home)->assertJsonPath('products.0.is_purchasable', true);
         $designer->forceFill(['designer_status' => 'disabled'])->save();
-        $this->getJson($home)->assertJsonPath('products.0.is_purchasable', false);
+        $this->getJson($home)->assertJsonCount(0, 'products');
     }
 
     public function test_price_changes_invalidate_homepage_immediately(): void

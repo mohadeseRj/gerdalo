@@ -3683,6 +3683,7 @@
     "pay": "Pay",
     "placeOrder": "Place order",
     "noGateway": "Online payment is not available right now.",
+    "stoppedProduct": "A product in your cart is no longer for sale. Remove it and return to checkout.",
     "changedTitle": "The amount or your order changed",
     "changedBody": "Check the new summary and confirm again before going to the gateway.",
     "changedPayable": "Total: {from} → {to}",

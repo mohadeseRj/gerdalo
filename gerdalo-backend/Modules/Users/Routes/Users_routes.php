@@ -1,5 +1,14 @@
 <?php
 
+\Illuminate\Support\Facades\Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:admin', 'permission:panel.users.view'])
+    ->prefix('api/v1/admin/users')->controller(\Modules\Users\Http\Controllers\Api\V1\SupportUserController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::get('{id}', 'show')->whereNumber('id');
+        Route::post('{id}/{action}', 'change')->whereNumber('id')
+            ->whereIn('action', ['identity', 'mobile-code', 'mobile', 'logout', 'disable', 'enable', 'delete'])
+            ->middleware('permission:panel.users.update');
+    });
+
 use Illuminate\Support\Facades\Route;
 use Modules\Auth\Support\PermissionCatalog;
 use Modules\Users\Http\Controllers\Api\V1\AdminMarketplaceNotificationController;

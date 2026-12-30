@@ -92,9 +92,10 @@ final class StudioWorkController
             'work' => 'nullable|integer', 'models' => 'sometimes|array'] + $this->modelRules());
         $work = isset($data['work']) ? StudioWork::owned($request->user())->findOrFail($data['work']) : null;
         $factor = $data['factor'] ?? 100;
-        abort_if($factor > ($work?->factor_limit ?? 300), 422);
+        abort_if($factor > ($work?->factor_limit ?? $request->user()->design_factor_limit ?? 300), 422);
         $file = isset($data['file']) ? $this->publishing->file($request->user(), $data['file']) : null;
-        return response()->json(['models' => array_values($this->publishing->options($file, $factor, $data['models'] ?? [])),
+        return response()->json(['factor_limit' => $work?->factor_limit ?? $request->user()->design_factor_limit ?? 300,
+            'models' => array_values($this->publishing->options($file, $factor, $data['models'] ?? [])),
             'response_estimate' => $this->estimate(MarketplaceSettings::read()['values'],
                 $work?->status === 'pending_review' ? $work->submitted_at : null),
             'topics' => DB::table('studio_topics')->whereNull('merged_into')->get(),
@@ -150,7 +151,7 @@ final class StudioWorkController
         return DB::transaction(function () use ($request, $data, $id) {
             $owner = $request->user();
             $work = $id ? StudioWork::owned($owner)->lockForUpdate()->findOrFail($id)
-                : new StudioWork(['designer_id' => $owner->id, 'status' => 'draft', 'revision' => 0, 'factor_limit' => 300]);
+                : new StudioWork(['designer_id' => $owner->id, 'status' => 'draft', 'revision' => 0, 'factor_limit' => $owner->design_factor_limit ?? 300]);
             abort_if($work->revision !== (int) $data['revision'] || $work->status === 'pending_review', 409);
             abort_if($data['factor'] > $work->factor_limit || ($data['factor'] > 300 && MarketplaceIdentity::missing($owner)), 422);
             abort_if(array_diff($data['allowed'], array_keys($data['models'])), 422);

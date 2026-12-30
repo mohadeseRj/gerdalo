@@ -188,6 +188,8 @@ final class RawCatalogController
             $this->inventory->sync($model, $rows, $choices, $actor);
             if ($previous === 'published' && $model->raw_status !== 'published') {
                 $this->inventory->stopDesignerProducts($model);
+            } elseif ($previous !== 'published' && $model->raw_status === 'published') {
+                $this->inventory->restoreDesignerProducts($model);
             }
             \Modules\Catalog\Services\DiscountRules::lock();
             \Modules\Catalog\Services\DiscountRules::assertCompatible();

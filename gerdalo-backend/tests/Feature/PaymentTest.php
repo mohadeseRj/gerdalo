@@ -160,6 +160,20 @@ final class PaymentTest extends TestCase
         return $admin;
     }
 
+    public function test_stopped_product_is_refused_before_payment(): void
+    {
+        $product = $this->product();
+        $this->ready(product: $product);
+        $quote = $this->review()['quote'];
+        DB::table('products')->where('id', $product[0])->update(['status' => 'draft', 'is_visible' => false]);
+        $this->postJson(self::PAY, ['quote' => $quote])->assertConflict()->assertJsonPath('refused', 'stopped')
+            ->assertJsonFragment([
+                'message' => 'فروش یکی از محصولات سبد متوقف شده است. آن را از سبد حذف کنید و دوباره به پرداخت بروید.',
+            ]);
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('payment_attempts', 0);
+    }
+
     public function test_one_order_and_one_payment_however_often_the_button_is_pressed(): void
     {
         $this->ready();

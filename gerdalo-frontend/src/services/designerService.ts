@@ -33,6 +33,14 @@ export type DesignerSummary = {
 };
 
 export type DesignerDetail = DesignerSummary & {
+  portfolio: { limit: number; can_limit: boolean;
+    products: number; orders: number; jobs: { id: number; order_id: number }[];
+    replacements: { id: number; first_name: string; last_name: string }[];
+    stop: { note: string | null; created_at: string } | null;
+    works: { id: number; name: string; status: string; factor_limit: number }[];
+    sales: number; balances: Record<string, number> | null;
+    payouts: { id: number; amount_toman: number; status: string }[];
+  };
   has_form?: boolean;
   application: DesignerApplication | null;
   profile: DesignerProfile;

@@ -39,10 +39,10 @@ final class MarketplaceIdentity
                 ->cursor()->contains(fn (User $other) => $other->national_id === $id);
     }
 
-    public static function apply(User $user, array $fields): void
+    public static function apply(User $user, array $fields, bool $correction = false): void
     {
         foreach (array_keys(self::RULES) as $field) {
-            if ($user->designer_application && filled($user->$field) && array_key_exists($field, $fields) && $fields[$field] !== $user->$field) {
+            if (!$correction && $user->designer_application && filled($user->$field) && array_key_exists($field, $fields) && $fields[$field] !== $user->$field) {
                 throw \Illuminate\Validation\ValidationException::withMessages([$field => 'identity_locked']);
             }
         }

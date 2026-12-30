@@ -48,6 +48,25 @@ final class DesignerMoneyFlowTest extends StudioWorkFixture
         $this->assertDatabaseCount('cart_lines', 1);
     }
 
+    public function test_reactivation_restores_only_the_offer_stopped_by_the_model(): void
+    {
+        $this->submit($this->draft);
+        $this->actingAs($this->admin, 'api')->postJson(self::ADMIN.'/1/decision', [
+            'revision' => 2, 'decision' => 'approve',
+        ])->assertOk();
+        [$model, $other] = array_keys($this->rawInputs);
+        $offers = DB::table('studio_work_products')->pluck('product_id', 'product_model_id');
+        DB::table('products')->where('id', $offers[$other])->update(['status' => 'draft', 'is_visible' => false]);
+        $input = $this->rawInputs[$model];
+        unset($input['prices']);
+        $url = '/api/v1/admin/catalog/raw-products/'.$model;
+        $this->putJson($url, ['status' => 'inactive', 'version' => 1] + $input)->assertOk();
+        $this->putJson($url, ['status' => 'published', 'version' => 2] + $input)->assertOk();
+        $this->assertDatabaseHas('products', ['id' => $offers[$model], 'status' => 'published', 'is_visible' => true]);
+        $this->assertDatabaseHas('studio_work_products', ['product_id' => $offers[$model], 'stopped' => false, 'customizable' => true]);
+        $this->assertDatabaseHas('products', ['id' => $offers[$other], 'status' => 'draft', 'is_visible' => false]);
+    }
+
     public function test_a_paid_sale_of_a_studio_product_is_pending_income(): void
     {
         $this->actingAs($this->owner, 'api');

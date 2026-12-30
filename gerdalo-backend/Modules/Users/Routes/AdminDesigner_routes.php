@@ -13,6 +13,8 @@ Route::middleware(['api', 'auth:api', 'ensure-user-active', 'check-user-type:adm
         Route::get('/', [AdminDesignerController::class, 'index'])->middleware('permission:designers.view');
         Route::get('locations', [\Modules\Users\Http\Controllers\Api\V1\MarketplaceAddressController::class, 'locations'])->middleware('permission:designers.view');
         Route::get('{id}', [AdminDesignerController::class, 'show'])->whereNumber('id')->middleware('permission:designers.view');
+        Route::put('{id}/factor', [AdminDesignerController::class, 'factor'])
+            ->whereNumber('id')->middleware('permission:panel.prices.update');
         Route::put('{id}/profile', [DesignerProfileController::class, 'updateByAdmin'])
             ->whereNumber('id')->middleware('permission:designers.profile.update');
         Route::controller(\Modules\Users\Http\Controllers\Api\V1\DesignerSeoController::class)->group(function () {

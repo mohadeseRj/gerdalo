@@ -5,17 +5,34 @@ import { test } from "node:test";
 const origin = new URL(process.env.DESIGNER_TEST_ORIGIN ?? "http://127.0.0.1:3186");
 assert.ok(["localhost", "127.0.0.1"].includes(origin.hostname));
 const words = JSON.parse(await readFile(new URL("../src/dictionaries/fa/designer.json", import.meta.url), "utf8"));
+const studio = JSON.parse(await readFile(new URL("../src/dictionaries/fa/studio.json", import.meta.url), "utf8"));
 const request = (path, headers) => fetch(new URL(path, origin), { redirect: "manual", headers });
 const api = process.env.DESIGNER_TEST_API ? new URL(process.env.DESIGNER_TEST_API) : null;
 if (api) assert.ok(["localhost", "127.0.0.1"].includes(api.hostname));
 
 async function login(account) {
-  const response = await fetch(new URL("fa/v1/auth/login", api), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ email: `designer-test-${account}@example.test`, password: "Designer-fixture-123" }),
-  });
-  assert.equal(response.status, 200);
+  const post = async (endpoint, payload) => {
+    const response = await fetch(new URL("fa/v1/auth/" + endpoint, api), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(response.status, 200);
+    return response;
+  };
+  let response;
+  if (account === "admin") {
+    response = await post("panel/login", {
+      phone: process.env.DESIGNER_TEST_ADMIN_PHONE,
+      password: process.env.DESIGNER_TEST_ADMIN_PASSWORD,
+    });
+  } else {
+    const phone = "09111112345";
+    const sent = await post("otp/send", { phone });
+    const challenge = sent.headers.get("x-otp-challenge");
+    assert.ok(challenge);
+    response = await post("otp/verify", { phone, challenge, otp: process.env.DESIGNER_TEST_OTP });
+  }
   const { data } = await response.json();
   assert.ok(data.access_token);
   return { Cookie: `auth_token=${data.access_token}` };
@@ -26,8 +43,8 @@ test("legacy designer links open the shared marketplace entry", async () => {
     const response = await request(`/designer/${path}/`);
     assert.equal(response.status, 307);
     const destination = new URL(response.headers.get("location"), origin);
-    assert.equal(destination.pathname, "/account-access/");
-    assert.equal(destination.searchParams.get("redirect"), "/account/");
+    assert.equal(destination.pathname, "/login/");
+    assert.equal(destination.searchParams.get("designer"), "1");
     assert.equal(destination.searchParams.get("view"), null);
     assert.equal((await request(destination.pathname + destination.search)).status, 200);
   }
@@ -35,26 +52,32 @@ test("legacy designer links open the shared marketplace entry", async () => {
 
 test("guest studio and profile share marketplace sign-in while admin uses admin sign-in", async () => {
   for (const [path, destination] of [
-    ["/studio/terms/", "/account-access/"],
-    ["/account/", "/account-access/"],
-    ["/grdl-pnl/designers/", "/authentication/sign-in/"],
+    ["/studio/terms/", "/login/"],
+    ["/account/", "/login/"],
+    ["/grdl-pnl/designers/", "/grdl-pnl/"],
   ]) {
     const response = await request(path);
     assert.equal(response.status, 307);
-    assert.equal(new URL(response.headers.get("location"), origin).pathname, destination);
+    const target = new URL(response.headers.get("location"), origin);
+    assert.equal(target.pathname, destination);
+    assert.equal(target.searchParams.get(destination === "/login/" ? "next" : "redirect"), path);
+    assert.equal((await request(target.pathname + target.search)).status, 200);
   }
 });
 
 test("the English legacy designer login opens the English marketplace entry", async () => {
   const response = await request("/en/designer/sign-in/");
   assert.equal(response.status, 307);
-  assert.equal(new URL(response.headers.get("location"), origin).pathname, "/en/account-access/");
+  const destination = new URL(response.headers.get("location"), origin);
+  assert.equal(destination.pathname, "/en/login/");
+  assert.equal(destination.searchParams.get("designer"), "1");
+  assert.equal((await request(destination.pathname + destination.search)).status, 200);
 });
 
 test("studio renders the dashboard, rules and own settings only with a designer account", { skip: !api }, async () => {
   const designer = await login("fixture");
   for (const [path, labels] of [
-    ["/studio/", [words.dashboard, ...Object.values(words.counts), words.notAccepted]],
+    ["/studio/", [words.dashboard, studio.tutorials, studio.firstDesign, studio.complete, words.notAccepted]],
     ["/studio/terms/", [words.terms, words.acceptTerms, "موقت"]],
     ["/studio/settings/", [words.settings, words.profile, words.about, words.phone, words.changePassword, words.avatarHelp]],
     ["/studio/taxonomies/", [words.dashboard]],
@@ -66,7 +89,7 @@ test("studio renders the dashboard, rules and own settings only with a designer 
     const navigation = html.match(/<nav[^>]*class="[^"]*sidebar-inner[^"]*"[^>]*>(.*?)<\/nav>/s);
     assert.ok(navigation, "The studio uses the shared panel navigation");
     assert.deepEqual([...navigation[1].matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
-      ["/studio/", "/studio/products/", "/studio/taxonomies/", "/studio/settings/", "/studio/terms/"]);
+      ["/studio/", "/studio/designs/", "/studio/collections/", "/studio/jobs/", "/studio/sales/", "/studio/earnings/", "/studio/learn/", "/studio/products/", "/studio/taxonomies/", "/studio/settings/", "/account/", "/studio/terms/"]);
     for (const label of labels) assert.ok(html.includes(label), `${path} is missing ${label}`);
   }
   const admin = await login("admin");
@@ -85,11 +108,14 @@ test("public designer page uses localized slugs, formats the biography and never
   assert.equal(en.status, 200);
   const enHtml = await en.text();
   assert.match(enHtml, /<strong>biography<\/strong>/);
-  assert.match(enHtml, /There are no published products in this language/);
+    assert.match(enHtml.replaceAll("<!-- -->", ""), /0 ready products · 0 designs/);
+  assert.match(enHtml, /You&#x27;ll see their work soon/);
   assert.doesNotMatch(enHtml, /09111112345|product-fixture-fa/);
   const disabled = await request("/designers/designer-disabled-fa/");
   assert.equal(disabled.status, 200);
   assert.match(await disabled.text(), /ناموجود/);
-  assert.equal((await request("/en/designers/designer-fixture-fa/")).status, 404);
+  const canonical = await request("/en/designers/designer-fixture-fa/");
+  assert.equal(canonical.status, 308);
+  assert.equal(new URL(canonical.headers.get("location"), origin).pathname, "/en/designers/designer-fixture-en/");
   assert.equal((await request("/designers/designer-pending-fa/")).status, 404);
 });

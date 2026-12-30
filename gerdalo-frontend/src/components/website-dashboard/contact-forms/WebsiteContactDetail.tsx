@@ -72,6 +72,8 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
 
   // Editable state
   const [readAt, setReadAt] = useState(false);
+  const [topic, setTopic] = useState("other");
+  const [channel, setChannel] = useState("");
   const [repliedAt, setRepliedAt] = useState(false);
   const [adminNotes, setAdminNotes] = useState("");
 
@@ -85,6 +87,8 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
       setReadAt(!!c.read_at);
       setRepliedAt(!!c.replied_at);
       setAdminNotes(c.admin_notes ?? "");
+      setTopic(c.topic ?? "other");
+      setChannel(c.reply_channel ?? "");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("contactForms.errors.loadOne"));
       setContact(null);
@@ -106,6 +110,7 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
         read_at: readAt,
         replied_at: repliedAt,
         admin_notes: adminNotes || null,
+        topic, reply_channel: channel || null,
       });
       setContact(res.data);
       showToast(t("contactForms.updated"), "success");
@@ -216,7 +221,7 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
             {contact.order_number && (
               <Box>
                 <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>شمارهٔ سفارش</Typography>
-                <Typography sx={{ fontSize: "0.9375rem" }}>{contact.order_number}</Typography>
+                <Button href={`/grdl-pnl/orders/${contact.order_number}/`}>{contact.order_number} · مشاهدهٔ سفارش</Button>
               </Box>
             )}
             {contact.designer_name && (
@@ -267,13 +272,26 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
           {t("contactForms.detail.updateStatusNotes")}
         </Typography>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <TextField select label="موضوع داخلی" value={topic} onChange={event => setTopic(event.target.value)} slotProps={{ select: { native: true } }}>
+            <option value="order">مشکل سفارش</option>
+            <option value="identity">تغییر اطلاعات</option>
+            <option value="delete">حذف حساب</option>
+            <option value="inactive">حساب غیرفعال</option>
+            <option value="other">سایر</option>
+          </TextField>
+          <TextField select label="روش پاسخ" value={channel} onChange={event => setChannel(event.target.value)} slotProps={{ select: { native: true } }}>
+            <option value="">انتخاب نشده</option>
+            <option value="phone">تلفن</option>
+            <option value="bale">بله</option>
+            <option value="email">ایمیل</option>
+          </TextField>
           <FormControlLabel
             control={<Switch checked={readAt} onChange={(e) => setReadAt(e.target.checked)} color="primary" />}
-            label={t("contactForms.detail.markAsRead")}
+            label="بررسی‌شده"
           />
           <FormControlLabel
             control={<Switch checked={repliedAt} onChange={(e) => setRepliedAt(e.target.checked)} color="primary" />}
-            label={t("contactForms.detail.markAsReplied")}
+            label="پاسخ داده شد"
           />
           <TextField
             label={t("contactForms.detail.adminNotes")}
@@ -281,7 +299,7 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
             rows={4}
             value={adminNotes}
             onChange={(e) => setAdminNotes(e.target.value)}
-            placeholder={t("contactForms.detail.notesPlaceholder")}
+            placeholder="خلاصهٔ نتیجهٔ پیگیری"
             fullWidth
             size="small"
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: 1.5 } }}

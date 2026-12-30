@@ -289,6 +289,9 @@ final class Payments
             }
         }
         if (!$state) throw new CartError('empty');
+        if (collect($cart['lines'])->contains('problem', 'stopped')) {
+            return ['refused' => 'stopped', 'checkout' => $state];
+        }
         // Returned, not thrown, so quantities the cart lowered just now stay saved.
         if ($state['quote'] !== $quote) return ['refused' => 'changed', 'checkout' => $state];
         if ($problem = $state['shipping']['problem']) throw new CartError($problem);

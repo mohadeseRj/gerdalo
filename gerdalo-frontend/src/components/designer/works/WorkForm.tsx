@@ -216,7 +216,7 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
     }}>{t('choose')}</Button>}
     {step === 3 && <>
       <Typography>{t('factor')} · {draft.factor ? fmt.number(draft.factor / 100) : t('free')}</Typography>
-      <Slider aria-label={t('factor')} min={0} step={5} max={work?.factor_limit ?? 300} value={draft.factor}
+      <Slider aria-label={t('factor')} min={0} step={5} max={work?.factor_limit ?? models?.factor_limit ?? 300} value={draft.factor}
         disabled={disabled} onChange={(_, factor) => change({ factor: Number(factor) })} />
       {check('custom')}
       <Typography>{t('customHelp')}</Typography>

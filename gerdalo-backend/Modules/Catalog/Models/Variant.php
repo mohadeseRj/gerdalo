@@ -17,6 +17,12 @@ class Variant extends Model
 
     protected static function booted(): void
     {
+        static::saved(function (Variant $variant) {
+            if (!$variant->is_active || $variant->source_variant_id || !$variant->wasChanged('stock')) return;
+            if ($variant->stock > 5 || $variant->getOriginal('stock') <= 5) return;
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(fn () =>
+                \Modules\Users\Notifications\NoticePublisher::admins('admin_low_stock', ['variant' => $variant->id])));
+        });
         static::saving(function (Variant $variant) {
             if ($variant->stock < (int) $variant->reserved_stock) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['stock' => 'موجودی از تعداد رزروشده کمتر است.']);

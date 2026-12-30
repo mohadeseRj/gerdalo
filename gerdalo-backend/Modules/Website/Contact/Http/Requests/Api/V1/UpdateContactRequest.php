@@ -17,6 +17,8 @@ class UpdateContactRequest extends FormRequest
             'read_at' => ['nullable', 'boolean'],
             'replied_at' => ['nullable', 'boolean'],
             'admin_notes' => ['nullable', 'string', 'max:5000'],
+            'topic' => ['sometimes', 'in:order,identity,delete,inactive,other'],
+            'reply_channel' => ['nullable', 'in:phone,bale,email'],
         ];
     }
 }

@@ -50,7 +50,7 @@ export default function PanelSearch({ permissions }: { permissions?: string[] })
           {users && <Button disabled={!query.trim()} loading={busy} onClick={searchUsers}>نام یا موبایل کاربر</Button>}
           {error && <Alert severity="error">جست‌وجو انجام نشد.</Alert>}
           {results?.length === 0 && <Typography>کاربری پیدا نشد.</Typography>}
-          {results?.map(user => <Typography key={user.id}>{user.first_name} {user.last_name} · {user.phone}</Typography>)}
+          {results?.map(user => <Button key={user.id} href={`/grdl-pnl/users/?id=${user.id}`}>{user.first_name} {user.last_name} · {user.phone}</Button>)}
           {destinations.map(([permission, label, path]) => <Button key={permission} disabled={!query.trim()}
             onClick={() => {
               setOpen(false);

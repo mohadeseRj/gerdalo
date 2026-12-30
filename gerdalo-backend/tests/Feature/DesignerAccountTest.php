@@ -78,6 +78,25 @@ class DesignerAccountTest extends TestCase
         return $this->postJson('/api/fa/v1/auth/otp/verify', compact('phone', 'otp'));
     }
 
+    public function test_support_can_erase_a_closed_account_without_losing_order_records(): void
+    {
+        $buyer = User::create(['type' => 'customer', 'first_name' => 'Sample', 'last_name' => 'Test',
+            'phone' => '09123456789', 'password' => bcrypt('sample')]);
+        $admin = $this->admin(['panel.users.view', 'panel.users.update']);
+        $this->actingAs($admin, 'api');
+        $url = '/api/v1/admin/users/'.$buyer->id;
+        $this->getJson($url)->assertOk()->assertJsonPath('data.phone', $buyer->phone);
+        $this->postJson($url.'/login')->assertNotFound();
+        $order = \Modules\Users\Models\Order::forceCreate(['user_id' => $buyer->id, 'status' => 'paid',
+            'total_toman' => 1200, 'snapshot' => ['recipient' => ['phone' => $buyer->phone], 'amount' => 1200]]);
+        $this->postJson($url.'/delete', ['reason' => 'درخواست کاربر'])->assertConflict();
+        $order->forceFill(['status' => 'delivered'])->save();
+        $this->postJson($url.'/delete', ['reason' => 'درخواست کاربر'])->assertOk();
+        $this->assertSoftDeleted('users', ['id' => $buyer->id, 'phone' => null]);
+        $this->assertSame(['amount' => 1200], $order->fresh()->snapshot);
+        $this->assertSame(1200, $order->fresh()->total_toman);
+    }
+
     public function test_public_password_registration_urls_are_removed(): void
     {
         $this->postJson(self::API.'/auth/register')->assertNotFound();
@@ -155,7 +174,7 @@ class DesignerAccountTest extends TestCase
         $this->assertDatabaseCount('designer_terms_acceptances', 2);
     }
 
-    public function test_disabling_and_reenabling_changes_only_purchasability(): void
+    public function test_disabling_hides_products_and_reenabling_restores_the_original_listing(): void
     {
         $designer = $this->registerDesigner();
         $designer->forceFill(['designer_status' => DesignerAccess::APPROVED, 'is_active' => true, 'email_verified_at' => now()])->save();
@@ -171,9 +190,9 @@ class DesignerAccountTest extends TestCase
         $this->postJson(self::ADMIN.'/'.$designer->id.'/disable')->assertOk();
         $this->designerLogin()->assertOk()->assertJsonPath('data.user.can_sell', false);
         $this->actingAs($designer->fresh(), 'api')->getJson(self::API.'/terms')->assertForbidden();
-        $this->getJson('/api/v1/products/tee')->assertOk()->assertJsonPath('is_purchasable', false)
-            ->assertJsonPath('variants.0.is_purchasable', false)->assertJsonPath('variants.0.stock', 2);
-        $this->getJson('/api/v1/products')->assertJsonPath('data.0.is_purchasable', false);
+        $this->getJson('/api/v1/products/tee')->assertNotFound();
+        $this->getJson('/api/v1/products')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseHas('catalog_variants', ['stock' => 2, 'sku' => 'TEE']);
         $admin = User::where('email', 'admin@example.test')->firstOrFail();
         $this->actingAs($admin, 'api')->postJson(self::ADMIN.'/'.$designer->id.'/enable')->assertOk();
         $this->getJson('/api/v1/products/tee')->assertOk()->assertJsonPath('is_purchasable', true);

@@ -180,7 +180,10 @@ export function adminPanelNavigation(
       { label: t("sidebar.catalog"), links: links([
         ...CATALOG_LINKS.filter(item => !item.badgeKey), ...CATALOG_SETTINGS_LINKS, ...DESIGNER_LINKS.filter(item => !item.badgeKey),
       ]) },
-      { label: t("sidebar.users"), links: links([...DESIGNER_LINKS.filter(item => item.badgeKey === "designers"), SETTLEMENT_LINK]) },
+      { label: t("sidebar.users"), links: links([
+        { href: "/grdl-pnl/users/", titleKey: "sidebar.users", icon: "people", permission: "panel.users.view" },
+        ...DESIGNER_LINKS.filter(item => item.badgeKey === "designers"), SETTLEMENT_LINK,
+      ]) },
       { label: t("sidebar.content"), links: links([CONTENT_LINKS[0], ...BLOG_LINKS.filter(item => !item.badgeKey)]) },
       { label: t("sidebar.messages"), links: links(CONTENT_LINKS.slice(1)) },
       { label: t("sidebar.marketplaceSettings"), links: links(OVERVIEW_LINKS.filter(item => !item.exact)) },

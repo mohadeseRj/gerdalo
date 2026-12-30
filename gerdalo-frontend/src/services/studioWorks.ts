@@ -26,7 +26,7 @@ export type Model = {
   estimate?: { unit: number; design: number };
 };
 export type Topic = { id: number; kind: string; fa: string; en: string };
-export type Options = { models: Model[]; topics: Topic[]; partners: { id: number; name: string }[]; terms: boolean; upload_type?: string; collections?: { id: number; name: string | null }[]; response_estimate: ResponseEstimate };
+export type Options = { factor_limit?: number; models: Model[]; topics: Topic[]; partners: { id: number; name: string }[]; terms: boolean; upload_type?: string; collections?: { id: number; name: string | null }[]; response_estimate: ResponseEstimate };
 export type Detail = {
   brand?: boolean;
   work: Work; products: Record<number, { product_id: number; snapshot: Draft; stopped: boolean; customizable: boolean }>;

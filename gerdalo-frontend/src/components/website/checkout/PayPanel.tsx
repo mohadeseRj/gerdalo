@@ -51,7 +51,10 @@ export function usePayment({ state, reload, onLeave }: {
     } catch (reason) {
       const known = reason instanceof ApiError ? reason : undefined;
       const data = known?.data as { refused?: string; checkout?: Checkout; order?: number } | undefined;
-      if (data?.refused === 'changed') {
+      if (data?.refused === 'stopped') {
+        setError(t('stoppedProduct'));
+        await reload();
+      } else if (data?.refused === 'changed') {
         setChanged({ before: state.payable, after: data.checkout!.payable });
         await reload();
       } else if (data?.order && (known?.code === 'payment_checking' || known?.code === 'payment_open')) {

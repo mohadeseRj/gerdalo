@@ -14,12 +14,13 @@ use Modules\Users\Models\User;
 final class PhoneCode
 {
     /** @return array{length: int, resend: int, local: bool} */
-    public function send(User $user): array
+    public function send(User $user, ?string $mobile = null): array
     {
+        $key = $mobile ? "mobile-code:$user->id" : "bank-code:$user->id";
+        $user = clone $user;
+        $user->phone = $mobile ?? $user->phone;
         if (!$user->phone) throw new CodedError('no_phone', 422);
         $settings = MarketplaceSettings::read()['values'];
-        $key = "bank-code:$user->id";
-
         return Cache::lock("$key:lock", 30)->block(5, function () use ($user, $settings, $key) {
             if (RateLimiter::tooManyAttempts("$key:send", 1)) throw new CodedError('code_wait', 429);
             RateLimiter::hit("$key:send", $settings['otp_resend']);
@@ -41,10 +42,12 @@ final class PhoneCode
     }
 
     /** A code works once. */
-    public function confirm(User $user, string $code): void
+    public function confirm(User $user, string $code, ?string $mobile = null): void
     {
+        $user = clone $user;
+        $user->phone = $mobile ?? $user->phone;
         $settings = MarketplaceSettings::read()['values'];
-        $key = "bank-code:$user->id";
+        $key = $mobile ? "mobile-code:$user->id" : "bank-code:$user->id";
         Cache::lock("$key:lock", 30)->block(5, function () use ($user, $code, $settings, $key) {
             $found = Cache::get($key);
             if (!is_array($found)) throw new CodedError('code_expired', 422);

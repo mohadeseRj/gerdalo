@@ -22,13 +22,19 @@ final class RawCatalogInventory
                         $variants->whereIn('source_variant_id', $model->variants()->select('id')));
             })->orderBy('id')->lockForUpdate()->get();
         foreach ($products as $product) {
+            $link = DB::table('studio_work_products')->where('product_id', $product->id)->first();
+            DB::table('model_suspensions')->updateOrInsert([
+                'model_id' => $model->id, 'product_id' => $product->id,
+            ], [
+                'version' => $product->version + 1, 'visible' => $product->is_visible,
+                'published_at' => $product->published_at, 'customizable' => $link?->customizable ?? false,
+            ]);
             $product->status = 'draft';
             $product->is_visible = false;
             $product->published_at = null;
             $product->version++;
             $product->save();
 
-            $link = DB::table('studio_work_products')->where('product_id', $product->id)->first();
             if ($link) {
                 DB::table('studio_work_products')->where('product_id', $product->id)
                     ->update(['stopped' => true, 'customizable' => false]);
@@ -48,6 +54,36 @@ final class RawCatalogInventory
                 ]);
             }
         }
+    }
+
+    public function restoreDesignerProducts(ProductModel $model): void
+    {
+        $rows = DB::table('model_suspensions')->where('model_id', $model->id)->orderBy('product_id')->lockForUpdate()->get();
+        foreach ($rows as $row) {
+            $product = \Modules\Catalog\Models\Product::lockForUpdate()->find($row->product_id);
+            if (!$product || $product->version !== (int) $row->version || $product->status !== 'draft') continue;
+            $link = DB::table('studio_work_products')->where('product_id', $product->id)->first();
+            if ($link) {
+                $work = \Modules\Catalog\Models\StudioWork::lockForUpdate()->find($link->studio_work_id);
+                if (!$work || $work->stop_reason || !in_array($work->status, ['published', 'stopped'], true)) continue;
+                $issues = $work->issues ?? [];
+                if (($issues[$model->id] ?? null) !== 'مدل خام غیرفعال شد.') continue;
+                unset($issues[$model->id]);
+                $work->issues = $issues;
+                $work->status = 'published';
+                $work->revision++;
+                $work->save();
+                $work->products()->where('product_id', $product->id)->update([
+                    'stopped' => false, 'customizable' => $row->customizable,
+                ]);
+            }
+            $product->status = 'published';
+            $product->is_visible = $row->visible;
+            $product->published_at = $row->published_at;
+            $product->version++;
+            $product->save();
+        }
+        DB::table('model_suspensions')->where('model_id', $model->id)->delete();
     }
 
     public function changeReservation(int $variantId, int $delta): void

@@ -52,7 +52,9 @@ final class MarketplaceOtpController
                 $length = $settings['otp_length'];
                 $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
                 $sms = config('services.marketplace_sms') === 'local' ? new LocalSms() : new KavenegarSms();
-                if (!$sms->deliver($phone, $code)) {
+                $sent = $sms->deliver($phone, $code);
+                \Modules\Users\Notifications\NoticeDelivery::recordSmsResult($sent);
+                if (!$sent) {
                     return $this->deliveryUnavailable();
                 }
                 $local = $sms instanceof LocalSms;

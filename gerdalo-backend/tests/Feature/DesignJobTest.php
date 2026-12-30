@@ -170,6 +170,20 @@ final class DesignJobTest extends TestCase
         return [$order, $buyer, $admin, $designer, $job];
     }
 
+    public function test_disabling_a_designer_transfers_open_work_and_preserves_the_order(): void
+    {
+        [$order, , $admin, $first, $job] = $this->designing();
+        $second = $this->designer('Second');
+        $admin->givePermissionTo('designers.disable');
+        $url = "/api/v1/admin/designers/$first->id/disable";
+        $this->as($admin)->postJson($url)->assertStatus(422);
+        $this->as($admin)->postJson($url, ['replacement' => $second->id])->assertOk();
+        $this->assertSame($second->id, DB::table('design_assignments')->where('job_id', $job)->latest('id')->value('designer_id'));
+        $this->assertSame('paid', $order->refresh()->status);
+        $this->as($first->refresh())->getJson(self::STUDIO.'/jobs')->assertForbidden();
+        $this->as($second)->postJson(self::STUDIO."/jobs/$job/accept")->assertOk();
+    }
+
     private function upload(User $designer, int $job, int $width = 1800, int $height = 900, array $extra = [])
     {
         return $this->as($designer)->post(self::STUDIO."/jobs/$job/versions", $extra + [

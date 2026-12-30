@@ -127,6 +127,11 @@ HTML;
         try {
             $data = $action($user, $locale);
             $status = isset($data['refused']) ? 409 : 200;
+            if (($data['refused'] ?? null) === 'stopped') {
+                $data['message'] = $locale === 'fa'
+                    ? 'فروش یکی از محصولات سبد متوقف شده است. آن را از سبد حذف کنید و دوباره به پرداخت بروید.'
+                    : 'A product in your cart is no longer for sale. Remove it and return to checkout.';
+            }
         } catch (CartError $error) {
             $data = ['code' => $error->reason] + $error->data;
             $status = $error->status;
