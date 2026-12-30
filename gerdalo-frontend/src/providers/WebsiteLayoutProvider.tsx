@@ -55,7 +55,7 @@ export default function WebsiteLayoutProvider({ children, activeLocales }: Websi
           minWidth: 0,
           maxWidth: "100%",
           overflowX: "clip",
-          pt: isHome ? 0 : { xs: 10, md: 12 },
+          pt: isHome ? 0 : { xs: "58px", md: "66px" },
         }}
         role="main"
         aria-label={t("accessibility.mainContent")}
