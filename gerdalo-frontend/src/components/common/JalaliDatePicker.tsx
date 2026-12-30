@@ -2,6 +2,8 @@
 
 import React from "react";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import { AdapterDateFnsJalali } from "@mui/x-date-pickers/AdapterDateFnsJalali";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -25,12 +27,14 @@ function parseDateValue(value: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function toLocalDateTime(date: Date | null): string {
+function toLocalDateTime(value: Date | Dayjs | null): string {
+  const date = dayjs.isDayjs(value) ? value.toDate() : value;
   if (!date || Number.isNaN(date.getTime())) return "";
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function toLocalDate(date: Date | null): string {
+function toLocalDate(value: Date | Dayjs | null): string {
+  const date = dayjs.isDayjs(value) ? value.toDate() : value;
   if (!date || Number.isNaN(date.getTime())) return "";
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
@@ -88,6 +92,45 @@ export function JalaliDateTimePicker({
         slotProps={pickerSlotProps({ size, fullWidth, helperText, error })}
       />
     </JalaliProvider>
+  );
+}
+
+type BirthDatePickerProps = Omit<JalaliPickerProps, "maxDate"> & {
+  locale: string;
+  required?: boolean;
+};
+
+export function BirthDatePicker({ locale, value, onChange, label, disabled, required, size = "medium", ...props }: BirthDatePickerProps) {
+  const slots = pickerSlotProps({ ...props, size, fullWidth: props.fullWidth ?? true });
+  const pickerProps = {
+    label,
+    disabled,
+    sx: props.sx,
+    name: "birth_date",
+    views: ["year", "month", "day"] as const,
+    closeOnSelect: true,
+    slotProps: {
+      ...slots,
+      textField: { ...slots.textField, required },
+      actionBar: { actions: ["clear"] as PickersActionBarAction[] },
+    },
+  };
+  const date = parseDateValue(value);
+  if (locale === "fa") {
+    return (
+      <JalaliProvider>
+        <DatePicker {...pickerProps} value={date} onChange={next => onChange(toLocalDate(next))} />
+      </JalaliProvider>
+    );
+  }
+  return (
+    <LocalizationProvider dateAdapter={AdapterDayjs}>
+      <DatePicker
+        {...pickerProps}
+        value={date ? dayjs(date) : null}
+        onChange={next => onChange(toLocalDate(next))}
+      />
+    </LocalizationProvider>
   );
 }
 

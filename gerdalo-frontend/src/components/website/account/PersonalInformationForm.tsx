@@ -3,9 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
 import { useLocale, useTranslations } from "next-intl";
-import { JalaliDatePicker } from "@/components/common/JalaliDatePicker";
+import { BirthDatePicker } from "@/components/common/JalaliDatePicker";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link } from "@/i18n/routing";
 import { identitySavedEvent } from "@/components/website/account/MarketplaceProfile";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { nationalIdDigits } from "@/lib/marketplace-format";
@@ -18,8 +17,7 @@ type Profile = Record<(typeof identityFields)[number] | "birth_date" | "gender" 
 export default function PersonalInformationForm() {
   const t = useTranslations("common.marketplaceProfile");
   const locale = useLocale();
-  const { user, loading, refreshUser, logout } = useAuth();
-  const [leaving, setLeaving] = useState(false);
+  const { user, loading, refreshUser } = useAuth();
   const userId = user?.id;
   const endpoint = `/${locale}/v1/account/profile`;
   const [profile, setProfile] = useState<Profile>();
@@ -72,18 +70,6 @@ export default function PersonalInformationForm() {
   const missing = profile ? [...identityFields, "birth_date", "gender", "contact_email"] as const : [];
   const remaining = missing.filter(field => !profile?.[field]).map(field => t("fields." + field));
 
-  async function logoutAll() {
-    if (!window.confirm(t("confirmAll"))) return;
-    setLeaving(true);
-    try {
-      await apiClient(`/${locale}/v1/account/logout-all`, { method: "POST", requiresAuth: true, disable401Redirect: true });
-      await logout();
-    } catch {
-      setStatus("error");
-      setLeaving(false);
-    }
-  }
-
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
       <Stack spacing={2.5}>
@@ -107,15 +93,9 @@ export default function PersonalInformationForm() {
                 placeholder={profile.first_name ?? ""} disabled={saving} onChange={event => change("display_name", event.target.value)}
                 error={!!fieldError("display_name")} helperText={fieldError("display_name")} />
               <TextField label={t("phone")} value={user?.phone ?? ""} disabled slotProps={{ htmlInput: { dir: "ltr" } }} />
-              {locale === "fa" ? (
-                <JalaliDatePicker label={t("fields.birth_date")} value={profile.birth_date ?? ""} size="medium"
-                  disabled={saving} onChange={(value) => change("birth_date", value)}
-                  error={!!fieldError("birth_date")} helperText={fieldError("birth_date")} />
-              ) : (
-                <TextField type="date" name="birth_date" label={t("fields.birth_date")} value={profile.birth_date ?? ""}
-                  disabled={saving} onChange={(event) => change("birth_date", event.target.value)}
-                  error={!!fieldError("birth_date")} helperText={fieldError("birth_date")} slotProps={{ inputLabel: { shrink: true } }} />
-              )}
+              <BirthDatePicker locale={locale} label={t("fields.birth_date")} value={profile.birth_date ?? ""} size="medium"
+                disabled={saving} onChange={(value) => change("birth_date", value)}
+                error={!!fieldError("birth_date")} helperText={fieldError("birth_date")} />
               <TextField select name="gender" label={t("fields.gender")} value={profile.gender ?? ""}
                 disabled={saving} onChange={(event) => change("gender", event.target.value)}
                 error={!!fieldError("gender")} helperText={fieldError("gender")}>
@@ -128,8 +108,6 @@ export default function PersonalInformationForm() {
                 slotProps={{ htmlInput: { dir: "ltr", maxLength: 190 } }} />
             </Box>
             <Button type="submit" variant="contained" loading={saving} sx={{ alignSelf: "flex-start" }}>{t("save")}</Button>
-            <Button component={Link} href="/contact/">{t("contact")}</Button>
-            <Button color="error" loading={leaving} onClick={logoutAll}>{t("logoutAll")}</Button>
           </Stack>
         ) : loading || userId ? <Typography role="status">{t("loading")}</Typography> : null}
       </Stack>

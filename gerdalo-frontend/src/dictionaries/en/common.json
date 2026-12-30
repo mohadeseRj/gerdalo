@@ -1096,8 +1096,6 @@
     "report": "Report a problem"
   },
   "accountAddresses": {
-    "localMap": "The nearest city center provides an approximate area.",
-    "searchCity": "Search cities",
     "mapStep": "Choose location",
     "withoutMap": "Continue without map",
     "changeCity": "Change city",
@@ -1111,7 +1109,6 @@
     "confirmDelete": "Delete this address?",
     "outside": "This point is outside the selected city",
     "search": "Search streets and neighborhoods",
-    "myLocation": "My location",
     "title": "My addresses",
     "add": "Add new address",
     "empty": "You haven't saved any addresses yet.",
@@ -1126,8 +1123,6 @@
     "mapLabel": "City map",
     "mapInstruction": "Select your exact location on the map.",
     "pointSelected": "Location selected. Confirm it to continue.",
-    "selectCenter": "Select map center",
-    "mapError": "Part of the map could not be loaded.",
     "locationError": "Select the province, city, and location again.",
     "confirmLocation": "Confirm location",
     "cancel": "Cancel",

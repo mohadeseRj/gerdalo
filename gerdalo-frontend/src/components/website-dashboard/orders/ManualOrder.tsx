@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Alert, Autocomplete, Button, Checkbox, FormControlLabel, LinearProgress, MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
 } from "@mui/material";
-import { JalaliDatePicker } from "@/components/common/JalaliDatePicker";
+import { BirthDatePicker } from "@/components/common/JalaliDatePicker";
 import { PanelFormCard } from "@/components/panel/PanelForm";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import { Link } from "@/i18n/routing";
@@ -254,7 +254,7 @@ export default function ManualOrder() {
         <Typography variant="body2">این اطلاعات حساب برای ثبت سفارش لازم است و در حساب مشتری ذخیره می‌شود.</Typography>
         <Stack sx={columns}>
           {missing.map(name => name === "birth_date"
-            ? <Stack key={name}><JalaliDatePicker label={IDENTITY[name]} value={identity[name] ?? ""} error={!!fieldError(name)}
+            ? <Stack key={name}><BirthDatePicker locale="fa" label={IDENTITY[name]} value={identity[name] ?? ""} error={!!fieldError(name)}
               helperText={fieldError(name)} onChange={value => setIdentity(current => ({ ...current, [name]: value }))} size="medium" /></Stack>
             : <TextField key={name} label={IDENTITY[name]} value={identity[name] ?? ""} select={name === "gender"}
               error={!!fieldError(name)} helperText={fieldError(name)}

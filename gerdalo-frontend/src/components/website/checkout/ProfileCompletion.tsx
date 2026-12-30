@@ -3,7 +3,7 @@
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import { JalaliDatePicker } from '@/components/common/JalaliDatePicker';
+import { BirthDatePicker } from '@/components/common/JalaliDatePicker';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient, { ApiError } from '@/lib/api-client';
 import { nationalIdDigits } from '@/lib/marketplace-format';
@@ -44,7 +44,7 @@ export default function ProfileCompletion({ missing, onSaved }: { missing: strin
 
   function field(name: string) {
     const common = {
-      key: name, name, label: profile(`fields.${name}`), value: values[name] ?? '', disabled: saving,
+      name, label: profile(`fields.${name}`), value: values[name] ?? '', disabled: saving,
       error: !!errors[name], helperText: errors[name] ? profile(`fieldErrors.${name}`) : undefined,
     };
     const change = (value: string) => {
@@ -52,10 +52,7 @@ export default function ProfileCompletion({ missing, onSaved }: { missing: strin
       setErrors(current => ({ ...current, [name]: undefined }));
     };
     if (name === 'birth_date') {
-      return locale === 'fa'
-        ? <JalaliDatePicker key={name} label={common.label} value={common.value} size="medium" disabled={saving}
-          onChange={change} error={common.error} helperText={common.helperText} />
-        : <TextField {...common} key={name} type="date" onChange={event => change(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />;
+      return <BirthDatePicker {...common} key={name} locale={locale} onChange={change} />;
     }
     if (name === 'gender') {
       return <TextField {...common} key={name} select onChange={event => change(event.target.value)}>

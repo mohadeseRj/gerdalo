@@ -7,7 +7,7 @@ import { nationalIdDigits } from '@/lib/marketplace-format';
 import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
 import { auth, type Fields, type FormState, type Guide } from '@/services/sellerService';
 import SellerFiles from './SellerFiles';
-import { JalaliDatePicker } from '@/components/common/JalaliDatePicker';
+import { BirthDatePicker } from '@/components/common/JalaliDatePicker';
 
 export const stepFields = [
   ['first_name', 'last_name', 'national_id', 'birth_date', 'document', 'identity_file'],
@@ -48,20 +48,20 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
   const text = (key: string, required = true, max = 100) => {
     const number = numerical.includes(key);
     const value = String(fields[key] ?? '');
-    if (key === 'birth_date' && locale === 'fa') {
+    if (key === 'birth_date') {
       return <Box id={key} key={key}>
-        <JalaliDatePicker label={t(key)} value={value} size="medium" disabled={form.locked.includes(key)}
+        <BirthDatePicker locale={locale} required={required} label={t(key)} value={value} size="medium" disabled={form.locked.includes(key)}
           onChange={date => change(key, date)} error={!!error(key)} helperText={error(key)} />
       </Box>;
     }
     const displayed = number && locale === 'fa' ? value.replace(/[0-9]/g, c => String.fromCharCode(1776 + Number(c))) : value;
     return <TextField key={key} id={key} name={key} label={t(key)} required={required} fullWidth value={displayed}
       multiline={key === 'address_line' || key === 'bio'} minRows={key === 'address_line' || key === 'bio' ? 3 : undefined}
-      type={key === 'birth_date' ? 'date' : key === 'contact_email' ? 'email' : 'text'}
+      type={key === 'contact_email' ? 'email' : 'text'}
       disabled={form.locked.includes(key)} error={!!error(key) || key === 'artist' && !!name && name !== 'available'}
       helperText={error(key) || (key === 'artist' && (checking ? t('checking') : name ? t(name) : ''))}
-      slotProps={{ inputLabel: { shrink: key === 'birth_date' || undefined }, htmlInput: {
-        dir: number || key === 'birth_date' ? 'ltr' : undefined,
+      slotProps={{ htmlInput: {
+        dir: number ? 'ltr' : undefined,
         inputMode: number && key !== 'iban' ? 'numeric' : undefined, maxLength: key === 'national_id' ? undefined : max,
       } }} onChange={event => change(key, key === 'national_id' ? nationalIdDigits(event.target.value) : number ? digit(event.target.value) : event.target.value)} />;
   };
