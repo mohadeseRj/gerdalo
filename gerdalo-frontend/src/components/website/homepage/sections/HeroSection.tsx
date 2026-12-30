@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
@@ -252,6 +252,11 @@ export default function HeroSection({ content }: { content?: HomeContent["hero"]
   const [active, setActive] = useState(0);
   const slides = content?.slides.length ? content.slides.map(mediaUrl) : [...HERO_SLIDES];
   const slideCount = slides.length;
+  // Only the slides already shown and the one coming next are downloaded.
+  const wanted = useRef(new Set([0]));
+  const [settled, setSettled] = useState(false);
+  wanted.current.add(active);
+  if (settled) wanted.current.add((active + 1) % slideCount);
 
   const goTo = (next: number) => {
     setActive(((next % slideCount) + slideCount) % slideCount);
@@ -437,7 +442,7 @@ export default function HeroSection({ content }: { content?: HomeContent["hero"]
                 md: "linear-gradient(to left, #000 88%, transparent 100%)",
               },
             }}>
-            {slides.map((src, i) => (
+            {slides.map((src, i) => wanted.current.has(i) && (
               <Image
                 key={src}
                 src={src}
@@ -445,6 +450,7 @@ export default function HeroSection({ content }: { content?: HomeContent["hero"]
                 unoptimized={!src.startsWith("/images/")}
                 fill
                 priority={i === 0}
+                onLoad={i === 0 ? () => setSettled(true) : undefined}
                 sizes="(max-width: 900px) 100vw, 67vw"
                 aria-hidden={i !== active}
                 style={{

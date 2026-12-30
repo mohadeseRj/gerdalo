@@ -65,7 +65,8 @@ class MarketplaceNotificationTest extends TestCase
         $publish::publish($user, 'daily_sales', ['amount' => 100]);
         $publish::publish($user, 'daily_sales', ['amount' => 200]);
         $publish::publish($other, 'rules');
-        $this->actingAs($user, 'api')->getJson(self::INBOX.'?filter=studio')->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($user, 'api')->getJson(self::INBOX.'?filter=studio')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.message', 'امروز ۲ فروش به مبلغ ۳۰۰ تومان داشتید.');
         $this->getJson('/api/en/v1/account/notifications')->assertJsonPath('data.0.message', 'Today you made 2 sales for 300 toman.');
         $this->putJson(self::INBOX.'/read-all')->assertOk()->assertJsonPath('data.count', 1);
         $this->getJson(self::INBOX.'/unread')->assertJsonPath('data.count', 0);

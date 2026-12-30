@@ -403,7 +403,7 @@ final class PaymentTest extends TestCase
         // The buyer is not shown the time that could not be kept.
         $this->actingAs($this->user, 'api')->getJson("/api/v1/cart/orders/$order")->assertJsonPath('delivery.reschedule', true);
         $notices = $admin->notifications()->get()->pluck('data');
-        $this->assertStringContainsString("سفارش $order", $notices->firstWhere('kind', 'admin_slot_full')['body']['fa']);
+        $this->assertStringContainsString("سفارش ".str_replace(range(0, 9), preg_split("//u", "۰۱۲۳۴۵۶۷۸۹", -1, PREG_SPLIT_NO_EMPTY), (string) $order), $notices->firstWhere('kind', 'admin_slot_full')['body']['fa']);
         $this->assertNull($notices->firstWhere('kind', 'admin_late_payment'));
     }
 

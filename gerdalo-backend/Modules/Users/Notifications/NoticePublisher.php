@@ -69,7 +69,7 @@ final class NoticePublisher
                 if (!isset($values[$key])) throw new \InvalidArgumentException("Missing $key");
                 foreach (['fa', 'en'] as $lang) {
                     $value = (string) (is_array($values[$key]) ? $values[$key][$lang] : $values[$key]);
-                    $body[$lang] = str_replace($token, $value, $body[$lang]);
+                    $body[$lang] = str_replace($token, self::shown($key, $value, $lang), $body[$lang]);
                     $paths[$lang] = str_replace($token, rawurlencode($value), $paths[$lang]);
                 }
             }
@@ -93,5 +93,14 @@ final class NoticePublisher
             DB::afterCommit(fn () => NoticeDelivery::attempt($id));
             return $id;
         }, 3);
+    }
+
+    /** Numbers read in the digits of the language; names and reasons stay as they were written. */
+    private static function shown(string $key, string $value, string $lang): string
+    {
+        if ($key === 'amount' && ctype_digit($value)) $value = number_format((int) $value);
+        if ($lang !== 'fa' || !preg_match('/^\d[\d,]*$/', $value)) return $value;
+
+        return str_replace(range(0, 9), ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'], $value);
     }
 }

@@ -170,6 +170,7 @@
     "defaults": {"steps":["Create and submit a design","A customer orders a product","Gerdalo prints and ships it","Your share is recorded and paid"],"benefits":["Start without inventory","Payment and delivery support","Ownership of your work","Your own page","Track sales and income"],"questions":["How much does registration cost?","How long does review take?","Which documents do I need?","How do I get paid?","What if I am rejected?","Who owns my designs?"],"answers":["The fee on approval is deducted from sales. You can see the amount before submitting.","Check this page and your account notifications for updates.","An ID card front or birth certificate for under-18s without an ID card, bank details and an address.","Your share is paid into a bank account in your name.","You can read the reason, revise and resubmit.","The creator owns their work. Only submit designs you have permission to use."]}
   },
   "editor": {
+    "fromGallery": "Choose from the design gallery",
     "gallery": "Design gallery",
     "suggested": "Back to suggested position",
     "style": "Style",

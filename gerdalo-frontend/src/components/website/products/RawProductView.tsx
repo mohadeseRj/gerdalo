@@ -174,6 +174,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
     {editorHref && <Box>
       <Button fullWidth variant="outlined" size="large" component={Link} href={editorHref} prefetch={false}>{editor('start')}</Button>
       <Typography variant="caption" color="text.secondary">{t('selfHint')}</Typography>
+      {item.designs.length > 0 && <Button fullWidth component={Link} href={`${editorHref}&panel=gallery`} prefetch={false}>{editor('fromGallery')}</Button>}
     </Box>}
     {canPack && <Box>
       <Button fullWidth variant="outlined" size="large" onClick={() => { setPaths(false); setPacking(true); }}>{packText('way')}</Button>

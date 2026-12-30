@@ -71,7 +71,7 @@ class PublicSeoController extends BaseApiController
         }
 
         // Static page
-        $data = $this->seoService->getStaticPageSeo($page);
+        $data = $this->seoService->getStaticPageSeo($page, (string) $request->route('lang'));
         if (! $data) {
             return $this->errorResponse('NOT_FOUND', 'Page not found.', 404);
         }

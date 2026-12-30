@@ -2,6 +2,7 @@
 
 namespace Modules\Website\SEO\Services;
 
+use Modules\Website\SEO\Databases\Seeders\SeoStaticPagesSeeder;
 use Modules\Website\Blog\Models\Blog;
 use Modules\Website\Blog\Models\BlogCategory;
 use Modules\Website\SEO\Models\SeoOverride;
@@ -12,15 +13,29 @@ use Modules\Website\SEO\Models\SeoStaticPage;
 
 class SeoService
 {
+    /** The home page in its own language while nobody has written its SEO texts (F-016). */
+    private const HOME_TEXTS = [
+        'fa' => ['seo_title' => 'زندگیت رو همون‌طور که دوست داری دیزاین کن',
+            'seo_description' => 'از اولین قهوه‌ی صبح تا چیزهایی که هر روز همراهتن؛ بذار یه تکه از دنیای تو باشن.'],
+        'en' => ['seo_title' => 'Create and sell custom products',
+            'seo_description' => 'From the first morning coffee to the things you carry every day — let them be a piece of your world.'],
+    ];
+
     /**
      * Get resolved SEO for a static page by slug.
      * Returns raw SEO data + global settings so frontend can build full title with sitename.
      */
-    public function getStaticPageSeo(string $slug): ?array
+    public function getStaticPageSeo(string $slug, string $locale): ?array
     {
         $page = SeoStaticPage::where('slug', $slug)->first();
         if (! $page) {
             return null;
+        }
+
+        if ($slug === 'homepage') {
+            foreach (self::HOME_TEXTS[$locale] ?? self::HOME_TEXTS['en'] as $field => $text) {
+                if (in_array($page->$field, [null, '', SeoStaticPagesSeeder::$defaults[$slug][$field]], true)) $page->$field = $text;
+            }
         }
 
         $settings = $this->getSettings();

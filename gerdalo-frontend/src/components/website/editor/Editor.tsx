@@ -33,7 +33,7 @@ import { artLayer, DesignGallery, useModelDesigns } from './DesignGallery';
 import { editorDesigns } from '@/services/designService';
 import { parseChoices } from '@/lib/design-selection';
 
-type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean; design?: string; products?: string; line?: string; swap?: boolean; order?: number };
+type Props = { initial: string; models?: string[]; variantId: number; upload: boolean; gallery?: boolean; sample?: string; art?: string; project?: string; resume: boolean; source?: number; area?: number; file?: boolean; fromProduct?: boolean; design?: string; products?: string; line?: string; swap?: boolean; order?: number };
 const icons = { product: Checkroom, upload: CloudUploadOutlined, text: TextFields, gallery: Collections, graphic: ImageOutlined, template: GridView, layers: LayersOutlined };
 type Panel = keyof typeof icons | 'more' | 'edit';
 const panels = Object.keys(icons) as (keyof typeof icons)[];
@@ -191,7 +191,7 @@ export default function Editor(props: Props) {
     finally { setBusy(false); }
   }
   if (missingProject) notFound();
-  if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} draft={draft}
+  if (design && catalog) return <Canvas initial={design} catalog={catalog} load={load} upload={props.upload} showGallery={props.gallery} draft={draft}
     project={project} owner={owner} resume={props.resume || uncommitted} projects={projects} fromProduct={props.fromProduct} notice={notice}
     line={props.line} openSwap={props.swap} revision={props.order} />;
   return <Stack gap={2} sx={{ maxWidth: 520, mx: 'auto', p: 3 }}>
@@ -208,8 +208,8 @@ export default function Editor(props: Props) {
   </Stack>;
 }
 
-function Canvas({ initial, catalog, load, upload, draft, project, owner, resume, projects, fromProduct, notice, line, openSwap, revision }: {
-  initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean;
+function Canvas({ initial, catalog, load, upload, showGallery, draft, project, owner, resume, projects, fromProduct, notice, line, openSwap, revision }: {
+  initial: Design; catalog: Catalog; load: (slug: string) => Promise<Model>; upload: boolean; showGallery?: boolean;
   draft?: Draft; project?: Project; owner: boolean; resume: boolean; projects: Project[]; fromProduct?: boolean; notice: string;
   line?: string; openSwap?: boolean; revision?: number;
 }) {
@@ -217,7 +217,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
   const cartText = useTranslations('common.shoppingCart');
   const orderText = useTranslations('common.accountOrders');
   const pricing = useTranslations('common.pricing');
-  const [panel, setPanel] = useState<Panel | undefined>(upload ? 'upload' : 'product');
+  const [panel, setPanel] = useState<Panel | undefined>(upload ? 'upload' : showGallery ? 'gallery' : 'product');
   const [message, setMessage] = useState(notice ? t(notice) : '');
   const [dropping, setDropping] = useState<number>();
   const [missing, setMissing] = useState(false);

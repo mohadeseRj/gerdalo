@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
 import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
@@ -53,6 +54,8 @@ export function BlogPostThumbnail({
   radius,
   sx,
 }: BlogPostThumbnailProps) {
+  // A picture that cannot be loaded gives way to the same placeholder as a post without one (F-034).
+  const [broken, setBroken] = useState<string>();
   return (
     <Box
       sx={{
@@ -63,8 +66,11 @@ export function BlogPostThumbnail({
         borderRadius: radius,
         ...sx,
       }}>
-      {imageUrl ? (
-        <Box component="img" src={imageUrl} alt={title} loading="lazy" sx={blogImageFillSx} />
+      {imageUrl && broken !== imageUrl ? (
+        <Box component="img" src={imageUrl} alt={title} loading="lazy" sx={blogImageFillSx}
+          onError={() => setBroken(imageUrl)}
+          // It may have failed before the page became interactive.
+          ref={(img: HTMLImageElement | null) => { if (img?.complete && !img.naturalWidth) setBroken(imageUrl); }} />
       ) : (
         <Box
           sx={{
