@@ -211,8 +211,12 @@ class DesignerProductWorkflowTest extends TestCase
         $this->deleteJson(self::API.'/'.$id, ['version' => 1])->assertConflict();
         $this->assertDatabaseHas('catalog_sales', ['type' => 'ready', 'item_id' => $id, 'units' => 1]);
         DB::table('catalog_sales')->where('item_id', $id)->delete();
+        $filter = DB::table('catalog_filters')->insertGetId(['scope' => 'product', 'key' => 'delete-check',
+            'kind' => 'boolean', 'source' => 'manual', 'position' => 99]);
+        DB::table('catalog_product_filter_values')->insert(['product_id' => $id, 'filter_id' => $filter, 'bool_value' => true]);
         $this->deleteJson(self::API.'/'.$id, ['version' => 1])->assertNoContent();
         $this->assertDatabaseMissing('products', ['id' => $id]);
+        $this->assertDatabaseMissing('catalog_product_filter_values', ['product_id' => $id]);
         $this->getJson(self::API.'/'.$id)->assertNotFound();
     }
 

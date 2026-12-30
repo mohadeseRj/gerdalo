@@ -82,20 +82,20 @@ try {
     await send("Page.navigate", { url: `${origin}${path}` });
     await until(`location.pathname === ${JSON.stringify(path)} && document.documentElement?.lang === "${locale}" && document.querySelector("h1")`);
     assert.equal(await evaluate("document.documentElement.dir"), locale === "fa" ? "rtl" : "ltr");
-    assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="${pathFor(locale, "account/")}"]'))`));
-    const sharedLogin = pathFor(locale, "account-access/");
+    assert.ok(await evaluate(`Boolean(document.querySelector('a[href="${pathFor(locale, "login/")}"]'))`));
+    const sharedLogin = pathFor(locale, "login/");
     assert.ok((await fetch(`${origin}${sharedLogin}`)).ok);
     const messages = JSON.parse(readFileSync(new URL(`../src/dictionaries/${locale}/common.json`, import.meta.url), "utf8"));
     const buyerLabel = JSON.stringify(messages.website.home.hero.buyerSignIn);
+    // F-040: the hero button opens the shared phone sign-in page, which remembers where it came from.
     await until(`(() => {
-      const dialog = document.querySelector('[role="dialog"]');
-      if (dialog) return dialog.querySelector('input[name="phone"]') && !dialog.querySelector('input[type="password"]') && !dialog.querySelector('[role="tablist"]');
+      if (location.pathname === "${pathFor(locale, "login/")}") return document.querySelector('input[name="phone"]') && !document.querySelector('input[type="password"]') && !document.querySelector('[role="tablist"]');
       [...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${buyerLabel})?.click();
       return false;
     })()`);
-    assert.equal(await evaluate("location.pathname"), path);
-    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-    await until(`!document.querySelector('[role="dialog"]')`);
+    assert.ok(await evaluate("new URLSearchParams(location.search).get('next')"));
+    await send("Page.navigate", { url: `${origin}${path}` });
+    await until(`location.pathname === ${JSON.stringify(path)} && document.querySelector("h1")`);
     assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
     if (empty) {
       assert.deepEqual(data, { categories: [], products: [], posts: [] });
@@ -125,8 +125,13 @@ try {
 
     const category = data.categories[0];
     await evaluate(`document.querySelector('${categoryRail} a').click()`);
-    await until(`location.pathname === "${pathFor(locale, "products/all/")}" && new URLSearchParams(location.search).get("category_id") === "${category.id}" && document.querySelector('[data-testid="product-grid"] article')`);
-    const filtered = await (await fetch(`${api}/v1/products?locale=${locale}&category_id=${category.id}`)).json();
+    // F-022: a category card opens the raw models of that category.
+    await until(`location.pathname === "${pathFor(locale, "products/")}" && new URLSearchParams(location.search).get("type") === "raw" && new URLSearchParams(location.search).get("category") === "${category.slug}" && document.querySelector("main h1")`);
+    // The same category filters the ready products to exactly what the API returns.
+    const filtered = await (await fetch(`${api}/v1/catalog-listing?locale=${locale}&type=ready&category=${category.slug}`)).json();
+    assert.ok(filtered.data.length > 0, "the fixture category has ready products");
+    await send("Page.navigate", { url: `${origin}${pathFor(locale, "products/")}?type=ready&category=${category.slug}` });
+    await until(`new URLSearchParams(location.search).get("type") === "ready" && document.querySelector('[data-testid="product-grid"] article')`);
     assert.deepEqual(await evaluate('[...document.querySelectorAll("[data-testid=product-grid] h2")].map(heading => heading.textContent)'),
       filtered.data.map(product => product.name));
 
@@ -141,7 +146,8 @@ try {
     await until(`location.pathname === "${detail}" && document.querySelector("main h1")?.textContent === ${JSON.stringify(data.posts[0].title)}`);
     const registration = await fetch(`${origin}${pathFor(locale, "designer/register/")}`);
     assert.equal(registration.status, 200);
-    assert.equal(new URL(registration.url).pathname, pathFor(locale, "account-access/"));
+    assert.equal(new URL(registration.url).pathname, pathFor(locale, "login/"));
+    assert.equal(new URL(registration.url).searchParams.get("designer"), "1");
     assert.equal(new URL(registration.url).searchParams.get("view"), null);
     for (const route of ["about/", "contact/", "terms/", "privacy-policy/"]) {
       const href = pathFor(locale, route);
@@ -153,34 +159,37 @@ try {
   if (empty) console.log("PASS fa/en: empty sections are hidden and shared account entry remains available");
 
   if (testAdmin && !empty) {
-    const login = await fetch(`${api}/fa/v1/auth/login`, {
+    const login = await fetch(`${api}/fa/v1/auth/panel/login`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "home-browser@example.test", password: "LocalFixtureTest2026!" }),
+      body: JSON.stringify({ phone: "09120000002", password: "LocalFixtureTest2026!" }),
     });
     assert.ok(login.ok);
     const { data: { access_token } } = await login.json();
     assert.ok((await send("Network.setCookie", { name: "auth_token", value: access_token, url: origin })).success);
-    const settingsPage = "/grdl-pnl/pages/homepage/";
+    // The home settings moved to the site content page: draft, reload, publish.
+    const settingsPage = "/grdl-pnl/pages/content/";
+    const eyebrow = "Browser eyebrow";
+    const field = value => `[...document.querySelectorAll('input, textarea')].find(input => input.value === ${JSON.stringify(value)})`;
+    const press = label => `[...document.querySelectorAll('button')].find(button => button.textContent.trim() === "${label}" && !button.disabled)`;
     await send("Page.navigate", { url: `${origin}${settingsPage}` });
-    await until(`location.pathname === "${settingsPage}" && document.querySelector('input[type="number"]')?.value === "8"`);
+    await until(`location.pathname === "${settingsPage}" && ${field("Your taste, your style")}`);
     await evaluate(`(() => {
-      const field = document.querySelector('input[type="number"]');
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "4");
-      field.dispatchEvent(new Event("input", { bubbles: true }));
+      const input = ${field("Your taste, your style")};
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value").set.call(input, ${JSON.stringify(eyebrow)});
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     })()`);
-    await evaluate(`document.querySelector('form button[type="submit"]').click()`);
-    await until(`document.querySelector('form .MuiAlert-standardSuccess')`);
+    await until(press("ذخیرهٔ پیش‌نویس"));
+    await evaluate(`${press("ذخیرهٔ پیش‌نویس")}.click()`);
+    await until(press("انتشار"));
+    const published = async () => (await (await fetch(`${api}/v1/site-content/home?locale=en`)).json()).hero.eyebrow;
+    assert.equal(await published(), "Your taste, your style");
     await send("Page.navigate", { url: `${origin}${settingsPage}` });
-    await until(`document.querySelector('input[type="number"]')?.value === "4"`);
-    const settingsUrl = `${api}/fa/v1/website/pages/homepage-settings`;
-    const reset = await fetch(settingsUrl, {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${access_token}`, Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ latest_product_count: 8 }),
-    });
-    assert.ok(reset.ok);
-    console.log("PASS admin: default count, save through the form, and persisted value after reload");
+    await until(`${field(eyebrow)} && ${press("انتشار")}`);
+    await evaluate(`${press("انتشار")}.click()`);
+    for (let attempt = 0; attempt < 40 && await published() !== eyebrow; attempt++) await new Promise(resolve => setTimeout(resolve, 150));
+    assert.equal(await published(), eyebrow);
+    console.log("PASS admin: home content draft stays private, persists after reload and publishes");
   }
 } finally {
   await fetch(`${chrome}/json/close/${tab.id}`);

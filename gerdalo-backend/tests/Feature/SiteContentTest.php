@@ -72,6 +72,10 @@ class SiteContentTest extends TestCase
         $third = $this->link($work, $designer->id, 3);
         $this->getJson(self::ADMIN)->assertJsonPath('candidates.0.reason', null);
         $this->putJson(self::ADMIN, ['version' => 1, 'content' => $content])->assertOk();
+        // A draft that stopped qualifying after it was saved cannot be published.
+        DB::table('products')->where('id', $third)->update(['status' => 'draft']);
+        $this->postJson(self::ADMIN.'/publish', ['version' => 2])->assertUnprocessable();
+        DB::table('products')->where('id', $third)->update(['status' => 'published']);
         $this->getJson('/api/v1/home-designs?locale=fa')->assertExactJson([]);
         $this->postJson(self::ADMIN.'/publish', ['version' => 2])->assertOk();
         $this->getJson('/api/v1/home-designs?locale=fa')->assertJsonPath('0.id', $work)->assertJsonPath('0.slug', 'gol-1')->assertJsonCount(3, '0.products');

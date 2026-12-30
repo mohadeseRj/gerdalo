@@ -41,8 +41,43 @@ const labels: Record<string, string> = {
   stop_bulk_count: "توقف نظارتی · تعداد خرید حجیم",
   stop_multiplier: "توقف نظارتی · ضریب",
   stop_days: "توقف نظارتی · روزهای توقف پس از مهلت عادی",
+  low_stock: "حد موجودی کم (عدد)",
   weekly_days_off: "تعطیل هفتگی",
   holidays: "تعطیلات رسمی",
+};
+
+// What each value does, shown under its field (F-419).
+const hints: Record<string, string> = {
+  otp_length: "طول کدی که پیامک می‌شود.",
+  otp_lifetime: "کد پس از این زمان پذیرفته نمی‌شود.",
+  otp_resend: "فاصلهٔ لازم تا درخواست کد تازه.",
+  otp_attempts: "پس از این تعداد خطا، شماره باید صبر کند.",
+  otp_send_ip: "برای جلوگیری از سوءاستفاده از پیامک.",
+  otp_verify_ip: "برای جلوگیری از حدس زدن کد.",
+  reservation_minutes: "کالا تا این زمان برای خریدار نگه داشته می‌شود.",
+  cancellation_type: "مبلغ ثابت یا درصدی از پرداخت.",
+  cancellation_amount: "از مبلغ بازگشتیِ لغو کم می‌شود.",
+  revision_days: "زمان مشتری برای فرستادن طرح اصلاح‌شده.",
+  delivery_days: "زمان پرسیدن «بسته رسید؟».",
+  release_days: "پس از آن سهم طراح قابل تسویه می‌شود.",
+  response_hours: "مهلت پذیرفتن کار توسط طراح.",
+  design_review_days: "زمانی که به طراح برای بررسی گفته می‌شود.",
+  designer_min: "ضریب کمتر از این مجوز ویژه می‌خواهد.",
+  designer_max: "ضریب بیشتر از این مجوز ویژه می‌خواهد.",
+  production_min: "کمترین ضریب تولید بدون مجوز ویژه.",
+  production_max: "بیشترین ضریب تولید بدون مجوز ویژه.",
+  print_mb: "فایل بزرگ‌تر پذیرفته نمی‌شود.",
+  minimum_ppi: "فایل با وضوح کمتر مانع سفارش و انتشار است.",
+  warning_ppi: "زیر این مقدار فقط هشدار داده می‌شود.",
+  minimum_payout: "کمترین مبلغ درخواست واریز طراح.",
+  designer_fee: "بدهی ثبت‌نام طراح تازه.",
+  tax_rate: "برای محاسبهٔ مالیات.",
+  gateway_rate: "کارمزد درگاه پرداخت.",
+  stop_share_percent: "سهم بالاتر از این، توقف نظارتی را بررسی می‌کند.",
+  stop_bulk_count: "از این تعداد، خرید حجیم است.",
+  stop_multiplier: "ضریب بالاتر از این در خرید حجیم هشدار دارد.",
+  stop_days: "روزهایی که به مهلت آزاد شدن سهم اضافه می‌شود.",
+  low_stock: "موجودی برابر یا کمتر، در کارهای امروز دیده می‌شود.",
 };
 
 const weekdays = [
@@ -167,7 +202,7 @@ export default function MarketplaceSettings() {
             const problem = errors[key] ?? errors["values." + key];
             return <TextField key={key} label={labels[key] + unit} select={type} disabled={disabled}
               value={values[key] ?? ""} placeholder="خالی" error={!!problem}
-              helperText={problem?.[0] ?? "مقدار اولیه " + display(defaults[key])}
+              helperText={problem?.[0] ?? `${hints[key] ?? ""} مقدار اولیه: ${display(defaults[key])}`}
               onChange={event => change(key, type ? event.target.value : normalizeNumber(event.target.value))}>
               {type && [<MenuItem key="fixed" value="fixed">ثابت</MenuItem>, <MenuItem key="percent" value="percent">درصدی</MenuItem>]}
             </TextField>;

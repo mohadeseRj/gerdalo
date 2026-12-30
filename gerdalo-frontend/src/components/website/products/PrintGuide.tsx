@@ -1,12 +1,13 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import { useLocale, useTranslations } from 'next-intl';
 import type { RawProductPage } from '@/services/rawCatalogService';
 
 export const centimetres = (mm: number, locale: string) => (mm / 10).toLocaleString(locale, { maximumFractionDigits: 1 });
-export const formatNames = (formats: string[]) => formats.map(format => format.toUpperCase()).join('، ');
+export const formatNames = (formats: string[], locale: string) => joinList(formats.map(format => format.toUpperCase()), locale);
 
 /** File rules of one raw model; shown on its page and beside the upload (F-167). */
 export default function PrintGuide({ item, siteText }: { item: RawProductPage; siteText?: string }) {
@@ -15,7 +16,7 @@ export default function PrintGuide({ item, siteText }: { item: RawProductPage; s
   const locale = useLocale();
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
   return <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-    <Typography variant="body2">{t('formats', { formats: formatNames(item.upload.formats), size: item.upload.maxKb / 1024 })}</Typography>
+    <Typography variant="body2">{t('formats', { formats: formatNames(item.upload.formats, locale), size: item.upload.maxKb / 1024 })}</Typography>
     <Box component="ul" sx={{ m: 0, ps: 2.5, listStyleType: 'disc' }}>
       {item.areas.map(area => <Typography component="li" variant="body2" key={area.name}>
         {t('areaFile', { name: area.name, width: centimetres(area.width_mm, locale), height: centimetres(area.height_mm, locale) })}{' '}

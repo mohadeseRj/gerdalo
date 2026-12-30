@@ -14,6 +14,8 @@ import { type ReactNode } from "react";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
+import { THEME_KEY, themeMigrationScript } from "@/lib/theme-cookie";
 import { AuthProvider } from "@/contexts/AuthContext";
 
 import { fetchSiteSettings } from "@/lib/site-settings-server";
@@ -67,15 +69,19 @@ export default async function RootLayout(props: RootLayoutProps) {
   const messages = await getMessages();
   const fontVars = `${vazirmatn.variable} ${quicksand.variable} ${lora.variable}`;
   const direction = resolveDirection(locale);
+  const isDark = (await cookies()).get(THEME_KEY)?.value === "dark";
 
   return (
-    <html lang={locale} dir={direction} className={fontVars} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={direction}
+      className={isDark ? `${fontVars} dark-theme` : fontVars}
+      data-theme={isDark ? "dark" : "light"}
+      style={{ colorScheme: isDark ? "dark" : "light" }}
+      suppressHydrationWarning
+    >
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("theme");var d=s==="dark";var h=document.documentElement;h.classList.toggle("dark-theme",d);h.setAttribute("data-theme",d?"dark":"light");h.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: themeMigrationScript }} />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
@@ -85,7 +91,7 @@ export default async function RootLayout(props: RootLayoutProps) {
         <NextIntlClientProvider locale={locale} messages={messages}>
           <MuiRtlCacheProvider direction={direction}>
             <AuthProvider>
-              <RootThemeProvider direction={direction}>
+              <RootThemeProvider direction={direction} initialDark={isDark}>
                 <ConnectionNotice />
                 {children}
               </RootThemeProvider>

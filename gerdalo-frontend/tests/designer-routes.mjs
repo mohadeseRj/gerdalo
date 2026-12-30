@@ -112,8 +112,9 @@ test("public designer page uses localized slugs, formats the biography and never
   assert.match(enHtml, /You&#x27;ll see their work soon/);
   assert.doesNotMatch(enHtml, /09111112345|product-fixture-fa/);
   const disabled = await request("/designers/designer-disabled-fa/");
-  assert.equal(disabled.status, 200);
-  assert.match(await disabled.text(), /ناموجود/);
+  // F-525: a stopped designer is a 404 page that leads back to the directory.
+  assert.equal(disabled.status, 404);
+  assert.match(await disabled.text(), /دیدن طراحان دیگر/);
   const canonical = await request("/en/designers/designer-fixture-fa/");
   assert.equal(canonical.status, 308);
   assert.equal(new URL(canonical.headers.get("location"), origin).pathname, "/en/designers/designer-fixture-en/");

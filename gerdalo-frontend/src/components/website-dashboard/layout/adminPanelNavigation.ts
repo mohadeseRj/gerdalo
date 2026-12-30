@@ -34,6 +34,7 @@ const OVERVIEW_LINKS: AdminLink[] = [
     exact: true,
     permission: SIDEBAR_PERMISSIONS.dashboard,
   },
+  { href: PageUrls.WebsiteDashboard.Reports, titleKey: "sidebar.reports", icon: "article", permission: "panel.reports.view" },
   {
     href: PageUrls.WebsiteDashboard.Admins,
     titleKey: "sidebar.admins",

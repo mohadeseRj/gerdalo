@@ -1,5 +1,6 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, IconButton, LinearProgress, Stack, Typography } from '@mui/material';
 import { Close, Undo, Redo, LayersOutlined, TextFields, CloudUploadOutlined, ImageOutlined, GridView, Checkroom, Add, PanToolOutlined, Fullscreen, GridOn, DeleteOutline, Collections } from '@mui/icons-material';
@@ -530,7 +531,7 @@ function Canvas({ initial, catalog, load, upload, draft, project, owner, resume,
     </Dialog>
     {order.dialogs}
     {canPack && <PackDialog open={packing} onClose={() => setPacking(false)} variant={variant.id} stock={variant.stock} name={model.name}
-      combination={[model.colors.find(item => item.key === variant.color_key)?.label, variant.label].filter(Boolean).join('، ')}
+      combination={joinList([model.colors.find(item => item.key === variant.color_key)?.label, variant.label].filter(Boolean), locale)}
       beforeAdd={async () => !changed || !!await saved.save()} />}
     {swap && <Swap catalog={catalog} work={work} load={load} close={() => setSwap(false)} />}
     <Dialog open={help} onClose={() => setHelp(false)}>

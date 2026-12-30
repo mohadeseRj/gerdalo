@@ -32,7 +32,8 @@ export default function DesignerAdmin() {
   const { user, loading } = useAuth();
   const permissions = user?.permissions;
   const allowed = hasPermission(permissions, "designers.view");
-  const [query, setQuery] = useState({ q: initialQuery, status: "", page: 1 });
+  const initialStatus = useSearchParams().get("status") === "pending_review" ? "pending_review" : "";
+  const [query, setQuery] = useState({ q: initialQuery, status: initialStatus, page: 1 });
   const [list, setList] = useState<DesignerPage>();
   const [selected, setSelected] = useState<number>();
   const [detail, setDetail] = useState<DesignerDetail>();

@@ -1,8 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-
-export const THEME_KEY = "theme";
+import React, { createContext, useContext, useState, useCallback } from "react";
+import { THEME_KEY, themeCookie } from "@/lib/theme-cookie";
 
 type ThemeMode = "light" | "dark";
 
@@ -14,13 +13,6 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-function resolveTheme(): ThemeMode {
-  if (typeof window === "undefined") return "light";
-  const stored = localStorage.getItem(THEME_KEY);
-  if (stored === "dark" || stored === "light") return stored;
-  return "light";
-}
-
 function applyThemeToDocument(isDark: boolean) {
   if (typeof document === "undefined") return;
   const html = document.documentElement;
@@ -29,26 +21,26 @@ function applyThemeToDocument(isDark: boolean) {
   html.style.colorScheme = isDark ? "dark" : "light";
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+function rememberTheme(isDark: boolean) {
+  const mode: ThemeMode = isDark ? "dark" : "light";
+  localStorage.setItem(THEME_KEY, mode);
+  document.cookie = themeCookie(mode);
+  applyThemeToDocument(isDark);
+}
 
-  useEffect(() => {
-    const isDark = resolveTheme() === "dark";
-    setIsDarkMode(isDark);
-    applyThemeToDocument(isDark);
-  }, []);
+/** The server reads the theme cookie and draws the page with it, so the first paint already matches. */
+export function ThemeProvider({ children, initialDark }: { children: React.ReactNode; initialDark: boolean }) {
+  const [isDarkMode, setIsDarkMode] = useState(initialDark);
 
   const setDarkMode = useCallback((value: boolean) => {
     setIsDarkMode(value);
-    localStorage.setItem(THEME_KEY, value ? "dark" : "light");
-    applyThemeToDocument(value);
+    rememberTheme(value);
   }, []);
 
   const toggleDarkMode = useCallback(() => {
     setIsDarkMode((prev) => {
       const next = !prev;
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-      applyThemeToDocument(next);
+      rememberTheme(next);
       return next;
     });
   }, []);

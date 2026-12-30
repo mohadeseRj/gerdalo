@@ -1,5 +1,6 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import {
   Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, Radio, RadioGroup,
   Stack, TextField, Typography,
@@ -89,7 +90,7 @@ export default function PackDialog({ open, onClose, variant, stock, name, combin
     <DialogTitle id="pack-title">{t('title')}</DialogTitle>
     <DialogContent>
       <Stack gap={2}>
-        <Typography variant="body2" color="text.secondary">{[name, combination].filter(Boolean).join('، ')}</Typography>
+        <Typography variant="body2" color="text.secondary">{joinList([name, combination].filter(Boolean), locale)}</Typography>
         <Typography variant="body2">{t('how')}</Typography>
         {failed && <Alert severity="error" action={<Button onClick={reload}>{t('retry')}</Button>}>{t('loadError')}</Alert>}
         {!offers ? !failed && <LinearProgress aria-label={t('loading')} />

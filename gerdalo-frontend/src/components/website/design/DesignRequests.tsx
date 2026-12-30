@@ -1,5 +1,6 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import { Alert, Box, Button, Chip, Pagination, Paper, Stack, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -68,7 +69,7 @@ export default function DesignRequests() {
                         order={request.id} line={item.line} page={page.page} alt={orders('preview', { name: page.name })} size={92} />))}
                     </Stack>}
                     <Typography variant="body2" color="text.secondary">
-                      {[request.packs.join('، '), format.date(request.created_at), format.money(request.total)].filter(Boolean).join(' · ')}
+                      {[joinList(request.packs, format.locale), format.date(request.created_at), format.money(request.total)].filter(Boolean).join(' · ')}
                     </Typography>
                     <DesignStep order={request.id} design={request.design} onSaved={() => setRetry(value => value + 1)} />
                     <Button component={Link} href={`/account/orders/${request.id}`} size="small" variant="outlined" sx={{ alignSelf: 'flex-start' }}>{orders('details')}</Button>

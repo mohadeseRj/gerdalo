@@ -1,5 +1,6 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import {
   Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, Paper, Snackbar, Stack, Typography,
 } from '@mui/material';
@@ -92,7 +93,7 @@ export default function CartView() {
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {cart.reservation && !!lines.length && <Alert severity="info">{t('reserved', { time: clock(Date.parse(cart.reservation.expires_at) - now, locale) })}</Alert>}
       {ended.length > 0 && <Alert severity="warning" action={<Button disabled={busy} onClick={() => void act(() => cartService.restore(locale))}>{t('addAllAgain')}</Button>}>
-        {t('reservationEnded', { names: ended.map(line => line.name).join('، ') })}
+        {t('reservationEnded', { names: joinList(ended.map(line => line.name), locale) })}
       </Alert>}
       {expired.map(line => <Alert key={line.id} severity="warning" onClose={() => void act(() => cartService.dismiss(locale, line.id))} closeText={t('dismiss')}
         action={<Stack direction="row">
@@ -118,7 +119,7 @@ export default function CartView() {
               <Link href={lineHref(line)} prefetch={false} aria-label={line.name}><LineImage line={line} /></Link>
               <Stack gap={0.5} sx={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
                 <Link href={lineHref(line)} prefetch={false} style={{ fontWeight: 800 }}>{line.name}</Link>
-                {lineOptions(line) && <Typography variant="body2" color="text.secondary">{lineOptions(line)}</Typography>}
+                {lineOptions(line, locale) && <Typography variant="body2" color="text.secondary">{lineOptions(line, locale)}</Typography>}
                 {line.kind === 'design' && <Stack direction="row" flexWrap="wrap" gap={1}>
                   <Button size="small" variant="text" onClick={() => setViewing(line)}>{t('viewDesign')}</Button>
                   <Button size="small" variant="text" component={Link} href={'/editor/?project=' + line.project_id + '&line=' + line.id}>{t('editDesign')}</Button>

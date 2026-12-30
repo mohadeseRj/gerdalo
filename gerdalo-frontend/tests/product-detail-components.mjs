@@ -1,6 +1,7 @@
 // Browser component tests against the actual local app and catalog; no API mocks.
 // Start Chrome headless with a dedicated profile and --remote-debugging-port=9223.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 const origin = process.env.PRODUCTS_TEST_ORIGIN ?? 'http://localhost:3100';
 const tab=await(await fetch('http://localhost:9223/json/new?about:blank',{method:'PUT'})).json();
 const ws=new WebSocket(tab.webSocketDebuggerUrl);
@@ -29,6 +30,8 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   const pressed=key=>`${button(key)}?.getAttribute('aria-pressed')==='true'`;
   const hydrated=`Object.keys(${button('m')}??{}).some(key=>key.startsWith('__reactProps'))`;
   const aside='document.querySelector("aside").textContent';
+  const words=JSON.parse(readFileSync(new URL(`../src/dictionaries/${locale}/common.json`,import.meta.url),'utf8')).shoppingCart;
+  const addButton=`[...document.querySelectorAll('aside button')].find(b=>b.textContent.trim()===${JSON.stringify(words.add)})`;
   const open=async query=>{ await send('Page.navigate',{url:address+query}); await until(hydrated); };
   await open('');
   assert.equal(await evaluate(`document.title.includes(${JSON.stringify(title)})`),true);
@@ -43,7 +46,7 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
     assert.equal(await evaluate(`${button(key)}.getAttribute('aria-label').includes(${JSON.stringify(unavailable)})`),sold);
     assert.equal(await evaluate(`getComputedStyle(${button(key)}).textDecorationLine`),sold?'line-through':'none');
   }
-  assert.equal(await evaluate('document.querySelector("aside button[aria-describedby=cart-coming-soon]").disabled'),true);
+  assert.equal(await evaluate(`${addButton}?.disabled`),false,'A purchasable combination can be added');
   const firstPrice=await evaluate('document.querySelector("aside p.MuiTypography-h5").textContent');
   await evaluate(`${button('l')}.click()`);
   await until(pressed('l'));
@@ -52,7 +55,13 @@ for (const [locale,width] of [['en',1440],['fa',375]]) {
   await until(`${aside}.includes(${JSON.stringify(locale==='en'?'Only 3 left':'فقط ۳ عدد مانده')})`);
   await evaluate(`${button('xl')}.click()`);
   await until(`${aside}.includes(${JSON.stringify(locale==='en'?'Notify me':'خبرم کن')})`);
-  assert.equal(await evaluate('!!document.querySelector("aside button[aria-describedby=cart-coming-soon]")'),false);
+  assert.equal(await evaluate(`Boolean(${addButton})`),false,'A sold out combination has no add button');
+  // F-138: adding turns the button into the quantity control of that combination.
+  await evaluate(`${button('m')}.click()`);
+  await until(`${addButton} && !${addButton}.disabled`);
+  await evaluate(`${addButton}.click()`);
+  await until(`${aside}.includes(${JSON.stringify(words.inCart)}) && !${addButton}`);
+  assert.ok(await evaluate('Boolean(document.querySelector(\'aside a[href$="/cart/"]\'))'));
   await open('?color=blue&size=l');
   assert.equal(await evaluate(pressed('l')),true,'The shared address opens its combination');
   await open('?color=nothing&size=none');

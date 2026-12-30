@@ -25,7 +25,7 @@ $app->make(RolesAndPermissionsSeeder::class)->run();
 DB::transaction(function () {
     $admin = User::create([
         'email' => 'home-browser@example.test', 'password' => bcrypt('LocalFixtureTest2026!'),
-        'first_name' => 'Home', 'last_name' => 'Editor', 'type' => User::TYPE_ADMIN, 'is_active' => true,
+        'first_name' => 'Home', 'last_name' => 'Editor', 'type' => User::TYPE_ADMIN, 'is_active' => true, 'phone' => '09120000002',
     ]);
     $admin->markEmailAsVerified();
     $admin->assignRole('content-editor');

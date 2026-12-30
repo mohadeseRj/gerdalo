@@ -23,20 +23,23 @@ app(RolesAndPermissionsSeeder::class)->run();
 DB::transaction(function () {
     $password = Hash::make('Designer-fixture-123');
     $admin = User::create([
-        'email' => 'designer-test-admin@example.test', 'password' => $password, 'type' => User::TYPE_ADMIN,
+        'email' => 'designer-test-admin@example.test', 'password' => $password, 'type' => User::TYPE_ADMIN, 'phone' => '09120000001',
         'first_name' => 'Fixture', 'last_name' => 'Admin', 'is_active' => true,
     ]);
     $admin->markEmailAsVerified();
     $admin->assignRole('super-admin');
 
-    User::create([
+    $buyer = User::create([
         'email' => 'designer-test-buyer@example.test', 'password' => $password, 'type' => User::TYPE_CUSTOMER,
-        'first_name' => 'Fixture', 'last_name' => 'Buyer', 'is_active' => true,
+        'first_name' => 'Fixture', 'last_name' => 'Buyer', 'is_active' => true, 'phone' => '09111112340',
     ]);
+
+    // The studio opens only for a verified email (or a phone-only account).
+    $buyer->markEmailAsVerified();
 
     $workflow = User::create([
         'email' => 'designer-test-workflow@example.test', 'password' => $password, 'type' => User::TYPE_DESIGNER,
-        'first_name' => 'Fixture', 'last_name' => 'Workflow', 'is_active' => true,
+        'first_name' => 'Fixture', 'last_name' => 'Workflow', 'is_active' => true, 'phone' => '09111112341',
     ]);
     $workflow->forceFill(['designer_status' => DesignerAccess::APPROVED, 'email_verified_at' => now()])->save();
     $workflow->assignRole('designer');
@@ -45,6 +48,12 @@ DB::transaction(function () {
     $model = DB::table('product_models')->insertGetId([
         'category_id' => $category, 'name' => 'Browser mug model', 'slug' => 'browser-raw-mug', 'product_type' => 'mug',
     ]);
+    // Published price table: 50,000 production plus 4,000 design at factor 1.
+    DB::table('product_models')->where('id', $model)->update(['price_ready' => true, 'price_revision' => 1]);
+    DB::table('catalog_price_versions')->insert(['model_id' => $model, 'revision' => 1, 'editor' => 'fixture', 'created_at' => now(), 'rates' => json_encode([
+        'production' => [['from' => 1, 'amount' => 50000]], 'design' => [['from' => 1, 'amount' => 4000]], 'platform' => [['from' => 1, 'amount' => 0]],
+        'packaging' => [['from' => 1, 'amount' => 0]], 'rate' => 0, 'factor' => 100, 'include_print' => false, 'additions' => [],
+    ])]);
     DB::table('catalog_variants')->insert(['product_model_id' => $model, 'sku' => 'BROWSER-MUG', 'price_toman' => 50000, 'stock' => 7]);
     DB::table('designer_product_types')->insert([
         'product_type' => 'mug', 'min_width' => 80, 'min_height' => 80, 'max_pixels' => 50000,
@@ -55,7 +64,7 @@ DB::transaction(function () {
         $profile = User::create([
             'email' => "designer-test-$code@example.test", 'password' => $password, 'type' => User::TYPE_DESIGNER,
             'first_name' => 'طراح', 'last_name' => 'آزمایشی', 'is_active' => true,
-            'phone' => $code === 'fixture' ? '09111112345' : null,
+            'phone' => ['fixture' => '09111112345', 'pending' => '09111112342'][$code] ?? null,
         ]);
         $profile->forceFill(['designer_status' => $status, 'email_verified_at' => now()])->save();
         $profile->assignRole('designer');

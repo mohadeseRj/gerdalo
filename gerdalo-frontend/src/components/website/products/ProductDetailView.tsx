@@ -1,5 +1,6 @@
 "use client";
 
+import { joinList } from '@/lib/joinList';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import {
   Alert, Box, Breadcrumbs, Button, Chip, GlobalStyles, IconButton, Paper, Snackbar, Stack,
@@ -50,7 +51,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
   const models = [...new Set(variants.flatMap(item => (item.model ? [item.model] : [])))];
   const color = colors.find(item => item.key === variant?.color);
   const size = sizes.find(item => item.key === variant?.size);
-  const combination = [color?.label, size?.label, variant?.model].filter(Boolean).join('، ');
+  const combination = joinList([color?.label, size?.label, variant?.model].filter(Boolean), locale);
   // A buyer who holds the last pieces keeps their quantity control instead of "sold out".
   const inCart = useCartLine(product.id, variant?.id);
   const soldOut = !inCart && (!variant || !variant.is_active || variant.stock <= 0);
@@ -195,7 +196,7 @@ export default function ProductDetailView({ product, extras, content, choice }: 
           </>}
           {extras.preparation_days !== null && <Typography variant="body2">{t('ready', { days: extras.preparation_days })}</Typography>}
           {content.shipping.length > 0 && <Box>
-            <Typography variant="body2">{t('shipping')}: {content.shipping.join('، ')}</Typography>
+            <Typography variant="body2">{t('shipping')}: {joinList(content.shipping, locale)}</Typography>
             <Typography variant="caption" color="text.secondary">{t('shippingNote')}</Typography>
           </Box>}
         </Stack>

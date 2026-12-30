@@ -71,7 +71,7 @@ final class MarketplaceSettingsController extends Controller
             'collection_limit' => 'required|integer|between:1,1000',
         ];
         // Also set from the collections screen; a form that does not know it keeps the default.
-        $values += ['collection_limit' => MarketplaceSettings::read()['values']['collection_limit']];
+        $values += array_intersect_key(MarketplaceSettings::read()['values'], ['collection_limit' => 0, 'low_stock' => 0]);
         foreach (MarketplaceSettings::DEFAULTS as $field => $default) {
             if (str_starts_with($field, 'otp_') && !array_key_exists($field, $values)) {
                 $values[$field] = $default;

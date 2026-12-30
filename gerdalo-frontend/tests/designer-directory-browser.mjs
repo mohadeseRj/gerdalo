@@ -111,7 +111,10 @@ try {
   assert.equal(await evaluate(`${grid}.querySelectorAll('li > a').length`), 24);
   assert.equal(await evaluate(`${grid}.querySelector('h2').textContent`), "Directory sample 26");
   assert.equal(await evaluate(`${grid}.querySelector('li > a').getAttribute('aria-label')`), "View the profile of Directory sample 26");
-  assert.equal(await evaluate(`${grid}.querySelector('li').textContent.includes('Public sample bio.')`), true);
+  // F-431: the card carries the name, design count and three sample places, not the biography.
+  assert.ok(await evaluate(`/\\d+ (ready )?designs?/i.test(${grid}.querySelector('li').textContent)`));
+  assert.equal(await evaluate(`${grid}.querySelector('li > a > div:last-child').children.length`), 3);
+  assert.equal(await evaluate(`${grid}.querySelector('li').textContent.includes('Public sample bio.')`), false);
   assert.equal(await evaluate(`Boolean(${grid}.querySelector('li strong'))`), false);
   assert.equal(await evaluate('document.querySelector(\'[role="status"][aria-live="polite"][aria-atomic="true"]\').textContent'), "26 designers");
   assert.equal(await evaluate(columns), 3);
@@ -135,7 +138,7 @@ try {
   await until(`${currentParams("q")} === "Directory sample 02" && ${grid}?.children.length === 1`);
   assert.deepEqual([...new Set(calls.slice(start))], ["Directory sample 02"]);
   await type(["Directory no result"]);
-  await until(contains("No designers match this search."));
+  await until(contains("No designer matches these choices"));
   await type(["Directory sample 01"]);
   await until(contains("The designer directory could not be loaded."));
   await evaluate('[...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Try again").click()');
@@ -153,7 +156,8 @@ try {
   assert.equal(await evaluate('document.documentElement.dir'), "rtl");
   await until(`${columns} === 1`);
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
-  assert.ok(await evaluate('!!document.querySelector(\'main a[href="/account/"]\')'));
+  // F-026: a guest is sent to sign in first and returns to the designer request form.
+  assert.ok(await evaluate('!!document.querySelector(\'main a[href="/login/?next=%2Fdesigner-request%2F%3Fform%3D1"]\')'));
   await open("/en/designers/");
   assert.equal(await evaluate('document.documentElement.dir'), "ltr");
   await send("Emulation.setDeviceMetricsOverride", { width: 820, height: 900, deviceScaleFactor: 1, mobile: false });

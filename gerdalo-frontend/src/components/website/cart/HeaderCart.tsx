@@ -48,7 +48,7 @@ export default function HeaderCart({ sx }: { sx?: SxProps<Theme> }) {
                 <LineImage line={line} size={56} />
                 <Stack sx={{ minWidth: 0 }}>
                   <Typography variant="body2" fontWeight={700} noWrap>{line.name}</Typography>
-                  <Typography variant="caption" color="text.secondary" noWrap>{lineOptions(line)} × {formatProductPrice(line.quantity, locale)}</Typography>
+                  <Typography variant="caption" color="text.secondary" noWrap>{lineOptions(line, locale)} × {formatProductPrice(line.quantity, locale)}</Typography>
                   <Typography variant="caption">{line.total === undefined ? t(line.problem ?? 'sold_out') : money(line.total)}</Typography>
                 </Stack>
               </Stack>)}

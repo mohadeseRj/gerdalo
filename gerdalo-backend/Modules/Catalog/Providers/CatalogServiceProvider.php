@@ -195,6 +195,15 @@ class CatalogServiceProvider extends ServiceProvider
                 Route::get('gateways', 'gateways')->middleware('permission:settings.view');
                 Route::put('gateways', 'saveGateways')->middleware(['permission:settings.view', 'permission:settings.update']);
             });
+        $reports = \Modules\Catalog\Http\Controllers\ReportPanelController::class;
+        Route::middleware([...$admin, 'permission:dashboard.view'])->get('api/v1/admin/dashboard', [$reports, 'dashboard']);
+        // The controller also keeps the money report to finance and the general manager (F-424).
+        Route::middleware([...$admin, 'permission:panel.reports.view'])->prefix('api/v1/admin/reports')->controller($reports)->group(function () {
+            Route::get('', 'kinds');
+            Route::get('{kind}', 'show')->whereIn('kind', ['sales', 'finance', 'designers', 'operations']);
+            Route::get('{kind}/export', 'export')->whereIn('kind', ['sales', 'finance', 'designers', 'operations'])
+                ->middleware('permission:panel.reports.export');
+        });
         Route::middleware([...$admin, 'permission:settings.view'])->prefix('api/v1/admin/language-settings')
             ->controller(\Modules\Catalog\Http\Controllers\LanguageSettingsController::class)->group(function () {
                 Route::get('', 'show');

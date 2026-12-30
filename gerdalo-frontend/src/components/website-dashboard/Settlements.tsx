@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Tab, TableCell, TableRow, Tabs, TextField, Typography,
 } from "@mui/material";
@@ -52,7 +53,8 @@ const failure = (error: unknown) => {
 };
 
 export default function Settlements() {
-  const [tab, setTab] = useState<TabKey>("payouts");
+  const asked = useSearchParams().get("tab");
+  const [tab, setTab] = useState<TabKey>(() => tabs.find(([key]) => key === asked)?.[0] ?? "payouts");
   const [status, setStatus] = useState("open");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);

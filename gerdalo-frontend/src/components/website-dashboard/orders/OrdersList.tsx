@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack,
   TableCell, TableRow, TextField, Typography,
@@ -34,7 +35,11 @@ const BULK = [
 ];
 
 export default function OrdersList() {
-  const [filters, setFilters] = useState(EMPTY);
+  // The dashboard opens the list already filtered.
+  const asked = useSearchParams();
+  const [filters, setFilters] = useState(() => ({
+    ...EMPTY, status: statuses[asked.get("status") ?? ""] ? asked.get("status")! : "", follow_up: asked.get("follow_up") === "1",
+  }));
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<unknown>();

@@ -9,7 +9,7 @@ const cdp = new URL(process.env.DESIGNER_TEST_CDP ?? "http://127.0.0.1:9228");
 for (const url of [origin, api, cdp]) assert.ok(["localhost", "127.0.0.1"].includes(url.hostname));
 const words = JSON.parse(await readFile(new URL("../src/dictionaries/fa/designer.json", import.meta.url), "utf8"));
 const common = JSON.parse(await readFile(new URL("../src/dictionaries/fa/common.json", import.meta.url), "utf8"));
-const profileWords = common.marketplaceProfile;
+const seller = common.seller;
 const password = "Designer-fixture-123";
 const tab = await (await fetch(new URL("/json/new?about:blank", cdp), { method: "PUT" })).json();
 const socket = new WebSocket(tab.webSocketDebuggerUrl);
@@ -67,29 +67,72 @@ function setValue(css, value) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
 }
-async function signInWith(email, secret, destination) {
-  await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
-  const params = new URLSearchParams({ redirect: destination });
-  await send("Page.navigate", { url: new URL(`/authentication/sign-in/?${params}`, origin).href });
-  await until(hydrated('input[name="identifier"]'));
-  await setInput("identifier", email);
-  await setInput("password", secret);
+// Accounts sign in with a mobile number and the local demo code (SMS_DEMO_CODE).
+const phones = { buyer: "09111112340", workflow: "09111112341", pending: "09111112342", fixture: "09111112345" };
+const otp = process.env.DESIGNER_TEST_OTP ?? "123456";
+const sessions = new Map();
+const useToken = token => evaluate(`localStorage.removeItem('auth_user'); localStorage.setItem('auth_token', ${quote(token)});
+  document.cookie = ${quote(`auth_token=${token}; path=/; SameSite=Lax`)}`);
+const clearSession = () => send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
+async function requestCode(account, destination) {
+  await clearSession();
+  await evaluate("location.origin !== 'null' && sessionStorage.clear()");
+  await send("Page.navigate", { url: new URL(`/login/?${new URLSearchParams({ next: destination })}`, origin).href });
+  await until(`location.pathname === '/login/' && ${hydrated('input[name="phone"]')}`);
+  await setInput("phone", phones[account]);
+  await until(`!${selector('form button[type="submit"]')}.disabled`);
   await click(selector('form button[type="submit"]'));
+  // The field stays disabled while the code is being sent.
+  await until(`${selector('input[name="otp"]')} && !${selector('input[name="otp"]')}.disabled`);
 }
-
-
-function signIn(account, secret = password, destination = "/studio/") {
-  return signInWith(`designer-test-${account}@example.test`, secret, destination);
+async function signIn(account, destination = "/studio/") {
+  if (!sessions.has(account)) {
+    await requestCode(account, destination);
+    await setInput("otp", otp);
+    await until("localStorage.getItem('auth_token') && location.pathname !== '/login/'");
+    sessions.set(account, await evaluate("localStorage.getItem('auth_token')"));
+  } else {
+    await clearSession();
+    await useToken(sessions.get(account));
+  }
+  await send("Page.navigate", { url: new URL(destination, origin).href });
+  await until(`location.pathname === ${quote(destination.split("?")[0])}`);
 }
 async function adminSession() {
-  const response = await fetch(new URL("fa/v1/auth/login", api), {
+  const response = await fetch(new URL("fa/v1/auth/panel/login", api), {
     method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ email: "designer-test-admin@example.test", password }),
+    body: JSON.stringify({ phone: "09120000001", password }),
   });
   assert.equal(response.status, 200);
   const { data } = await response.json();
-  await evaluate(`localStorage.removeItem('auth_user'); localStorage.setItem('auth_token', ${quote(data.access_token)});
-    document.cookie = ${quote(`auth_token=${data.access_token}; path=/; SameSite=Lax`)}`);
+  await useToken(data.access_token);
+}
+
+// The six-step seller form is covered by SellerRequestTest; this sends a complete one through the same API.
+async function submitApplication(token) {
+  const headers = { Authorization: "Bearer " + token, Accept: "application/json" };
+  const call = async (path, options = {}) => {
+    const response = await fetch(new URL("fa/v1/account/" + path, api), { ...options, headers: { ...headers, ...options.headers } });
+    assert.ok(response.ok, path + " returned " + response.status + ": " + (response.ok ? "" : await response.text()));
+    return response.json();
+  };
+  const png = await evaluate(`(() => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = 50; return canvas.toDataURL('image/png').split(',')[1]; })()`);
+  const file = await call("seller-application/files", { method: "POST",
+    headers: { "Content-Type": "application/octet-stream", "X-File-Kind": "identity" }, body: Buffer.from(png, "base64") });
+  const province = (await call("address-locations")).data[0];
+  const digits = "0000000000000000000001";
+  const check = 98 - Number(BigInt(digits.slice(-8) + "182700") % 97n);
+  const birth = new Date();
+  birth.setFullYear(birth.getFullYear() - 20);
+  await call("seller-application/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+    revision: 0, step: 1, fields: {
+      first_name: "Fixture", last_name: "Buyer", national_id: "1234567891", birth_date: birth.toISOString().slice(0, 10), document: "card",
+      identity_file: file.id, iban: "IR" + String(check).padStart(2, "0") + digits, card: "1234567890123456", holder: "Fixture Buyer",
+      province_id: province.id, city_id: province.cities[0].id, postal_code: "1234567890", address_line: "نشانی آزمایشی برای بررسی",
+      artist: "طرح آبی", experience: "beginner", specialties: ["logo"], terms_version: 1,
+      accept_terms: true, accept_accuracy: true, accept_rights: true,
+    },
+  }) });
 }
 
 async function chooseOption(id, label) {
@@ -147,12 +190,17 @@ async function productWorkflow() {
   await click(next);
   await click(selector("fieldset input[type=checkbox]"));
   await click(next);
-  await setValue("#designer-product-share", "4000");
+  const factor = selector('input[type="range"]');
   await until(contains("۵۴٬۰۰۰"));
+  await evaluate(`${factor}.focus()`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  const chosen = await evaluate(`${factor}.value`);
+  assert.notEqual(chosen, "100");
   await click(previous);
   assert.equal(await evaluate(`${selector("fieldset input[type=checkbox]")}.checked`), true);
   await click(next);
-  assert.equal(await evaluate(`${selector("#designer-product-share")}.value`), "4000");
+  assert.equal(await evaluate(`${factor}.value`), chosen);
   await click(next);
   await click(next);
   await click(button(words.sendToReview));
@@ -196,7 +244,7 @@ async function productWorkflow() {
   await until(remove);
   const productId = await evaluate(`(${productRow}).querySelector('a').pathname.split('/').filter(Boolean).at(-1)`);
   await click(remove);
-  await until(`${dialog}?.innerText.includes(${quote(words.deleteProductConfirm)})`);
+  await until(`${dialog}?.innerText.includes(${quote(common.catalogDeletion.product.replace("{name}", title))})`);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await until(`!${dialog}`);
   assert.equal(await evaluate(contains(title)), true);
@@ -367,59 +415,64 @@ async function designerComponents() {
   await send("Storage.clearDataForOrigin", { origin: origin.origin, storageTypes: "cookies,local_storage" });
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 
-  await signIn("buyer", password, "/account/");
-  await until(`location.pathname === '/account/' && ${contains(profileWords.levelOne)}`);
-  await click(button(profileWords.apply));
-  await until(hydrated('textarea[name="experience"]'));
-  await setValue('textarea[name="experience"]', "Textile illustration");
-  await setValue('textarea[name="plans"]', "Original patterns");
-  await click(button(profileWords.send));
-  await until(contains(profileWords.pending_review));
-  console.log("PASS level-one sign-in, application modal and profile notification");
+  await signIn("buyer", "/designer-request/?form=1");
+  await until(contains(seller.step1));
+  await submitApplication(sessions.get("buyer"));
+  await signIn("buyer", "/designer-request/?form=1");
+  await until(contains(seller.pending_review));
+  assert.equal(await evaluate(contains("common.seller.")), false, "No untranslated key");
+  console.log("PASS one-time-code sign-in, complete application and pending state");
 
   const applicationDialog = selector('[role="dialog"]');
-  const openApplicationInAdmin = async (answer) => {
+  const openApplicationInAdmin = async () => {
     await adminSession();
-    await open("/grdl-pnl/designers/", selector("tbody tr"));
-    await setInput("q", "designer-test-buyer@example.test");
+    await open("/grdl-pnl/designers/", `${selector("tbody tr")} && ${hydrated("#designer-search")}`);
+    await setInput("q", "Buyer");
     await click(button(words.searchButton));
     await until("document.querySelectorAll('tbody tr').length === 1");
     await click(selector("tbody button"));
-    await until(`${applicationDialog}?.innerText.includes(${quote(answer)})`);
+    await until(`${applicationDialog}?.innerText.includes(${quote("طرح آبی")})`);
   };
   const reviewNote = "Please include your portfolio.";
-  await openApplicationInAdmin("Original patterns");
+  await openApplicationInAdmin();
   await click(button(words.actions.reject, applicationDialog));
   await until(hydrated("#designer-reason"));
   await setValue("#designer-reason", reviewNote);
   await click(`${applicationDialog}.querySelector('button[type="submit"]')`);
-  await until(contains(words.saved));
-  await signIn("buyer", password, "/account/");
+  // The next queued application opens by itself; otherwise the dialog reports the save.
+  const decided = `${contains(words.saved)} || !${applicationDialog}?.innerText.includes(${quote("طرح آبی")})`;
+  await until(decided);
+  await signIn("buyer", "/designer-request/?form=1");
   await until(contains(reviewNote));
-  await click(button(profileWords.resubmit));
-  await until(hydrated('input[name="portfolio"]'));
-  assert.equal(await evaluate(`${selector('textarea[name="experience"]')}.value`), "Textile illustration");
-  await setInput("portfolio", "https://example.test/portfolio");
-  await click(button(profileWords.send));
-  await until(contains(profileWords.pending_review));
-  await openApplicationInAdmin("https://example.test/portfolio");
+  const step = number => `[...document.querySelectorAll('#form button')].find(item => item.textContent.includes(${quote(seller["step" + number])}))`;
+  await until(`${step(6)} && !${step(6)}.disabled`);
+  await click(step(6));
+  await until(selector("#accept_terms input"));
+  for (const id of ["accept_terms", "accept_rights", "accept_accuracy"]) {
+    if (!await evaluate(`${selector(`#${id} input`)}.checked`)) await click(selector(`#${id} input`));
+  }
+  await click(button(seller.review));
+  await until(button(seller.submit));
+  await click(button(seller.submit));
+  await until(contains(seller.pending_review));
+  await openApplicationInAdmin();
   await click(button(words.actions.approve, applicationDialog));
-  await until(contains(words.saved));
-  await signIn("buyer", password, "/account/");
-  await until(contains(profileWords.levelTwo));
-  assert.ok(await evaluate(`Boolean(document.querySelector('main a[href="/studio/"]'))`));
-  console.log("PASS admin rejection, private reason, corrected application and level-two approval");
+  await until(decided);
+  await signIn("buyer", "/account/");
+  await until(selector('a[href="/studio/"]'));
+  console.log("PASS admin rejection, private reason, resubmitted application and approval");
 
-  await signIn("pending", "Invalid-123", "/account/");
-  await until(selector('[role="alert"]'));
+  await requestCode("pending", "/account/");
+  await setInput("otp", "000000");
+  await until(selector('input[name="otp"][aria-invalid="true"]'));
   assert.equal(await evaluate("Boolean(localStorage.getItem('auth_token'))"), false);
-  await signIn("pending", password, "/account/");
-  await until(contains(profileWords.pending_review));
-  assert.equal(await evaluate("Boolean(localStorage.getItem('auth_token'))"), true);
-  console.log("PASS login errors and level-one access while the application is pending");
+  await setInput("otp", otp);
+  await until("localStorage.getItem('auth_token') && location.pathname === '/account/'");
+  console.log("PASS wrong code is refused and a pending designer keeps buyer access");
 
   await signIn("fixture");
-  await until(`location.pathname === '/studio/' && ${contains(words.counts.total)}`);
+  const studioWords = JSON.parse(await readFile(new URL("../src/dictionaries/fa/studio.json", import.meta.url), "utf8"));
+  await until(`location.pathname === '/studio/' && ${contains(studioWords.dashboard)} && ${selector('main h1')}`);
   await open("/studio/terms/", `${selector('input[type="checkbox"]')} || ${contains(words.accepted)}`);
   if (await evaluate(`Boolean(${selector('input[type="checkbox"]')})`)) {
     await until(hydrated('input[type="checkbox"]'));

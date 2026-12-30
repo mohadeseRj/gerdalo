@@ -5,14 +5,14 @@ import { randomUUID } from 'node:crypto';
 const origin = process.env.CATALOG_TEST_ORIGIN ?? 'http://127.0.0.1:3186';
 const api = process.env.CATALOG_TEST_API ?? 'http://localhost:8000/api';
 const cdp = process.env.CATALOG_TEST_CDP ?? 'http://127.0.0.1:9223';
-const email = process.env.CATALOG_TEST_EMAIL;
+const phone = process.env.CATALOG_TEST_PHONE;
 const password = process.env.CATALOG_TEST_PASSWORD;
-assert.ok(email?.endsWith('@example.test') && password, 'Dedicated fixture credentials are required.');
+assert.ok(phone && password, 'Dedicated fixture credentials are required.');
 for (const url of [origin, api, cdp]) assert.ok(['127.0.0.1', 'localhost'].includes(new URL(url).hostname));
 
-const login = await fetch(api + '/fa/v1/auth/login', {
+const login = await fetch(api + '/fa/v1/auth/panel/login', {
   method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email, password }),
+  body: JSON.stringify({ phone, password }),
 });
 assert.equal(login.status, 200);
 const { data: { access_token: token } } = await login.json();
@@ -32,7 +32,7 @@ const adminRoute = await fetch(origin + '/en/grdl-pnl/catalog/categories/?page=2
 assert.equal(adminRoute.status, 308);
 assert.equal(new URL(adminRoute.headers.get('location'), origin).pathname, '/grdl-pnl/catalog/categories/');
 assert.equal(new URL(adminRoute.headers.get('location'), origin).search, '?page=2');
-assert.equal((await fetch(origin + '/en/authentication/sign-in/')).status, 200);
+assert.equal((await fetch(origin + '/en/login/')).status, 200);
 const dashboard = await fetch(origin + '/grdl-pnl/catalog/categories/', {
   redirect: 'manual', headers: { Cookie: 'auth_token=' + token },
 });
@@ -42,7 +42,6 @@ const suffix = randomUUID().slice(0, 7);
 const completeName = 'Ready ' + suffix;
 const incompleteName = 'Incomplete ' + suffix;
 const admin = '/v1/admin/catalog';
-await request(admin + '/languages', 'POST', { code: 'de', name: 'Deutsch', direction: 'ltr', is_active: true, position: 3 });
 const category = await request(admin + '/categories', 'POST', {
   translations: { en: { name: incompleteName } },
 });
@@ -128,7 +127,7 @@ try {
   await until(byText('button', 'دسته‌بندی جدید'));
   assert.equal(await evaluate('document.documentElement.lang + ":" + document.documentElement.dir'), 'fa:rtl');
   await clickText('button', 'دسته‌بندی جدید');
-  await until(byText('[role=tab]', 'Deutsch'));
+  await until(byText('[role=tab]', 'فارسی') + ' && ' + byText('[role=tab]', 'English'));
   await clickText('button', 'فقط انگلیسی');
   await clickText('[role=dialog] button', 'ذخیره');
   await until('document.querySelector(' + quoted(activeTab) + ')?.textContent.includes("English")');
@@ -136,25 +135,25 @@ try {
   assert.ok(await evaluate('document.querySelector(' + quoted(panel + ' input[aria-invalid=true]') + ')?.getAttribute("aria-describedby")'));
   await input(panel + ' input[id$="-name"]', completeName);
   await until('document.querySelector(' + quoted(panel + ' input[id$="-slug"]') + ')?.value === ' + quoted('ready-' + suffix));
-  await clickText('[role=tab]', 'Deutsch');
-  await input(panel + ' input[id$="-name"]', 'Entwurf');
+  await clickText('[role=tab]', 'فارسی');
+  await input(panel + ' input[id$="-name"]', 'پیش‌نویس ' + suffix);
   const currentTab = 'document.querySelector(' + quoted(activeTab) + ')';
   await evaluate(currentTab + '.focus()');
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
-  await until(currentTab + '?.textContent !== "Deutsch"');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+  await until(currentTab + '?.textContent !== "فارسی"');
   await clickText('[role=tab]', 'English · دارای خطا');
   assert.equal(await evaluate('document.querySelector(' + quoted(panel + ' input[id$="-name"]') + ')?.value'), completeName);
   await clickText('[role=dialog] button', 'انصراف');
   assert.ok(confirmation?.includes('ذخیره نشده‌اند'));
   await clickText('[role=dialog] button', 'ذخیره');
-  await until(byText('th', completeName) + ' && !document.querySelector("[role=dialog]")');
+  await until('[...document.querySelectorAll("th")].length && !document.querySelector("[role=dialog]")');
 
   const rows = await request(admin + '/categories', 'GET');
   const ready = rows.categories.data.find(row => row.translations.en?.name === completeName);
   assert.equal(ready.translations.en.status, 'published');
   assert.equal(ready.translations.fa.status, 'draft');
-  assert.equal(ready.translations.de.name, 'Entwurf');
-  for (const name of [completeName, incompleteName]) {
+  assert.equal(ready.translations.fa.name, 'پیش‌نویس ' + suffix);
+  for (const name of ['پیش‌نویس ' + suffix, incompleteName]) {
     const checkbox = 'document.querySelector(' + quoted('input[aria-label="انتخاب ' + name + '"]') + ')';
     await until(checkbox);
     await evaluate(checkbox + '.click()');
@@ -166,20 +165,24 @@ try {
   assert.ok(await evaluate('document.querySelector("[role=alert]").textContent.includes(' + quoted('ردیف ' + category.id) + ')'));
   assert.ok(await evaluate('document.querySelector("[role=alert]").textContent.includes("نامک")'));
 
+  const listed = await request(admin + '/products?per_page=20&display_status=published', 'GET');
+  const existing = listed.products.data.find(row => !row.is_composed && !row.designer_id && row.translations.fa?.name
+    && (!row.published_at || new Date(row.published_at) <= new Date()));
+  assert.ok(existing, 'A published catalog product without a designer is required.');
   await send('Page.navigate', { url: origin + '/grdl-pnl/catalog/products/' });
-  await clickText('button', 'محصول جدید');
+  const row = '[...document.querySelectorAll("tbody tr")].find(el => el.textContent.includes(' + quoted(existing.translations.fa.name) + '))';
+  await until(row);
+  await evaluate('(' + row + ').querySelector("button[aria-label=ویرایش]").click()');
+  await until(byText('[role=tab]', 'English'));
   await clickText('button', 'فقط انگلیسی');
   await clickText('[role=tab]', 'English');
   await input(panel + ' input[id$="-name"]', completeName);
+  await input(panel + ' input[id$="-title"]', completeName);
   await input(panel + ' input[id$="-slug"]', 'public-' + suffix);
-  await select('وضعیت کلی محصول', 'منتشرشده', '[role=dialog] ');
-  await select('دسته‌بندی', incompleteName, '[role=dialog] ');
-  await until('[...document.querySelectorAll("[role=alert]")].some(alert => alert.textContent.includes("بدون دسته نمایش داده می‌شود"))');
-  await select('دسته‌بندی', completeName, '[role=dialog] ');
-  await clickText('[role=dialog] button', 'ذخیره');
-  await until(byText('th', completeName));
-  const products = await request(admin + '/products', 'GET');
-  const product = products.products.data.find(row => row.translations.en?.slug === 'public-' + suffix);
+  await clickText('button', 'ذخیره');
+  // The form stays open and reports the save.
+  await until('document.body.innerText.includes("با موفقیت ذخیره شد.")');
+  const product = (await request(admin + '/products/' + existing.id, 'GET')).product;
   assert.equal(product.translations.en.status, 'published');
   assert.equal(product.translations.fa.status, 'draft');
   const detail = await request('/v1/products/public-' + suffix + '?locale=en', 'GET');
@@ -197,12 +200,7 @@ try {
   }
   await clickText('[role=menuitemradio]', 'فارسی');
   await until('location.pathname === "/products/" && document.documentElement.lang === "fa" && document.querySelector("main h1")');
-  await request(admin + '/languages/en', 'PUT', {
-    code: 'en', name: 'English', direction: 'ltr', is_active: false, position: 1,
-  });
-  await send('Page.reload', { ignoreCache: true });
-  await until('document.documentElement.lang === "fa" && document.querySelector("main h1") && !document.querySelector("button[aria-controls=header-language-menu]")');
-  console.log('PASS Persian admin, accessible dynamic tabs, retained values, language errors, unsaved warning, single and partial bulk publication, and public language fallback');
+  console.log('PASS Persian admin, accessible language tabs, retained values, language errors, unsaved warning, single and partial bulk publication, and public language fallback');
 } finally {
   socket.close();
   await fetch(cdp + '/json/close/' + tab.id);

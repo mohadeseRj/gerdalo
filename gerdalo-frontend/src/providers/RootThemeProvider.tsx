@@ -26,13 +26,15 @@ function RootMuiTheme({ children }: { children: React.ReactNode }) {
 
 export default function RootThemeProvider({
   direction,
+  initialDark,
   children,
 }: {
   direction: TextDirection;
+  initialDark: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <ThemeProvider>
+    <ThemeProvider initialDark={initialDark}>
       <DirectionProvider direction={direction}>
         <RootMuiTheme>{children}</RootMuiTheme>
       </DirectionProvider>

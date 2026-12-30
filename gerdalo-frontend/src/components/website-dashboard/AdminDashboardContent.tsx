@@ -1,29 +1,93 @@
 "use client";
 
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
+import { PanelFormCard } from "@/components/panel/PanelForm";
+import { PanelSectionState } from "@/components/panel/PanelSectionState";
+import { Link } from "@/i18n/routing";
+import apiClient from "@/lib/api-client";
 
-export default function AdminDashboardContent() {
-  const t = useTranslations("common.dashboard");
+type Task = { key: string; label: string; count: number; overdue: number; link: string };
+type Summary = { orders: number; sales: number | null; failed_payments: number; new_users: number };
+type Data = {
+  tasks: Task[]; summary: { today: Summary; month: Summary };
+  totals: { users: number; designers: number; products: number; orders: number };
+  setup: { label: string; link: string }[];
+};
 
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: 320,
-        textAlign: "center",
-        gap: 1,
-        px: 2,
-      }}
-    >
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>
-        {t("title")}
-      </Typography>
-      <Typography color="text.secondary">{t("placeholder")}</Typography>
+const number = new Intl.NumberFormat("fa-IR");
+
+function Figures({ title, rows }: { title: string; rows: [string, string][] }) {
+  return <PanelFormCard>
+    <Typography variant="h6" component="h2" sx={{ mb: 1 }}>{title}</Typography>
+    <Box component="dl" sx={{ m: 0, display: "grid", gridTemplateColumns: "1fr auto", rowGap: 1, columnGap: 2 }}>
+      {rows.map(([label, value]) => <Box key={label} sx={{ display: "contents" }}>
+        <Typography component="dt" color="text.secondary">{label}</Typography>
+        <Typography component="dd" fontWeight={700} sx={{ m: 0 }}>{value}</Typography>
+      </Box>)}
     </Box>
-  );
+  </PanelFormCard>;
+}
+
+const summary = (value: Summary): [string, string][] => [
+  ["تعداد سفارش", number.format(value.orders)],
+  ...(value.sales === null ? [] : [["مبلغ فروش", `${number.format(value.sales)} تومان`] as [string, string]]),
+  ["پرداخت ناموفق", number.format(value.failed_payments)],
+  ["کاربر تازه", number.format(value.new_users)],
+];
+
+/** The work of today, late first, then the sales so far and what is still not set (F-375). */
+export default function AdminDashboardContent() {
+  const [data, setData] = useState<Data>();
+  const [error, setError] = useState<unknown>();
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(undefined);
+    apiClient<Data>("/v1/admin/dashboard", { requiresAuth: true, signal: controller.signal, cache: "no-store" })
+      .then(setData).catch(error => { if (!controller.signal.aborted) setError(error); });
+    return () => controller.abort();
+  }, [retry]);
+
+  if (!data) return <PanelSectionState error={error} retry={() => setRetry(retry + 1)} />;
+
+  return <Stack spacing={3}>
+    {data.setup.length > 0 && <Alert severity="warning">
+      <Typography fontWeight={700}>پیش از شروع فروش، این تنظیم‌ها خالی‌اند:</Typography>
+      <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
+        {data.setup.map(item => <Button key={item.label} component={Link} href={item.link} variant="outlined" size="small" color="inherit">
+          {item.label}
+        </Button>)}
+      </Stack>
+    </Alert>}
+    <PanelFormCard>
+      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>کارهای امروز</Typography>
+      {!data.tasks.some(task => task.count) && <Alert severity="success" sx={{ mb: 1 }}>کاری منتظر نیست.</Alert>}
+      <Stack component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
+        {data.tasks.map(task => <Stack component="li" key={task.key} direction="row" alignItems="center" gap={1.5}
+          sx={{ py: 1, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>
+          <Typography fontWeight={800} sx={{ minWidth: 40, textAlign: "center" }} color={task.count ? "text.primary" : "text.disabled"}>
+            {number.format(task.count)}
+          </Typography>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography color={task.count ? "text.primary" : "text.secondary"}>{task.label}</Typography>
+            {task.overdue > 0 && <Chip size="small" color="error" label={`${number.format(task.overdue)} مورد دیرشده`} />}
+          </Box>
+          <Button component={Link} href={task.link} size="small" variant={task.count ? "contained" : "text"}
+            aria-label={`باز کردن: ${task.label}`}>باز کردن</Button>
+        </Stack>)}
+      </Stack>
+    </PanelFormCard>
+    <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" } }}>
+      <Figures title="امروز" rows={summary(data.summary.today)} />
+      <Figures title="این ماه" rows={summary(data.summary.month)} />
+      <Figures title="آمار کل" rows={[
+        ["کاربران", number.format(data.totals.users)],
+        ["طراحان", number.format(data.totals.designers)],
+        ["محصولات منتشرشده", number.format(data.totals.products)],
+        ["سفارش‌ها", number.format(data.totals.orders)],
+      ]} />
+    </Box>
+  </Stack>;
 }

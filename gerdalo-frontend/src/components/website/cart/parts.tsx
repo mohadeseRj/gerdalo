@@ -1,5 +1,6 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import { Add, DeleteOutline, Remove } from '@mui/icons-material';
 import { Box, IconButton, Stack, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
@@ -22,7 +23,7 @@ export function lineHref(line: CartText) {
   return '/products/' + encodeURIComponent(line.slug) + (query.size ? '?' + query : '');
 }
 
-export const lineOptions = (line: CartText) => [line.color, line.size, line.model].filter(Boolean).join('، ');
+export const lineOptions = (line: CartText, locale: string) => joinList([line.color, line.size, line.model].filter(Boolean), locale);
 
 /** Ticks once a second while something counts down. */
 export function useNow(active: boolean, skew: number) {

@@ -184,7 +184,11 @@ final class DesignerProductWorkflow
                 || DB::table('catalog_restock_requests')->where('product_id', $productId)->exists()
                 || DB::table('cart_lines')->where('product_id', $productId)->exists()
                 || DB::table('studio_work_products')->where('product_id', $productId)->exists()
-                || DB::table('blog_products')->where('product_id', $productId)->exists(), 409);
+                || DB::table('blog_products')->where('product_id', $productId)->exists()
+                || DB::table('model_suspensions')->where('product_id', $productId)->exists(), 409);
+            // Filter rows restrict the delete at database level; they describe only this product.
+            DB::table('catalog_product_filter_options')->where('product_id', $productId)->delete();
+            DB::table('catalog_product_filter_values')->where('product_id', $productId)->delete();
             $product->forceDelete();
         });
     }

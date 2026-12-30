@@ -1,5 +1,6 @@
 'use client';
 
+import { joinList } from '@/lib/joinList';
 import CheckroomOutlined from '@mui/icons-material/CheckroomOutlined';
 import CropFreeOutlined from '@mui/icons-material/CropFreeOutlined';
 import ShareOutlined from '@mui/icons-material/ShareOutlined';
@@ -65,7 +66,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
     .map(([key, label]) => ({ key, label }));
   const models = [...new Set(variants.flatMap(entry => entry.model ? [entry.model] : []))];
   const color = colors.find(entry => entry.key === variant?.color);
-  const combination = [color?.label, variant?.sizeLabel, variant?.model].filter(Boolean).join('، ');
+  const combination = joinList([color?.label, variant?.sizeLabel, variant?.model].filter(Boolean), locale);
   const soldOut = !variant || variant.stock <= 0;
   const price = (value: number) => `${formatProductPrice(value, locale)} ${list('toman')}`;
 
@@ -73,7 +74,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
   const generic = item.gallery.filter(image => !image.color);
   const shown = own.length ? [...own, ...generic] : generic.length ? generic : item.gallery;
   const images = shown.map(image => ({
-    url: image.url, alt: [item.name, color?.label].filter(Boolean).join('، '),
+    url: image.url, alt: joinList([item.name, color?.label].filter(Boolean), locale),
     label: image.side === 'sample' ? t('sample') : undefined,
   }));
   const current = item.areas[area] ?? item.areas[0];
@@ -270,7 +271,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
           </>}
           {item.preparation_days !== null && <Typography variant="body2">{detail('ready', { days: item.preparation_days })}</Typography>}
           {content.shipping.length > 0 && <Box>
-            <Typography variant="body2">{detail('shipping')}: {content.shipping.join('، ')}</Typography>
+            <Typography variant="body2">{detail('shipping')}: {joinList(content.shipping, locale)}</Typography>
             <Typography variant="caption" color="text.secondary">{detail('shippingNote')}</Typography>
           </Box>}
           {!soldOut && <>

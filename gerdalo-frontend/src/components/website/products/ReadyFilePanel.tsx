@@ -136,7 +136,7 @@ export default function ReadyFilePanel({ open, onClose, item, variant, area: are
       <Step number={++step} title={t('stepCheck')}>
         {busy && <Box role="status"><Typography variant="body2">{editor('busy')}</Typography><LinearProgress /></Box>}
         {error && <Alert severity="error" action={error.key === 'invalid' ? <Button onClick={() => void pick(error.file)}>{editor('retry')}</Button> : undefined}>
-          {error.file.name} · {editor(error.key)} {t('formats', { formats: formatNames(formats), size: maxKb / 1024 })}
+          {error.file.name} · {editor(error.key)} {t('formats', { formats: formatNames(formats, locale), size: maxKb / 1024 })}
         </Alert>}
         {!busy && !file && !error && <Typography variant="body2" color="text.secondary">{t('recommended')}</Typography>}
         {file && art && area && <>

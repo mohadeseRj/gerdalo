@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Alert, Button, FormControlLabel, IconButton, Stack, Switch, Tab, TableCell, TableRow, Tabs, Typography } from "@mui/material";
 import { ArrowDownward, ArrowUpward } from "@mui/icons-material";
 import PanelConfirmDialog from "@/components/panel/PanelConfirmDialog";
@@ -39,7 +40,8 @@ const failure = (error: unknown) => error instanceof ApiError && !error.status ?
   : error instanceof ApiError && error.status === 403 ? "به این بخش دسترسی نداری" : "انجام نشد. دوباره تلاش کنید.";
 
 export default function Payments() {
-  const [filter, setFilter] = useState<string>("all");
+  const asked = useSearchParams().get("filter");
+  const [filter, setFilter] = useState<string>(() => filters.some(([value]) => value === asked) ? asked! : "all");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<unknown>();

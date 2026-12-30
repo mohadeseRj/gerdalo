@@ -40,6 +40,10 @@ DB::transaction(function () {
                 'name' => $name, 'slug' => "$slug-$locale", 'description' => '<p>Public <strong>sample bio</strong>.</p>',
             ]);
         }
+        // "popular" ranks by paid units (F-473), not by the number of works.
+        if ($number === 1) {
+            DB::table('catalog_sales')->insert(['type' => 'designer', 'item_id' => $designer->id, 'units' => 3]);
+        }
         foreach (range(1, $number === 1 ? 3 : 1) as $sequence) {
             $product = Product::create([
                 'designer_id' => $designer->id, 'slug' => "$slug-product-$sequence", 'name' => 'Directory sample product',
