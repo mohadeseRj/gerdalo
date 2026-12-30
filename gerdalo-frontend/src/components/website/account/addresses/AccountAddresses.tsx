@@ -1,13 +1,14 @@
 "use client";
 
 import AddIcon from "@mui/icons-material/Add";
-import { Alert, Box, Button, Paper, Stack, Typography } from "@mui/material";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { Alert, Button, IconButton, Menu, MenuItem, Paper, Stack, Typography } from "@mui/material";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import apiClient from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
 import AddressDialog from "./AddressDialog";
-import { locationName, type AddressCreated, type AddressList, type AddressProvince, type SavedAddress } from "./addressTypes";
+import type { AddressCreated, AddressList, AddressProvince, SavedAddress } from "./addressTypes";
 
 export default function AccountAddresses() {
   const t = useTranslations("common.accountAddresses");
@@ -19,12 +20,14 @@ export default function AccountAddresses() {
   const [locations, setLocations] = useState<AddressProvince[]>();
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; address: SavedAddress }>();
   const [editing, setEditing] = useState<SavedAddress>();
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    setMenu(undefined);
     setBook(undefined);
     setLocations(undefined);
     setLoadError(false);
@@ -55,12 +58,12 @@ export default function AccountAddresses() {
     void refreshUser();
   }
 
-  async function manage(address: SavedAddress, remove: boolean) {
-    if (remove && !window.confirm(t("confirmDelete"))) return;
+  async function removeAddress(address: SavedAddress) {
+    if (!window.confirm(t("confirmDelete"))) return;
     setFailed(false);
     try {
-      const result = await apiClient<{ data: AddressList }>(endpoint + "/addresses/" + address.id + (remove ? "" : "/default"), {
-        method: remove ? "DELETE" : "PUT", requiresAuth: true,
+      const result = await apiClient<{ data: AddressList }>(endpoint + "/addresses/" + address.id, {
+        method: "DELETE", requiresAuth: true,
       });
       setBook(result.data);
     } catch {
@@ -83,29 +86,25 @@ export default function AccountAddresses() {
         ) : !book || !locations ? <Typography role="status">{t("loading")}</Typography> : book.addresses.length ? (
           <Stack component="ul" spacing={2} sx={{ listStyle: "none", m: 0, p: 0 }}>
             {book.addresses.map((address) => {
-              const province = locations.find((item) => item.id === address.province_id);
-              const city = province?.cities.find((item) => item.id === address.city_id);
+              const recipient = address.recipient_is_other ? address.recipient_name : user?.full_name;
+              const line = [
+                address.address_line,
+                address.plate && !address.no_plate && t("plateValue", { plate: address.plate }),
+                address.unit && t("unitValue", { unit: address.unit }),
+              ].filter(Boolean).join(locale === "fa" ? "، " : ", ");
               return (
                 <Paper key={address.id} component="li" variant="outlined" sx={{ p: 2 }}>
-                  <Stack spacing={0.75}>
-                    {province && city && <Typography component="h2" fontWeight={700}>{t("location", {
-                      province: locationName(province, locale), city: locationName(city, locale),
-                    })}</Typography>}
-                    <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{address.address_line}</Typography>
-                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, color: "text.secondary" }}>
-                      <Typography variant="body2">{address.no_plate ? t("noPlate") : t("plateValue", { plate: address.plate ?? "" })}</Typography>
-                      {address.unit && <Typography variant="body2">{t("unitValue", { unit: address.unit })}</Typography>}
-                      <Typography variant="body2">{t("fields.postal_code")} <bdi>{address.postal_code}</bdi></Typography>
-                    </Box>
-                    {address.is_default && <Typography fontWeight={700}>{t("default")}</Typography>}
-                    <Typography variant="body2">
-                      {t("recipientValue", { name: address.recipient_is_other ? address.recipient_name ?? "" : user?.full_name ?? "" })} <bdi>{address.recipient_is_other ? address.recipient_phone : user?.phone}</bdi>
-                    </Typography>
-                    <Stack direction="row" flexWrap="wrap">
-                      <Button onClick={() => { setEditing(address); setOpen(true); }}>{t("edit")}</Button>
-                      <Button color="error" onClick={() => void manage(address, true)}>{t("delete")}</Button>
-                      {!address.is_default && <Button onClick={() => void manage(address, false)}>{t("makeDefault")}</Button>}
+                  <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
+                    <Stack spacing={0.75} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                      <Typography sx={{ whiteSpace: "pre-wrap" }}>{line}</Typography>
+                      <Typography variant="body2" color="text.secondary">{recipient}</Typography>
                     </Stack>
+                    <IconButton aria-label={t("addressActions", { address: address.address_line })}
+                      aria-haspopup="menu" aria-expanded={menu?.address.id === address.id}
+                      onClick={event => setMenu({ anchor: event.currentTarget, address })}
+                      sx={{ flexShrink: 0, color: "var(--danger)" }}>
+                      <MoreVertIcon />
+                    </IconButton>
                   </Stack>
                 </Paper>
               );
@@ -113,6 +112,17 @@ export default function AccountAddresses() {
           </Stack>
         ) : <Typography color="text.secondary">{t("empty")}</Typography>}
       </Stack>
+      <Menu anchorEl={menu?.anchor} open={!!menu} onClose={() => setMenu(undefined)}>
+        <MenuItem onClick={() => {
+          setEditing(menu?.address);
+          setMenu(undefined);
+          setOpen(true);
+        }}>{t("edit")}</MenuItem>
+        <MenuItem sx={{ color: "var(--danger)" }} onClick={() => {
+          setMenu(undefined);
+          if (menu) void removeAddress(menu.address);
+        }}>{t("delete")}</MenuItem>
+      </Menu>
       {open && book && locations && <AddressDialog address={editing} locations={locations} requiredIdentity={book.required_identity}
         onClose={() => setOpen(false)} onSaved={onSaved} />}
     </Paper>

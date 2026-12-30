@@ -1105,6 +1105,7 @@
     "continue": "Continue",
     "edit": "Edit",
     "delete": "Delete",
+    "addressActions": "Options for {address}",
     "makeDefault": "Set as default",
     "confirmDelete": "Delete this address?",
     "outside": "This point is outside the selected city",

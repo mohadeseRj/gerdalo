@@ -1105,6 +1105,7 @@
     "continue": "ادامه",
     "edit": "ویرایش",
     "delete": "حذف",
+    "addressActions": "گزینه‌های آدرس {address}",
     "makeDefault": "انتخاب به‌عنوان پیش‌فرض",
     "confirmDelete": "این آدرس حذف شود؟",
     "outside": "این نقطه بیرون از شهر انتخابی است",
