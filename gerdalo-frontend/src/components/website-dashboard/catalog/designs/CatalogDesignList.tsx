@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { Link } from '@/i18n/routing';
 import { catalogDesignPage, catalogDesignService, designStatuses, type CatalogDesignList as DesignList, type DesignStatus } from '@/services/catalogDesignService';
+import WorkList from '@/components/designer/works/WorkList';
 import CatalogDesignImage from './CatalogDesignImage';
 import { CatalogDesignStatus, designStatusLabels } from './CatalogDesignStatus';
 
@@ -50,7 +51,9 @@ export default function CatalogDesignList() {
   return <Stack gap={2.5}>
     <Typography variant="h4" component="h1">طرح‌ها</Typography>
     <Button component={Link} href="/grdl-pnl/catalog/designs/queue/" variant="contained">صف بررسی طرح‌های استودیو</Button>
+    <WorkList admin pendingOnly />
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+      <Typography variant="h6" component="h2" sx={{ px: 2, pt: 2 }}>طرح‌های کاتالوگ</Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} sx={{ p: 2 }}>
         <TextField size="small" label="جست‌وجوی عنوان طرح" value={search} onChange={event => {
           setSearch(event.target.value); setPage(0);
@@ -71,7 +74,7 @@ export default function CatalogDesignList() {
       {busy && <LinearProgress aria-label="در حال دریافت طرح‌ها" />}
       {error && <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>تلاش دوباره</Button>}>فهرست طرح‌ها دریافت نشد.</Alert>}
       {!busy && !error && !data?.items.length && <Typography sx={{ p: { xs: 3, sm: 5 } }} align="center" color="text.secondary">
-        {status === 'all' && !designer && !search.trim() ? 'هنوز طرحی از استودیوی طراحان دریافت نشده است.' : 'طرحی با این شرایط پیدا نشد.'}
+        {status === 'all' && !designer && !search.trim() ? 'هنوز طرحی در کاتالوگ ثبت نشده است.' : 'طرحی با این شرایط پیدا نشد.'}
       </Typography>}
       {!error && !!data?.items.length && <TableContainer>
         <Table size="small" aria-label="طرح‌ها" sx={{ minWidth: 570 }}>

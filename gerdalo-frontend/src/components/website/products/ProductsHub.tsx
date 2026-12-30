@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Box, Button, Chip, Paper, Stack, Typography } from "@mui/material";
+import { Box, Button, Paper, Stack, Typography } from "@mui/material";
 import { useLocale, useTranslations } from "next-intl";
 import CatalogListingHero from "@/components/website/ds/CatalogListingHero";
 import Section from "@/components/website/ds/Section";
@@ -11,7 +11,7 @@ import ProductCard from "./ProductCard";
 import ProductsHubRow from "./ProductsHubRow";
 import { categoryImage, HubCategoryCard } from "./ProductsHubCards";
 import {
-  allProductsPath, bestsellersPath, categoriesPath, categoryProductsPath, dealsPath, designsPath, hubProductParams,
+  allProductsPath, bestsellersPath, categoriesPath, dealsPath, designsPath, hubProductParams,
 } from "@/lib/products-hub";
 import { productService, type Category, type Product } from "@/services/productService";
 
@@ -43,7 +43,6 @@ export default function ProductsHub({ categories, latest }: {
   const t = useTranslations("common.productsHub");
   const catalog = useTranslations("common.products");
   const locale = useLocale();
-  const [categoryId, setCategoryId] = useState("");
   const [empty, setEmpty] = useState<Record<string, boolean>>({});
   const onEmpty = useCallback((id: string, value: boolean) => {
     setEmpty(current => !!current[id] === value ? current : { ...current, [id]: value });
@@ -53,23 +52,6 @@ export default function ProductsHub({ categories, latest }: {
   // Only categories with a picture and at least one published raw model.
   const shown = categories?.filter(category => category.raw_count && categoryImage(category)).slice(0, 12);
   const nothing = rows.every(id => empty[id]);
-  const selected = categories?.find(item => String(item.id) === categoryId);
-
-  const filters = !!categories?.length && (
-    <Stack direction="row" role="group" aria-label={t("categoryFilters")} sx={{
-      gap: 1, overflowX: "auto", px: 0.5, py: 0.75, mb: 0.75,
-      "& .MuiChip-root": { flexShrink: 0, minHeight: 36 },
-    }}>
-      {[{ value: "", label: t("allCategories") }, ...categories.map(category => ({
-        value: String(category.id), label: category.name,
-      }))].map(({ value, label }) => (
-        <Chip key={value} component="button" type="button" label={label} aria-pressed={categoryId === value}
-          color={categoryId === value ? "primary" : "default"} variant={categoryId === value ? "filled" : "outlined"}
-          onClick={() => setCategoryId(value)} />
-      ))}
-    </Stack>
-  );
-
   return (
     <Box sx={{ bgcolor: "var(--paper-0)", pb: { xs: 12, md: 7 } }}>
       <CatalogListingHero breadcrumb={catalog("breadcrumb")} home={catalog("home")}
@@ -79,11 +61,11 @@ export default function ProductsHub({ categories, latest }: {
           <Typography mb={1}>{t("allEmpty")}</Typography>
           <Button component={Link} href="/" variant="soft" sx={{ minHeight: 44 }}>{t("backHome")}</Button>
         </Paper>}
-        <ProductsHubRow id="hub-latest" cacheKey={`hub-latest-${locale}-${categoryId}`} title={t("latest")}
-          href={selected ? categoryProductsPath(selected.slug, "ready") : allProductsPath}
-          initial={categoryId || latest === null ? undefined : latest} render={productCard} filters={filters}
-          load={signal => productService.list(hubProductParams({ categoryId }), signal, locale).then(page => page.data)}
-          errorMessage={t("productError")} emptyMessage={categoryId ? t("emptyLatest") : undefined} onEmpty={onEmpty} />
+        <ProductsHubRow id="hub-latest" cacheKey={`hub-latest-${locale}`} title={t("latest")}
+          href={allProductsPath}
+          initial={latest ?? undefined} render={productCard}
+          load={signal => productService.list(hubProductParams(), signal, locale).then(page => page.data)}
+          errorMessage={t("productError")} onEmpty={onEmpty} />
         <ProductsHubRow id="hub-categories" cacheKey={`hub-categories-${locale}`} title={t("categories")} href={categoriesPath}
           initial={shown} render={category => <HubCategoryCard category={category} />}
           load={signal => productService.categories(signal, locale)

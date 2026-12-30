@@ -7,11 +7,12 @@ import { call, queue, states, studio, type List } from '@/services/studioWorks';
 import Preview from './Preview';
 import ResponseEstimate from './ResponseEstimate';
 
-export default function WorkList({ admin = false }: { admin?: boolean }) {
+export default function WorkList({ admin = false, pendingOnly = false }: { admin?: boolean; pendingOnly?: boolean }) {
   const t = useTranslations('studio');
   const fmt = useFormatter();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(() => {
+    if (pendingOnly) return 'pending_review';
     const filter = !admin && typeof window !== 'undefined' ? new URLSearchParams(location.search).get('status') : null;
     return filter && states.includes(filter) ? filter : '';
   });
@@ -40,20 +41,23 @@ export default function WorkList({ admin = false }: { admin?: boolean }) {
       setReload(n => n + 1);
     } catch { setError(true); } finally { setBusy(false); }
   }
-  return <Stack gap={2} sx={{ pb: 8 }}>
-    <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1}>
-      <Typography variant="h5" component="h1">{admin ? 'صف بررسی طرح‌های استودیو' : t('designs')}</Typography>
-      {!admin && <Button component={Link} href={path + 'new/'} variant="contained">{t('new')}</Button>}
-      {admin && <Button component={Link} href={path + 'topics/'}>سبک‌ها و موضوع‌ها</Button>}
-      {admin && <Button component={Link} href={path + 'new/'}>ثبت طرح گردالو</Button>}
-    </Stack>
-    <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
-      <TextField label={t('search')} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
-      <TextField label={t('status')} select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }} sx={{ minWidth: 200 }}>
-        <MenuItem value="">{t('all')}</MenuItem>
-        {states.map(s => <MenuItem value={s} key={s}>{t(s)}</MenuItem>)}
-      </TextField>
-    </Stack>
+  if (pendingOnly && !error && data && !data.items.data.length) return null;
+  return <Stack gap={2} sx={{ pb: pendingOnly ? 0 : 8 }}>
+    {pendingOnly ? <Typography variant="h6" component="h2">طرح‌های استودیو در انتظار بررسی</Typography> : <>
+      <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1}>
+        <Typography variant="h5" component="h1">{admin ? 'صف بررسی طرح‌های استودیو' : t('designs')}</Typography>
+        {!admin && <Button component={Link} href={path + 'new/'} variant="contained">{t('new')}</Button>}
+        {admin && <Button component={Link} href={path + 'topics/'}>سبک‌ها و موضوع‌ها</Button>}
+        {admin && <Button component={Link} href={path + 'new/'}>ثبت طرح گردالو</Button>}
+      </Stack>
+      <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
+        <TextField label={t('search')} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+        <TextField label={t('status')} select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }} sx={{ minWidth: 200 }}>
+          <MenuItem value="">{t('all')}</MenuItem>
+          {states.map(s => <MenuItem value={s} key={s}>{t(s)}</MenuItem>)}
+        </TextField>
+      </Stack>
+    </>}
     {error && <Alert severity="error" action={<Button onClick={() => setReload(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>}
     {!data && !error && <LinearProgress />}
     {data?.invites.map(item => <Alert key={item.work} severity="info" action={!item.accepted &&
