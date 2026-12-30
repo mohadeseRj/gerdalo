@@ -22,8 +22,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
     messages: {
       ...(await importMessages(locale, "common")),
       ...(await importMessages(locale, "studio")),
-      ...(await importMessages("fa", "designer")),
-      ...(await importMessages("fa", "taxonomyPanel")),
+      ...(await importMessages(locale, "designer")),
+      ...(await importMessages(locale, "taxonomyPanel")),
       ...(await importMessages(locale, "taxonomy")),
     },
   };

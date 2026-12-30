@@ -240,7 +240,8 @@ final class ReadyCatalogController
             ->selectRaw(ProductOffer::unitSql('displayed').' AS original_price')
             ->selectRaw(ListingPrice::discountPercentSql('displayed').' AS rate')
             ->first();
-        $unit = $offer->original_price ?? $product->base_price_toman + $product->designer_share_toman;
+        // MariaDB returns a calculated column as text.
+        $unit = (int) ($offer->original_price ?? $product->base_price_toman + $product->designer_share_toman);
         return response()->json([
             'id' => $product->id, 'version' => $product->version, 'status' => $product->status,
             'original_price' => $unit,

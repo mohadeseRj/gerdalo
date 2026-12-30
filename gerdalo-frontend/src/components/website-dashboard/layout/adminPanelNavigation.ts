@@ -10,8 +10,8 @@ type AdminLink = Omit<PanelLink, "label" | "badge"> & {
 };
 
 const ORDER_LINKS: AdminLink[] = [
-  { href: PageUrls.WebsiteDashboard.Orders, titleKey: "sidebar.orders", icon: "local_shipping", permission: "panel.orders.view" },
-  { href: PageUrls.WebsiteDashboard.DesignOrders, titleKey: "sidebar.designOrders", icon: "draw", permission: "panel.custom_orders.view" },
+  { href: PageUrls.WebsiteDashboard.Orders, titleKey: "sidebar.orders", badgeKey: "orders", icon: "local_shipping", permission: "panel.orders.view" },
+  { href: PageUrls.WebsiteDashboard.DesignOrders, titleKey: "sidebar.designOrders", badgeKey: "design_orders", icon: "draw", permission: "panel.custom_orders.view" },
 ];
 
 const OVERVIEW_LINKS: AdminLink[] = [
@@ -52,7 +52,7 @@ const OVERVIEW_LINKS: AdminLink[] = [
 ];
 
 const FEEDBACK_LINK: AdminLink = {
-  href: PageUrls.WebsiteDashboard.Reviews, titleKey: "sidebar.feedback", icon: "chat_bubble", permission: "panel.reviews.view",
+  href: PageUrls.WebsiteDashboard.Reviews, titleKey: "sidebar.feedback", badgeKey: "reviews", icon: "chat_bubble", permission: "panel.reviews.view",
 };
 
 const BLOG_LINKS: AdminLink[] = [
@@ -98,7 +98,7 @@ const CATALOG_LINKS: AdminLink[] = [
   { href: PageUrls.WebsiteDashboard.CatalogRawProducts, titleKey: "sidebar.catalogRawProducts", icon: "checkroom", permission: SIDEBAR_PERMISSIONS.catalogProducts },
   { href: PageUrls.WebsiteDashboard.CatalogProducts, titleKey: "sidebar.catalogProducts", icon: "inventory_2", permission: SIDEBAR_PERMISSIONS.catalogProducts },
   { href: PageUrls.WebsiteDashboard.CatalogPrices, titleKey: "sidebar.catalogPrices", icon: "checkroom", permission: "catalog.variants.view" },
-  { href: PageUrls.WebsiteDashboard.CatalogBulk, titleKey: "sidebar.catalogBulk", icon: "inventory_2", permission: "catalog.variants.view" },
+  { href: PageUrls.WebsiteDashboard.CatalogBulk, titleKey: "sidebar.catalogBulk", badgeKey: "stock", icon: "inventory_2", permission: "catalog.variants.view" },
   { href: PageUrls.WebsiteDashboard.EditorTools, titleKey: "sidebar.editorTools", icon: "draw", permission: "catalog.products.update" },
   { href: PageUrls.WebsiteDashboard.CatalogDiscounts, titleKey: "sidebar.catalogDiscounts", icon: "sell", permission: "catalog.products.update" },
   { href: PageUrls.WebsiteDashboard.Payments, titleKey: "sidebar.payments", icon: "sell", permission: "panel.payments.view" },
@@ -122,7 +122,7 @@ const DESIGNER_LINKS: AdminLink[] = [
 ];
 
 const SETTLEMENT_LINK: AdminLink = {
-  href: PageUrls.WebsiteDashboard.Settlements, titleKey: "sidebar.settlements", icon: "sell", permission: "panel.settlements.view",
+  href: PageUrls.WebsiteDashboard.Settlements, titleKey: "sidebar.settlements", badgeKey: "settlements", icon: "sell", permission: "panel.settlements.view",
 };
 
 const CONTENT_LINKS: AdminLink[] = [
@@ -176,10 +176,10 @@ export function adminPanelNavigation(
       { label: t("sidebar.dashboard"), links: links(OVERVIEW_LINKS.filter(item => item.exact)) },
       { label: t("sidebar.orders"), links: links(ORDER_LINKS) },
       { label: t("sidebar.reviews"), links: links([
-        FEEDBACK_LINK, ...BLOG_LINKS.filter(item => item.badgeKey), ...CATALOG_LINKS.filter(item => item.badgeKey), ...DESIGNER_LINKS.filter(item => item.badgeKey === "products"),
+        FEEDBACK_LINK, ...BLOG_LINKS.filter(item => item.badgeKey), ...CATALOG_LINKS.filter(item => item.badgeKey === "designs"), ...DESIGNER_LINKS.filter(item => item.badgeKey === "products"),
       ]) },
       { label: t("sidebar.catalog"), links: links([
-        ...CATALOG_LINKS.filter(item => !item.badgeKey), ...CATALOG_SETTINGS_LINKS, ...DESIGNER_LINKS.filter(item => !item.badgeKey),
+        ...CATALOG_LINKS.filter(item => item.badgeKey !== "designs"), ...CATALOG_SETTINGS_LINKS, ...DESIGNER_LINKS.filter(item => !item.badgeKey),
       ]) },
       { label: t("sidebar.users"), links: links([
         { href: "/grdl-pnl/users/", titleKey: "sidebar.users", icon: "people", permission: "panel.users.view" },

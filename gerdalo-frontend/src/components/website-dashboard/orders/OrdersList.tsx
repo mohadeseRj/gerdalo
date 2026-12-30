@@ -38,7 +38,7 @@ export default function OrdersList() {
   // The dashboard opens the list already filtered.
   const asked = useSearchParams();
   const [filters, setFilters] = useState(() => ({
-    ...EMPTY, status: statuses[asked.get("status") ?? ""] ? asked.get("status")! : "", follow_up: asked.get("follow_up") === "1",
+    ...EMPTY, status: statuses[asked.get("status") ?? ""] ? asked.get("status")! : "", follow_up: asked.get("follow_up") === "1", number: (asked.get("q") ?? "").replace(/[^0-9]/g, ""),
   }));
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Data>();

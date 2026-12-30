@@ -103,7 +103,7 @@ class SiteContentTest extends TestCase
     private function admin(): User
     {
         $this->seed(RolesAndPermissionsSeeder::class);
-        $admin = User::create(['identifier' => 'CONTENTADMIN', 'first_name' => 'Content', 'last_name' => 'Admin',
+        $admin = User::create(['first_name' => 'Content', 'last_name' => 'Admin',
             'email' => 'content-admin@example.test', 'password' => bcrypt('test-password'),
             'type' => User::TYPE_ADMIN, 'user_type' => User::USER_TYPE_ADMIN, 'is_active' => true]);
         $admin->givePermissionTo('pages.view', 'pages.update');

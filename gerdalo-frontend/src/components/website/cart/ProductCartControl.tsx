@@ -50,7 +50,7 @@ export default function ProductCartControl({ productId, variantId, price, disabl
         change={quantity => void act(() => cartService.quantity(locale, line.id, quantity))} />
       {!compact && <>
         <Typography variant="body2" fontWeight={700} role="status">{t('inCart')}</Typography>
-        <Button component={Link} href="/cart" variant="text" sx={{ alignSelf: 'flex-start' }}>{t('view')}</Button>
+        <Button component={Link} href="/cart" variant="text" sx={{ alignSelf: 'flex-start' }}>{t('viewFull')}</Button>
       </>}
     </> : <Button variant="contained" size={compact ? 'medium' : 'large'} disabled={disabled} loading={busy}
       onClick={() => void act(() => cartService.add(locale, { product_id: productId, variant_id: variantId, expected: price }))}>{t('add')}</Button>}

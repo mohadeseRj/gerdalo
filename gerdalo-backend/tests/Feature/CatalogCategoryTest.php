@@ -14,7 +14,7 @@ class CatalogCategoryTest extends TestCase
     public function test_admin_requires_permission_and_unique_slug(): void
     {
         $user = \Modules\Users\Models\User::create([
-            'identifier' => 'catalog-admin', 'first_name' => 'Catalog', 'last_name' => 'Admin',
+            'first_name' => 'Catalog', 'last_name' => 'Admin',
             'email' => 'catalog@example.test', 'password' => bcrypt('test-password'),
             'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true,
         ]);

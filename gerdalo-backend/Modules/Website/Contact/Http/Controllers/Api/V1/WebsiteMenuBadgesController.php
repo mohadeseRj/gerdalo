@@ -19,7 +19,16 @@ class WebsiteMenuBadgesController extends BaseApiController
     public function __invoke(): JsonResponse
     {
         $user = auth()->user();
+        $waiting = app(\Modules\Catalog\Services\Reports\AdminDashboard::class)->waiting($user);
+        // Studio works already count under designs, so the review queue does not repeat them.
+        $studio = isset($waiting['review']) && $user->can('designers.designs.view')
+            ? \Modules\Catalog\Models\StudioWork::where('status', 'pending_review')->count() : 0;
         $counts = [
+            'orders' => ($waiting['review_orders'] ?? 0) + ($waiting['ship_orders'] ?? 0) + ($waiting['refund'] ?? 0) + ($waiting['delivery'] ?? 0) + ($waiting['payment'] ?? 0),
+            'design_orders' => $waiting['design'] ?? 0,
+            'reviews' => max(0, ($waiting['review'] ?? 0) - $studio),
+            'settlements' => $waiting['payout'] ?? 0,
+            'stock' => $waiting['stock'] ?? 0,
             'contact_form' => $user->can('contact.view') ? Contact::unread()->count() : 0,
             'blog_comments' => $user->can('blog.comments.view') ? BlogComment::pending()->count() : 0,
             'designers' => $user->can('designers.view') ? \Modules\Users\Models\User::designers()->where('designer_status', 'pending_review')->count() : 0,

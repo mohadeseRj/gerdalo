@@ -43,6 +43,7 @@ class DemoProductSeederTest extends TestCase
     public function test_local_environment_does_not_allow_sqlite(): void
     {
         $this->app->instance('env', 'local');
+        config(['database.default' => 'sqlite']); // the suite itself may run on MariaDB
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('loopback');
         (new DemoProductSeeder)->run();

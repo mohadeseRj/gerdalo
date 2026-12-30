@@ -19,7 +19,7 @@ class CatalogTranslationPublicationTest extends TestCase
     {
         $this->seed(RolesAndPermissionsSeeder::class);
         $actor = User::create([
-            'identifier' => uniqid('publisher'), 'email' => uniqid().'@example.test', 'first_name' => 'Catalog',
+            'email' => uniqid().'@example.test', 'first_name' => 'Catalog',
             'last_name' => 'Editor', 'password' => bcrypt('test'), 'type' => 'admin', 'user_type' => 'Admin', 'is_active' => true,
         ]);
         $actor->givePermissionTo($permissions);

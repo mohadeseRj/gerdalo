@@ -67,7 +67,7 @@ export default function JobDetail({ id }: { id: number }) {
     <Button component={Link} href="/studio/jobs/" sx={{ alignSelf: 'flex-start' }}>{t('back')}</Button>
     <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
       <Typography variant="h5" component="h1">{t('number', { number: format.number(job.id) })} · {job.product}</Typography>
-      {job.urgent && <Chip size="small" label={t('urgent')} sx={{ bgcolor: 'var(--yellow-500)', color: 'var(--ink-900)' }} />}
+      {job.urgent && <Chip size="small" label={t('urgent')} sx={{ bgcolor: 'var(--yellow-500)', color: 'var(--on-yellow)' }} />}
       <Chip size="small" variant="outlined" label={t(`statuses.${job.status}`)} />
     </Stack>
     <Typography variant="body2" color="text.secondary">

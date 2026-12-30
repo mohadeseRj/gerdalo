@@ -115,7 +115,12 @@ class DesignerProfileTest extends TestCase
             ->assertJsonPath('data.locales.en', 'fa-author');
         $this->assertStringNotContainsString($owner->phone, $public->getContent());
         $this->assertStringNotContainsString($owner->email, $public->getContent());
-        $this->getJson('/api/fa/v1/users/profile/'.$owner->id)->assertOk()->assertJsonMissingPath('data.phone');
+        $this->getJson('/api/fa/v1/users/profile/'.$owner->id)->assertOk()
+            ->assertJsonMissingPath('data.phone')->assertJsonMissingPath('data.email');
+        $buyer = $this->user('buyer-profile', User::TYPE_CUSTOMER);
+        $buyer->forceFill(['phone' => '09121112233'])->save();
+        $this->getJson('/api/fa/v1/users/profile/'.$buyer->id)->assertOk()
+            ->assertJsonMissingPath('data.phone')->assertJsonMissingPath('data.email');
         $this->getJson('/api/v1/designers/fa-author/works?tab=products')->assertOk()
             ->assertJsonPath('data.total', 1)->assertJsonPath('data.data.0.slug', 'persian-visible');
         foreach (['/en-author?locale=en', '/fa-author?locale=de'] as $path) {

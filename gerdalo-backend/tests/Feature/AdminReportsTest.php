@@ -208,6 +208,21 @@ final class AdminReportsTest extends TestCase
         self::assertSame([], $data['setup']);
     }
 
+    public function test_the_menu_counts_the_waiting_work_of_each_group_for_those_who_may_open_it(): void
+    {
+        $this->order('paid');
+        $this->order('preparing');
+        $this->order('refund_due');
+        $this->actingAs($this->admin('orders-only', 'dashboard.view', 'panel.orders.view'), 'api');
+
+        $this->getJson('/api/fa/v1/website/menu-badges')->assertOk()
+            ->assertJsonPath('data.orders', 2)->assertJsonPath('data.settlements', 0);
+
+        // The unpaid refund belongs to whoever may open the payments.
+        $this->actingAs($this->admin('orders-money', 'dashboard.view', 'panel.orders.view', 'panel.payments.view'), 'api');
+        $this->getJson('/api/fa/v1/website/menu-badges')->assertOk()->assertJsonPath('data.orders', 3);
+    }
+
     public function test_the_setup_list_is_gone_once_everything_is_entered(): void
     {
         $values = json_decode(DB::table('marketplace_settings')->value('values'), true);

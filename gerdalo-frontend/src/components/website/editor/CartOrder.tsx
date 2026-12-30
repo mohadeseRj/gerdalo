@@ -181,7 +181,7 @@ export function useCartOrder({ state, saved, owner, line, revision, report, repr
       <DialogTitle role="status">{t(done?.updated ? 'updated' : 'added')}</DialogTitle>
       <DialogContent><Stack gap={1}>
         {busy && <LinearProgress />}
-        <Button variant="contained" onClick={() => go('/cart/')}>{t('view')}</Button>
+        <Button variant="contained" onClick={() => go('/cart/')}>{t('viewFull')}</Button>
         {done && !done.updated && done.project && <>
           <Button variant="outlined" disabled={busy} onClick={() => void again(false)}>{t('otherVariant')}</Button>
           <Button variant="outlined" disabled={busy} onClick={() => void again(true)}>{t('otherProduct')}</Button>

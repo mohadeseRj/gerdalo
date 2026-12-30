@@ -3749,6 +3749,7 @@
     "loadDesigns": "Your designs could not be loaded.",
     "title": "Cart",
     "view": "View cart",
+    "viewFull": "View shopping cart",
     "count": "{count} items in cart",
     "add": "Add to cart",
     "inCart": "In your cart",

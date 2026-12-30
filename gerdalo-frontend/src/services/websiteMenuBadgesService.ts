@@ -6,6 +6,11 @@
 import apiClient from "@/lib/api-client";
 
 export interface MenuBadgesData {
+  orders: number;
+  design_orders: number;
+  reviews: number;
+  settlements: number;
+  stock: number;
   designers: number;
   designs: number;
   products: number;

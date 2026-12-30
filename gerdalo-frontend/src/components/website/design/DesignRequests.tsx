@@ -49,7 +49,7 @@ export default function DesignRequests() {
                     <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
                       <Typography component="h2" fontWeight={700}>{orders('orderNumber', { number: format.number(request.id) })}</Typography>
                       <Stack direction="row" gap={1} flexWrap="wrap">
-                        {request.urgent && <Chip size="small" label={t('urgentOrder')} sx={{ bgcolor: 'var(--yellow-500)', color: 'var(--ink-900)' }} />}
+                        {request.urgent && <Chip size="small" label={t('urgentOrder')} sx={{ bgcolor: 'var(--yellow-500)', color: 'var(--on-yellow)' }} />}
                         <Chip size="small" variant="outlined" label={orders(`statuses.${request.status}`)} />
                       </Stack>
                     </Stack>

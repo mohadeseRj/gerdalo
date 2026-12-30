@@ -73,10 +73,13 @@ return new class extends Migration
         Schema::dropIfExists('catalog_model_media');
         Schema::dropIfExists('catalog_raw_model_translations');
         Schema::table('product_images', function (Blueprint $table) {
+            // MariaDB leans on this index for the product foreign key, so give the key its own first.
+            $table->index('product_id');
             $table->dropIndex(['product_id', 'color_key']);
             $table->dropColumn('color_key');
         });
         Schema::table('catalog_variants', function (Blueprint $table) {
+            $table->index('product_model_id');
             $table->dropUnique('variant_raw_combination_unique');
             $table->dropColumn('raw_combination_key');
         });

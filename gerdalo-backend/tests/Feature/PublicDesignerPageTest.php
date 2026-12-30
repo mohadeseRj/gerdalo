@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\Services\SalesRanking;
 use Modules\Users\Models\User;
@@ -161,9 +162,10 @@ final class PublicDesignerPageTest extends StudioWorkFixture
     /** Fills the required columns this test does not care about. */
     private function row(string $table, array $values): array
     {
-        foreach (DB::select("PRAGMA table_info($table)") as $column) {
-            if (!$column->notnull || $column->pk || $column->dflt_value !== null || array_key_exists($column->name, $values)) continue;
-            $values[$column->name] = str_contains(strtolower($column->type), 'int') ? 1 : (str_contains($column->name, '_at') ? now() : 'x');
+        foreach (Schema::getColumns($table) as $column) {
+            ['name' => $name, 'type_name' => $type] = $column;
+            if ($column['nullable'] || $column['auto_increment'] || $column['default'] !== null || array_key_exists($name, $values)) continue;
+            $values[$name] = str_contains(strtolower($type), 'int') ? 1 : (str_contains($name, '_at') ? now() : (str_contains($type, 'text') ? '{}' : 'x')); // MariaDB checks JSON columns
         }
 
         return $values;

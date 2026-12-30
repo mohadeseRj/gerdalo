@@ -1,12 +1,22 @@
 <?php
 namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use App\Models\ContentTranslation;
 use App\Models\Language;
 use Tests\TestCase;
 class ContentLocalizationTest extends TestCase {
     use RefreshDatabase;
+
+    /** MariaDB commits on schema changes, so these tests leave data behind: the next one migrates afresh. */
+    private function rollBack(object $migration): void
+    {
+        $this->beforeApplicationDestroyed(static function () { RefreshDatabaseState::$migrated = false; });
+        // Later tables point at the ones being dropped; only this migration is under test.
+        Schema::withoutForeignKeyConstraints(fn () => $migration->down());
+    }
     private function fixture(): array {
         $c=DB::table('catalog_categories')->insertGetId(['name'=>'Legacy category','slug'=>'category']);
         $m=DB::table('product_models')->insertGetId(['category_id'=>$c,'name'=>'Model','slug'=>'model']);
@@ -85,7 +95,7 @@ class ContentLocalizationTest extends TestCase {
     }
     public function test_expand_backfill_preserves_counts_and_every_original_value(): void {
         $migration=require base_path('Modules/Catalog/Databases/Migrations/2026_11_28_000002_content_languages.php');
-        $migration->down(); $this->fixture();
+        $this->rollBack($migration); $this->fixture();
         $tables=['products','catalog_categories','catalog_variants','product_images']; $before=[];
         foreach ($tables as $table) $before[$table]=DB::table($table)->get()->toArray();
         $migration->up();
@@ -100,7 +110,7 @@ class ContentLocalizationTest extends TestCase {
     {
         extract($this->fixture());
         $migration = require base_path('Modules/Catalog/Databases/Migrations/2026_12_02_000001_translation_publication.php');
-        $migration->down();
+        $this->rollBack($migration);
         $rows = [];
         foreach (['product' => $p, 'category' => $c, 'variant' => $v, 'image' => $i] as $type => $id) {
             foreach (['fa', 'en'] as $lang) {

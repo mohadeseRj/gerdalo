@@ -118,22 +118,14 @@ class UserProfileRepo
 
     protected function formatPublicProfileResponse(User $user): array
     {
-        $data = [
+        // Anyone can call this, so it never carries the mobile number or email.
+        return [
             'id' => $user->id,
             'full_name' => trim($user->first_name . ' ' . $user->last_name),
             'position' => $user->position,
             'about' => $user->about,
             'avatar' => $user->getAvatarForApi(),
         ];
-
-        if ($user->email_visible ?? true) {
-            $data['email'] = $user->email;
-        }
-        if (! $user->isDesigner() && ($user->phone_visible ?? true)) {
-            $data['phone'] = $user->phone;
-        }
-
-        return $data;
     }
 
     public function getSettings(): JsonResponse

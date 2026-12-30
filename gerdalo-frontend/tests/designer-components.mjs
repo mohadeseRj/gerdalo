@@ -80,8 +80,8 @@ async function requestCode(account, destination) {
   await send("Page.navigate", { url: new URL(`/login/?${new URLSearchParams({ next: destination })}`, origin).href });
   await until(`location.pathname === '/login/' && ${hydrated('input[name="phone"]')}`);
   await setInput("phone", phones[account]);
-  await until(`!${selector('form button[type="submit"]')}.disabled`);
-  await click(selector('form button[type="submit"]'));
+  await until(`!${selector('form:has(input[name="phone"]) button[type="submit"]')}.disabled`);
+  await click(selector('form:has(input[name="phone"]) button[type="submit"]'));
   // The field stays disabled while the code is being sent.
   await until(`${selector('input[name="otp"]')} && !${selector('input[name="otp"]')}.disabled`);
 }

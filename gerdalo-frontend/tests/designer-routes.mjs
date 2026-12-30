@@ -10,7 +10,14 @@ const request = (path, headers) => fetch(new URL(path, origin), { redirect: "man
 const api = process.env.DESIGNER_TEST_API ? new URL(process.env.DESIGNER_TEST_API) : null;
 if (api) assert.ok(["localhost", "127.0.0.1"].includes(api.hostname));
 
-async function login(account) {
+// One sign-in per account: a second code for the same number is throttled for a minute.
+const sessions = new Map();
+function login(account) {
+  if (!sessions.has(account)) sessions.set(account, signIn(account));
+  return sessions.get(account);
+}
+
+async function signIn(account) {
   const post = async (endpoint, payload) => {
     const response = await fetch(new URL("fa/v1/auth/" + endpoint, api), {
       method: "POST",

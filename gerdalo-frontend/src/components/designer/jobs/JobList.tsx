@@ -45,7 +45,7 @@ export default function JobList() {
               <Stack gap={0.5} sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                 <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
                   <Typography fontWeight={700}>{t('number', { number: format.number(job.id) })} · {job.product}</Typography>
-                  {job.urgent && <Chip size="small" label={t('urgent')} sx={{ bgcolor: 'var(--yellow-500)', color: 'var(--ink-900)' }} />}
+                  {job.urgent && <Chip size="small" label={t('urgent')} sx={{ bgcolor: 'var(--yellow-500)', color: 'var(--on-yellow)' }} />}
                   <Chip size="small" variant="outlined" label={t(`statuses.${job.status}`)} />
                 </Stack>
                 <Typography variant="body2" color="text.secondary">

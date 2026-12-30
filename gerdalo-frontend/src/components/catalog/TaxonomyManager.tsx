@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Box, Button, LinearProgress, MenuItem, Paper, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import PanelBreadcrumb from '@/components/panel/PanelBreadcrumb';
 import { PanelFeedback, PanelPagination } from '@/components/panel/PanelList';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,6 +30,8 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
   const admin = !!loadDesigners;
   const t = useTranslations('taxonomyPanel');
   const studio = useTranslations('designer');
+  const uiLocale = useLocale();
+  const direction = uiLocale === 'fa' ? 'rtl' : 'ltr';
   const format = useFormatter();
   const { user, loading } = useAuth();
   const allowed = !admin || hasPermission(user?.permissions, 'catalog.taxonomies.view');
@@ -109,7 +111,7 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
 
   if (admin && loading) return <LinearProgress aria-label={t('loading')} />;
   if (!allowed) return <Alert severity="error">{t('forbidden')}</Alert>;
-  if (editor) return <Stack dir="rtl" spacing={2} lang="fa">
+  if (editor) return <Stack dir={direction} spacing={2} lang={uiLocale}>
     {heading(t(type), true)}
     <TaxonomyEditor service={service} loadDesigners={loadDesigners} type={type} languages={languages} locale={locale} permissions={user?.permissions}
       initial={editor === 'new' ? undefined : editor} close={() => setEditor(undefined)} complete={value => {
@@ -119,7 +121,7 @@ export default function TaxonomyManager({ service = designerTaxonomyService, loa
 
   const language = languages.find(row => row.code === locale);
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium' });
-  return <Stack dir="rtl" spacing={2} lang="fa" aria-busy={opening || (!result && !error)}>
+  return <Stack dir={direction} spacing={2} lang={uiLocale} aria-busy={opening || (!result && !error)}>
     {heading(title)}
     {!admin && type === 'collections' && quota && <Typography variant="body2">{t('quota', {
       active: quota.active, limit: quota.limit,

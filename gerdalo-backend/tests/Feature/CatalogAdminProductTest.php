@@ -15,7 +15,7 @@ class CatalogAdminProductTest extends TestCase
     private function admin(array $permissions=['catalog.products.view','catalog.products.create','catalog.products.update']):User
     {
         $this->seed(\Modules\Auth\Databases\Seeders\RolesAndPermissionsSeeder::class);
-        $user=User::create(['identifier'=>uniqid('product-admin-'),'email'=>uniqid().'@example.test','first_name'=>'Catalog','last_name'=>'Admin','password'=>bcrypt('test'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);
+        $user=User::create(['email'=>uniqid().'@example.test','first_name'=>'Catalog','last_name'=>'Admin','password'=>bcrypt('test'),'type'=>'admin','user_type'=>'Admin','is_active'=>true]);
         $user->givePermissionTo($permissions);$this->actingAs($user,'api');return $user;
     }
 

@@ -37,6 +37,12 @@ final class AdminDashboard
         ];
     }
 
+    /** How much work waits, by task key, for the counts beside the panel menu (F-373). */
+    public function waiting(User $user): array
+    {
+        return array_column($this->tasks($user), 'count', 'key');
+    }
+
     /** Only the work the colleague may open; late ones first, then the ones with anything to do. */
     private function tasks(User $user): array
     {

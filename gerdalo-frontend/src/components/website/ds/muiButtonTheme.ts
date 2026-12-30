@@ -141,6 +141,7 @@ export const websiteButtonOverrides = {
       "var(--yellow-500)",
       "color-mix(in srgb, var(--yellow-500) 93%, var(--ink-900))",
       "color-mix(in srgb, var(--yellow-500) 86%, var(--ink-900))",
+      "var(--on-yellow)",
     ),
 
     // اقدام فرعی: سفید با حاشیه ظریف

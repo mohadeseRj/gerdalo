@@ -99,6 +99,8 @@ export default function DirectoryControls({ query, offered }: { query: Directory
           </DialogActions>
         </Dialog>
       </>}
+      {/* The old cards stay while the new ones load, so say that a change is on its way. */}
+      {pending && <Typography role="status">{t("loading")}</Typography>}
     </Stack>
   );
 }

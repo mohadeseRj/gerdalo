@@ -168,7 +168,7 @@ export default function SEOSettingsForm() {
             border: "1px solid",
             borderColor: "divider",
           }}>
-          <Box sx={{ background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)", px: 3, py: 3, borderBottom: "1px solid", borderColor: "divider" }}>
+          <Box sx={{ background: (theme) => theme.palette.mode === "dark" ? theme.palette.action.hover : "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)", px: 3, py: 3, borderBottom: "1px solid", borderColor: "divider" }}>
             <Skeleton width={220} height={32} sx={{ mb: 0.5 }} />
             <Skeleton width="70%" height={20} />
           </Box>
@@ -208,7 +208,7 @@ export default function SEOSettingsForm() {
         }}>
         <Box
           sx={{
-            background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
+            background: (theme) => theme.palette.mode === "dark" ? theme.palette.action.hover : "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
             px: { xs: 2.5, sm: 3 },
             py: 3,
             borderBottom: "1px solid",
@@ -353,7 +353,7 @@ export default function SEOSettingsForm() {
                     alignItems: "center",
                     justifyContent: "center",
                     overflow: "hidden",
-                    bgcolor: "grey.50",
+                    bgcolor: (theme) => theme.palette.mode === "dark" ? theme.palette.action.hover : theme.palette.grey[50],
                   }}>
                   <Box
                     component="img"
@@ -431,7 +431,7 @@ export default function SEOSettingsForm() {
                 borderRadius: 2,
                 border: "1px solid",
                 borderColor: "divider",
-                bgcolor: "grey.50",
+                bgcolor: (theme) => theme.palette.mode === "dark" ? theme.palette.action.hover : theme.palette.grey[50],
                 height: "100%",
               }}>
               <Typography
