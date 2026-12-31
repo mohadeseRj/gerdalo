@@ -117,11 +117,3 @@ export interface UserSettings {
 
 /** Optional booleans for partial update. */
 export type UserSettingsUpdate = Partial<UserSettings>;
-
-/** Authenticated change password (with email code). POST api/{lang}/v1/auth/password/change */
-export interface ChangePasswordRequest {
-  current_password: string;
-  password: string;
-  password_confirmation: string;
-  code: string; // 5-digit code from email
-}

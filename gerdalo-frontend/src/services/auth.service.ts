@@ -11,7 +11,6 @@ import {
   ProfileUpdateRequest,
   UserSettings,
   UserSettingsUpdate,
-  ChangePasswordRequest,
 } from "@/types/auth";
 import { normalizeAuthUser } from "@/lib/auth-user-normalize";
 import { userSettingsRegionCountryVisibleWireKey } from "@/lib/user-settings-wire";
@@ -251,28 +250,6 @@ class AuthService {
       };
     }
     return null;
-  }
-
-  /**
-   * Request 5-digit code sent to user's email for password change. POST api/{lang}/v1/auth/password/request-code
-   */
-  async requestPasswordChangeCode(locale: string = "fa"): Promise<ApiResponse> {
-    return apiClient<ApiResponse>(`/${locale}/v1/auth/password/request-code`, {
-      method: "POST",
-      requiresAuth: true,
-    });
-  }
-
-  /**
-   * Change password (authenticated) with current password, new password, and email code.
-   * POST api/{lang}/v1/auth/password/change
-   */
-  async changePassword(locale: string, data: ChangePasswordRequest): Promise<ApiResponse> {
-    return apiClient<ApiResponse>(`/${locale}/v1/auth/password/change`, {
-      method: "POST",
-      body: JSON.stringify(data),
-      requiresAuth: true,
-    });
   }
 
   /**

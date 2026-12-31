@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import StopRequest from "@/components/designer/earnings/StopRequest";
 import AcceptsToggle from "@/components/designer/jobs/AcceptsToggle";
 import DesignerAvatarForm from "@/components/designer/settings/DesignerAvatarForm";
-import DesignerPasswordForm from "@/components/designer/settings/DesignerPasswordForm";
 import DesignerProfileForm from "@/components/designer/settings/DesignerProfileForm";
 import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { PanelFormCard } from "@/components/panel/PanelForm";
@@ -25,7 +24,6 @@ export default async function Page() {
       <PanelFormCard><DesignerProfileForm key={data.version} initial={data} languages={languages} /></PanelFormCard>
       <PanelFormCard><AcceptsToggle /></PanelFormCard>
       <PanelFormCard><DesignerAvatarForm initial={data.avatar} /></PanelFormCard>
-      <PanelFormCard><DesignerPasswordForm /></PanelFormCard>
       <PanelFormCard><StopRequest /></PanelFormCard>
     </Stack>
   );
