@@ -10,7 +10,6 @@ export type DesignerApplication = {
   submitted_at: string;
   experience: string;
   plans: string;
-  portfolio?: string | null;
 };
 
 export type Acceptance = { version: number; accepted_at: string };
@@ -61,7 +60,6 @@ export type DesignerProfile = {
   review?: "pending" | "changes" | null;
   reason?: string | null;
   published_slug?: string | null;
-  links?: string[];
   guide_consent?: boolean;
   translations: Translations;
 };

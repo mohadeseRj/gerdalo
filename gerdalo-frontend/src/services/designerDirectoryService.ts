@@ -25,7 +25,7 @@ type DesignerPage = {
 export type PublicDesigner = {
   profile: {
     id: number; slug: string; name: string; description: string | null; avatar: { url: string | null } | null;
-    links: string[]; specialties: string[];
+    specialties: string[];
   };
   locales: Record<string, string>;
   totals: { products: number; designs: number };

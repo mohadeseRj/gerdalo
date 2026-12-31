@@ -29,7 +29,6 @@ final class DesignerProfileResource extends JsonResource
             'review' => $review?->status,
             'reason' => $review?->reason,
             'published_slug' => $publishedSlug,
-            'links' => $proposal['links'] ?? $owner->artist_links ?? [],
             'guide_consent' => (bool) $owner->guide_consent,
             'version' => $owner->designer_profile_version,
             'phone' => $owner->phone,
@@ -37,7 +36,7 @@ final class DesignerProfileResource extends JsonResource
                 ? (new User(['avatar_id' => $proposal['avatar_id']]))->getAvatarForApi()
                 : $owner->getAvatarForApi(),
             'translations' => array_map(function (array $translation) use ($fields) {
-                $translation['description'] = CatalogHtmlSanitizer::forDisplay($translation['description'] ?? null);
+                $translation['description'] = CatalogHtmlSanitizer::forDisplay($translation['description'] ?? null, allowLinks: false);
 
                 return array_intersect_key($translation, $fields);
             }, $translations),

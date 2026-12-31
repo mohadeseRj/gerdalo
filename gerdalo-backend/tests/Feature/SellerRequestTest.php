@@ -42,16 +42,20 @@ final class SellerRequestTest extends TestCase
         $buyer = $this->user();
         $legacy = ['experience' => 'Illustration', 'plans' => 'Prints', 'portfolio' => 'https://example.test/work'];
         $buyer->forceFill(['designer_status' => 'rejected', 'designer_application' => $legacy])->save();
-        $state = $this->actingAs($buyer, 'api')->getJson(self::API.'/form')->assertOk()->assertJsonPath('step', 1)
-            ->assertJsonPath('legacy', $legacy)->assertJsonPath('fields.samples', [$legacy['portfolio']]);
+        $visible = ['experience' => $legacy['experience'], 'plans' => $legacy['plans']];
+        $this->actingAs($buyer, 'api')->getJson(self::API.'/form')->assertOk()->assertJsonPath('step', 1)
+            ->assertJsonPath('legacy', $visible)->assertJsonMissingPath('fields.samples');
         $body = $this->sellerSubmission($buyer);
-        $body['fields']['samples'] = $state->json('fields.samples');
+        $this->putJson(self::API.'/draft', ['fields' => [
+            'links' => [$legacy['portfolio']], 'shop' => $legacy['portfolio'], 'samples' => [$legacy['portfolio']],
+        ]] + $body)->assertUnprocessable()->assertJsonValidationErrors(['links', 'shop', 'samples']);
         $this->putJson(self::API.'/draft', $body + ['advance' => true])->assertOk()->assertJsonPath('step', 2);
-        $this->getJson(self::API.'/form')->assertJsonPath('legacy', $legacy)->assertJsonPath('step', 2);
+        $this->getJson(self::API.'/form')->assertJsonPath('legacy', $visible)->assertJsonPath('step', 2);
         $body['revision'] = 1;
         $body['step'] = 2;
-        $this->postJson(self::API.'/submit', $body)->assertCreated()->assertJsonPath('legacy', $legacy)
-            ->assertJsonPath('fields.samples', [$legacy['portfolio']]);
+        $this->postJson(self::API.'/submit', $body)->assertCreated()->assertJsonPath('legacy', $visible)
+            ->assertJsonMissingPath('fields.samples');
+        $this->assertSame($legacy['portfolio'], $buyer->fresh()->designer_application['portfolio']);
     }
 
     public function test_private_submission_revision_and_approval_debt(): void

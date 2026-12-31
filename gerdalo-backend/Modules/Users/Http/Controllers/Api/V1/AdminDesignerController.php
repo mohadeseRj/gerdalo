@@ -61,7 +61,7 @@ final class AdminDesignerController extends Controller
             'profile' => $profile,
             'languages' => \Modules\Catalog\Services\AdminTranslationService::languages(),
             'reason' => $designer->designer_rejection_reason,
-            'application' => $designer->designer_application,
+            'application' => $designer->designerApplicationSummary(),
             'reviewer' => $reviewer ? $this->accountName($reviewer) : null,
             'has_form' => (bool) $requestRow?->submitted_at,
             'current_terms_version' => $current?->version,

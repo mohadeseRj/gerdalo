@@ -20,8 +20,8 @@ final class SellerRequests
         1 => ['first_name', 'last_name', 'national_id', 'birth_date', 'document', 'identity_file'],
         2 => ['iban', 'card', 'holder'],
         3 => ['province_id', 'city_id', 'address_line', 'postal_code', 'contact_email'],
-        4 => ['artist', 'bio', 'avatar', 'links', 'consent'],
-        5 => ['experience', 'duration', 'specialties', 'other', 'tools', 'shop', 'samples', 'sample_files'],
+        4 => ['artist', 'bio', 'avatar', 'consent'],
+        5 => ['experience', 'duration', 'specialties', 'other', 'tools', 'sample_files'],
         6 => ['terms_version', 'accept_terms', 'accept_rights', 'accept_accuracy'],
     ];
 
@@ -35,7 +35,19 @@ final class SellerRequests
         return "seller-requests/$user/$file";
     }
 
+    private const LEGACY_LINKS = ['links', 'shop', 'samples', 'portfolio'];
+
     public static function data(?object $row): array
+    {
+        return array_diff_key(self::storedData($row), array_flip(self::LEGACY_LINKS));
+    }
+
+    public static function preserveLegacyLinks(?object $row, array $fields): array
+    {
+        return $fields + array_intersect_key(self::storedData($row), array_flip(self::LEGACY_LINKS));
+    }
+
+    private static function storedData(?object $row): array
     {
         return $row ? json_decode(Crypt::decryptString($row->payload), true, flags: JSON_THROW_ON_ERROR) : [];
     }
@@ -92,6 +104,7 @@ final class SellerRequests
 
     public static function clean(User $user, array $input): array
     {
+        Validator::make($input, array_fill_keys(self::LEGACY_LINKS, 'missing'))->validate();
         $data = array_intersect_key($input, array_flip(array_merge(...array_values(self::FIELDS))));
         foreach ($data as $field => $value) {
             if (is_string($value)) $data[$field] = in_array($field, ['national_id', 'iban', 'card', 'postal_code'], true)
@@ -103,11 +116,10 @@ final class SellerRequests
         if (isset($data['iban']) && is_string($data['iban'])) $data['iban'] = strtoupper(str_replace(' ', '', $data['iban']));
         $rules = [
             'province_id' => 'nullable|integer', 'city_id' => 'nullable|integer',
-            'links' => 'nullable|array|list|max:3', 'samples' => 'nullable|array|list|max:5',
             'sample_files' => 'nullable|array|list|max:5', 'specialties' => 'nullable|array|list|max:7',
             'tools' => 'nullable|array|list|max:5', 'terms_version' => 'nullable|integer',
         ];
-        foreach (['links', 'samples', 'sample_files', 'specialties', 'tools'] as $field) $rules[$field.'.*'] = 'string|max:500';
+        foreach (['sample_files', 'specialties', 'tools'] as $field) $rules[$field.'.*'] = 'string|max:500';
         foreach (['accept_terms', 'accept_rights', 'accept_accuracy', 'consent'] as $field) $rules[$field] = 'nullable|boolean';
         foreach ($data as $key => $value) $rules[$key] ??= 'nullable|string|max:500';
         $data = Validator::make($data, $rules)->validate();
@@ -119,9 +131,6 @@ final class SellerRequests
         }
         foreach ($data['sample_files'] ?? [] as $id) {
             if ($files->get($id) !== 'sample') throw ValidationException::withMessages(['sample_files' => 'file_invalid']);
-        }
-        if (count($data['sample_files'] ?? []) + count($data['samples'] ?? []) > 5) {
-            throw ValidationException::withMessages(['samples' => 'five']);
         }
         return $data;
     }
@@ -137,12 +146,10 @@ final class SellerRequests
             3 => ['province_id' => 'required|integer', 'city_id' => 'required|integer',
                 'address_line' => 'required|string|min:10|max:500', 'postal_code' => 'required|digits:10',
                 'contact_email' => 'nullable|email|max:190'],
-            4 => ['artist' => 'required|string|min:2|max:30', 'bio' => 'nullable|string|max:300',
-                'links.*' => 'url:http,https|max:500'],
+            4 => ['artist' => 'required|string|min:2|max:30', 'bio' => 'nullable|string|max:300'],
             5 => ['experience' => 'required|in:beginner,experienced', 'duration' => 'required_if:experience,experienced|nullable|in:lt1,one3,three5,gt5',
                 'specialties' => 'required|array|min:1', 'specialties.*' => 'distinct|in:typography,illustration,logo,character,pattern,calligraphy,other',
-                'tools.*' => 'distinct|in:illustrator,photoshop,procreate,corel,other',
-                'shop' => 'nullable|url:http,https|max:500', 'samples.*' => 'url:http,https|max:500'],
+                'tools.*' => 'distinct|in:illustrator,photoshop,procreate,corel,other'],
             6 => ['terms_version' => 'required|integer', 'accept_terms' => 'accepted', 'accept_rights' => 'accepted', 'accept_accuracy' => 'accepted'],
         };
         Validator::make($data, $rules)->validate();

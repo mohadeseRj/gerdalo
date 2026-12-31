@@ -58,9 +58,6 @@ final class DesignerProfileEditor
                     }
                 }
                 unset($row);
-                if (isset($data['links']) && $data['links'] !== ($proposal['links'] ?? $owner->artist_links ?? [])) {
-                    $proposal['links'] = $data['links'];
-                }
                 if ($proposal !== $original) {
                     self::submit($owner, $proposal);
                 }
@@ -159,9 +156,6 @@ final class DesignerProfileEditor
                 Translations::save($request, $owner, 'designer', $changes, $existing);
                 if (isset($changes['fa'])) {
                     $owner->artist_key = SellerRequests::nameKey($changes['fa']['name']);
-                }
-                if (isset($proposal['links'])) {
-                    $owner->artist_links = $proposal['links'];
                 }
                 if (array_key_exists('avatar_id', $proposal)) {
                     $owner->avatar_id = $proposal['avatar_id'];

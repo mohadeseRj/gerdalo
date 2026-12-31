@@ -12,26 +12,26 @@ class CatalogHtmlSanitizer
 {
     private const ALLOWED = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote', 'a'];
 
-    public static function clean(?string $html, string $field): ?string
+    public static function clean(?string $html, string $field, bool $allowLinks = true): ?string
     {
         if ($html === null || trim($html) === '') return $html;
         if (preg_match('/<\s*(script|style|iframe|object|embed|svg|math)\b|\bon\w+\s*=|(?:javascript|data)\s*:/iu', $html)) {
             throw ValidationException::withMessages([$field => ['Unsafe HTML is not allowed.']]);
         }
-        return self::forDisplay($html);
+        return self::forDisplay($html, $allowLinks);
     }
 
-    public static function forDisplay(?string $html): ?string
+    public static function forDisplay(?string $html, bool $allowLinks = true): ?string
     {
         if ($html === null || trim($html) === '') return null;
 
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
-        $clean = trim(self::children($document->body));
+        $clean = trim(self::children($document->body, $allowLinks));
 
         return $clean === '' ? null : $clean;
     }
 
-    private static function children(Node $node): string
+    private static function children(Node $node, bool $allowLinks): string
     {
         $clean = '';
         foreach ($node->childNodes as $child) {
@@ -47,8 +47,8 @@ class CatalogHtmlSanitizer
                 $clean .= '<br>';
                 continue;
             }
-            $content = self::children($child);
-            if (!in_array($tag, self::ALLOWED, true)) {
+            $content = self::children($child, $allowLinks);
+            if (!in_array($tag, self::ALLOWED, true) || ($tag === 'a' && !$allowLinks)) {
                 $clean .= $content;
                 continue;
             }

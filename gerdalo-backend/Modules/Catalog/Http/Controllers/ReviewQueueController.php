@@ -151,11 +151,10 @@ final class ReviewQueueController
         $owner = \Modules\Users\Models\User::query()->designers()->findOrFail($id);
         $proposal = json_decode($row->proposal, true);
         $current = AdminTranslationService::map('designer', [$id])[$id] ?? [];
-        $version = function (array $translations, array $links, ?int $avatar) {
+        $version = function (array $translations, ?int $avatar) {
             return [
                 'names' => array_map(fn ($value) => $value['name'] ?? '', $translations),
                 'bios' => array_map(fn ($value) => strip_tags($value['description'] ?? ''), $translations),
-                'links' => $links,
                 'image_url' => (new \Modules\Users\Models\User(['avatar_id' => $avatar]))->getAvatarForApi()['url'] ?? null,
             ];
         };
@@ -167,8 +166,8 @@ final class ReviewQueueController
             'reviewer' => $this->claimed($row) && $row->reviewer_id != $request->user()->id
                 ? $this->people(collect([$row->reviewer_id]))->get($row->reviewer_id) : null,
             'proposed' => $version(array_replace($current, $proposal['translations'] ?? []),
-                $proposal['links'] ?? $owner->artist_links ?? [], array_key_exists('avatar_id', $proposal) ? $proposal['avatar_id'] : $owner->avatar_id),
-            'published' => $version($current, $owner->artist_links ?? [], $owner->avatar_id),
+                array_key_exists('avatar_id', $proposal) ? $proposal['avatar_id'] : $owner->avatar_id),
+            'published' => $version($current, $owner->avatar_id),
         ]);
     }
 

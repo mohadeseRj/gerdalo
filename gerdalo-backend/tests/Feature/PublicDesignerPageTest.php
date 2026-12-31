@@ -156,7 +156,9 @@ final class PublicDesignerPageTest extends StudioWorkFixture
     private function paidOrder(array $line, string $status): void
     {
         $order = DB::table('orders')->insertGetId($this->row('orders', ['user_id' => $this->owner->id, 'status' => $status, 'paid_at' => now()->subDay()]));
-        DB::table('order_lines')->insert($this->row('order_lines', $line + ['order_id' => $order]));
+        DB::table('order_lines')->insert($this->row('order_lines', $line + [
+            'order_id' => $order, 'cart_line_id' => (string) \Illuminate\Support\Str::uuid(),
+        ]));
     }
 
     /** Fills the required columns this test does not care about. */

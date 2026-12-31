@@ -11,7 +11,7 @@ import apiClient, { ApiError } from "@/lib/api-client";
 import ReviewStars from '@/components/website/reviews/ReviewStars';
 
 type Kind = "review" | "question" | "collection" | "profile";
-type Cover = { bios?: Record<string, string>; links?: string[]; names: Record<string, string>; image_url: string | null };
+type Cover = { bios?: Record<string, string>; names: Record<string, string>; image_url: string | null };
 type Row = { kind?: "design" | "profile" | "collection"; id: number; name: string; date: string; reviewer: string | null };
 type Queue = { data: Row[]; current_page: number; last_page: number; total: number; counts: Record<Kind, number> };
 type Item = {
@@ -27,7 +27,7 @@ const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "s
 const reasons: Record<Kind, string[]> = {
   review: ["متن توهین‌آمیز یا نامناسب است", "دیدگاه دربارهٔ این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
   question: ["پرسش تکراری است", "پرسش دربارهٔ این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
-  profile: ["نام هنری نیاز به اصلاح دارد", "معرفی نیاز به اصلاح دارد", "تصویر مناسب نیست", "لینک‌ها نیاز به اصلاح دارند"],
+  profile: ["نام هنری نیاز به اصلاح دارد", "معرفی نیاز به اصلاح دارد", "تصویر مناسب نیست"],
   collection: ["نام کالکشن گویا یا مناسب نیست", "تصویر کاور کیفیت کافی ندارد", "کاور یا نام، حق دیگران را نقض می‌کند", "اطلاعات تماس یا تبلیغ در نام یا کاور است"],
 };
 
@@ -40,7 +40,6 @@ function CoverVersion({ title, value }: { title: string; value: Cover }) {
       : <Typography color="text.secondary">بدون کاور</Typography>}
     <Typography sx={{ mt: 1 }}>نام فارسی: {value.names.fa || "—"}</Typography>
     {value.bios && Object.entries(value.bios).map(([code, bio]) => <Typography key={code} sx={{ whiteSpace: "pre-wrap" }}>{code} · {bio}</Typography>)}
-    {value.links?.map(link => <Typography key={link} dir="ltr">{link}</Typography>)}
     <Typography>نام انگلیسی: <bdi>{value.names.en || "—"}</bdi></Typography>
   </Box>;
 }

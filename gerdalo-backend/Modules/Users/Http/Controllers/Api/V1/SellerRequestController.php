@@ -26,11 +26,7 @@ final class SellerRequestController
     private function state(User $user, ?object $row): array
     {
         $fields = Seller::data($row);
-        $legacy = array_intersect_key($user->designer_application ?? [], array_flip(['experience', 'plans', 'portfolio']));
-        if (!$row && filled($legacy['portfolio'] ?? null)
-            && validator($legacy, ['portfolio' => 'url:http,https|max:500'])->passes()) {
-            $fields['samples'] = [$legacy['portfolio']];
-        }
+        $legacy = array_intersect_key($user->designer_application ?? [], array_flip(['experience', 'plans']));
         foreach (['first_name', 'last_name', 'national_id'] as $name) {
             if (filled($user->$name)) $fields[$name] = $user->$name;
         }
@@ -110,7 +106,7 @@ final class SellerRequestController
                 MarketplaceIdentity::apply($user, array_intersect_key($fields, array_flip(['first_name', 'last_name', 'national_id', 'birth_date'])));
             }
             $values = [
-                'payload' => Crypt::encryptString(json_encode($fields, JSON_THROW_ON_ERROR)),
+                'payload' => Crypt::encryptString(json_encode(Seller::preserveLegacyLinks($row, $fields), JSON_THROW_ON_ERROR)),
                 'revision' => $input['revision'] + 1, 'updated_at' => now(),
                 'step' => $submit ? 6 : min(6, $step + (int) $advance),
                 'completed' => $submit ? 6 : min(5, $through),

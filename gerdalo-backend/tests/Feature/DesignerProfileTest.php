@@ -178,23 +178,27 @@ class DesignerProfileTest extends TestCase
         $this->getJson('/api/v1/designers/english-profile?locale=en')->assertOk();
     }
 
-    public function test_profile_edit_keeps_the_approved_biography_and_links_live_until_approval(): void
+    public function test_profile_rejects_links_and_keeps_the_approved_biography_live_until_approval(): void
     {
         $owner = $this->user('author');
         $this->translation($owner, 'fa', 'public-author');
         $owner->forceFill(['artist_links' => ['https://example.test/old']])->save();
         $this->actingAs($owner, 'api')->putJson(self::API.'/profile', [
-            'version' => 1, 'phone' => null, 'translations' => ['fa' => ['description' => '<p>معرفی تازه</p>']],
+            'version' => 1, 'phone' => null, 'translations' => [],
             'links' => ['https://example.test/new'],
-        ])->assertOk()->assertJsonPath('data.review', 'pending')->assertJsonPath('data.published_slug', 'public-author');
+        ])->assertUnprocessable()->assertJsonValidationErrors('links');
+        $this->actingAs($owner, 'api')->putJson(self::API.'/profile', [
+            'version' => 1, 'phone' => null, 'translations' => ['fa' => ['description' => '<p><a href="https://example.test">معرفی تازه</a></p>']],
+        ])->assertOk()->assertJsonMissingPath('data.links')->assertJsonPath('data.review', 'pending')->assertJsonPath('data.published_slug', 'public-author');
         $this->getJson('/api/v1/designers/public-author')->assertOk()
             ->assertJsonPath('data.profile.description', '<p>Bio with <strong>formatting</strong></p>')
-            ->assertJsonPath('data.profile.links.0', 'https://example.test/old');
+            ->assertJsonMissingPath('data.profile.links');
         $this->admin(['panel.reviews.view', 'panel.reviews.approve']);
         $this->postJson('/api/v1/admin/reviews/profile/'.$owner->id, ['action' => 'approve', 'version' => 2])->assertOk();
         $this->getJson('/api/v1/designers/public-author')->assertOk()
             ->assertJsonPath('data.profile.description', '<p>معرفی تازه</p>')
-            ->assertJsonPath('data.profile.links.0', 'https://example.test/new');
+            ->assertJsonMissingPath('data.profile.links');
+        $this->assertSame(['https://example.test/old'], $owner->fresh()->artist_links);
     }
 
     public function test_studio_queue_reviews_profiles_and_refuses_a_stale_decision(): void

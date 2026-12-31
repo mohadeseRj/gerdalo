@@ -22,7 +22,7 @@ final class DesignerApplicationController extends Controller
             'level' => DesignerAccess::allowsPanel($user) ? 2 : 1,
             'status' => $user->designer_status,
             'reason' => in_array($user->designer_status, [DesignerAccess::REJECTED, DesignerAccess::REPAIR]) ? $user->designer_rejection_reason : null,
-            'application' => $user->designer_application,
+            'application' => $user->designerApplicationSummary(),
             'required_identity' => MarketplaceIdentity::missing($user),
         ];
     }

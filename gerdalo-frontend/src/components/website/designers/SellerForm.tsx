@@ -181,7 +181,7 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
     {success && <Alert severity="success">{t('registered')}</Alert>}
     {readonly && message === 'already_submitted' && <Alert severity="info">{t('already_submitted')}</Alert>}
     {welcome && <Alert severity="success">{t('welcome')}</Alert>}
-    {form.legacy && <Stack gap={1}>{[form.legacy.experience, form.legacy.plans, form.legacy.portfolio].map((value, i) =>
+    {form.legacy && <Stack gap={1}>{[form.legacy.experience, form.legacy.plans].map((value, i) =>
       value && <Typography key={i} sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>)}</Stack>}
     {status === 'approved' ? <Button component={Link} href="/studio/">{t('studio')}</Button>
       : status === 'disabled' || status === 'blocked' ? <Button component={Link} href="/contact/">{t('help')}</Button>

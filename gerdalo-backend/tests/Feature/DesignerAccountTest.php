@@ -216,7 +216,7 @@ class DesignerAccountTest extends TestCase
         $this->actingAs($buyer, 'api')->getJson(self::API.'/terms')->assertForbidden();
         $body = $this->sellerSubmission($buyer);
         $this->postJson(self::APPLICATION.'/submit', ['fields' => ['samples' => ['file:///local']] + $body['fields']] + $body)
-            ->assertUnprocessable()->assertJsonValidationErrors('samples.0');
+            ->assertUnprocessable()->assertJsonValidationErrors('samples');
         $this->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.required_identity', ['national_id']);
         $this->postJson(self::APPLICATION.'/submit', ['fields' => ['national_id' => null] + $body['fields']] + $body)->assertUnprocessable()->assertJsonValidationErrors('national_id');
         $this->assertNull($buyer->fresh()->designer_status);
@@ -232,7 +232,7 @@ class DesignerAccountTest extends TestCase
         $this->postJson($review.'/reject', ['application_id' => $firstId, 'reason' => 'Add a sample'])->assertOk();
         $this->actingAs($buyer->fresh(), 'api')->getJson(self::APPLICATION)->assertOk()->assertJsonPath('data.reason', 'Add a sample');
         $body['revision'] = $this->getJson(self::APPLICATION.'/form')->assertOk()->json('revision');
-        $body['fields']['samples'] = ['https://example.test/work'];
+        $body['fields']['bio'] = 'Illustrator';
         $this->postJson(self::APPLICATION.'/submit', $body)->assertCreated()->assertJsonPath('reason', null);
         $secondId = $buyer->fresh()->designer_application['id'];
 

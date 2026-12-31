@@ -37,7 +37,7 @@ final class PublicDesignerPageController
         $totals = $this->showcase->counts($locale, $id);
         $collections = $this->showcase->collections($locale, $id);
         $avatar = (new User(['avatar_id' => $profile->avatar_id]))->getAvatarForApi();
-        $description = CatalogHtmlSanitizer::forDisplay($profile->description);
+        $description = CatalogHtmlSanitizer::forDisplay($profile->description, allowLinks: false);
         $summary = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', $description ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $seo = DesignerSeo::overrides($id)[$locale->locale] ?? [];
         $published = array_sum($totals) > 0;
@@ -53,7 +53,6 @@ final class PublicDesignerPageController
             'profile' => [
                 'id' => $id, 'slug' => $profile->slug, 'name' => $profile->name, 'description' => $description,
                 'avatar' => $avatar ? ['url' => $avatar['url']] : null,
-                'links' => array_slice((array) json_decode($profile->artist_links ?? '[]', true), 0, 3),
                 'specialties' => array_slice((array) json_decode($profile->artist_specialties ?? '[]', true), 0, 3),
             ],
             'locales' => $alternates,
@@ -100,7 +99,7 @@ final class PublicDesignerPageController
     {
         $id = DesignerSlugs::owner($slug);
         $profile = $id === null ? null : PublicDesignerProfile::query($locale)->where('users.id', $id)
-            ->select('users.id', 'users.avatar_id', 'users.artist_links', 'users.artist_specialties', 'dt.description')
+            ->select('users.id', 'users.avatar_id', 'users.artist_specialties', 'dt.description')
             ->selectRaw(PublicDesignerProfile::name().' AS name')->selectRaw(PublicDesignerProfile::slug().' AS slug')->first();
         abort_unless($profile, 404);
 

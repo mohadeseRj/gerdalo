@@ -14,8 +14,8 @@ export const stepFields = [
   ['first_name', 'last_name', 'national_id', 'birth_date', 'document', 'identity_file'],
   ['iban', 'card', 'holder'],
   ['province_id', 'city_id', 'address_line', 'postal_code', 'contact_email'],
-  ['artist', 'bio', 'avatar', 'links', 'consent'],
-  ['experience', 'duration', 'specialties', 'other', 'tools', 'shop', 'samples', 'sample_files'],
+  ['artist', 'bio', 'avatar', 'consent'],
+  ['experience', 'duration', 'specialties', 'other', 'tools', 'sample_files'],
   ['terms_version', 'accept_terms', 'accept_rights', 'accept_accuracy'],
 ];
 const skills = ['typography', 'illustration', 'logo', 'character', 'pattern', 'calligraphy', 'other'];
@@ -91,17 +91,6 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
     </Stack>
     {error(key) && <Typography color="error">{error(key)}</Typography>}
   </Stack>;
-  const links = (key: string, max: number) => <Stack gap={1} id={key}>
-    {list(key).map((value, index) => <Stack direction="row" gap={1} key={index}>
-      <TextField fullWidth type="url" label={t(key)} value={value} error={!!error(key + '.' + index)}
-        helperText={error(key + '.' + index)} onChange={e => change(key, list(key).map((item, i) => i === index ? e.target.value : item))} />
-      <Button onClick={() => change(key, list(key).filter((_, i) => i !== index))}>{t('remove')}</Button>
-    </Stack>)}
-    <Button variant="outlined" disabled={list(key).length >= max} onClick={() => change(key, [...list(key), ''])}>
-      {t('add')} {t(key)} · {list(key).length}/{max}
-    </Button>
-    {error(key) && <Typography color="error">{error(key)}</Typography>}
-  </Stack>;
   const files = (key: string, kind: 'identity' | 'sample' | 'avatar', limit = 1) =>
     <SellerFiles endpoint={endpoint} kind={kind} limit={limit} busy={busy} setBusy={setBusy}
       ids={kind === 'sample' ? list(key) : fields[key] ? [String(fields[key])] : []}
@@ -134,14 +123,14 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
     </>}
     {step === 4 && <>
       {text('artist', true, 30)}{text('bio', false, 300)}{files('avatar', 'avatar')}
-      {links('links', 3)}{check('consent')}
+      {check('consent')}
     </>}
     {step === 5 && <>
       {select('experience', ['beginner', 'experienced'])}
       {fields.experience === 'experienced' && select('duration', ['lt1', 'one3', 'three5', 'gt5'])}
       {group('specialties', skills)}{list('specialties').includes('other') && text('other')}
-      {group('tools', tools)}{text('shop', false, 500)}
-      {links('samples', 5 - list('sample_files').length)}{files('sample_files', 'sample', 5 - list('samples').length)}
+      {group('tools', tools)}
+      {files('sample_files', 'sample', 5)}
     </>}
     {step === 6 && <>
       <Button component={Link} href="/designer-request/terms/" target="_blank" rel="noopener noreferrer">{t('readTerms')} · {guide.version}</Button>

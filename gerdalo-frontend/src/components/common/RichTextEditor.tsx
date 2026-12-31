@@ -92,12 +92,14 @@ export interface RichTextEditorProps {
   describedBy?: string;
   required?: boolean;
   textOnly?: boolean;
+  allowLinks?: boolean;
   immediateUpdates?: boolean;
 }
 
-function getExtensions(placeholderText: string) {
+function getExtensions(placeholderText: string, allowLinks: boolean) {
   return [
     StarterKit.configure({
+      link: false,
       heading: { levels: [1, 2, 3, 4, 5] },
     }),
 
@@ -105,12 +107,12 @@ function getExtensions(placeholderText: string) {
       placeholder: placeholderText,
     }),
 
-    TiptapLink.configure({
+    ...(allowLinks ? [TiptapLink.configure({
       openOnClick: false,
       HTMLAttributes: {
         rel: "noopener noreferrer",
       },
-    }),
+    })] : []),
 
     Underline,
     Highlight,
@@ -691,7 +693,7 @@ function UrlInputDialog({
   );
 }
 
-function EditorToolbar({ editor, textOnly }: { editor: Editor; textOnly: boolean }) {
+function EditorToolbar({ editor, textOnly, allowLinks }: { editor: Editor; textOnly: boolean; allowLinks: boolean }) {
   const locale = useLocale();
   const t = useTranslations("common.shared.richText");
   const [, forceUpdate] = useState(0);
@@ -910,15 +912,16 @@ function EditorToolbar({ editor, textOnly }: { editor: Editor; textOnly: boolean
 
         <ToolbarSep />
 
-        <ToolbarBtn active={editor.isActive("link")} onClick={openLinkModal} title={t("toolbar.insertEditLink")}>
-          <LinkIcon sx={{ fontSize: "1.1rem" }} />
-        </ToolbarBtn>
-
-        {editor.isActive("link") && (
-          <ToolbarBtn onClick={() => editor.chain().focus().unsetLink().run()} title={t("toolbar.removeLink")}>
-            <LinkOff sx={{ fontSize: "1.1rem" }} />
+        {allowLinks && <>
+          <ToolbarBtn active={editor.isActive("link")} onClick={openLinkModal} title={t("toolbar.insertEditLink")}>
+            <LinkIcon sx={{ fontSize: "1.1rem" }} />
           </ToolbarBtn>
-        )}
+          {editor.isActive("link") && (
+            <ToolbarBtn onClick={() => editor.chain().focus().unsetLink().run()} title={t("toolbar.removeLink")}>
+              <LinkOff sx={{ fontSize: "1.1rem" }} />
+            </ToolbarBtn>
+          )}
+        </>}
 
         <ToolbarBtn active={editor.isActive("highlight")} onClick={() => editor.chain().focus().toggleHighlight().run()} title={t("toolbar.highlight")}>
           <HighlightIcon sx={{ fontSize: "1.1rem" }} />
@@ -1153,6 +1156,7 @@ export default function RichTextEditor({
   describedBy,
   required = false,
   textOnly = false,
+  allowLinks = true,
   immediateUpdates = false,
 }: RichTextEditorProps) {
   const t = useTranslations("common.shared");
@@ -1163,7 +1167,7 @@ export default function RichTextEditor({
 
   const editor = useEditor(
     {
-      extensions: getExtensions(effectivePlaceholder),
+      extensions: getExtensions(effectivePlaceholder, allowLinks),
       content: value || "",
       onUpdate: ({ editor }) => {
         const html = editor.getHTML();
@@ -1297,7 +1301,7 @@ export default function RichTextEditor({
 
   return (
     <Box sx={wrapperSx}>
-      {!disabled && <EditorToolbar editor={editor} textOnly={textOnly} />}
+      {!disabled && <EditorToolbar editor={editor} textOnly={textOnly} allowLinks={allowLinks} />}
       <Box sx={{ overflow: "auto", flex: 1, minHeight: 0 }}>
         <EditorContent editor={editor} />
       </Box>

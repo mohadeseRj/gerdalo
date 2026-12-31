@@ -33,13 +33,11 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string[]>>({});
-  const [links, setLinks] = useState(initial.links ?? []);
   const [guide, setGuide] = useState(!!initial.guide_consent);
-  const dirty = guide !== !!baseline.guide_consent || JSON.stringify(links) !== JSON.stringify(baseline.links ?? []) || JSON.stringify(translations) !== JSON.stringify(baseline.translations) || phone !== (baseline.phone ?? "");
+  const dirty = guide !== !!baseline.guide_consent || JSON.stringify(translations) !== JSON.stringify(baseline.translations) || phone !== (baseline.phone ?? "");
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   const reset = usePanelUnsaved(dirty, () => {
     setTranslations(baseline.translations);
-    setLinks(baseline.links ?? []);
     setGuide(!!baseline.guide_consent);
     setPhone(baseline.phone ?? "");
     setFields({});
@@ -76,10 +74,9 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
     try {
       const { data } = await apiClient<{ data: DesignerProfile }>(admin?.endpoint ?? designerEndpoint + "/profile", {
         requiresAuth: true, method: "PUT", disable401Redirect: !admin,
-        body: JSON.stringify({ version: baseline.version, translations: changed, ...(!admin && { phone: phone || null, links: links.filter(Boolean), guide_consent: guide }) }),
+        body: JSON.stringify({ version: baseline.version, translations: changed, ...(!admin && { phone: phone || null, guide_consent: guide }) }),
       });
       setBaseline(data);
-      setLinks(data.links ?? []);
       setGuide(!!data.guide_consent);
       setTranslations(data.translations);
       setPhone(data.phone ?? "");
@@ -129,7 +126,7 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
           <Box>
             <Typography id={`${id}-biography-label`}>{t("about")}{required && " *"}</Typography>
             <RichTextEditor key={selected} value={row.description ?? ""} disabled={busy} minHeight={140} outlined
-              textOnly immediateUpdates required={required} labelledBy={`${id}-biography-label`}
+              textOnly allowLinks={false} immediateUpdates required={required} labelledBy={`${id}-biography-label`}
               describedBy={fields[prefix + "description"] ? `${id}-biography-error` : undefined}
               onChange={description => change(currentLanguage.code, { description })} />
             {fields[prefix + "description"] && <Typography color="error" id={`${id}-biography-error`}>{t("invalidField")}</Typography>}
@@ -150,14 +147,6 @@ export default function DesignerProfileForm({ initial, languages, admin, onSaved
         </Stack>
       )}
       {!admin && <>
-        {[0, 1, 2].map(index => <TextField key={index} label={studio("profileLink") + " " + (index + 1)}
-          type="url" value={links[index] ?? ""} disabled={busy} slotProps={{ htmlInput: { dir: "ltr", maxLength: 500 } }}
-          onChange={event => {
-            const next = [...links];
-            next[index] = event.target.value;
-            setLinks(next);
-            setSaved(false);
-          }} />)}
         <FormControlLabel label={studio("guideConsent")} control={<Switch checked={guide} disabled={busy}
           onChange={event => { setGuide(event.target.checked); setSaved(false); }} />} />
       </>}

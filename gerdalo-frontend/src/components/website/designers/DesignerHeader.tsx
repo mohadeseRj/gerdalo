@@ -54,13 +54,6 @@ export default function DesignerHeader({ profile, totals }: Pick<PublicDesigner,
               <Box dir="auto" className="rich-editor-prose" dangerouslySetInnerHTML={{ __html: profile.description }} />
             </Expandable>
           </Box>}
-          {profile.links.length > 0 && <Stack component="ul" aria-label={t("links")} direction="row" flexWrap="wrap" gap={1}
-            sx={{ listStyle: "none", p: 0, m: 0 }}>
-            {profile.links.map(link => <li key={link}>
-              <Button href={link} target="_blank" rel="noopener noreferrer nofollow" variant="outlined" size="small" dir="ltr"
-                sx={{ textTransform: "none" }}>{link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</Button>
-            </li>)}
-          </Stack>}
           {user?.id === profile.id && <Button variant="contained" href="/studio/settings/">{t("edit")}</Button>}
         </Stack>
       </Stack>

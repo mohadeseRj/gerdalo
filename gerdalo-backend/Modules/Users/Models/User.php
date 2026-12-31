@@ -79,6 +79,7 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
         'gender',
         'contact_email',
         'artist_key',
+        'artist_links',
         'designer_application',
     ];
 
@@ -116,6 +117,13 @@ class User extends Authenticatable implements MustVerifyEmail, JWTSubject
     /**
      * Scope: marketplace customers only.
      */
+    public function designerApplicationSummary(): ?array
+    {
+        if ($this->designer_application === null) return null;
+
+        return array_diff_key($this->designer_application, array_flip(['portfolio', 'links', 'shop', 'samples']));
+    }
+
     public function scopeCustomers(Builder $query): Builder
     {
         return $query->where('type', self::TYPE_CUSTOMER);

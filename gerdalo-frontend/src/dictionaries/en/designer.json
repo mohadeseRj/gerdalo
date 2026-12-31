@@ -203,7 +203,7 @@
   "published": "Published",
   "draft": "Draft",
   "publishDate": "Publish time (optional)",
-  "publicationNotice": "A new name, bio, photo or links show after approval. The previous version stays until then.",
+  "publicationNotice": "A new name, bio, photo show after approval. The previous version stays until then.",
   "invalidTranslation": "Check the value of this field. The Persian name and biography are required to save.",
   "conflict": "This profile has changed. Reload the page.",
   "uploadAvatar": "Upload photo",

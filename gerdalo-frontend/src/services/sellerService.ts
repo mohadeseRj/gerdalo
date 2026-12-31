@@ -17,7 +17,7 @@ export type FormState = {
   locked: string[]; fields: Fields; revision: number; step: number; completed: number;
   expires: string | null; submitted: string | null; welcome: boolean;
   has_form: boolean;
-  legacy?: { experience?: string; plans?: string; portfolio?: string } | null;
+  legacy?: { experience?: string; plans?: string } | null;
 };
 export const sellerEndpoint = (locale: string) => '/' + locale + '/v1/account/seller-application';
 export const adminEndpoint = '/v1/admin/designers';

@@ -22,8 +22,7 @@ final class UpdateOwnDesignerProfileRequest extends FormRequest
         }
 
         return $rules + [
-            'links' => 'sometimes|array|list|max:3',
-            'links.*' => 'required|url:http,https|max:500',
+            'links' => 'missing',
             'guide_consent' => 'sometimes|boolean',
             'version' => ['required', 'integer', 'min:1'],
             'phone' => ['present', 'nullable', 'string', 'regex:/^\+?[0-9]{8,15}$/', Rule::unique('users')->ignore($this->user())],

@@ -20,7 +20,6 @@ final class SellerApproval
         ]);
         if (!$row?->submitted_at) return;
         $fields = SellerRequests::data($row);
-        $owner->artist_links = $fields['links'] ?? [];
         $owner->artist_specialties = $fields['specialties'];
         $owner->guide_consent = $fields['consent'] ?? false;
         $owner->designer_profile_version++;

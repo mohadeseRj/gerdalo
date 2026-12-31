@@ -85,7 +85,7 @@ class AdminTranslationService
                 }
             }
             if (array_key_exists('description', $values) && in_array($type, ['product', 'designer', 'collection'], true)) {
-                $values['description'] = CatalogHtmlSanitizer::clean($values['description'], "translations.$code.description");
+                $values['description'] = CatalogHtmlSanitizer::clean($values['description'], "translations.$code.description", allowLinks: $type !== 'designer');
                 if (strlen($values['description'] ?? '') > 65535) {
                     throw ValidationException::withMessages(["translations.$code.description" => 'The formatted description exceeds the storage limit.']);
                 }

@@ -190,7 +190,7 @@ export default function DesignerAdmin() {
                   <Stack component="dl" spacing={1} m={0}>
                     <Typography component="dt" fontWeight={700}>{account("apply")}</Typography>
                     <Typography component="dd">{date(detail.application.submitted_at)}</Typography>
-                    {(["experience", "plans", "portfolio"] as const).map((field) => (
+                    {(["experience", "plans"] as const).map((field) => (
                       <Box key={field}>
                         <Typography component="dt" fontWeight={700}>{account(field)}</Typography>
                         <Typography component="dd" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{detail.application?.[field] || t("none")}</Typography>
