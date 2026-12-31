@@ -1,6 +1,5 @@
 export function accountMenu(canSell: boolean, sellingStopped = false) {
   return [
-    { id: "dashboard", href: "/account/", label: "marketplaceProfile.dashboard" },
     { id: "profile", href: "/account/profile/", label: "marketplaceProfile.personalInformation" },
     { id: "addresses", href: "/account/addresses/", label: "accountAddresses.title" },
     { id: "orders", href: "/account/orders/", label: "accountOrders.title" },

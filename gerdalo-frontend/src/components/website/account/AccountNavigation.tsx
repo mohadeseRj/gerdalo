@@ -1,6 +1,5 @@
 "use client";
 
-import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import BrushOutlinedIcon from "@mui/icons-material/BrushOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
@@ -21,7 +20,7 @@ import { PageUrls } from "@/lib/pages";
 import { accountMenu } from "@/lib/account-menu";
 
 const icons = {
-  dashboard: DashboardOutlinedIcon, profile: PersonOutlineIcon, addresses: LocationOnOutlinedIcon,
+  profile: PersonOutlineIcon, addresses: LocationOnOutlinedIcon,
   orders: ReceiptLongOutlinedIcon, designs: BrushOutlinedIcon, requests: AssignmentOutlinedIcon,
   favorites: FavoriteBorderIcon, reviews: ChatBubbleOutlineIcon, notifications: NotificationsNoneIcon,
   seller: BrushOutlinedIcon, earnings: ReceiptLongOutlinedIcon,
