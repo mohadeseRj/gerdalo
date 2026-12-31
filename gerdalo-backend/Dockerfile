@@ -20,7 +20,9 @@ COPY --from=composer:2.7 /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock ./
 
 # Install production deps (no dev)
+# ext-gd is not installed in this stage; the production stage has it and verifies it.
 RUN composer install \
+    --ignore-platform-req=ext-gd \
     --no-dev \
     --no-scripts \
     --no-autoloader \
@@ -104,6 +106,10 @@ COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Copy application from composer-builder
 COPY --from=composer-builder --chown=www:www /app .
+
+# Fail the build if this image lacks a PHP extension the lock file requires
+RUN --mount=type=bind,from=composer:2.7,source=/usr/bin/composer,target=/usr/local/bin/composer \
+    composer check-platform-reqs --no-dev
 
 # Create required directories and set permissions
 RUN mkdir -p \

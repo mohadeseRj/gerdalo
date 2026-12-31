@@ -65,8 +65,6 @@ services:
     ports:
       - "${EDGE_PORT:-8080}:80"
     environment:
-      PANEL_USER: ${PANEL_USER:-grdl}
-      PANEL_PASSWORD: ${PANEL_PASSWORD:-change-me-panel-pass}
       FRONTEND_UPSTREAM: ${FRONTEND_UPSTREAM:-http://host.docker.internal:3000}
       BACKEND_UPSTREAM: http://app:80
     extra_hosts:
