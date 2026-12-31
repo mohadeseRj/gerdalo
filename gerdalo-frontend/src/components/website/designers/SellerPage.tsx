@@ -109,7 +109,9 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
         <Typography component="h2">{content.faq || t('faq')}</Typography>
         <div>
           {content.questions.map((question, index) => <Accordion key={index} disableGutters>
-            <AccordionSummary expandIcon={<Add />}>{question}</AccordionSummary>
+            <AccordionSummary expandIcon={<Add />}>
+              <Typography fontSize="inherit" fontWeight="inherit">{question}</Typography>
+            </AccordionSummary>
             <AccordionDetails>{content.answers[index]}</AccordionDetails>
           </Accordion>)}
         </div>

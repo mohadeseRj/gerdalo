@@ -120,10 +120,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (event.key === "auth_token" && !event.newValue) window.location.replace(withLocalePrefix("/", locale));
+      if (event.key === "auth_token" && !event.newValue) window.location.reload();
     }
     function check(event: PageTransitionEvent) {
-      if (event.persisted && user && !authService.isAuthenticated()) window.location.replace(withLocalePrefix("/", locale));
+      if (event.persisted && user && !authService.isAuthenticated()) window.location.reload();
     }
     window.addEventListener("storage", sync);
     window.addEventListener("pageshow", check);
@@ -138,13 +138,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.logout(locale);
       setUser(null);
-      window.location.replace(withLocalePrefix("/", locale));
+      window.location.reload();
     } catch (error) {
       console.error("Logout error:", error);
       setUser(null);
-      window.location.replace(withLocalePrefix("/", locale));
+      window.location.reload();
     }
-  }, [locale, router]);
+  }, [locale]);
 
   const refreshUser = useCallback(async () => {
     try {
