@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { PaginationItem, Alert, Skeleton, Box, Breadcrumbs, Button, Chip, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
+import { PaginationItem, Alert, Skeleton, Box, Breadcrumbs, Button, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
 import { SectionError, SectionLoading } from '@/components/common/SectionFeedback';
 import Section from '@/components/website/ds/Section';
 import { Link } from '@/i18n/routing';
@@ -13,8 +13,9 @@ import { productsWidth } from './productsLayout';
 import hub from './ProductsHub.module.css';
 import styles from './ProductsListing.module.css';
 import ProductCard from './ProductCard';
+import { FilterPanel } from './FilterPanel';
 import MobileProductFilters from './MobileProductFilters';
-import StorefrontFilters, { clearFilters, updateFilter } from './StorefrontFilters';
+import StorefrontFilters, { clearFilters } from './StorefrontFilters';
 
 const grid = {
   display: 'grid', gap: { xs: 1.5, md: 2.5 },
@@ -81,7 +82,7 @@ export default function ProductsListing({ initial }: { initial: ListingPage | nu
   const restore = useRef<number | null>(null);
   const request = useRef<AbortController | null>(null);
   const requestKey = useRef(key);
-  const active = filters.flatMap(field => (query.get(field)?.split(',') ?? []).map(value => ({ field, value })));
+  const activeCount = filters.reduce((count, field) => count + (query.get(field)?.split(',').length ?? 0), 0);
   const category = query.get('category');
   const name = data?.options.category?.find(item => item.value === category)?.label;
 
@@ -164,22 +165,21 @@ export default function ProductsListing({ initial }: { initial: ListingPage | nu
   const availableSorts = sorts.filter(value => (value !== "relevance" || term) && (type === "ready" || !["rating", "discount"].includes(value)));
   const title = term ? t('results', { term }) : t(type);
   const offline = error && typeof navigator !== "undefined" && !navigator.onLine;
-  const emptyCategory = name && active.length === 1;
+  const emptyCategory = name && activeCount === 1;
   const catalog = type === 'ready' && !term;
   const loadingCards = catalog
     ? <CatalogLoading label={t('loading')} />
     : <SectionLoading layout={grid} count={8} item={{ height: 245 }} />;
   const controls = (
-    <Stack direction="row" gap={1} className={catalog ? styles.controls : undefined}
-      sx={{ alignItems: 'center', justifyContent: 'space-between', '@media (scripting: none)': { display: 'none' },
-        ...(!catalog && { bgcolor: 'var(--paper-0)', position: { xs: 'sticky', lg: 'static' }, top: 72, zIndex: 2, py: 1 }) }}>
+    <Stack direction="row" gap={1} className={styles.controls}
+      sx={{ alignItems: 'center', justifyContent: 'space-between', '@media (scripting: none)': { display: 'none' } }}>
       <Box sx={{ display: { lg: 'none' } }}>
-        <MobileProductFilters {...props} catalog={catalog} count={active.length} />
+        <MobileProductFilters {...props} count={activeCount} />
       </Box>
       <TextField id="listing-sort" select size="small" label={t('sort')} value={order}
-        variant={catalog ? 'standard' : 'outlined'}
-        slotProps={catalog ? { input: { disableUnderline: true }, inputLabel: { shrink: true } } : undefined}
-        sx={{ minWidth: catalog ? 0 : 160 }}
+        variant="standard"
+        slotProps={{ input: { disableUnderline: true }, inputLabel: { shrink: true } }}
+        sx={{ minWidth: 0 }}
         onChange={event => {
           const next = new URLSearchParams(query);
           next.set('sort', event.target.value);
@@ -189,30 +189,30 @@ export default function ProductsListing({ initial }: { initial: ListingPage | nu
       </TextField>
     </Stack>
   );
-  return <Box className={catalog ? hub.page + " " + styles.page : undefined} sx={catalog ? undefined : { bgcolor: 'var(--paper-0)', pb: 6 }}>
+  return <Box className={catalog ? hub.page + " " + styles.page : styles.page} sx={catalog ? undefined : { bgcolor: 'var(--paper-0)', pb: 6 }}>
     <Section sx={catalog ? { ...productsWidth, px: { xs: 1.5, sm: 2, md: 0 } } : undefined}>
-      <Box ref={top} className={catalog ? styles.header : undefined} sx={{ pt: catalog ? 2 : 3, scrollMarginTop: 100 }}>
+      <Box ref={top} className={styles.header} sx={{ pt: catalog ? 2 : 3, scrollMarginTop: 100 }}>
         <Breadcrumbs aria-label={t('breadcrumb')}>
           <Link href="/">{t('home')}</Link>
           <Link href="/products">{t('breadcrumbProducts')}</Link>
           <Typography>{t(type)}</Typography>
           {name && <Typography>{name}</Typography>}
         </Breadcrumbs>
-        <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} sx={{ my: 2 }} className={catalog ? styles.heading : undefined}>
+        <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} sx={{ my: 2 }} className={styles.heading}>
           <Typography component="h1" variant="h5" fontWeight={800}>{title}</Typography>
           <Typography role="status">{data && (!error || offline) ? t('count', { count: data.total }) : t('loading')}</Typography>
           {term && <Button component={Link} href="/products?type=ready">{t('clearSearch')}</Button>}
-          {catalog && controls}
+          {controls}
         </Stack>
       </Box>
       <Box sx={{
         display: 'grid',
-        '& > noscript': { display: catalog ? 'none' : 'contents', '@media (scripting: none)': { display: 'contents' } },
+        '& > noscript': { display: 'none', '@media (scripting: none)': { display: 'contents' } },
         gridTemplateColumns: {
           xs: 'minmax(0,1fr)',
-          lg: catalog ? '24% minmax(0,1fr)' : 'clamp(240px,24vw,320px) minmax(0,1fr)',
+          lg: '24% minmax(0,1fr)',
         },
-        gap: catalog ? 2.5 : 3,
+        gap: 2.5,
       }}>
         <noscript>
           <Paper component="details" variant="outlined" sx={{ p: 2, alignSelf: "start", "& summary": { cursor: "pointer" } }}>
@@ -239,31 +239,18 @@ export default function ProductsListing({ initial }: { initial: ListingPage | nu
             </Stack>
           </Paper>
         </noscript>
-        <Paper component="aside" variant="outlined" className={catalog ? styles.panel : undefined} sx={{ display: { xs: 'none', lg: 'block' }, '@media (scripting: none)': { display: 'none' }, p: 2, alignSelf: 'start',
-          position: 'sticky', top: 100, maxHeight: 'calc(100dvh - 110px)', overflowY: 'auto', borderRadius: 'var(--radius-sm)' }}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between">
-            <Typography fontWeight={800}>{t('filters')}</Typography>
-            <Button disabled={!active.length} onClick={clear}>{t('removeAll')}</Button>
-          </Stack>
-          <StorefrontFilters key={type} catalog={catalog} {...props} />
-        </Paper>
+        <FilterPanel onClear={clear} active={activeCount > 0}>
+          <StorefrontFilters key={type} {...props} />
+        </FilterPanel>
         <Box sx={{ minWidth: 0 }}>
-          {!catalog && controls}
-          {!catalog && active.length > 0 && <Stack direction="row" gap={1} sx={{ overflowX: 'auto', flexWrap: { lg: 'wrap' }, my: 1, '& > *': { flexShrink: 0 } }}>
-            {active.map(({ field, value }) => <Chip key={field + value}
-              label={data?.options[field]?.find(option => option.value === value)?.label ??
-                (field === 'discount' ? t('onlyDiscount') : field === 'in_stock' ? t(field) : t(field) + ' ' + value)}
-              onDelete={() => change(updateFilter(query, field, value))} />)}
-            <Button component={Link} href={listingPath(clearFilters(query))} onClick={clear}>{t('removeAll')}</Button>
-          </Stack>}
           {offline && <Alert severity="warning" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('offline')}</Alert>}
           {error && !offline ? <SectionError message={t('error')} retryLabel={t('retry')} retry={() => setRetry(n => n + 1)} />
             : !data && loading ? loadingCards
             : !data?.data.length ? <Paper variant="outlined" className={catalog ? styles.empty : undefined} sx={{ p: 4, textAlign: 'center' }}>
-              <Typography>{term ? t('searchEmpty', { term }) : emptyCategory ? t('categoryEmpty') : active.length ? t('filterEmpty') : t('empty')}</Typography>
+              <Typography>{term ? t('searchEmpty', { term }) : emptyCategory ? t('categoryEmpty') : activeCount ? t('filterEmpty') : t('empty')}</Typography>
               {term || emptyCategory ? <Button component={Link} href="/products">{t(term ? 'viewProducts' : 'backProducts')}</Button>
-                : active.length > 0 && <Button component={Link} href={listingPath(clearFilters(query))} onClick={clear}>{t('clearFilters')}</Button>}
-              {catalog && emptyCategory && <Button onClick={clear}>{t("clearFilters")}</Button>}
+                : activeCount > 0 && <Button component={Link} href={listingPath(clearFilters(query))} onClick={clear}>{t('clearFilters')}</Button>}
+              {emptyCategory && <Button onClick={clear}>{t("clearFilters")}</Button>}
             </Paper> : <>
               <Box sx={{ ...(catalog ? catalogGrid : grid), opacity: loading ? 0.5 : 1 }} data-testid="product-grid">
                 {data.data.map(product => <ProductCard key={product.id}

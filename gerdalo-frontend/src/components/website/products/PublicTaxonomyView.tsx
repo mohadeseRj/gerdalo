@@ -5,7 +5,7 @@ import Section from '@/components/website/ds/Section';
 import { getPublicTaxonomy, getTaxonomyFilters, taxonomyMetadata, taxonomyPageHref, type CatalogTaxonomy } from '@/lib/catalog-taxonomy-server';
 import { taxonomyPageNumber } from '@/lib/taxonomy-locale';
 import { filterParams, filterValues, type FilterSection } from '@/services/catalogFilterService';
-import { FilterFields } from './FilterFields';
+import TaxonomyFilters from './TaxonomyFilters';
 import ProductCard from './ProductCard';
 import { productGrid } from './product-grid';
 
@@ -67,17 +67,12 @@ export default async function PublicTaxonomyView({ locale, path, page, query, se
         </Box>
       </Paper>
       {definitions === null && <Alert severity="warning">{productsT('filterError')}</Alert>}
-      {definitions && definitions.length > 0 && <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack component="form" method="get" key={filters} spacing={2} aria-label={productsT('filters')}>
-          <Typography component="h2" variant="h6">{productsT('filters')}</Typography>
-          <FilterFields value={values} definitions={definitions} prefix="taxonomy" />
-          <Stack direction="row" gap={1} flexWrap="wrap">
-            <Button type="submit" variant="contained">{productsT('apply')}</Button>
-            {filters && <Button href={taxonomyPageHref(locale, path, 1)}>{productsT('clearAll')}</Button>}
-          </Stack>
-        </Stack>
-      </Paper>}
-      <ProductList entry={entry} page={selectedPage} filters={filters} />
+      <Box sx={{ display: 'grid', gap: 2.5, alignItems: 'start',
+        gridTemplateColumns: definitions?.length ? { lg: '24% minmax(0,1fr)' } : undefined }}>
+        {definitions && definitions.length > 0 && <TaxonomyFilters key={filters} definitions={definitions}
+          values={values} clearHref={taxonomyPageHref(locale, path, 1)} />}
+        <ProductList entry={entry} page={selectedPage} filters={filters} />
+      </Box>
     </Stack>
   </Section>;
 }

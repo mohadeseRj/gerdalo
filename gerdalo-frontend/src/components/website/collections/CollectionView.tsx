@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Alert, Avatar, Box, Breadcrumbs, Button, Paper, Stack, Typography } from '@mui/material';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { FilterFields } from '@/components/website/products/FilterFields';
+import TaxonomyFilters from '@/components/website/products/TaxonomyFilters';
 import ProductCard from '@/components/website/products/ProductCard';
 import { Expandable } from '@/components/website/products/productParts';
 import { productGrid } from '@/components/website/products/product-grid';
@@ -100,8 +100,8 @@ export default async function CollectionView({ locale, path, query }: Collection
 }
 
 async function Products({ entry, path, query }: { entry: CollectionIntro; path: string; query: CollectionRoute['query'] }) {
-  const [t, productsT, definitions] = await Promise.all([
-    getTranslations('taxonomy'), getTranslations('common.products'),
+  const [t, definitions] = await Promise.all([
+    getTranslations('taxonomy'),
     getTaxonomyFilters(entry.locale, entry.designer ? 'designer_collections' : 'collections').catch(() => null),
   ]);
   const requested = filterValues(query);
@@ -119,34 +119,25 @@ async function Products({ entry, path, query }: { entry: CollectionIntro; path: 
   const result = await getCollectionProducts(entry.locale, path, page, filters).catch(() => undefined);
   if (result === null) notFound();
   if (!result) return <RetryProducts />;
-  const narrowed = [...params.keys()].some(key => key !== 'sort');
 
   return <>
-    {!result.unavailable && <>
-      <CollectionToolbar path={entry.path} query={filters} sorts={collectionSorts} categories={result.categories} />
-      {definitions && definitions.length > 0 && <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack component="form" method="get" key={filters} spacing={2} aria-label={productsT('filters')}>
-          <Typography component="h2" variant="h6">{productsT('filters')}</Typography>
-          <FilterFields value={values} definitions={definitions} prefix="taxonomy" />
-          {sort && <input type="hidden" name="sort" value={sort} />}
-          {params.get('category') && <input type="hidden" name="category" value={params.get('category')!} />}
-          <Stack direction="row" gap={1} flexWrap="wrap">
-            <Button type="submit" variant="contained">{productsT('apply')}</Button>
-            {narrowed && <Button href={taxonomyPageHref(entry.locale, entry.path, 1)}>{productsT('clearAll')}</Button>}
-          </Stack>
-        </Stack>
-      </Paper>}
-    </>}
-    <Box component="section" aria-label={t('products')}>
-      {result.unavailable ? <Alert severity="info">{t('unavailable')}</Alert>
-        : result.products.data.length > 0 ? <Box sx={productGrid} data-testid="product-grid">
-          {result.products.data.map(product => <ProductCard key={product.id} product={product} />)}
-        </Box>
-          : <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 'var(--radius-lg)' }}>
-            <Typography>{t('empty')}</Typography>
-          </Paper>}
-      {!result.unavailable && <CollectionPager label={t('pagination')} path={entry.path} query={filters}
-        page={result.products.current_page} pages={result.products.last_page} />}
+    {!result.unavailable && <CollectionToolbar path={entry.path} query={filters} sorts={collectionSorts} categories={result.categories} />}
+    <Box sx={{ display: 'grid', gap: 2.5, alignItems: 'start',
+      gridTemplateColumns: !result.unavailable && definitions?.length ? { lg: '24% minmax(0,1fr)' } : undefined }}>
+      {!result.unavailable && definitions && definitions.length > 0 && <TaxonomyFilters key={filters}
+        definitions={definitions} values={values} sort={sort} category={params.get('category') ?? undefined}
+        clearHref={taxonomyPageHref(entry.locale, entry.path, 1)} />}
+      <Box component="section" aria-label={t('products')}>
+        {result.unavailable ? <Alert severity="info">{t('unavailable')}</Alert>
+          : result.products.data.length > 0 ? <Box sx={productGrid} data-testid="product-grid">
+            {result.products.data.map(product => <ProductCard key={product.id} product={product} />)}
+          </Box>
+            : <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 'var(--radius-lg)' }}>
+              <Typography>{t('empty')}</Typography>
+            </Paper>}
+        {!result.unavailable && <CollectionPager label={t('pagination')} path={entry.path} query={filters}
+          page={result.products.current_page} pages={result.products.last_page} />}
+      </Box>
     </Box>
     {result.others.length > 0 && <Box component="section" aria-labelledby="other-collections" sx={{ pt: 2 }}>
       <Typography id="other-collections" component="h2" variant="h5" sx={{ mb: 2 }}>{t('others')}</Typography>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ChangeEvent } from 'react';
-import { Box, Button, Checkbox, FormControl, FormControlLabel, FormGroup, FormLabel, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Checkbox, FormControl, FormControlLabel, FormGroup, FormLabel, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { useFormatter, useTranslations } from 'next-intl';
+import styles from './ProductsListing.module.css';
 import { swatchColor } from '@/lib/product-format';
 import { filterParams, type FilterValues, type PublicFilter } from '@/services/catalogFilterService';
 
@@ -35,7 +36,7 @@ const swatchStyle = {
 const swatchControlStyle = {
   width: 44, height: 44, p: 0,
   '&.Mui-checked [data-color-swatch], &[aria-pressed="true"] [data-color-swatch]': {
-    outline: '2px solid var(--ink-900)', outlineOffset: 3,
+    outline: '2px solid var(--directory-accent)', outlineOffset: 3,
   },
   '&.Mui-focusVisible': { outline: '2px dashed var(--ink-900)', outlineOffset: -1 },
 };
@@ -73,7 +74,7 @@ function ColorFilter({ field, id, labelledBy, value, onChange }: {
         }} />;
         const label = option.count === undefined ? option.label : t('optionCount', { label: option.label, count: format.number(option.count) });
         const control = <Tooltip title={label} describeChild>
-          <Checkbox checked={selected.includes(option.value)} value={option.value}
+          <Checkbox disabled={option.count === 0 && !selected.includes(option.value)} checked={selected.includes(option.value)} value={option.value}
             name={onChange ? undefined : `filters[${field.key}][]`}
             slotProps={{ input: { 'aria-label': label } }}
             onChange={event => select(event.target.checked
@@ -102,7 +103,7 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop',
 }) {
   const t = useTranslations('common.products');
   const format = useFormatter();
-  return <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: prefix === 'taxonomy' ? { sm: 'repeat(2, minmax(0, 1fr))' } : undefined }}>
+  return <Box sx={{ display: 'grid', gap: 3, minWidth: 0, gridTemplateColumns: 'minmax(0, 1fr)' }}>
     {definitions.map(field => {
       const selected = value[field.key] ?? '';
       const id = `${prefix}-${field.key === 'category_id' ? 'category' : field.key}`;
@@ -114,11 +115,30 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop',
         return <ColorFilter key={field.key} field={field} id={id} labelledBy={labelledBy} value={selectedOptions}
           onChange={onChange ? colors => onChange({ ...value, [field.key]: colors }) : undefined} />;
       }
+      if (['select', 'checkboxes'].includes(field.control) && ['size', 'variant_size'].includes(field.source)) {
+        return <Box key={field.key} className={styles.choices} role="group" aria-labelledby={labelledBy}>
+          {field.options.map(option => {
+            const checked = selectedOptions.includes(option.value);
+            return <Tooltip key={option.value} title={optionLabel(option)}>
+              <span>
+                <ButtonBase type="button" className={styles.size} aria-pressed={checked} aria-label={optionLabel(option)}
+                  disabled={!checked && option.count === 0}
+                  onClick={() => {
+                    const next = checked ? selectedOptions.filter(item => item !== option.value) : [...selectedOptions, option.value];
+                    onChange?.({ ...value, [field.key]: field.control === 'select' ? (checked ? '' : option.value) : next });
+                  }}>
+                  {option.label}
+                </ButtonBase>
+              </span>
+            </Tooltip>;
+          })}
+        </Box>;
+      }
       if (field.control === 'checkboxes') {
         return <FormControl component="fieldset" key={field.key} aria-labelledby={labelledBy}>
           {!labelledBy && <FormLabel component="legend">{field.label}</FormLabel>}
           <FormGroup>
-            {field.options.map(option => <FormControlLabel key={option.value} label={optionLabel(option)}
+            {field.options.map(option => <FormControlLabel key={option.value} disabled={option.count === 0 && !selectedOptions.includes(option.value)} label={optionLabel(option)}
               control={<Checkbox checked={selectedOptions.includes(option.value)} onChange={event => onChange?.({
                 ...value, [field.key]: event.target.checked
                   ? [...selectedOptions, option.value] : selectedOptions.filter(item => item !== option.value),
@@ -144,6 +164,16 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop',
           {current && <Button size="small" sx={{ alignSelf: 'start' }} onClick={() => change('', '')}>{t('clearFilter')}</Button>}
         </Stack>;
       }
+      if (field.control === 'select' && field.source === 'category_id') {
+        return <FormGroup key={field.key} role="group" aria-labelledby={labelledBy}>
+          {field.options.map(option => <FormControlLabel key={option.value} label={optionLabel(option)}
+            disabled={option.count === 0 && current !== option.value}
+            control={<Checkbox checked={current === option.value}
+              onChange={event => onChange?.({ ...value, [field.key]: event.target.checked ? option.value : '' })} />} />)}
+          {current && !field.options.some(option => option.value === current) &&
+            <Button size="small" onClick={() => onChange?.({ ...value, [field.key]: '' })}>{t('clearFilter')}</Button>}
+        </FormGroup>;
+      }
       const label = labelledBy ? undefined : field.label;
       const state = onChange
         ? { value: current, onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -152,10 +182,7 @@ export function FilterFields({ value, definitions, onChange, prefix = 'desktop',
       return field.control === 'select'
         ? <TextField key={field.key} fullWidth select id={id} label={label} {...state}
           slotProps={{ select: { native: true }, htmlInput: { 'aria-labelledby': labelledBy } }}
-          sx={field.source === 'category_id' ? {
-            '& select:has(option[value=""]:checked)': { color: 'transparent' },
-            '& select option': { color: 'text.primary' },
-          } : undefined}>
+        >
           <option value="">{t('all')}</option>
           {current && !field.options.some(option => option.value === current) && <option hidden={!!field.scope} value={current}>{field.selected_label ?? current}</option>}
           {field.options.map(option => <option key={option.value} value={option.value}>{optionLabel(option)}</option>)}

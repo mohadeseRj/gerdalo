@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from 'react';
-import { Accordion, AccordionDetails, AccordionSummary, Box, Checkbox, FormControlLabel, Stack, Switch, ButtonBase, Tooltip, TextField, Typography } from '@mui/material';
+import { Box, Checkbox, FormControlLabel, Stack, Switch, ButtonBase, Tooltip, TextField, Typography } from '@mui/material';
 import styles from './ProductsListing.module.css';
-import ExpandMore from '@mui/icons-material/ExpandMore';
+import { FilterGroup } from './FilterPanel';
 import { useFormatter, useTranslations } from 'next-intl';
 import { digits, filters } from '@/lib/storefront';
 import type { ListingOption, ListingPage } from '@/services/productService';
 
 export type FilterProps = {
   mobile?: boolean;
-  catalog?: boolean;
   query: URLSearchParams;
   data?: ListingPage;
   change: (query: URLSearchParams) => void;
@@ -31,7 +30,7 @@ export function updateFilter(query: URLSearchParams, key: string, value: string)
   return next;
 }
 
-function PriceRange({ query, change, mobile, catalog }: FilterProps) {
+function PriceRange({ query, change, mobile }: FilterProps) {
   const t = useTranslations('common.products');
   const [min, setMin] = useState(query.get('min_price') ?? '');
   const [max, setMax] = useState(query.get('max_price') ?? '');
@@ -48,7 +47,7 @@ function PriceRange({ query, change, mobile, catalog }: FilterProps) {
   }
   return <Box sx={{ py: 2 }}>
     <Typography fontWeight={700} sx={{ mb: 1 }}
-      className={catalog && (query.has('min_price') || query.has('max_price')) ? styles.activeFilter : undefined}>
+      className={(query.has('min_price') || query.has('max_price')) ? styles.activeFilter : undefined}>
       {t('priceRange')}
     </Typography>
     <Stack direction="row" gap={1}>
@@ -61,7 +60,7 @@ function PriceRange({ query, change, mobile, catalog }: FilterProps) {
   </Box>;
 }
 
-function Options({ field, options, query, change, catalog }: FilterProps & { field: string; options: ListingOption[] }) {
+function Options({ field, options, query, change }: FilterProps & { field: string; options: ListingOption[] }) {
   const t = useTranslations('common.products');
   const format = useFormatter();
   const [term, setTerm] = useState('');
@@ -73,7 +72,7 @@ function Options({ field, options, query, change, catalog }: FilterProps & { fie
     const disabled = !checked && !option.count;
     const toggle = () => change(updateFilter(query, field, option.value));
     const label = t('optionCount', { label: option.label, count: format.number(option.count) });
-    if (catalog && (field === 'size' || (field === 'color' && option.swatch))) {
+    if (field === 'size' || (field === 'color' && option.swatch)) {
       return <Tooltip key={option.value} title={label}>
         <span>
           <ButtonBase disabled={disabled} aria-label={label} aria-pressed={checked} onClick={toggle}
@@ -98,34 +97,28 @@ function Options({ field, options, query, change, catalog }: FilterProps & { fie
       </Box>}
     </Box>;
   };
-  return <Accordion disableGutters elevation={0} defaultExpanded={field === 'category' || active.length > 0 || (catalog && ['color', 'size'].includes(field))}>
-    <AccordionSummary expandIcon={<ExpandMore />}>
-      <Typography fontWeight={700} className={catalog && active.length ? styles.activeFilter : undefined}>
-        {t(field)}
-      </Typography>
-    </AccordionSummary>
-    <AccordionDetails sx={catalog ? undefined : { maxHeight: 320, overflowY: 'auto' }}>
+  return <FilterGroup title={t(field)} active={active.length > 0}
+    expanded={active.length > 0 || ['category', 'color', 'size'].includes(field)}>
       {field === 'designer' && <TextField fullWidth size="small" label={t('designerSearch')} value={term}
         onChange={event => setTerm(event.target.value)} />}
-      <Box className={catalog && ['color', 'size'].includes(field) ? styles.choices : undefined}>
+      <Box className={['color', 'size'].includes(field) ? styles.choices : undefined}>
         {options.filter(item => !item.parent && item.label.toLowerCase().includes(term.toLowerCase())).map(item => render(item))}
       </Box>
-    </AccordionDetails>
-  </Accordion>;
+  </FilterGroup>;
 }
 
 export default function StorefrontFilters(props: FilterProps) {
   const { query, data, change } = props;
   const t = useTranslations('common.products');
   const type = query.get('type') ?? 'ready';
-  return <Box className={props.catalog ? styles.filters : undefined} sx={props.catalog ? undefined : { display: "contents" }}>
+  return <Box className={styles.filters}>
     {Object.entries(data?.options ?? {}).map(([key, options]) => options.length > 0 &&
       <Options key={key} field={key} options={options} {...props} />)}
     <PriceRange key={query.get('min_price') + ':' + query.get('max_price')} {...props} />
     {type !== 'design' && ['in_stock', ...(type === 'ready' ? ['discount'] : [])].map(key =>
       <Box key={key}><FormControlLabel control={<Switch checked={query.has(key)}
         onChange={() => change(updateFilter(query, key, '1'))} />} label={
-          <span className={props.catalog && query.has(key) ? styles.activeFilter : undefined}>
+          <span className={query.has(key) ? styles.activeFilter : undefined}>
             {t(key === 'discount' ? 'onlyDiscount' : key)}
           </span>
         } /></Box>)}

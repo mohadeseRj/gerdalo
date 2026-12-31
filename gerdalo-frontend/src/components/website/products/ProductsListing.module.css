@@ -48,7 +48,7 @@
 
 .controls :global(.MuiFormControl-root),
 .controls :global(.MuiButton-root),
-.page .panel,
+.page.panel,
 .page .empty,
 .skeleton {
   color: var(--directory-ink);
@@ -118,7 +118,7 @@
   background: var(--directory-accent);
 }
 
-.page .panel {
+.page.panel {
   padding: 6px 20px 8px;
   scrollbar-width: thin;
   scrollbar-color: var(--directory-line) transparent;
@@ -159,7 +159,7 @@
   scrollbar-width: thin;
 }
 
-.filters > * {
+.filters > :not(input) {
   border-top: 1px solid var(--directory-line);
 }
 
@@ -180,6 +180,7 @@
 }
 
 .filters :global(.MuiAccordionSummary-root) {
+  color: var(--directory-ink);
   min-height: 44px;
 }
 

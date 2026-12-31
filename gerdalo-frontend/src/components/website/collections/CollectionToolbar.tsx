@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { Box, LinearProgress, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslations } from 'next-intl';
+import styles from '../products/ProductsListing.module.css';
 import { useRouter } from '@/i18n/routing';
 
 /** Sort, and the category filter when there is more than one; both live in the address (F-447, F-449). */
@@ -26,14 +27,14 @@ export default function CollectionToolbar({ path, query, sorts, categories }: {
     start(() => router.push(path + (next.size ? `?${next}` : ''), { scroll: false }));
   }
 
-  const field = { select: true, size: 'small', sx: { minWidth: 0, flex: { xs: 1, sm: '0 0 220px' } },
-    slotProps: { inputLabel: { shrink: true }, select: { displayEmpty: true } } } as const;
+  const field = { select: true, size: 'small', variant: 'standard', sx: { minWidth: 0, flex: { xs: 1, sm: '0 0 220px' } },
+    slotProps: { input: { disableUnderline: true }, inputLabel: { shrink: true }, select: { displayEmpty: true } } } as const;
   return <Box sx={{
     position: 'sticky', top: { xs: 56, md: 72 }, zIndex: 3, bgcolor: 'var(--paper-0)', py: 1.5, borderBottom: '1px solid var(--line)',
     transition: 'top 0.22s ease', 'html[data-header-hidden] &': { top: 0 },
   }}>
-    {!ready ? <Box sx={{ height: 40 }} /> : <Stack direction="row" gap={1.5} useFlexGap>
-      {categories.length > 0 && <TextField {...field} id="collection-category" label={t('filter')} value={params.get('category') ?? ''}
+    {!ready ? <Box sx={{ height: 40 }} /> : <Stack direction="row" gap={1.5} useFlexGap className={styles.page + " " + styles.controls}>
+      {categories.length > 0 && <TextField {...field} id="collection-category" label={<span className={params.has('category') ? styles.activeFilter : undefined}>{t('filter')}</span>} value={params.get('category') ?? ''}
         onChange={event => choose('category', event.target.value)}>
         <MenuItem value="">{t('allCategories')}</MenuItem>
         {categories.map(category => <MenuItem key={category.value} value={String(category.value)}>{category.label}</MenuItem>)}

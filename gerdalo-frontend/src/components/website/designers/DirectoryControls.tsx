@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Select, Typography } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
+import { Box, Button, Checkbox, FormControlLabel, MenuItem, Select, Stack, Typography } from "@mui/material";
+import { FilterDrawer, FilterGroup, FilterPanel } from "../products/FilterPanel";
+import filters from "../products/ProductsListing.module.css";
 import styles from "./Directory.module.css";
-import TuneIcon from "@mui/icons-material/Tune";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
@@ -27,12 +27,16 @@ export default function DirectoryControls({ query, offered, total }: { query: Di
   };
 
   const toggle = (list: string[], key: string) => list.includes(key) ? list.filter(item => item !== key) : [...list, key];
-  const chips = (selected: string[], change: (next: string[]) => void) =>
-    <Stack direction="row" flexWrap="wrap" gap={1} role="group" aria-label={t("fields")}>
-      <Chip label={t("all")} aria-pressed={!selected.length} onClick={() => change([])} className={styles.pill} />
-      {options.map(key => <Chip key={key} label={fields(key)} aria-pressed={selected.includes(key)}
-        className={styles.pill} onClick={() => change(toggle(selected, key))} />)}
-    </Stack>;
+  const specialties = (selected: string[], change: (next: string[]) => void) =>
+    <Box className={filters.filters}>
+      <FilterGroup title={t("fields")} active={selected.length > 0} expanded>
+        <Stack role="group" aria-label={t("fields")}>
+          <FormControlLabel label={t("all")} control={<Checkbox checked={!selected.length} onChange={() => change([])} />} />
+          {options.map(key => <FormControlLabel key={key} label={fields(key)}
+            control={<Checkbox checked={selected.includes(key)} onChange={() => change(toggle(selected, key))} />} />)}
+        </Stack>
+      </FilterGroup>
+    </Box>;
 
   return (
     <Box className={styles.controls} aria-busy={pending}>
@@ -42,36 +46,25 @@ export default function DirectoryControls({ query, offered, total }: { query: Di
           {t("count", { count: total })}
         </Typography>}
       </Stack>
-      <Box className={styles.fields}>
-        {chips(query.specialty, specialty => replace({ specialty, q: "" }))}
-      </Box>
+      {options.length > 0 && <Box className={styles.fields}>
+        <FilterPanel inline active={query.specialty.length > 0} onClear={() => replace({ specialty: [], q: "" })}>
+          {specialties(query.specialty, specialty => replace({ specialty, q: "" }))}
+        </FilterPanel>
+      </Box>}
       {options.length > 0 && <Box sx={{ display: { xs: "block", md: "none" } }}>
-        <Button variant="outlined" startIcon={<TuneIcon />} onClick={() => setChosen(query.specialty)}>
-          {t("filters", { count: query.specialty.length })}
-        </Button>
+        <FilterDrawer count={query.specialty.length} open={!!chosen} onOpen={() => setChosen(query.specialty)}
+          onClose={() => setChosen(undefined)} onClear={() => setChosen([])}
+          action={<Button fullWidth variant="contained" onClick={() => {
+            replace({ specialty: chosen ?? [], q: "" });
+            setChosen(undefined);
+          }}>{t("apply")}</Button>}>
+          {specialties(chosen ?? [], setChosen)}
+        </FilterDrawer>
       </Box>}
       <Select id="designer-directory-sort" value={query.sort} size="small" className={styles.sort}
         inputProps={{ "aria-label": t("sort") }} onChange={event => replace({ sort: event.target.value as DirectorySort })}>
         {directorySorts.map(sort => <MenuItem key={sort} value={sort}>{t(`sorts.${sort}`)}</MenuItem>)}
       </Select>
-      {options.length > 0 && (
-        <Dialog fullScreen open={!!chosen} onClose={() => setChosen(undefined)}>
-          <DialogTitle component="div">
-            <Stack direction="row" alignItems="center" justifyContent="space-between">
-              {t("fields")}
-              <Button onClick={() => setChosen([])}>{t("removeAll")}</Button>
-              <IconButton aria-label={t("close")} onClick={() => setChosen(undefined)}><CloseIcon /></IconButton>
-            </Stack>
-          </DialogTitle>
-          <DialogContent dividers>{chips(chosen ?? [], setChosen)}</DialogContent>
-          <DialogActions sx={{ p: 2 }}>
-            <Button fullWidth variant="contained" onClick={() => {
-              replace({ specialty: chosen ?? [], q: "" });
-              setChosen(undefined);
-            }}>{t("apply")}</Button>
-          </DialogActions>
-        </Dialog>
-      )}
       {/* The old cards stay while the new ones load, so say that a change is on its way. */}
       {pending && <Typography role="status" sx={{ width: "100%" }}>{t("loading")}</Typography>}
     </Box>
