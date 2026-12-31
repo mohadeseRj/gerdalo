@@ -10,3 +10,12 @@ export const detailGrid = {
 } as const;
 
 export const detailPadding = { xs: 2, sm: 1.5, md: 2, xl: 2.5 };
+
+export const designGrid = {
+  ...detailGrid,
+  alignItems: 'stretch',
+  gridTemplateColumns: {
+    ...detailGrid.gridTemplateColumns,
+    lg: 'minmax(0,38fr) minmax(0,36fr) minmax(0,26fr)',
+  },
+} as const;

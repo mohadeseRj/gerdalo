@@ -1,6 +1,11 @@
 {
   "designPage": {
-    "readyHint": "The layout is ready, just pick a color and size",
+    "loading": "Loading design",
+    "error": "Unable to load this design.",
+    "retry": "Retry",
+    "notFound": "Design not found",
+    "back": "Back to designs",
+    "readyHint": "The layout is ready, just pick a color and size.",
     "designs": "Designs",
     "closed": "This design is no longer available for personalization",
     "noModels": "No product is available for this design right now",
