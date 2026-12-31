@@ -3452,7 +3452,14 @@
   },
   "designerDirectory": {
     "title": "Gerdalo designers",
-    "subtitle": "Find a designer you like and see their work.",
+    "subtitle": "Artists who bring ideas to life.",
+    "heading": "Designers",
+    "all": "All",
+    "viewWork": "View work",
+    "inviteTitle": "Are you a designer?",
+    "inviteDescription": "Put your designs on Gerdalo products and earn money from every sale.",
+    "inviteAction": "Become a designer",
+    "noWorks": "No work published yet.",
     "search": "Search designer names",
     "sort": "Sort by",
     "sorts": {

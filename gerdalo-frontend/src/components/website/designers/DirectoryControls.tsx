@@ -1,87 +1,60 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { useState, useTransition } from "react";
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Select, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import styles from "./Directory.module.css";
 import TuneIcon from "@mui/icons-material/Tune";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
-import { directoryQueryString, directorySearchLimit, directorySorts, type DirectoryQuery, type DirectorySort } from "@/lib/designer-directory-query";
+import { directoryQueryString, directorySorts, type DirectoryQuery, type DirectorySort } from "@/lib/designer-directory-query";
 
 /** `offered` holds only the fields some listed designer has (F-433). */
-export default function DirectoryControls({ query, offered }: { query: DirectoryQuery; offered: string[] }) {
+export default function DirectoryControls({ query, offered, total }: { query: DirectoryQuery; offered: string[]; total?: number }) {
   const t = useTranslations("common.designerDirectory");
   const fields = useTranslations("common.seller");
   const router = useRouter();
-  const [draft, setDraft] = useState(query.q);
   const [chosen, setChosen] = useState<string[]>();
   const [pending, startTransition] = useTransition();
-  const submitted = useRef<string | null>(null);
-  const searchTimer = useRef<number | undefined>(undefined);
-  const term = draft.trim();
   // A chosen field stays visible so that it can be taken off again.
   const options = [...offered, ...query.specialty.filter(key => !offered.includes(key))];
 
-  useEffect(() => {
-    if (submitted.current === query.q) {
-      submitted.current = null;
-    } else {
-      setDraft(query.q);
-    }
-  }, [query.q]);
-
-  const replace = useCallback((change: Partial<DirectoryQuery>) => {
-    window.clearTimeout(searchTimer.current);
-    if (change.q !== undefined && change.q !== query.q) submitted.current = change.q;
+  const replace = (change: Partial<DirectoryQuery>) => {
     startTransition(() => {
       router.replace(PageUrls.Website.Designers + directoryQueryString({ ...query, ...change, page: 1 }), { scroll: false });
     });
-  }, [query, router]);
-
-  useEffect(() => {
-    if (term === query.q) return;
-    searchTimer.current = window.setTimeout(() => replace({ q: term }), 350);
-    return () => window.clearTimeout(searchTimer.current);
-  }, [term, query.q, replace]);
+  };
 
   const toggle = (list: string[], key: string) => list.includes(key) ? list.filter(item => item !== key) : [...list, key];
   const chips = (selected: string[], change: (next: string[]) => void) =>
     <Stack direction="row" flexWrap="wrap" gap={1} role="group" aria-label={t("fields")}>
-      {options.map(key => {
-        const active = selected.includes(key);
-        return <Chip key={key} label={fields(key)} aria-pressed={active} variant={active ? "filled" : "outlined"}
-          onClick={() => change(toggle(selected, key))}
-          sx={{ minHeight: 36, color: "var(--ink-900)", borderColor: "var(--line)", ...(active && { bgcolor: "var(--yellow-500)", color: "common.black", fontWeight: 700,
-            "&:hover, &:focus-visible": { bgcolor: "var(--yellow-400)" } }) }} />;
-      })}
+      <Chip label={t("all")} aria-pressed={!selected.length} onClick={() => change([])} className={styles.pill} />
+      {options.map(key => <Chip key={key} label={fields(key)} aria-pressed={selected.includes(key)}
+        className={styles.pill} onClick={() => change(toggle(selected, key))} />)}
     </Stack>;
 
   return (
-    <Stack spacing={2} sx={{ mb: 3 }}>
-      <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={2} aria-busy={pending} role="search"
-        onSubmit={event => {
-          event.preventDefault();
-          if (term !== query.q) replace({ q: term });
-        }}>
-        <TextField id="designer-directory-search" label={t("search")} type="search" name="q" value={draft}
-          fullWidth slotProps={{ htmlInput: { maxLength: directorySearchLimit } }}
-          onChange={event => setDraft(event.target.value)} />
-        <TextField id="designer-directory-sort" select label={t("sort")} value={query.sort} name="sort"
-          sx={{ minWidth: { sm: 220 } }} onChange={event => replace({ q: term, sort: event.target.value as DirectorySort })}>
-          {directorySorts.map(sort => <MenuItem key={sort} value={sort}>{t(`sorts.${sort}`)}</MenuItem>)}
-        </TextField>
+    <Box className={styles.controls} aria-busy={pending}>
+      <Stack direction="row" alignItems="center" gap={2}>
+        <Typography component="h2" fontWeight={900} fontSize={{ xs: 20, md: 26 }}>{t("heading")}</Typography>
+        {total !== undefined && <Typography className={styles.count} role="status" aria-live="polite">
+          {t("count", { count: total })}
+        </Typography>}
       </Stack>
-      {options.length > 0 && <>
-        <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ display: { xs: "none", md: "flex" } }}>
-          <Typography variant="body2" fontWeight={700}>{t("fields")}:</Typography>
-          {chips(query.specialty, specialty => replace({ specialty }))}
-        </Stack>
-        <Box sx={{ display: { xs: "block", md: "none" } }}>
-          <Button variant="outlined" startIcon={<TuneIcon />} onClick={() => setChosen(query.specialty)}>
-            {t("filters", { count: query.specialty.length })}
-          </Button>
-        </Box>
+      <Box className={styles.fields}>
+        {chips(query.specialty, specialty => replace({ specialty, q: "" }))}
+      </Box>
+      {options.length > 0 && <Box sx={{ display: { xs: "block", md: "none" } }}>
+        <Button variant="outlined" startIcon={<TuneIcon />} onClick={() => setChosen(query.specialty)}>
+          {t("filters", { count: query.specialty.length })}
+        </Button>
+      </Box>}
+      <Select id="designer-directory-sort" value={query.sort} size="small" className={styles.sort}
+        inputProps={{ "aria-label": t("sort") }} onChange={event => replace({ sort: event.target.value as DirectorySort })}>
+        {directorySorts.map(sort => <MenuItem key={sort} value={sort}>{t(`sorts.${sort}`)}</MenuItem>)}
+      </Select>
+      {options.length > 0 && (
         <Dialog fullScreen open={!!chosen} onClose={() => setChosen(undefined)}>
           <DialogTitle component="div">
             <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -93,14 +66,14 @@ export default function DirectoryControls({ query, offered }: { query: Directory
           <DialogContent dividers>{chips(chosen ?? [], setChosen)}</DialogContent>
           <DialogActions sx={{ p: 2 }}>
             <Button fullWidth variant="contained" onClick={() => {
-              replace({ specialty: chosen ?? [] });
+              replace({ specialty: chosen ?? [], q: "" });
               setChosen(undefined);
             }}>{t("apply")}</Button>
           </DialogActions>
         </Dialog>
-      </>}
+      )}
       {/* The old cards stay while the new ones load, so say that a change is on its way. */}
-      {pending && <Typography role="status">{t("loading")}</Typography>}
-    </Stack>
+      {pending && <Typography role="status" sx={{ width: "100%" }}>{t("loading")}</Typography>}
+    </Box>
   );
 }
