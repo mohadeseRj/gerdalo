@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material';
-import { ArrowDownward, ExpandMore, DrawOutlined, ShoppingBagOutlined, LocalShippingOutlined, PaymentsOutlined } from '@mui/icons-material';
+import { ArrowDownward, Add, OpenInNew } from '@mui/icons-material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/routing';
@@ -11,8 +11,34 @@ import { safeLoginPath } from '@/lib/login-path';
 import { sellerGuide, type Guide, type GuideText } from '@/services/sellerService';
 import SellerForm from './SellerForm';
 import DirectoryCard from './DirectoryCard';
+import styles from './SellerPage.module.css';
 
-const icons = [DrawOutlined, ShoppingBagOutlined, LocalShippingOutlined, PaymentsOutlined];
+const parcel = 'Minimalist Parcel Box Icon';
+const steps = [
+  'Minimalist pencil icon isolated on transparent background',
+  'Minimalist transparent shopping bag icon',
+  parcel,
+  'Minimalist payment card icon',
+];
+const benefits = [
+  parcel,
+  'Transparent delivery truck icon with yellow accents',
+  'Minimalist golden C circle icon',
+  'Minimalist yellow profile browser icon',
+  'Minimalist rising analytics bars',
+];
+
+function GuideItems({ items, images, flow = false }: { items: string[]; images: string[]; flow?: boolean }) {
+  const locale = useLocale();
+  const List = flow ? 'ol' : 'ul';
+  return <List className={flow ? styles.steps : styles.benefits}>
+    {items.map((item, index) => <li key={index}>
+      {flow && <span className={styles.number}>{(index + 1).toLocaleString(locale)}</span>}
+      <Box component="img" src={'/images/designer/' + images[index] + '.webp'} alt="" />
+      <span>{item}</span>
+    </li>)}
+  </List>;
+}
 
 export default function SellerPage({ terms = false }: { terms?: boolean }) {
   const t = useTranslations('common.seller');
@@ -52,48 +78,51 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
   const fallback = t.raw('defaults') as GuideText;
   const content = guide.guide ?? { ...fallback, title: t('title'), intro: t('intro') };
   const jump = () => form.current?.scrollIntoView({ behavior: 'smooth' });
-  return <Stack gap={{ xs: 2, md: 5 }} sx={{ maxWidth: 1140, mx: 'auto', py: { xs: 2, md: 5 }, px: { xs: 2, md: 3 } }}>
-    <Stack gap={1.5} alignItems="start" sx={{ bgcolor: 'var(--paper-100)', p: { xs: 2, md: 4 }, borderRadius: 'var(--radius-lg)' }}>
-      <Typography variant="h4" component="h1" fontWeight={800}>{content.title}</Typography>
-      <Typography>{content.intro}</Typography>
-      <Button variant="contained" onClick={jump}>{content.cta || t('cta')}</Button>
-    </Stack>
-    <Typography variant="h5" component="h2">{content.how || t('how')}</Typography>
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4,1fr)' }, gap: 1.5 }}>
-      {content.steps.map((item, index) => {
-        const Icon = icons[index];
-        return <Stack key={index} gap={1} alignItems="start" sx={{ p: 1.5, border: '1px solid var(--line)', borderRadius: 'var(--radius-md)' }}>
-          <Icon /><Typography variant="body2">{item}</Typography>
-        </Stack>;
-      })}
-    </Box>
-    <Typography variant="h5" component="h2">{content.why || t('why')}</Typography>
-    <Stack gap={1} sx={{ flexDirection: { xs: 'column', md: 'row' } }}>
-      {content.benefits.map((item, index) => <Typography key={index} sx={{ flex: 1, p: 1.5, bgcolor: 'var(--paper-100)', borderRadius: 'var(--radius-sm)' }}>{item}</Typography>)}
-    </Stack>
-    {!!guide.cards.length && <>
-      <Stack direction="row" justifyContent="space-between"><Typography variant="h5">{content.designers || t('designers')}</Typography>
-        <Button component={Link} href="/designers/">{content.seeAll || t('seeAll')}</Button></Stack>
-      <Box component="ul" sx={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: { xs: '78%', md: '25%' },
-        gap: 2, listStyle: 'none', p: 0, m: 0, overflowX: 'auto' }}>
-        {guide.cards.map(card => <DirectoryCard key={card.slug} card={card} />)}
+  return <div className={styles.page}>
+    <div className={styles.content}>
+      <section className={styles.hero}>
+        <div>
+          <Typography component="h1">{content.title}</Typography>
+          <Typography>{content.intro}</Typography>
+          <Button variant="contained" className={styles.primary} onClick={jump}>{content.cta || t('cta')}</Button>
+        </div>
+        <Box component="img" src="/images/designer/Frosted glass tablet with yellow accents.webp"
+          width={1554} height={792} alt="" />
+      </section>
+      <section>
+        <Typography component="h2">{content.how || t('how')}</Typography>
+        <GuideItems items={content.steps} images={steps} flow />
+      </section>
+      <section className={styles.why}>
+        <Typography component="h2">{content.why || t('why')}</Typography>
+        <GuideItems items={content.benefits} images={benefits} />
+      </section>
+      {!!guide.cards.length && <section>
+        <Stack direction="row" justifyContent="space-between"><Typography component="h2">{content.designers || t('designers')}</Typography>
+          <Button component={Link} href="/designers/">{content.seeAll || t('seeAll')}</Button></Stack>
+        <Box component="ul" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,minmax(0,1fr))', md: 'repeat(4,minmax(0,1fr))' },
+          gap: 2, listStyle: 'none', p: 0, m: 0 }}>
+          {guide.cards.map(card => <DirectoryCard key={card.slug} card={card} />)}
+        </Box>
+      </section>}
+      <section className={styles.faq}>
+        <Typography component="h2">{content.faq || t('faq')}</Typography>
+        <div>
+          {content.questions.map((question, index) => <Accordion key={index} disableGutters>
+            <AccordionSummary expandIcon={<Add />}>{question}</AccordionSummary>
+            <AccordionDetails>{content.answers[index]}</AccordionDetails>
+          </Accordion>)}
+        </div>
+      </section>
+      <Box ref={form} id="form" sx={{ scrollMarginTop: 100 }}>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} mb={1.5}>
+          <Typography component="h2" className={styles.formTitle}>{t('form')}</Typography>
+          <Button className={styles.guide} startIcon={<OpenInNew />} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>{t('guide')}</Button>
+        </Stack>
+        <SellerForm guide={guide} origin={origin} />
       </Box>
-    </>}
-    <Box>
-      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>{content.faq || t('faq')}</Typography>
-      {content.questions.map((question, index) => <Accordion key={index} disableGutters>
-        <AccordionSummary expandIcon={<ExpandMore />}>{question}</AccordionSummary>
-        <AccordionDetails>{content.answers[index]}</AccordionDetails>
-      </Accordion>)}
-    </Box>
-    <Box ref={form} id="form" sx={{ scrollMarginTop: 100, pb: 5 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-        <Typography variant="h5" component="h2">{t('form')}</Typography>
-        <Button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>{t('guide')}</Button>
-      </Stack>
-      <SellerForm guide={guide} origin={origin} />
-    </Box>
-    {floating && <Button variant="dark" onClick={jump} sx={{ position: 'fixed', bottom: { xs: 88, md: 24 }, right: 20,
+    </div>
+    {floating && <Button variant="dark" onClick={jump} sx={{ position: 'fixed', bottom: { xs: 88, md: 24 }, insetInlineStart: 20,
       zIndex: 5, gap: 1, boxShadow: 'var(--shadow-card)' }}><ArrowDownward />{t('jump')}</Button>}
-  </Stack>;
+  </div>;
 }

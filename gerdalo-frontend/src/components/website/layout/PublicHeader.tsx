@@ -544,7 +544,10 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
         <Stack component="nav" direction="row" sx={{
           position: "fixed", insetInline: 0, bottom: 0, zIndex: 1100, display: { lg: "none" },
           bgcolor: "var(--paper-0)", borderTop: "1px solid var(--line)", pb: "env(safe-area-inset-bottom)",
-          "& noscript": { display: "contents" },
+          "& noscript": {
+            display: "none",
+            "@media (scripting: none)": { display: "contents" },
+          },
           "& a, & button": { flex: 1, minWidth: 0, px: 0, minHeight: 60, fontSize: 11, flexDirection: "column", gap: 0.5 },
         }}>
           <Button component={Link} prefetch={false} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>

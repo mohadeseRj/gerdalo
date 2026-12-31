@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
-import { useTranslations } from 'next-intl';
+import { DescriptionOutlined } from '@mui/icons-material';
+import styles from './SellerPage.module.css';
+import { useLocale, useTranslations } from 'next-intl';
 import { picture, uploadPicture } from '@/services/sellerService';
 
 export function PrivatePicture({ path }: { path: string }) {
@@ -26,6 +28,7 @@ export default function SellerFiles({ endpoint, kind, ids, limit, change, setBus
   change: (ids: string[]) => void; setBusy: (busy: boolean) => void; busy: boolean; error?: string;
 }) {
   const t = useTranslations('common.seller');
+  const locale = useLocale();
   const [progress, setProgress] = useState(0);
   const [failure, setFailure] = useState<File>();
   const label = kind === 'identity' ? 'identity_file' : kind === 'avatar' ? 'avatar' : 'sample_files';
@@ -50,16 +53,22 @@ export default function SellerFiles({ endpoint, kind, ids, limit, change, setBus
     <input hidden type="file" accept="image/png,image/jpeg,image/webp" capture={camera ? 'environment' : undefined}
       onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
   </Button>;
-  return <Stack gap={1} id={label} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void upload(e.dataTransfer.files[0]); }}>
-    <Typography fontWeight={600}>{t(label)} · {ids.length}/{limit}</Typography>
-    <Typography variant="caption">JPG / PNG / WebP · {max} MB</Typography>
-    <Stack direction="row" gap={1} flexWrap="wrap">{input(false)}<Box sx={{ display: { md: 'none' } }}>{input(true)}</Box></Stack>
+  return <Stack className={styles.upload} id={label} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void upload(e.dataTransfer.files[0]); }}>
+    <Box className={styles.fileLabel}>
+      <Typography fontWeight={600}>{t(label)} {kind === 'identity' && <span>*</span>}</Typography>
+      <Typography variant="caption">{ids.length.toLocaleString(locale)}/{limit.toLocaleString(locale)}</Typography>
+    </Box>
+    <DescriptionOutlined fontSize="large" />
+    <Typography variant="caption">{t('fileLimits', { max })}</Typography>
+    <Stack direction="row" gap={1} flexWrap="wrap" justifyContent="center">{input(false)}<Box sx={{ display: { md: 'none' } }}>{input(true)}</Box></Stack>
     {busy && <LinearProgress variant="determinate" value={progress} />}
     {(failure || error) && <Alert severity="error">{failure ? t('file_invalid') : error}
       {failure && <Button onClick={() => void upload(failure)}>{t('retry')}</Button>}</Alert>}
-    {ids.map(id => <Stack key={id} gap={1} alignItems="start">
-      <PrivatePicture path={endpoint + '/files/' + id} />
-      <Button disabled={busy} onClick={() => change(ids.filter(value => value !== id))}>{t('remove')}</Button>
-    </Stack>)}
+    {ids.length > 0 && <ul className={styles.previews}>
+      {ids.map(id => <li key={id}>
+        <PrivatePicture path={endpoint + '/files/' + id} />
+        <Button size="small" disabled={busy} onClick={() => change(ids.filter(value => value !== id))}>{t('remove')}</Button>
+      </li>)}
+    </ul>}
   </Stack>;
 }

@@ -6,6 +6,7 @@ import apiClient, { ApiError } from '@/lib/api-client';
 import { iranianIban, nationalIdDigits } from '@/lib/marketplace-format';
 import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
 import { auth, type Fields, type FormState, type Guide } from '@/services/sellerService';
+import styles from './SellerPage.module.css';
 import SellerFiles from './SellerFiles';
 import { BirthDatePicker } from '@/components/common/JalaliDatePicker';
 
@@ -49,7 +50,7 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
     const number = numerical.includes(key);
     const value = String(fields[key] ?? '');
     if (key === 'birth_date') {
-      return <Box id={key} key={key}>
+      return <Box id={key} key={key} className={styles.date}>
         <BirthDatePicker locale={locale} required={required} label={t(key)} value={value} size="medium" disabled={form.locked.includes(key)}
           onChange={date => change(key, date)} error={!!error(key)} helperText={error(key)} />
       </Box>;
@@ -64,7 +65,7 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
           htmlInput: { dir: 'ltr', inputMode: 'numeric' },
         }} />;
     }
-    return <TextField key={key} id={key} name={key} label={t(key)} required={required} fullWidth value={displayed}
+    return <TextField key={key} id={key} name={key} label={t(key)} placeholder={step === 1 ? t(key + 'Hint') : undefined} required={required} fullWidth value={displayed}
       multiline={key === 'address_line' || key === 'bio'} minRows={key === 'address_line' || key === 'bio' ? 3 : undefined}
       type={key === 'contact_email' ? 'email' : 'text'}
       disabled={form.locked.includes(key)} error={!!error(key) || key === 'artist' && !!name && name !== 'available'}
@@ -114,10 +115,11 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
       }}>
       {values.map(item => <MenuItem key={item.id} value={item.id}>{locationName(item, locale)}</MenuItem>)}
     </TextField>;
-  return <Stack gap={2}>
+  return <Box className={styles.fields}>
     {step === 1 && <>
-      <TextField disabled label={t('phone')} value={form.phone ?? ''} slotProps={{ htmlInput: { dir: 'ltr' } }} />
-      {text('first_name')}{text('last_name')}{text('national_id', true, 10)}{text('birth_date')}
+      {text('first_name')}{text('last_name')}
+      <TextField disabled required label={t('phone')} value={form.phone ?? ''} slotProps={{ htmlInput: { dir: 'ltr' } }} />
+      {text('national_id', true, 10)}{text('birth_date')}
       {select('document', ['card', 'birth'])}
       {files('identity_file', 'identity')}
       {error('national_id') && <Button component={Link} href="/contact/">{t('help')}</Button>}
@@ -146,5 +148,5 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
       {!guide.terms && <Alert severity="warning">{t('terms_changed')}</Alert>}
       {check('accept_terms')}{check('accept_rights')}{check('accept_accuracy')}
     </>}
-  </Stack>;
+  </Box>;
 }

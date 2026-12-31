@@ -7,6 +7,7 @@ import { withLocalePrefix, buildSignInUrl } from '@/lib/redirects';
 import apiClient, { ApiError } from '@/lib/api-client';
 import { auth, sellerEndpoint, sellerGuide, type FormState, type Fields, type Guide } from '@/services/sellerService';
 import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
+import styles from './SellerPage.module.css';
 import SellerFields, { stepFields } from './SellerFields';
 
 export default function SellerForm({ guide, origin }: { guide: Guide; origin: string }) {
@@ -136,8 +137,9 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
       } else setMessage('error');
     } finally { submitLock.current = false; setBusy(false); }
   }
+  const proof = <Typography className={styles.proof}>{t('proof')}</Typography>;
   if (loading) return <Skeleton height={350} />;
-  if (!hasAccount) return <Button component={Link} href={login} variant="contained">{t('signin')}</Button>;
+  if (!hasAccount) return <>{proof}<Box className={styles.panel}><Button component={Link} href={login} variant="contained">{t('signin')}</Button></Box></>;
   if (!form) return message ? <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t(message)}</Alert> : <Skeleton height={350} />;
   const status = form.status;
   const readonly = status === 'pending_review' || status === 'approved' || status === 'blocked' || status === 'disabled';
@@ -161,7 +163,7 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
   const summary = <Stack gap={2}>
     {stepFields.map((keys, index) => <Box key={index} sx={{ border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', p: 2 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography fontWeight={700}>{t('step' + (index + 1))}</Typography>
+        <Typography fontWeight={600}>{t('step' + (index + 1))}</Typography>
         {!readonly && <Button onClick={() => { setEditing(true); showStep(index + 1); }}>{t('edit')}</Button>}
       </Stack>
       {keys.filter(key => fields[key] != null).map(key => <Typography key={key} variant="body2" sx={{ overflowWrap: 'anywhere' }}>
@@ -170,7 +172,8 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
     </Box>)}
   </Stack>;
   const fee = <Alert severity="info">{t('fee', { amount: guide.fee.toLocaleString(locale) })}</Alert>;
-  return <Stack gap={2}>
+  return <Stack gap={1.5}>
+    {!readonly && proof}
     {status && <Alert severity={status === 'approved' ? 'success' : 'info'}>
       {t(status)} {form.submitted && ' · ' + date(form.submitted)}
       {form.reason && <Typography sx={{ overflowWrap: 'anywhere' }}>{form.reviewer} · {form.reason}</Typography>}
@@ -187,7 +190,6 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
         <Stack direction="row" gap={1}><Button component={Link} href="/">{t('home')}</Button>
           <Button component={Link} href={origin || '/products/'}>{t('shopBack')}</Button></Stack>
       </> : <>
-        <Typography>{t('proof')}</Typography>
         {form.expires && <Typography>{t('expires', { date: date(form.expires) })}</Typography>}
         {message && <Alert severity={message === 'saved' ? 'success' : 'warning'}>{t(message)}
           {message === 'error' && <>
@@ -196,25 +198,31 @@ export default function SellerForm({ guide, origin }: { guide: Guide; origin: st
           </>}
           {message === 'conflict' && <Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}
         </Alert>}
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '190px minmax(0,1fr)' }, gap: 2 }}>
-          <Stack sx={{ flexDirection: { xs: 'row', md: 'column' }, gap: 1, overflow: 'auto' }}>
-            {stepFields.map((_, i) => <Button key={i} size="small" disabled={busy || uploading || i > form.completed}
-              variant={step === i + 1 && !review ? 'contained' : 'soft'} onClick={() => showStep(i + 1)}
-              sx={{ minWidth: { xs: 40, md: 140 }, minHeight: 44 }}>
-              {(i + 1).toLocaleString(locale)} {i < form.completed ? '✓' : ''}
-              <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>{t('step' + (i + 1))}</Box>
-            </Button>)}
+        <Box className={styles.panel}>
+          <Stack className={styles.stepper}>
+            {stepFields.map((_, i) => {
+              const active = step === i + 1 && !review;
+              const completed = i < form.completed;
+              return <Button key={i} size="small" disabled={busy || uploading || i > form.completed}
+                aria-current={active ? 'step' : undefined} data-completed={completed}
+                variant={active ? 'contained' : 'soft'} onClick={() => showStep(i + 1)}>
+                {(i + 1).toLocaleString(locale)}
+                <span>{t('step' + (i + 1))}</span>
+                {completed && '✓'}
+              </Button>;
+            })}
           </Stack>
-          <Stack gap={2}>
-            <Typography variant="h6">{t(review ? 'review' : 'step' + step)}</Typography>
+          <Stack gap={2} sx={{ minWidth: 0 }}>
+            <Typography component="h3" fontWeight={600} fontSize={17}>
+              {t(review ? 'review' : step === 1 ? 'identityTitle' : 'step' + step)}
+            </Typography>
             {review ? summary : <SellerFields form={form} fields={fields} step={step} error={error} guide={updatedGuide ?? guide}
               endpoint={endpoint} change={change} busy={uploading} setBusy={setUploading} locations={locations} />}
             {step >= 3 && fee}
-            <Stack direction="row" flexWrap="wrap" gap={1} sx={{ position: { xs: 'sticky', md: 'static' }, bottom: { xs: 68, md: 0 },
-              bgcolor: 'var(--paper-0)', p: 1, zIndex: 2 }}>
+            <Stack direction="row" flexWrap="wrap" gap={1.5} className={styles.actions}>
               {!review && step > 1 && <Button disabled={busy || uploading} onClick={() => showStep(step - 1)}>{t('previous')}</Button>}
-              <Button disabled={busy || uploading} onClick={() => void save('draft')}>{t('save')}</Button>
-              <Button variant="contained" loading={busy} disabled={uploading} onClick={() => void save(review ? 'submit' : 'advance')}>
+              <Button variant="outlined" disabled={busy || uploading} onClick={() => void save('draft')}>{t('save')}</Button>
+              <Button className={styles.primary} variant="contained" loading={busy} disabled={uploading} onClick={() => void save(review ? 'submit' : 'advance')}>
                 {t(review ? 'submit' : step === 6 ? 'review' : 'next')}
               </Button>
               <Button onClick={() => {
