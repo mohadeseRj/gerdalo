@@ -1,10 +1,24 @@
-﻿@import "../../../styles/directory-tokens.css";
+@import "../../../styles/directory-tokens.css";
 
-.page {
+.page,
+.designBackground {
   background:
     radial-gradient(ellipse 40% 220px at 100% 130px, var(--directory-glow), transparent 75%),
     radial-gradient(ellipse 25% 120px at 0 220px, var(--directory-glow), transparent 80%),
-    var(--directory-paper);
+    var(--listing-background, var(--directory-paper));
+}
+
+.rawBackground {
+  background:
+    radial-gradient(ellipse 48% 260px at 65% 0, var(--directory-glow), transparent 85%),
+    linear-gradient(125deg, var(--directory-edge), var(--directory-paper) 72%);
+}
+
+.designBackground {
+  --listing-background: linear-gradient(var(--directory-edge), var(--directory-paper));
+}
+
+.page {
   color: var(--directory-ink);
   padding-block: 0 32px;
 }

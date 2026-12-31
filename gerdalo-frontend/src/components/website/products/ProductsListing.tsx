@@ -189,7 +189,11 @@ export default function ProductsListing({ initial }: { initial: ListingPage | nu
       </TextField>
     </Stack>
   );
-  return <Box className={catalog ? hub.page + " " + styles.page : styles.page} sx={catalog ? undefined : { bgcolor: 'var(--paper-0)', pb: 6 }}>
+  const background = catalog ? hub.page
+    : type === 'design' ? hub.designBackground
+    : type === 'raw' ? hub.rawBackground
+    : undefined;
+  return <Box className={background ? background + " " + styles.page : styles.page} sx={catalog ? undefined : { bgcolor: 'var(--paper-0)', pb: 6 }}>
     <Section sx={catalog ? { ...productsWidth, px: { xs: 1.5, sm: 2, md: 0 } } : undefined}>
       <Box ref={top} className={styles.header} sx={{ pt: catalog ? 2 : 3, scrollMarginTop: 100 }}>
         <Breadcrumbs aria-label={t('breadcrumb')}>
