@@ -153,7 +153,7 @@ export const websiteFeedbackOverrides = {
         backgroundColor: "var(--paper-0)",
         boxShadow: "none",
         border: "1px solid var(--line)",
-        borderRadius: "var(--radius-md) !important",
+        borderRadius: "0 !important",
         overflow: "hidden",
         "&::before": { display: "none" },
         "&:not(:last-of-type)": {

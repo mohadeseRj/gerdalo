@@ -153,6 +153,7 @@ export function createDashboardTheme(
       },
     },
     MuiOutlinedInput: { styleOverrides: { root: { borderRadius: "var(--panel-radius-control)" } } },
+    MuiAccordion: { defaultProps: { square: true } },
     MuiAccordionSummary: {
       styleOverrides: {
         root: ({ theme }) => ({

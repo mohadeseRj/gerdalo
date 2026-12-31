@@ -11,8 +11,8 @@ import styles from "./ProductCard.module.css";
 import ProductFavoriteButton from './ProductFavoriteButton';
 import type { FavoriteType } from '@/services/favoriteService';
 
-export default function ProductCard({ product, heading = "h2", oneLine = false, onFavorite, designQuery: chosen }: {
-  product: Product; heading?: "h2" | "h3"; oneLine?: boolean; onFavorite?: (removing: boolean) => void;
+export default function ProductCard({ product, heading = "h2", oneLine = false, catalog = false, onFavorite, designQuery: chosen }: {
+  product: Product; heading?: "h2" | "h3"; oneLine?: boolean; catalog?: boolean; onFavorite?: (removing: boolean) => void;
   /** Products already chosen, for a design card outside the listing. */
   designQuery?: string;
 }) {
@@ -30,18 +30,18 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
   const price = (n: number) => `${formatProductPrice(n, locale)} ${t('toman')}`;
 
   const card = (
-    <Card component="article" className={`${styles.page} ${styles.card} ${unavailable ? styles.unavailable : ""}`} sx={{
+    <Card component="article" className={`${styles.page} ${styles.card} ${catalog ? styles.catalog : ""} ${unavailable ? styles.unavailable : ""}`} sx={{
       position: 'relative', height: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0.75,
     }}>
       <Box className={styles.media} sx={{
         position: 'relative', width: '100%',
-        aspectRatio: product.kind === 'design' ? '1.42' : '1.2',
+        aspectRatio: catalog || product.kind === 'design' ? '1.42' : '1.2',
         flexShrink: 0, overflow: 'hidden', display: 'grid', placeItems: 'center',
       }}>
         {image && brokenImage !== image
           ? <Box component="img" src={image} alt={product.name} loading="lazy"
               onError={() => setBrokenImage(image)}
-              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: catalog ? 'contain' : 'cover' }} />
           : <Typography color="text.secondary" variant="body2" sx={{ px: 0.5, textAlign: 'center' }}>{t('noImage')}</Typography>}
         {product.has_discount && (
           <Chip label={t('discountLabel', { percent: formatProductPrice(product.discount_percent, locale) })}
@@ -58,13 +58,13 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
           }} />
       </Box>
 
-      {!!product.colors?.length && (
+      {(catalog || !!product.colors?.length) && (
         <Box component="ul" role="list" aria-label={t('availableColors')} sx={{
-          m: 0, p: 0, order: 1, px: 1.5, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 0.5,
+          m: 0, p: 0, order: 1, px: 1.5, minHeight: catalog ? 16 : undefined, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 0.5,
         }}>
-          {product.colors.map(({ label, swatch }) => (
+          {product.colors?.map(({ label, swatch }) => (
             <Box component="li" key={label} aria-label={label} title={label} sx={{
-              width: 14, height: 14, boxSizing: 'border-box', borderRadius: 'var(--radius-pill)',
+              width: catalog ? 16 : 14, height: catalog ? 16 : 14, boxSizing: 'border-box', borderRadius: 'var(--radius-pill)',
               border: '1px solid var(--ink-400)',
               backgroundColor: swatchColor(label, swatch),
             }} />
@@ -84,10 +84,10 @@ export default function ProductCard({ product, heading = "h2", oneLine = false, 
         {product.designer_slug ? <Link href={'/designers/' + encodeURIComponent(product.designer_slug)}>{product.designer_name}</Link> : product.designer_name}
       </Typography>}
       {product.kind !== 'design' && product.category_name && (
-        <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere', order: 1, px: 1.5, fontSize: '0.75rem' }}>{product.category_name}</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere', order: 1, px: 1.5, fontSize: catalog ? "0.875rem" : "0.75rem" }}>{product.category_name}</Typography>
       )}
 
-      <Box sx={{ mt: 'auto', order: 2, px: 1, pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
+      <Box sx={{ mt: 'auto', order: 2, px: catalog ? 1.5 : 1, pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           {product.has_discount && product.original_price !== null && (
             <Typography component="del" variant="caption" sx={{ display: 'block', color: 'var(--ink-400)' }}

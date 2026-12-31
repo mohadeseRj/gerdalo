@@ -62,3 +62,64 @@
     padding-inline: 8px;
   }
 }
+
+.page.card.catalog {
+  border-radius: var(--radius-lg);
+  gap: 2px;
+}
+
+.page.card.catalog .media {
+  display: block;
+  background: color-mix(in srgb, var(--directory-paper), var(--directory-line) 48%);
+}
+
+.catalog .media > img {
+  height: 100%;
+}
+
+.catalog .media > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.page.card.catalog .title {
+  flex-shrink: 0;
+  max-height: calc(1.4em + 4px);
+}
+
+.catalog .media :global(.MuiIconButton-root) {
+  border: 1px solid var(--directory-edge);
+  inset-block-start: 8px;
+  inset-inline-end: 12px;
+}
+
+.catalog :global(.MuiIconButton-root) svg {
+  font-size: 20px;
+}
+
+.catalog .price {
+  line-height: 1.4;
+}
+
+@media (min-width: 900px) {
+  .page.card.catalog .title {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 599px) {
+  .page.card.catalog .title,
+  .catalog > :not(.media, a) {
+    padding-inline: 8px;
+  }
+
+  .catalog .price {
+    font-size: .8125rem;
+  }
+
+  .catalog .media :global(.MuiIconButton-root) {
+    inset-inline-end: 6px;
+  }
+}

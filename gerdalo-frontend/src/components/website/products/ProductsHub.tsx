@@ -5,6 +5,7 @@ import { Box, Breadcrumbs, Button, Paper, Stack, Typography } from "@mui/materia
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import styles from "./ProductsHub.module.css";
+import { productsWidth as hubWidth } from "./productsLayout";
 import Section from "@/components/website/ds/Section";
 import OfflineNotice from "@/components/common/OfflineNotice";
 import { Link } from "@/i18n/routing";
@@ -16,7 +17,6 @@ import {
 } from "@/lib/products-hub";
 import { productService, type Category, type Product } from "@/services/productService";
 
-const hubWidth = { maxWidth: { xs: "100%", md: "min(85vw, 1120px)" } };
 const rows = ["hub-latest", "hub-categories", "hub-designs", "hub-bestsellers", "hub-deals"];
 const productCard = (product: Product) => <ProductCard product={product} heading="h3" oneLine />;
 

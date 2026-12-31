@@ -1,0 +1,327 @@
+@import "../../../styles/directory-tokens.css";
+
+.header :global(.MuiBreadcrumbs-root) {
+  font-size: .875rem;
+  color: var(--directory-muted);
+}
+
+.header :global(.MuiBreadcrumbs-root) p {
+  font: inherit;
+}
+
+.header a {
+  text-decoration: none;
+}
+
+.header a:hover {
+  text-decoration: underline;
+}
+
+.header .heading {
+  gap: 16px;
+  margin-block: 18px 24px;
+}
+
+.heading h1 {
+  font-size: clamp(1.375rem, 2.4vw, 2rem);
+  line-height: 1.35;
+}
+
+.heading [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: .9375rem;
+  color: var(--directory-muted);
+}
+
+.heading [role="status"]::before {
+  content: "";
+  width: 2px;
+  height: 20px;
+  background: var(--directory-accent);
+}
+
+.heading .controls {
+  margin-inline-start: auto;
+}
+
+.controls :global(.MuiFormControl-root),
+.controls :global(.MuiButton-root),
+.page .panel,
+.page .empty,
+.skeleton {
+  color: var(--directory-ink);
+  background: var(--directory-glass);
+  border: 1px solid var(--directory-edge);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--directory-shadow);
+}
+
+.controls :global(.MuiFormControl-root),
+.controls :global(.MuiButton-root) {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--directory-small-shadow);
+}
+
+.controls :global(.MuiFormControl-root) {
+  width: 182px;
+  overflow: hidden;
+}
+
+.controls :global(.MuiInputLabel-root) {
+  top: 3px;
+  inset-inline: 14px auto;
+  transform: none;
+  color: var(--directory-muted);
+  font-size: .6875rem;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.controls :global(.MuiInput-root) {
+  margin: 0;
+  color: inherit;
+}
+
+.controls :global(.MuiSelect-select) {
+  padding: 16px 14px 4px;
+  padding-inline-end: 34px;
+  font-weight: 700;
+  font-size: .9375rem;
+}
+
+.controls :global(.MuiSelect-icon) {
+  inset-inline: auto 8px;
+  color: inherit;
+}
+
+.controls :global(.MuiSelect-select):focus-visible {
+  outline: 2px solid var(--directory-ink);
+  outline-offset: -2px;
+}
+
+.activeFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activeFilter::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--directory-accent);
+}
+
+.page .panel {
+  padding: 6px 20px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--directory-line) transparent;
+  overscroll-behavior: contain;
+}
+
+.panel > :first-child {
+  padding-bottom: 4px;
+}
+
+.panel > :first-child p {
+  font-size: 1.1875rem;
+}
+
+.panel > :first-child button {
+  color: var(--directory-muted);
+  padding-inline: 0;
+}
+
+.panel > :first-child button:disabled {
+  opacity: .65;
+}
+
+.drawer:global(.MuiDrawer-paper) {
+  width: min(90vw, 390px);
+  background: var(--directory-paper);
+  color: var(--directory-ink);
+  border-radius: 0;
+}
+
+.drawer :global(.MuiDialogTitle-root) {
+  font-weight: 800;
+  padding: 12px 16px;
+}
+
+.drawer :global(.MuiDialogContent-root) {
+  padding: 0 20px;
+  scrollbar-width: thin;
+}
+
+.filters > * {
+  border-top: 1px solid var(--directory-line);
+}
+
+.filters :global(.MuiAccordion-root) {
+  border: 0;
+  border-top: 1px solid var(--directory-line);
+  background: transparent;
+  margin: 0;
+  box-shadow: none;
+  color: inherit;
+}
+
+.filters :global(.MuiAccordionSummary-root),
+.filters :global(.MuiAccordionDetails-root) {
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+
+.filters :global(.MuiAccordionSummary-root) {
+  min-height: 44px;
+}
+
+.filters :global(.MuiAccordionSummary-content) {
+  margin-block: 8px;
+}
+
+.filters :global(.MuiAccordionSummary-expandIconWrapper) {
+  color: inherit;
+  font-size: 1.2rem;
+}
+
+.filters :global(.MuiAccordionDetails-root) {
+  padding-bottom: 12px;
+}
+
+.filters :global(.MuiFormControlLabel-root) {
+  margin: 0;
+  max-width: 100%;
+  color: var(--directory-muted);
+}
+
+.filters :global(.MuiFormControlLabel-label) {
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+
+.filters :global(.MuiCheckbox-root) {
+  padding: 4px;
+  margin-inline-end: 6px;
+  color: var(--directory-muted);
+}
+
+.filters :global(.MuiCheckbox-root.Mui-checked) {
+  color: var(--directory-accent);
+}
+
+.filters :global(.MuiCheckbox-root.Mui-disabled) {
+  opacity: .4;
+}
+
+.filters :global(.MuiCheckbox-root) svg {
+  font-size: 21px;
+}
+
+.filters :global(.MuiAccordionDetails-root) > :global(.MuiFormControl-root) {
+  margin-bottom: 8px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px 6px;
+}
+
+.choices .swatch,
+.choices .size {
+  border: 1px solid var(--directory-line);
+  box-shadow: var(--directory-small-shadow);
+}
+
+.choices .swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+}
+
+.choices .size {
+  min-width: 38px;
+  min-height: 30px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--directory-glass);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.choices > span {
+  max-width: 100%;
+}
+
+.choices .swatch[aria-pressed="true"] {
+  outline: 2px solid var(--directory-accent);
+  outline-offset: 2px;
+}
+
+.choices .size[aria-pressed="true"] {
+  background: var(--directory-accent);
+  color: var(--directory-on-accent);
+}
+
+.choices .size:global(.Mui-focusVisible),
+.choices .swatch:global(.Mui-focusVisible) {
+  outline: 2px solid var(--directory-ink);
+  outline-offset: 3px;
+}
+
+.choices :disabled {
+  opacity: .35;
+}
+
+.skeleton {
+  overflow: hidden;
+}
+
+@media (max-width: 1199px) {
+  .heading .controls {
+    width: 100%;
+  }
+
+  .controls :global(.MuiFormControl-root) {
+    width: min(50%, 210px);
+  }
+
+  .filters :global(.MuiCheckbox-root) {
+    padding: 11px;
+  }
+
+  .choices .size {
+    min-height: 44px;
+  }
+
+  .choices .swatch {
+    margin: 6px;
+  }
+}
+
+@media (max-width: 599px) {
+  .header .heading,
+  .heading [role="status"] {
+    gap: 9px;
+  }
+
+  .header .heading {
+    margin-block: 12px 16px;
+  }
+
+  .controls :global(.MuiButton-root) {
+    padding-inline: 10px;
+    font-size: .875rem;
+  }
+}
