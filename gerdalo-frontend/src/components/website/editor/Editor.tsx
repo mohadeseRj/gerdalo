@@ -546,7 +546,7 @@ function Canvas({ initial, catalog, load, upload, showGallery, draft, project, o
         <Button onClick={() => {
           if (fromProduct && model.slug) location.assign(withLocalePrefix('/products/' + encodeURIComponent(model.slug) + '/', locale));
           else if (document.referrer && new URL(document.referrer).origin === location.origin && !document.referrer.includes('/login/')) history.back();
-          else location.assign(owner ? '/account/designs/' : '/');
+          else location.assign(owner ? withLocalePrefix('/studio/designs/', locale) : '/');
         }} variant="contained">{t('exit')}</Button></DialogActions>
     </Dialog>
     <Dialog open={!saved.dismissed && (saved.status === 'conflict' || saved.status === 'capacity' || saved.status === 'session' || saved.permission)}
@@ -558,7 +558,7 @@ function Canvas({ initial, catalog, load, upload, showGallery, draft, project, o
           <Button onClick={() => location.reload()}>{t('latest')}</Button>
           <Button disabled={saved.copy} onClick={saved.newCopy}>{t('copy')}</Button>
         </>}
-        {saved.status === 'capacity' && <Button component={Link} href="/account/designs/" target="_blank">{t('drafts')}</Button>}
+        {saved.status === 'capacity' && <Button component={Link} href="/studio/designs/" target="_blank">{t('drafts')}</Button>}
         {saved.status === 'session' || saved.permission ?
           <Button onClick={saved.continueLogin}>{t('loginSave')}</Button> : <Button onClick={() => void saved.save()}>{t('retry')}</Button>}
       </DialogActions>

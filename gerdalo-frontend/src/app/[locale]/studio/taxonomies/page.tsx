@@ -1,6 +1,7 @@
+import StudioDenied from "@/components/designer/StudioDenied";
 import { getTranslations } from 'next-intl/server';
 import TaxonomyManager from '@/components/catalog/TaxonomyManager';
-import { requireDesigner } from '@/lib/studio-session';
+import { studioAccess } from '@/lib/studio-session';
 
 export async function generateMetadata() {
   const t = await getTranslations('taxonomyPanel');
@@ -8,6 +9,6 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-  await requireDesigner();
+  if (await studioAccess() !== "full") return <StudioDenied />;
   return <TaxonomyManager types={['tags']} />;
 }

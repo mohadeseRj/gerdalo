@@ -139,7 +139,7 @@ function Item({ project, offer, reload, change, removed }: {
       }}>{t('order')}</Button>
       <Button variant="outlined" disabled={busy} onClick={() => void copy(false)}>{t('edit')}</Button>
       <Button variant="outlined" disabled={busy} onClick={() => void copy(true)}>{t('otherProduct')}</Button>
-      {sellable && <Button component={Link} href={'/studio/designs/new/?project=' + project.id}>{studio('offer')}</Button>}
+      {sellable && <Button component={Link} href={'/studio/designs/selling/new/?project=' + project.id}>{studio('offer')}</Button>}
       <Button onClick={() => { setName(project.name); setDialog('rename'); }}>{t('rename')}</Button>
       <Button color="error" onClick={() => setDialog('delete')}>{t('remove')}</Button>
     </Stack>

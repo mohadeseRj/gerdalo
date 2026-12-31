@@ -16,7 +16,7 @@ function ScriptNotice() {
   const app = useTranslations("common.app");
   const products = useTranslations("common.products");
   const section = pathname.split("/")[1];
-  if (!["login", "cart", "checkout", "account", "editor", "studio", "grdl-pnl", "authentication", "designer-request"].includes(section)) {
+  if (!["login", "cart", "checkout", "account", "editor", "studio", "grdl-pnl", "authentication", "designer-guide"].includes(section)) {
     return null;
   }
 

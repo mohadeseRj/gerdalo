@@ -1,11 +1,12 @@
+import StudioDenied from "@/components/designer/StudioDenied";
 import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { PanelFormCard } from "@/components/panel/PanelForm";
 import { getTranslations } from "next-intl/server";
 import DesignerProductForm from "@/components/designer/products/DesignerProductForm";
-import { requireDesigner } from "@/lib/studio-session";
+import { studioAccess } from "@/lib/studio-session";
 
 export default async function Page() {
-  await requireDesigner();
+  if (await studioAccess() !== "full") return <StudioDenied />;
   const t = await getTranslations("designer");
   const title = t("newProduct");
   return <>

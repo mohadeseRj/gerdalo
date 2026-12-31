@@ -1,4 +1,6 @@
-import { Suspense } from 'react';
-import SellerPage from '@/components/website/designers/SellerPage';
+import { permanentRedirect } from "next/navigation";
 
-export default function Page() { return <Suspense><SellerPage terms /></Suspense>; }
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  permanentRedirect((locale === "en" ? "/en" : "") + "/designer-guide/terms/");
+}

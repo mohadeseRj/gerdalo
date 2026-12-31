@@ -95,7 +95,7 @@ final class AdminDesignerController extends Controller
             }
             $row = DB::table('seller_requests')->where('user_id', $id)->lockForUpdate()->first();
             if ($action === 'approve' && $row?->submitted_at) {
-                abort_unless($request->user()->can('panel.identity.view') && $request->user()->can('panel.iban.view'), 403);
+                abort_unless($request->user()->can('panel.identity.view') && (empty(\Modules\Users\Services\SellerRequests::data($row)['iban']) || $request->user()->can('panel.iban.view')), 403);
             }
             if ($action === 'disable') {
                 $voluntary = DB::table('designer_stop_requests')->where('open_designer_id', $id)->lockForUpdate()->first();

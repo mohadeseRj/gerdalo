@@ -19,7 +19,7 @@ const defaultChoice = (model: Model): Placement => {
 
 export default function WorkForm({ id, brand = false }: { id?: number; brand?: boolean }) {
   const endpoint = brand ? queue + '/brand' : studio;
-  const home = brand ? '/grdl-pnl/catalog/designs/queue/' : '/studio/designs/';
+  const home = brand ? '/grdl-pnl/catalog/designs/queue/' : '/studio/designs/selling/';
   const t = useTranslations('studio');
   const locale = useLocale();
   const fmt = useFormatter();

@@ -22,7 +22,7 @@ export default function WorkList({ admin = false, pendingOnly = false }: { admin
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const endpoint = admin ? queue : studio;
-  const path = admin ? '/grdl-pnl/catalog/designs/queue/' : '/studio/designs/';
+  const path = admin ? '/grdl-pnl/catalog/designs/queue/' : '/studio/designs/selling/';
   useEffect(() => {
     const controller = new AbortController();
     setError(false);

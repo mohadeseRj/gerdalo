@@ -103,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const userType = nextUser.type ?? response.data.user?.type ?? "";
           const base = getPostLoginPath(userType);
           const redirectPath = options?.designer
-            ? nextUser.can_sell ? PageUrls.Website.Studio : "/designer-request/?form=1"
+            ? nextUser.can_sell ? PageUrls.Website.Studio : "/studio/become-designer/"
             : options?.redirect;
           const target = isAllowedLoginRedirect(redirectPath, userType === "admin") ? redirectPath : base;
           if ("otp" in credentials) {

@@ -1,8 +1,6 @@
-import SellerPage from "@/components/website/designers/SellerPage";
-import { Suspense } from "react";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata = { robots: { index: false, follow: false } };
-
-export default function DesignerRequest() {
-  return <Suspense><SellerPage /></Suspense>;
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  permanentRedirect((locale === "en" ? "/en" : "") + "/studio/become-designer/");
 }

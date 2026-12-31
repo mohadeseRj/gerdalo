@@ -1,40 +1,41 @@
 import { useState, useEffect } from 'react';
-import { InputAdornment, Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import apiClient, { ApiError } from '@/lib/api-client';
-import { iranianIban, nationalIdDigits } from '@/lib/marketplace-format';
-import { locationName, type AddressProvince } from '../account/addresses/addressTypes';
+import { nationalIdDigits } from '@/lib/marketplace-format';
+import type { AddressProvince, SavedAddress } from '../account/addresses/addressTypes';
+import SellerAddress from './SellerAddress';
 import { auth, type Fields, type FormState, type Guide } from '@/services/sellerService';
-import styles from './SellerPage.module.css';
+import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
+import styles from './Application.module.css';
 import SellerFiles from './SellerFiles';
 import { BirthDatePicker } from '@/components/common/JalaliDatePicker';
 
 export const stepFields = [
-  ['first_name', 'last_name', 'national_id', 'birth_date', 'document', 'identity_file'],
-  ['iban', 'card', 'holder'],
-  ['province_id', 'city_id', 'address_line', 'postal_code', 'contact_email'],
-  ['artist', 'bio', 'avatar', 'consent'],
+  ['terms_version', 'accept_terms'],
+  ['first_name', 'last_name', 'phone', 'national_id', 'birth_date', 'gender', 'document', 'identity_file', 'identity_back_file',
+    'province_id', 'city_id', 'address_line', 'postal_code', 'contact_email'],
+  ['artist', 'bio', 'avatar'],
   ['experience', 'duration', 'specialties', 'other', 'tools', 'sample_files'],
-  ['terms_version', 'accept_terms', 'accept_rights', 'accept_accuracy'],
+  ['accept_rights', 'accept_accuracy'],
 ];
 const skills = ['typography', 'illustration', 'logo', 'character', 'pattern', 'calligraphy', 'other'];
 const tools = ['illustrator', 'photoshop', 'procreate', 'corel', 'other'];
-const numerical = ['national_id', 'card', 'postal_code', 'iban'];
-const digit = (value: string) => value.replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) % 16));
-
-export default function SellerFields({ form, fields, step, guide, endpoint, change, error, busy, setBusy, locations }: {
+export default function SellerFields({ form, fields, step, guide, endpoint, change, error, busy, setBusy, locations, onAddress }: {
   form: FormState; fields: Fields; step: number; guide: Guide; endpoint: string;
   change: (key: string, value: Fields[string]) => void; error: (key: string) => string | undefined;
+  onAddress: (address: SavedAddress) => void;
   busy: boolean; setBusy: (busy: boolean) => void; locations: AddressProvince[];
 }) {
   const t = useTranslations('common.seller');
   const locale = useLocale();
+  const [opened, setOpened] = useState<number>();
   const [name, setName] = useState('');
   const [checking, setChecking] = useState(false);
   const artist = String(fields.artist ?? '');
   useEffect(() => {
-    if (step !== 4 || artist.trim().length < 2) { setName(''); return; }
+    if (step !== 3 || artist.trim().length < 2) { setChecking(false); setName(''); return; }
     const controller = new AbortController();
     setChecking(true);
     const timer = setTimeout(() => {
@@ -47,44 +48,36 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
   }, [artist, endpoint, step]);
   const list = (key: string) => (fields[key] as string[] | undefined) ?? [];
   const text = (key: string, required = true, max = 100) => {
-    const number = numerical.includes(key);
+    const number = key === 'national_id';
     const value = String(fields[key] ?? '');
     if (key === 'birth_date') {
       return <Box id={key} key={key} className={styles.date}>
-        <BirthDatePicker locale={locale} required={required} label={t(key)} value={value} size="medium" disabled={form.locked.includes(key)}
+        <BirthDatePicker locale={locale} jalali required={required} label={t(key)} value={value} size="medium" disabled={form.locked.includes(key)}
           onChange={date => change(key, date)} error={!!error(key)} helperText={error(key)} />
       </Box>;
     }
     const displayed = number && locale === 'fa' ? value.replace(/[0-9]/g, c => String.fromCharCode(1776 + Number(c))) : value;
-    if (key === 'iban') {
-      return <TextField id={key} name={key} label={t(key)} required fullWidth
-        disabled={form.locked.includes(key)} error={!!error(key)} helperText={error(key)}
-        value={displayed.replace(/^IR/i, '')} onChange={event => change(key, iranianIban(event.target.value))}
-        slotProps={{
-          input: { dir: 'ltr', startAdornment: <InputAdornment position="start">IR</InputAdornment> },
-          htmlInput: { dir: 'ltr', inputMode: 'numeric' },
-        }} />;
-    }
-    return <TextField key={key} id={key} name={key} label={t(key)} placeholder={step === 1 ? t(key + 'Hint') : undefined} required={required} fullWidth value={displayed}
-      multiline={key === 'address_line' || key === 'bio'} minRows={key === 'address_line' || key === 'bio' ? 3 : undefined}
+    return <TextField key={key} id={key} name={key} label={required ? t(key) : t('optionalField', { label: t(key) })} placeholder={step === 2 && t.has(key + 'Hint') ? t(key + 'Hint') : undefined} required={required} fullWidth value={displayed}
+      multiline={key === 'bio'} minRows={key === 'bio' ? 3 : undefined}
       type={key === 'contact_email' ? 'email' : 'text'}
       disabled={form.locked.includes(key)} error={!!error(key) || key === 'artist' && !!name && name !== 'available'}
-      helperText={error(key) || (key === 'artist' && (checking ? t('checking') : name ? t(name) : ''))}
+      helperText={error(key) || (key === 'artist' && (checking ? t('checking') : name ? t.has(name) ? t(name) : t('invalid') : ''))}
       slotProps={{ htmlInput: {
         dir: number ? 'ltr' : undefined,
         inputMode: number ? 'numeric' : undefined, maxLength: key === 'national_id' ? undefined : max,
-      } }} onChange={event => change(key, key === 'national_id' ? nationalIdDigits(event.target.value) : number ? digit(event.target.value) : event.target.value)} />;
+      } }} onChange={event => change(key, number ? nationalIdDigits(event.target.value) : event.target.value)} />;
   };
-  const select = (key: string, choices: string[]) => <TextField select fullWidth required id={key} label={t(key)}
+  const select = (key: string, choices: string[]) => <TextField select fullWidth required={key !== 'gender'} id={key} label={key === 'gender' ? t('optionalField', { label: t(key) }) : t(key)}
     value={fields[key] ?? ''} error={!!error(key)} helperText={error(key)} onChange={e => change(key, e.target.value)}>
+    {key === 'gender' && <MenuItem value="">{t('unspecified')}</MenuItem>}
     {choices.map(option => <MenuItem key={option} value={option}>{t(key === 'document' ? option === 'card' ? 'cardID' : 'birthID' : option)}</MenuItem>)}
   </TextField>;
   const check = (key: string) => <Box id={key} key={key}>
-    <FormControlLabel control={<Checkbox checked={!!fields[key]} onChange={e => change(key, e.target.checked)} />} label={t(key)} />
+    <FormControlLabel required control={<Checkbox checked={!!fields[key]} onChange={e => change(key, e.target.checked)} />} label={t(key)} />
     {error(key) && <Typography color="error">{error(key)}</Typography>}
   </Box>;
   const group = (key: string, options: string[]) => <Stack gap={1} id={key}>
-    <Typography>{t(key)}</Typography>
+    <Typography fontWeight={600}>{key === 'specialties' ? <>{t(key)} <span style={{ color: 'var(--danger)' }}>*</span></> : t('optionalField', { label: t(key) })}</Typography>
     <Stack direction="row" flexWrap="wrap">
       {options.map(option => <FormControlLabel key={option} label={t(option)} control={<Checkbox checked={list(key).includes(option)}
         onChange={e => change(key, e.target.checked ? [...list(key), option] : list(key).filter(item => item !== option))} />} />)}
@@ -92,50 +85,62 @@ export default function SellerFields({ form, fields, step, guide, endpoint, chan
     {error(key) && <Typography color="error">{error(key)}</Typography>}
   </Stack>;
   const files = (key: string, kind: 'identity' | 'sample' | 'avatar', limit = 1) =>
-    <SellerFiles endpoint={endpoint} kind={kind} limit={limit} busy={busy} setBusy={setBusy}
+    <SellerFiles key={key} field={key} birthDocument={fields.document === 'birth'}
+      endpoint={endpoint} kind={kind} limit={limit} busy={busy} setBusy={setBusy}
       ids={kind === 'sample' ? list(key) : fields[key] ? [String(fields[key])] : []}
       change={ids => change(key, kind === 'sample' ? ids : ids[0] ?? null)} error={error(key)} />;
-  const province = locations.find(p => p.id === Number(fields.province_id));
-  const options = (key: string, values: AddressProvince[] | AddressProvince['cities']) =>
-    <TextField select required fullWidth id={key} label={t(key)} value={fields[key] ?? ''} error={!!error(key)}
-      helperText={error(key)} onChange={e => {
-        change(key, Number(e.target.value));
-        if (key === 'province_id') change('city_id', null);
-      }}>
-      {values.map(item => <MenuItem key={item.id} value={item.id}>{locationName(item, locale)}</MenuItem>)}
-    </TextField>;
   return <Box className={styles.fields}>
-    {step === 1 && <>
-      {text('first_name')}{text('last_name')}
-      <TextField disabled required label={t('phone')} value={form.phone ?? ''} slotProps={{ htmlInput: { dir: 'ltr' } }} />
-      {text('national_id', true, 10)}{text('birth_date')}
-      {select('document', ['card', 'birth'])}
-      {files('identity_file', 'identity')}
-      {error('national_id') && <Button component={Link} href="/contact/">{t('help')}</Button>}
-    </>}
+    {step === 1 && <Stack id="accept_terms" gap={2} sx={{ gridColumn: '1 / -1' }}>
+      <Typography id="terms_version" color="text.secondary" fontSize={17}>{t('terms_version')} {guide.version.toLocaleString(locale)}</Typography>
+      {!guide.translated && <Alert severity="info">{t('untranslated')}</Alert>}
+      {guide.terms ? <>
+        <Box className={styles.terms}>
+          <strong><DescriptionOutlined />{t('step1')}</strong>
+          <Button variant="outlined" onClick={() => setOpened(guide.version)} aria-expanded={opened === guide.version}>
+            {t('readTerms')}
+          </Button>
+        </Box>
+        {opened === guide.version && <Typography tabIndex={0} sx={{ whiteSpace: 'pre-wrap', overflowY: 'auto', maxHeight: 400 }}>
+          {guide.terms}
+        </Typography>}
+        <FormControlLabel control={<Checkbox checked={!!fields.accept_terms}
+          disabled={opened !== guide.version || !!fields.accept_terms}
+          onChange={() => change('accept_terms', true)} />} label={t('accept_terms')} />
+        {!fields.accept_terms && <Typography color="text.secondary" variant="body2">
+          {t(opened === guide.version ? 'acceptHint' : 'readHint')}
+        </Typography>}
+      </> : <Alert severity="warning">{t('terms_changed')}</Alert>}
+      {error('accept_terms') && <Alert severity="error">{error('accept_terms')}</Alert>}
+    </Stack>}
     {step === 2 && <>
-      {text('iban', true)}{text('card', true, 16)}{text('holder', true, 200)}
-      <Typography>{t('holder_invalid')}</Typography>
+      <Typography component="h3" fontWeight={700}>{t('identityTitle')}</Typography>
+      {text('first_name')}{text('last_name')}
+      <TextField disabled required id="phone" error={!!error('phone')} helperText={error('phone')} label={t('phone')} value={form.phone ?? ''} slotProps={{ htmlInput: { dir: 'ltr' } }} />
+      {text('national_id', true, 10)}{text('birth_date')}
+      {select('gender', ['female', 'male'])}
+      {select('document', ['card', 'birth'])}
+      <Box className={styles.identitySlots}>
+        {files('identity_file', 'identity')}
+        {fields.document !== 'birth' && files('identity_back_file', 'identity')}
+      </Box>
+      {error('national_id') && <Button component={Link} href="/contact/">{t('help')}</Button>}
+      <Typography component="h3" fontWeight={700}>{t('addressHeading')}</Typography>
+      <SellerAddress fields={fields} locations={locations} error={error} busy={busy} onSelect={onAddress} />
+      {text('contact_email', false, 190)}
     </>}
     {step === 3 && <>
-      {options('province_id', locations)}{options('city_id', province?.cities ?? [])}
-      {text('address_line', true, 500)}{text('postal_code', true, 10)}{text('contact_email', false, 190)}
+      {text('artist', false, 30)}{text('bio', false, 300)}{files('avatar', 'avatar')}
     </>}
     {step === 4 && <>
-      {text('artist', true, 30)}{text('bio', false, 300)}{files('avatar', 'avatar')}
-      {check('consent')}
-    </>}
-    {step === 5 && <>
       {select('experience', ['beginner', 'experienced'])}
       {fields.experience === 'experienced' && select('duration', ['lt1', 'one3', 'three5', 'gt5'])}
       {group('specialties', skills)}{list('specialties').includes('other') && text('other')}
       {group('tools', tools)}
       {files('sample_files', 'sample', 5)}
     </>}
-    {step === 6 && <>
-      <Button component={Link} href="/designer-request/terms/" target="_blank" rel="noopener noreferrer">{t('readTerms')} · {guide.version}</Button>
-      {!guide.terms && <Alert severity="warning">{t('terms_changed')}</Alert>}
-      {check('accept_terms')}{check('accept_rights')}{check('accept_accuracy')}
-    </>}
+    {step === 5 && <Stack gap={1} sx={{ gridColumn: '1 / -1' }}>
+      {(!fields.accept_rights || !fields.accept_accuracy) && <Typography color="text.secondary">{t('confirmHint')}</Typography>}
+      {check('accept_rights')}{check('accept_accuracy')}
+    </Stack>}
   </Box>;
 }

@@ -1,0 +1,169 @@
+body:has(.studio-shell) {
+  background: var(--studio-bg);
+  color: var(--studio-ink);
+}
+
+.studio-shell, .studio-drawer {
+  --studio-glass: color-mix(in srgb, var(--studio-paper) 94%, transparent);
+  --ink-900: var(--studio-ink);
+  --ink-700: var(--studio-muted);
+  --paper-0: var(--studio-paper);
+  --paper-100: var(--studio-bg);
+  --line: var(--studio-line);
+  --yellow-500: var(--studio-accent);
+  --on-yellow: var(--studio-on-accent);
+  font-family: var(--font-sans);
+  color: var(--studio-ink);
+  overflow-wrap: anywhere;
+}
+
+.studio-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--studio-bg);
+}
+
+.studio-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  flex-direction: column;
+  padding: 4px clamp(12px, 1.6vw, 26px) 24px;
+}
+
+.studio-body main {
+  flex: 1;
+  min-width: 0;
+  padding: clamp(24px, 3vw, 44px) clamp(0px, 2vw - 14px, 20px) 36px;
+}
+
+.studio-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.4vw, 22px);
+  padding: 12px clamp(10px, 1.5vw, 24px);
+  min-height: 80px;
+  border-radius: var(--radius-md);
+  background: var(--studio-glass);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--studio-shadow);
+}
+
+.studio-header > :first-child { margin-inline-end: auto; }
+.studio-header > button { color: var(--studio-ink); }
+.studio-header .th-toggle-mode .active-icon, .studio-header .th-toggle-mode.active .inactive-icon { opacity: 0; }
+.studio-header .th-toggle-mode.active .active-icon { opacity: 1; }
+.studio-header > hr { height: 30px; align-self: center; }
+.studio-header svg { font-size: 26px; }
+.studio-header .MuiAvatar-root { flex-shrink: 0; }
+.studio-header .MuiIconButton-root > svg:last-child:not(:only-child) { font-size: 18px; }
+
+.studio-sidebar {
+  box-sizing: border-box;
+  flex: 0 0 clamp(260px, 18.6vw, 292px);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 0 18px 24px;
+  background: var(--studio-paper);
+  border-inline-end: 1px solid var(--studio-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-drawer .studio-sidebar {
+  width: min(292px, 90vw);
+  flex: auto;
+}
+
+.studio-sidebar > p { padding: 8px 14px; font-size: 17px; }
+
+.studio-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  min-height: 52px;
+  text-decoration: none;
+  color: inherit;
+  font-weight: 500;
+  font-size: 17px;
+  border-radius: var(--radius-sm);
+  position: relative;
+}
+
+.studio-sidebar a svg { font-size: 24px; flex-shrink: 0; }
+.studio-sidebar a:hover { background: var(--studio-bg); }
+.studio-sidebar a[aria-current] {
+  color: var(--studio-on-accent);
+  background: var(--studio-highlight);
+  font-weight: 700;
+}
+
+.studio-sidebar a[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -6px;
+  width: 6px;
+  background: var(--studio-accent);
+  border-radius: 2px;
+}
+
+.studio-sidebar .studio-logo {
+  min-height: 90px;
+  border-bottom: 1px solid var(--studio-line);
+  border-radius: 0;
+}
+
+.studio-sidebar a:last-child { margin-top: 24px; }
+.studio-sidebar a:last-child::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -17px;
+  border-top: 1px solid var(--studio-line);
+}
+
+.studio-shell .MuiButton-containedPrimary {
+  --btn-bg: var(--studio-accent);
+  --btn-border: var(--studio-accent);
+  --btn-hover: color-mix(in srgb, var(--studio-accent), var(--studio-on-accent) 6%);
+  --btn-active: var(--btn-hover);
+  --btn-hover-border: var(--studio-accent);
+  --btn-color: var(--studio-on-accent);
+}
+
+.studio-shell .MuiButton-outlinedPrimary {
+  --btn-bg: transparent;
+  --btn-color: var(--studio-ink);
+  --btn-border: var(--studio-ink);
+  --btn-hover-border: var(--studio-ink);
+}
+
+.studio-shell .MuiButton-textPrimary { --btn-color: var(--studio-ink); }
+.studio-shell .MuiOutlinedInput-root { background: var(--studio-paper); }
+.studio-shell .MuiOutlinedInput-root:not(.Mui-error, .Mui-focused) fieldset { border-color: var(--studio-edge); }
+.studio-shell .MuiOutlinedInput-root.Mui-focused:not(.Mui-error) fieldset { border-color: var(--studio-ink); border-width: 2px; }
+.studio-shell .MuiCheckbox-root.Mui-checked { color: var(--studio-on-accent); }
+.studio-shell .MuiCheckbox-root.Mui-checked::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: var(--studio-accent);
+  border-radius: 4px;
+}
+.studio-shell .MuiCheckbox-root.Mui-checked svg { position: relative; }
+.studio-shell :focus-visible, .studio-drawer :focus-visible {
+  outline: 2px solid var(--studio-ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 599px) {
+  .studio-header { min-height: 60px; padding-block: 6px; }
+  .studio-body:has(.studio-new) footer { padding-bottom: 60px; }
+}

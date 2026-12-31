@@ -33,12 +33,12 @@ export default function SellerReview({ id }: { id: number }) {
     return typeof value === 'string' && Object.hasOwn(fa.seller, value) ? String(fa.seller[value as keyof typeof fa.seller]) : value;
   }
   return <Stack gap={1.5}>
-    {!values.iban && <Alert severity="warning">مجوز مشاهدهٔ اطلاعات بانکی ندارید.</Alert>}
+    {values.bank_restricted && <Alert severity="warning">مجوز مشاهدهٔ اطلاعات بانکی ندارید.</Alert>}
     {!values.identity_file && <Alert severity="warning">مجوز مشاهدهٔ مدرک هویتی ندارید.</Alert>}
     {Object.entries(values).map(([key, value]) => {
-      if (!value) return null;
-      const label = key === 'accepted_at' ? 'زمان پذیرش قوانین' : fa.seller[key as keyof typeof fa.seller] ?? key;
-      if (['avatar', 'identity_file', 'sample_files'].includes(key)) {
+      if (!value || key === 'bank_restricted') return null;
+      const label = key === 'identity_file' && values.document === 'card' ? fa.seller.identityFront : key === 'accepted_at' ? 'زمان پذیرش قوانین' : fa.seller[key as keyof typeof fa.seller] ?? key;
+      if (['avatar', 'identity_file', 'identity_back_file', 'sample_files'].includes(key)) {
         const ids = Array.isArray(value) ? value : [String(value)];
         return <Stack key={key} gap={1}><Typography>{String(label)}</Typography>
           {ids.map(file => <PrivatePicture key={file} path={url + '/' + file} />)}

@@ -41,7 +41,7 @@ final class DesignerDirectory
 
     public function guide(Request $request, ContentLocale $locale): array
     {
-        $rows = $this->eligible($locale)->where('users.guide_consent', true)
+        $rows = $this->eligible($locale)
             ->orderByDesc('latest')->orderByDesc('users.id')->limit(8)->get();
 
         return $this->cards($request, $locale, $rows);

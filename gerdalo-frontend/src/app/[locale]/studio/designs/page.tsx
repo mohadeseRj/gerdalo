@@ -1,2 +1,9 @@
-import WorkList from '@/components/designer/works/WorkList';
-export default function Page() { return <WorkList />; }
+import { getTranslations } from "next-intl/server";
+import { AccountGallery } from '@/components/website/editor/Gallery';
+
+export async function generateMetadata() {
+  const t = await getTranslations("studio");
+  return { title: t("myDesigns") };
+}
+
+export default function Page() { return <AccountGallery />; }

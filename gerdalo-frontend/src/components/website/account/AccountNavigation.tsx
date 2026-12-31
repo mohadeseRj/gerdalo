@@ -1,7 +1,6 @@
 "use client";
 
 import BrushOutlinedIcon from "@mui/icons-material/BrushOutlined";
-import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
@@ -21,9 +20,9 @@ import { accountMenu } from "@/lib/account-menu";
 
 const icons = {
   profile: PersonOutlineIcon, addresses: LocationOnOutlinedIcon,
-  orders: ReceiptLongOutlinedIcon, designs: BrushOutlinedIcon, requests: AssignmentOutlinedIcon,
+  orders: ReceiptLongOutlinedIcon,
   favorites: FavoriteBorderIcon, reviews: ChatBubbleOutlineIcon, notifications: NotificationsNoneIcon,
-  seller: BrushOutlinedIcon, earnings: ReceiptLongOutlinedIcon,
+  seller: BrushOutlinedIcon,
 };
 
 export default function AccountNavigation({ fullWidth = false, onSelect }: { fullWidth?: boolean; onSelect?: () => void }) {
@@ -46,13 +45,13 @@ export default function AccountNavigation({ fullWidth = false, onSelect }: { ful
 
   return (
     <List component="nav" disablePadding aria-label={t("marketplaceProfile.navigation")} sx={{ "&:lang(fa)": { "--account-arrow": "rotate(180deg)" } }}>
-      {accountMenu(!!user?.can_sell, user?.designer_status === "disabled").map(({ href, label, id }) => {
+      {accountMenu().map(({ href, label, id }) => {
         const Icon = icons[id];
         const profile = href === PageUrls.Website.AccountProfile;
         const status = user?.designer_status;
         const selected = pathname === href.replace(/\/$/, "");
         return (
-          <ListItemButton key={href} component={Link} prefetch={false} href={id === "seller" && !user?.can_sell ? href + "?form=1" : href} selected={selected} onNavigate={onSelect}
+          <ListItemButton key={href} component={Link} prefetch={false} href={href} selected={selected} onNavigate={onSelect}
             aria-current={selected ? "page" : undefined} sx={rowSx}>
             <ListItemIcon sx={{ minWidth: 36 }}><Icon fontSize="small" /></ListItemIcon>
             <ListItemText primary={profile && user?.full_name ? user.full_name : t(label)}

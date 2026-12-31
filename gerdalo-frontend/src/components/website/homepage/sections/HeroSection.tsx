@@ -401,7 +401,7 @@ export default function HeroSection({ content }: { content?: HomeContent["hero"]
             <Button
               component={Link}
               prefetch={false}
-              href={user?.can_sell ? STUDIO_BASE : "/designer-request/?form=1"}
+              href={user?.can_sell ? STUDIO_BASE : "/studio/become-designer/"}
               variant="contained"
               sx={{ minHeight: 44, borderRadius: radii.md }}>
               {t("hero.designerSignIn")}

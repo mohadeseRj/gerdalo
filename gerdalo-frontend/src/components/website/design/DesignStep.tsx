@@ -21,7 +21,7 @@ export default function DesignStep({ order, design, onSaved }: { order: number; 
     <Typography variant="body2" fontWeight={700}>{t(`stages.${design.stage}`)}</Typography>
     {design.stage !== 'contact' && <Typography variant="body2" color="text.secondary">{t(`stageHints.${design.stage}`)}</Typography>}
     {saved && <Alert severity="success">{t('saved')}</Alert>}
-    {design.stage === 'approved' && <Button component={Link} href="/account/designs" size="small" variant="text">{t('seePrivate')}</Button>}
+    {design.stage === 'approved' && <Button component={Link} href="/studio/designs/" size="small" variant="text">{t('seePrivate')}</Button>}
     {design.stage === 'contact' && <Button size="small" variant="contained" onClick={() => setOpen(true)}>{t('completeContact')}</Button>}
     <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
       <DialogContent>

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import apiClient from "@/lib/api-client";
 import { useAuth } from "@/contexts/AuthContext";
 import AddressDialog from "./AddressDialog";
-import type { AddressCreated, AddressList, AddressProvince, SavedAddress } from "./addressTypes";
+import { formatAddressLine, type AddressCreated, type AddressList, type AddressProvince, type SavedAddress } from "./addressTypes";
 
 export default function AccountAddresses() {
   const t = useTranslations("common.accountAddresses");
@@ -87,11 +87,7 @@ export default function AccountAddresses() {
           <Stack component="ul" spacing={2} sx={{ listStyle: "none", m: 0, p: 0 }}>
             {book.addresses.map((address) => {
               const recipient = address.recipient_is_other ? address.recipient_name : user?.full_name;
-              const line = [
-                address.address_line,
-                address.plate && !address.no_plate && t("plateValue", { plate: address.plate }),
-                address.unit && t("unitValue", { unit: address.unit }),
-              ].filter(Boolean).join(locale === "fa" ? "، " : ", ");
+              const line = formatAddressLine(address, locale, t);
               return (
                 <Paper key={address.id} component="li" variant="outlined" sx={{ p: 2 }}>
                   <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">

@@ -46,6 +46,11 @@ final class RasterImage
             return false;
         }
 
+        return self::hasCompleteBytes($bytes, $mime);
+    }
+
+    public static function hasCompleteBytes(string $bytes, string $mime): bool
+    {
         return match ($mime) {
             'image/png' => self::pngIsComplete($bytes),
             'image/jpeg' => self::jpegIsComplete($bytes),

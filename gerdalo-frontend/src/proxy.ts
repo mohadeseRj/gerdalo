@@ -1,3 +1,4 @@
+import { studioPath } from "@/lib/studio-path";
 import { canonicalAdminPath, isPanelSignInRewrite } from "@/lib/admin-locale";
 import createMiddleware from "next-intl/middleware";
 import { routing, locales as supportedLocales, defaultLocale } from "@/i18n/routing";
@@ -153,6 +154,12 @@ export async function proxy(request: NextRequest) {
   const pathnameWithoutLocale = hasLocale ? "/" + pathnameSegments.slice(1).join("/") || "/" : pathname;
 
   const normalizedPath = normalizePath(pathnameWithoutLocale);
+  const studioDestination = studioPath(normalizedPath);
+  if (studioDestination !== normalizedPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = localizePath(studioDestination, locale);
+    return NextResponse.redirect(url, 308);
+  }
   if (normalizedPath === "/account/comments" || normalizedPath === "/account/wishlist" || normalizedPath === "/wishlist") {
     const url = request.nextUrl.clone();
     url.pathname = localizePath(normalizedPath === "/account/comments" ? PageUrls.Website.AccountComments : PageUrls.Website.Wishlist, locale);
@@ -256,7 +263,7 @@ export async function proxy(request: NextRequest) {
     // ignore redirect fetch errors
   }
 
-  if (isAccountRoute(normalizedPath) || (normalizedPath === "/designer-request" && request.nextUrl.searchParams.has("form"))) {
+  if (isAccountRoute(normalizedPath)) {
     if (!isAuthenticated || userTypeFromToken === "admin") {
       if (!isAuthenticated) {
         return redirectToSignIn(request, locale, pathnameWithoutLocale, hasStaleToken, MARKETPLACE_SIGN_IN_PATH);
@@ -282,7 +289,7 @@ export async function proxy(request: NextRequest) {
   const designersPath = normalizePath(PageUrls.Website.Designers);
   const footerPaths = [PageUrls.Website.About, PageUrls.Website.Contact, PageUrls.Website.PrivacyPolicy, PageUrls.Website.Terms];
   const usesPersianRewrite = isAuthRoute || isAccountRoute(normalizedPath) || normalizedPath === MARKETPLACE_SIGN_IN_PATH
-    || normalizedPath === "/" || normalizedPath === "/designer-request" || footerPaths.some(path => normalizePath(path) === normalizedPath)
+    || normalizedPath === "/" || normalizedPath === "/designer-guide" || normalizedPath === "/designer-guide/terms" || footerPaths.some(path => normalizePath(path) === normalizedPath)
     || normalizedPath === blogPath || normalizedPath.startsWith(blogPath + "/")
     || normalizedPath === productsPath || normalizedPath.startsWith(productsPath + "/")
     || normalizedPath === designersPath || normalizedPath.startsWith(designersPath + "/")

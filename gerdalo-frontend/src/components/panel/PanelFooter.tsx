@@ -7,11 +7,14 @@ import { useTranslations } from "next-intl";
 
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 
-export default function PanelFooter() {
+export default function PanelFooter({ studio }: { studio?: boolean }) {
   const { settings } = useSiteSettings();
   const t = useTranslations("common.dashboard");
   const sitename = settings?.sitename?.trim() || t("footer.defaultSiteName");
 
+  if (studio) return <Typography component="footer" variant="body2" color="text.secondary" textAlign="center">
+    {sitename} © {new Date().getFullYear()}
+  </Typography>;
   return (
     <Box
       className="footer-area"

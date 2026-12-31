@@ -1,14 +1,15 @@
+import StudioDenied from "@/components/designer/StudioDenied";
 import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { PanelFormCard } from "@/components/panel/PanelForm";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import DesignerProductForm from "@/components/designer/products/DesignerProductForm";
 import { ApiError } from "@/lib/api-client";
-import { requireDesigner } from "@/lib/studio-session";
+import { studioAccess } from "@/lib/studio-session";
 import { getDesignerProduct } from "@/services/designerWorkflowService";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requireDesigner();
+  if (await studioAccess() !== "full") return <StudioDenied />;
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const product = await getDesignerProduct(id)

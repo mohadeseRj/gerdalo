@@ -122,7 +122,7 @@ export default function PaymentLink({ token }: { token: string }) {
         </Stack>
         {!!link.packs?.length && payable && <Alert severity="warning">{packText('noCancel')}</Alert>}
         {!!link.packs?.length && link.state === 'paid' && <Alert severity="info"
-          action={<Button component={Link} href="/account/design-requests">{packText('completeContact')}</Button>}>{packText('linkContact')}</Alert>}
+          action={<Button component={Link} href="/studio/design-requests/">{packText('completeContact')}</Button>}>{packText('linkContact')}</Alert>}
         {payable && <Alert severity="info" icon={<HourglassTop />}>{t('timeLeft', { time: clock(left, locale) })}</Alert>}
         {payFailed && <Alert severity="error">{t('payError')}</Alert>}
         {(link.state === 'ready' || link.state === 'failed') && <>

@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMarketplaceNotifications } from "@/contexts/MarketplaceNotificationsContext";
+import { studioPath } from "@/lib/studio-path";
 import AccountRestockList from "@/components/website/account/AccountRestockList";
 
 import { marketplaceNotificationService, type MarketplaceNotice, type MarketplaceNoticePage } from "@/services/marketplaceNotificationService";
@@ -43,7 +44,7 @@ export default function AccountNotifications() {
 
   async function markRead(notice: MarketplaceNotice) {
     if (notice.read_at) {
-      if (notice.path) router.push(notice.path);
+      if (notice.path) router.push(studioPath(notice.path));
       return;
     }
     setReadFailed(undefined);
@@ -54,7 +55,7 @@ export default function AccountNotifications() {
         data: current.data.map((item) => item.id === notice.id ? { ...item, read_at: data.read_at } : item),
       });
       refreshUnread();
-      if (notice.path) router.push(notice.path);
+      if (notice.path) router.push(studioPath(notice.path));
     } catch {
       setReadFailed(notice.id);
     }

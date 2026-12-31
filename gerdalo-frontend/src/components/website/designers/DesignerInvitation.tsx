@@ -18,7 +18,7 @@ export default function DesignerInvitation({ content, hideForDesigner = false, d
   const t = useTranslations("common.website.home.invitation");
   const listing = useTranslations("common.designerDirectory");
   const { user, loading } = useAuth();
-  const form = "/designer-request/?form=1";
+  const form = "/studio/become-designer/";
   if (hideForDesigner && user?.can_sell) return null;
   const href = user?.can_sell ? "/studio/" : user ? form : buildSignInUrl(form);
   if (directory) {

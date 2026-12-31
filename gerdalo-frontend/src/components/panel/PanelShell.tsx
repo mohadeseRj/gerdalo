@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Drawer, useTheme } from "@mui/material";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
@@ -9,17 +10,19 @@ import PanelHeader from "./PanelHeader";
 import PanelFooter from "./PanelFooter";
 
 export default function PanelShell({
-  children, navigation, account, search, closeOnNavigate = false,
+  children, navigation, account, search, closeOnNavigate = false, studio = false,
 }: {
   children: ReactNode;
   navigation: PanelNavigation;
   account: ReactNode;
   search?: ReactNode;
   closeOnNavigate?: boolean;
+  studio?: boolean;
 }) {
   const [active, setActive] = useState(false);
   const sidebarId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const { direction } = useTheme();
   const mobile = useMediaQuery("(max-width: 1199px)");
   const t = useTranslations("common.navbar");
   // بلاگ پنل ظاهر پیشین را نگه می‌دارد.
@@ -34,7 +37,7 @@ export default function PanelShell({
   }, []);
 
   useEffect(() => {
-    if (!active || !mobile) return;
+    if (!active || !mobile || studio) return;
 
     const outside = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Element | null;
@@ -51,7 +54,23 @@ export default function PanelShell({
       document.removeEventListener("touchstart", outside);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [active, mobile, closeSidebar]);
+  }, [active, mobile, closeSidebar, studio]);
+
+  if (studio) {
+    const sidebar = <PanelSidebar studio navigation={navigation} sidebarId={sidebarId}
+      toggleActive={toggleActive} toggleLabel={t("tooltips.hideShow")}
+      onNavigate={mobile ? () => closeSidebar() : undefined} />;
+    return <div className="studio-shell">
+      {mobile ? <Drawer open={active} onClose={() => closeSidebar()} anchor={direction === "rtl" ? "right" : "left"}
+        slotProps={{ paper: { className: "studio-drawer" } }}>{sidebar}</Drawer> : !active && sidebar}
+      <div className="studio-body">
+        <PanelHeader studio baseHref={navigation.baseHref} account={account} sidebarId={sidebarId}
+          expanded={mobile ? active : !active} toggleActive={toggleActive} toggleRef={toggleRef} />
+        <main>{children}</main>
+        <PanelFooter studio />
+      </div>
+    </div>;
+  }
 
   return (
     <div className={`main-wrapper-content website-dashboard-shell ${active ? "active" : ""}`}>

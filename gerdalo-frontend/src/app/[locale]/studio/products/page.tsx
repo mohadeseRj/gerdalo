@@ -1,7 +1,8 @@
+import StudioDenied from "@/components/designer/StudioDenied";
 import DesignerProducts from "@/components/designer/products/DesignerProducts";
-import { requireDesigner } from "@/lib/studio-session";
+import { studioAccess } from "@/lib/studio-session";
 
 export default async function Page() {
-  await requireDesigner();
+  if (await studioAccess() !== "full") return <StudioDenied />;
   return <DesignerProducts />;
 }

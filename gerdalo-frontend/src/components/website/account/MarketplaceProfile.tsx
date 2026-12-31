@@ -82,15 +82,15 @@ export default function MarketplaceProfile() {
               </Alert>
             ) : <Typography>{t("noNotifications")}</Typography>}
           </Stack>
-          {state.level === 2 && <Button component={Link} href={PageUrls.Website.Studio} variant="contained" sx={{ alignSelf: "start" }}>{t("studio")}</Button>}
+          <Button component={Link} href={PageUrls.Website.Studio} variant="contained" sx={{ alignSelf: "start" }}>{t("studioMenu")}</Button>
           {(state.status === 'blocked' || state.status === 'disabled') && <Button component={Link} href="/contact/">{seller('help')}</Button>}
-          {state.status === 'pending_review' && <Button component={Link} href="/designer-request/?form=1">{t('pending_review')}</Button>}
+          {state.status === 'pending_review' && <Button component={Link} href="/studio/become-designer/">{t('pending_review')}</Button>}
           {state.required_identity.length > 0 && <Button component={Link} href={PageUrls.Website.AccountProfile}>{t("personalInformation")}</Button>}
           {(state.status === null || state.status === "rejected") && state.required_identity.length > 0 && (
             <Alert severity="warning">{t("identityRequired", { fields: state.required_identity.map((field) => t(`fields.${field}`)).join("، ") })}</Alert>
           )}
           {(state.status === null || state.status === "rejected" || state.status === "needs_correction") && (
-            <Button component={Link} href="/designer-request/?form=1" variant="contained" sx={{ alignSelf: "start" }}>
+            <Button component={Link} href="/studio/become-designer/" variant="contained" sx={{ alignSelf: "start" }}>
               {user?.seller_draft ? t('draft') : t(state.status === "rejected" || state.status === "needs_correction" ? "resubmit" : "apply")}
             </Button>
           )}

@@ -29,3 +29,15 @@ export type AddressCreated = { address: SavedAddress; required_identity: Identit
 export function locationName(location: LocationName, locale: string) {
   return locale === "fa" ? location.name : location.name_en;
 }
+
+export function formatAddressLine(
+  address: SavedAddress,
+  locale: string,
+  translate: (key: "plateValue" | "unitValue", values: Record<string, string>) => string,
+) {
+  return [
+    address.address_line,
+    address.plate && !address.no_plate && translate("plateValue", { plate: address.plate }),
+    address.unit && translate("unitValue", { unit: address.unit }),
+  ].filter(Boolean).join(locale === "fa" ? "، " : ", ");
+}

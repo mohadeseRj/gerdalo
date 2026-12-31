@@ -26,21 +26,46 @@ final class SellerRequestController
     private function state(User $user, ?object $row): array
     {
         $fields = Seller::data($row);
+        [$step, $completed] = Seller::progress($row, $fields);
         $legacy = array_intersect_key($user->designer_application ?? [], array_flip(['experience', 'plans']));
+        $locked = [];
         foreach (['first_name', 'last_name', 'national_id'] as $name) {
-            if (filled($user->$name)) $fields[$name] = $user->$name;
+            if (!filled($user->$name)) continue;
+            if ($user->designer_status === DesignerAccess::REPAIR) {
+                $fields[$name] ??= $user->$name;
+            } else {
+                $locked[] = $name;
+                $fields[$name] = $user->$name;
+            }
         }
+        $fields['gender'] ??= $user->gender;
         $fields['birth_date'] ??= $user->birth_date?->format('Y-m-d');
         $fields['contact_email'] ??= $user->contact_email ?? $user->email;
         $fields['document'] ??= 'card';
-        $fields['terms_version'] ??= (new DesignerTerms())->current()?->version;
+        $current = (new DesignerTerms())->current()?->version;
+        $fields['terms_version'] ??= $current;
+        if ($row && $fields['terms_version'] != $current) {
+            $step = 1;
+            $completed = 0;
+        }
+        if (!$row?->submitted_at && ($fields['document'] ?? null) === 'card' && empty($fields['identity_back_file'])) {
+            $step = min($step, 2);
+            $completed = min($completed, 1);
+        }
+        if (!$row?->submitted_at || in_array($user->designer_status, [DesignerAccess::REPAIR, DesignerAccess::REJECTED], true)) {
+            if (!isset($fields['terms_accepted_at']) && isset($fields['iban']) && $row?->submitted_at) {
+                $step = 1;
+                $completed = 0;
+            }
+            unset($fields['iban'], $fields['card'], $fields['holder'], $fields['consent']);
+        }
         $decision = $row?->decision_by ? User::find($row->decision_by) : null;
         return [
             'status' => $user->designer_status, 'reason' => $user->designer_rejection_reason,
             'reviewer' => $decision ? trim($decision->first_name.' '.$decision->last_name) : null,
-            'phone' => $user->phone, 'locked' => array_values(array_filter(['first_name', 'last_name', 'national_id'], fn ($k) => filled($user->$k))),
-            'fields' => $fields, 'revision' => $row?->revision ?? 0, 'step' => $row?->step ?? 1,
-            'completed' => $row?->completed ?? 0, 'expires' => $row?->expires_at,
+            'phone' => $user->phone, 'locked' => $locked,
+            'fields' => $fields, 'revision' => $row?->revision ?? 0, 'step' => $step,
+            'completed' => $completed, 'expires' => $row?->expires_at,
             'submitted' => $user->designer_application['submitted_at'] ?? null,
             'legacy' => $legacy ?: null, 'has_form' => $row !== null,
             'welcome' => $row && $user->designer_status === DesignerAccess::APPROVED && !$row->congratulated,
@@ -87,7 +112,7 @@ final class SellerRequestController
     {
         $input = $request->validate([
             'revision' => 'required|integer|min:0', 'step' => 'required|integer|between:1,6',
-            'advance' => 'sometimes|boolean', 'fields' => 'present|array',
+            'advance' => 'sometimes|boolean', 'flow' => 'sometimes|in:studio', 'fields' => 'present|array',
         ]);
         return DB::transaction(function () use ($request, $input, $submit) {
             $user = User::marketplace()->lockForUpdate()->findOrFail($request->user()->id);
@@ -95,32 +120,59 @@ final class SellerRequestController
             $row = $this->record($user->id, true);
             abort_if($row?->expires_at && $row->expires_at <= now(), 409, 'expired');
             abort_if(($row?->revision ?? 0) !== (int) $input['revision'], 409, 'conflict');
-            $fields = Seller::clean($user, $input['fields']);
+            $stored = Seller::data($row);
+            // Legacy clients still send the complete bank section. Studio never accepts those fields.
+            $legacy = !isset($input['flow'])
+                && !isset($stored['terms_accepted_at']) && array_key_exists('iban', $input['fields']);
+            $fields = Seller::clean($user, $input['fields'], $legacy);
             $step = (int) $input['step'];
             $advance = $request->boolean('advance');
-            $completed = (int) ($row?->completed ?? 0);
+            $last = $legacy ? 6 : 5;
+            abort_if($step > $last, 422);
+            $completed = $legacy ? (int) ($row?->completed ?? 0) : Seller::progress($row, $stored)[1];
             abort_if(!$submit && $step > $completed + 1, 422);
-            $through = $submit ? 6 : ($advance ? $step : max(0, $step - 1));
-            for ($i = 1; $i <= $through; $i++) Seller::check($user, $fields, $i);
-            if ($through >= 1) {
-                MarketplaceIdentity::apply($user, array_intersect_key($fields, array_flip(['first_name', 'last_name', 'national_id', 'birth_date'])));
+            $through = $submit ? $last : ($advance ? $step : max(0, $step - 1));
+            if ($submit) {
+                Seller::validateSubmission($user, $fields, $legacy);
+            } else {
+                for ($i = 1; $i <= $through; $i++) Seller::check($user, $fields, $i, $legacy);
+            }
+            if (!$legacy) {
+                if ($submit && $completed < 4) {
+                    throw ValidationException::withMessages(['accept_terms' => 'terms_changed']);
+                }
+                $fields += array_intersect_key($stored, array_flip(['iban', 'card', 'holder', 'consent']));
+                if ($through >= 1) {
+                    $accepted = ($stored['terms_version'] ?? null) == $fields['terms_version']
+                        ? ($stored['terms_accepted_at'] ?? null) : null;
+                    if (!$accepted && ($step !== 1 || !$advance || $submit)) {
+                        throw ValidationException::withMessages(['accept_terms' => 'terms_changed']);
+                    }
+                    $fields['terms_accepted_at'] = $accepted ?? now()->toIso8601String();
+                    DB::table('designer_terms_acceptances')->insertOrIgnore(['designer_id' => $user->id,
+                        'version' => $fields['terms_version'], 'accepted_at' => now()]);
+                }
+            }
+            if ($through >= ($legacy ? 1 : 2)) {
+                $identity = array_intersect_key($fields, array_flip(['first_name', 'last_name', 'national_id', 'birth_date', 'gender']));
+                MarketplaceIdentity::apply($user, $identity, $user->designer_status === DesignerAccess::REPAIR);
             }
             $values = [
                 'payload' => Crypt::encryptString(json_encode(Seller::preserveLegacyLinks($row, $fields), JSON_THROW_ON_ERROR)),
                 'revision' => $input['revision'] + 1, 'updated_at' => now(),
-                'step' => $submit ? 6 : min(6, $step + (int) $advance),
-                'completed' => $submit ? 6 : min(5, $through),
+                'step' => $submit ? $last : min($last, $step + (int) $advance),
+                'completed' => $submit ? $last : min($last - 1, $through),
                 'expires_at' => $submit || $row?->submitted_at ? null : ($row?->expires_at ?? now()->addDays(30)),
             ];
             if ($submit) {
                 $user->contact_email = $fields['contact_email'] ?? $user->contact_email;
                 $values['submitted_at'] = now();
                 $values['reviewer_id'] = $values['opened_at'] = $values['decision_by'] = null;
-                $values['iban_key'] = MarketplaceIdentity::fingerprint($fields['iban']);
-                $user->artist_key = Seller::nameKey($fields['artist']);
+                if ($legacy) $values['iban_key'] = MarketplaceIdentity::fingerprint($fields['iban']);
+                $user->artist_key = filled($fields['artist'] ?? null) ? Seller::nameKey($fields['artist']) : null;
                 $previous = array_intersect_key($user->designer_application ?? [], array_flip(['experience', 'plans', 'portfolio']));
                 $user->designer_application = ['id' => (string) Str::uuid(), 'submitted_at' => now()->toIso8601String(),
-                    'artist' => $fields['artist'], 'terms_version' => (int) $fields['terms_version']] + $previous;
+                    'artist' => $fields['artist'] ?? null, 'terms_version' => (int) $fields['terms_version']] + $previous;
                 $user->designer_status = DesignerAccess::PENDING;
                 $user->designer_rejection_reason = null;
                 try {
@@ -128,7 +180,7 @@ final class SellerRequestController
                 } catch (\Illuminate\Database\UniqueConstraintViolationException $error) {
                     throw ValidationException::withMessages(['artist' => 'artist_duplicate']);
                 }
-                DB::table('designer_terms_acceptances')->insertOrIgnore(['designer_id' => $user->id,
+                if ($legacy) DB::table('designer_terms_acceptances')->insertOrIgnore(['designer_id' => $user->id,
                     'version' => $fields['terms_version'], 'accepted_at' => now()]);
                 NoticePublisher::admins('admin_review');
             }
@@ -137,7 +189,7 @@ final class SellerRequestController
             } catch (\Illuminate\Database\UniqueConstraintViolationException $error) {
                 throw ValidationException::withMessages(['iban' => 'iban_duplicate']);
             }
-            $kept = array_filter([$fields['identity_file'] ?? null, $fields['avatar'] ?? null, ...($fields['sample_files'] ?? [])]);
+            $kept = array_filter([$fields['identity_file'] ?? null, $fields['identity_back_file'] ?? null, $fields['avatar'] ?? null, ...($fields['sample_files'] ?? [])]);
             $obsolete = DB::table('seller_request_files')->where('user_id', $user->id)->whereNotIn('id', $kept);
             $removed = $obsolete->pluck('id');
             $obsolete->delete();
@@ -157,8 +209,12 @@ final class SellerRequestController
         $limit = $kind === 'avatar' ? 2097152 : 5242880;
         $info = $size <= $limit ? @getimagesizefromstring($bytes) : false;
         if (!$info || !isset(RasterImage::MIME_EXTENSIONS[$info['mime']]) || $info[0] * $info[1] > 24000000
-            || ($kind === 'avatar' && $info[0] !== $info[1]) || !@imagecreatefromstring($bytes)) {
+            || ($kind === 'avatar' && $info[0] !== $info[1]) || ($kind !== 'identity' && !@imagecreatefromstring($bytes))) {
             throw ValidationException::withMessages(['file' => 'file_invalid']);
+        }
+        if ($kind === 'identity') {
+            $bytes = Seller::privateImage($bytes, $info['mime']);
+            $size = strlen($bytes);
         }
         $id = (string) Str::uuid();
         $path = Seller::path($user->id, $id);
@@ -195,10 +251,10 @@ final class SellerRequestController
         if ($admin) {
             abort_unless($row->submitted_at, 404);
             $data = Seller::data($row);
-            abort_unless(in_array($file, [$data['identity_file'] ?? null, $data['avatar'] ?? null, ...($data['sample_files'] ?? [])], true), 404);
+            abort_unless(in_array($file, [$data['identity_file'] ?? null, $data['identity_back_file'] ?? null, $data['avatar'] ?? null, ...($data['sample_files'] ?? [])], true), 404);
             if ($record->kind === 'identity') abort_unless($admin->can('panel.identity.view'), 403);
             LogService::audit($admin, 'user', 'seller.document.view', ['kind' => $record->kind], 'user', $id);
-        } elseif ($record->kind === 'identity' && $row->submitted_at && !$row->decision_by) {
+        } elseif ($record->kind === 'identity') {
             abort(403);
         }
         return Seller::disk()->response(Seller::path($id, $file), null, ['Content-Type' => $record->mime,
@@ -211,11 +267,13 @@ final class SellerRequestController
         $row = $this->record($id);
         abort_unless($row?->submitted_at, 404);
         $fields = Seller::data($row);
-        if (!$actor->can('panel.identity.view')) unset($fields['national_id'], $fields['identity_file'], $fields['birth_date']);
+        if (!$actor->can('panel.identity.view')) unset($fields['national_id'], $fields['identity_file'], $fields['identity_back_file'], $fields['birth_date'], $fields['gender']);
+        $fields['bank_restricted'] = !empty($fields['iban']) && !$actor->can('panel.iban.view');
         if (!$actor->can('panel.iban.view')) unset($fields['iban'], $fields['card'], $fields['holder']);
         else LogService::audit($actor, 'user', 'seller.bank.view', [], 'user', $id);
         if ($actor->can('panel.identity.view')) LogService::audit($actor, 'user', 'seller.identity.view', [], 'user', $id);
-        $fields['accepted_at'] = $row->submitted_at;
+        $fields['accepted_at'] = $fields['terms_accepted_at'] ?? $row->submitted_at;
+        unset($fields['terms_accepted_at']);
         return response()->json($fields)->header('Cache-Control', 'private, no-store');
     }
 }

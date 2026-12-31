@@ -36,7 +36,7 @@ final class MarketplaceNotificationController extends Controller
                 'kind' => $notice->data['kind'],
                 'message' => $notice->data['body'][app()->getLocale()] ?? $notice->data['message'],
                 'title' => $notice->data['title'][app()->getLocale()] ?? null,
-                'path' => $notice->data['paths'][app()->getLocale()] ?? $notice->data['path'] ?? ($notice->data['kind'] === 'announcement' ? null : '/designer-request/'),
+                'path' => $notice->data['paths'][app()->getLocale()] ?? $notice->data['path'] ?? ($notice->data['kind'] === 'announcement' ? null : '/studio/become-designer/'),
                 'created_at' => $notice->created_at,
                 'read_at' => $notice->read_at,
             ]);

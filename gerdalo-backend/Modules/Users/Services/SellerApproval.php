@@ -38,6 +38,10 @@ final class SellerApproval
             ])->id;
         }
         $owner->save();
+        if (blank($fields['artist'] ?? null)) {
+            DesignerDirectory::invalidate();
+            return;
+        }
         $slug = DesignerSlugs::fromName($fields['artist'], $owner->id);
         DesignerSlugs::remember($owner->id, 'fa', DB::table('content_translations')
             ->where(['designer_id' => $owner->id, 'locale' => 'fa'])->value('slug'), $slug);

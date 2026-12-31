@@ -41,7 +41,7 @@ class MarketplaceNotificationTest extends TestCase
         $staff->givePermissionTo(['panel.designers.view', 'panel.designers.update']);
         \Modules\Users\Notifications\NoticePublisher::publish($buyer, 'seller_approved');
         $this->actingAs($buyer, 'api')->getJson(self::INBOX)->assertOk()
-            ->assertJsonPath('data.0.path', '/designer-request/');
+            ->assertJsonPath('data.0.path', '/studio/become-designer/');
         $id = $buyer->notifications()->sole()->id;
         $this->actingAs($finance, 'api')->getJson(self::ADMIN.'/management')->assertOk()->assertJsonCount(0, 'data.failed');
         $this->postJson(self::ADMIN.'/retry/'.$id)->assertNotFound();

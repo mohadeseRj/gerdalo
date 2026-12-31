@@ -17,9 +17,10 @@ trait SellerApplicationFixtures
         return ['fields' => $fields, 'revision' => 0, 'step' => 1];
     }
 
-    private function file(): string
+    private function file(bool $back = false): string
     {
         $im = imagecreatetruecolor(50, 50);
+        if ($back) imagesetpixel($im, 0, 0, 0xffffff);
         ob_start();
         imagepng($im);
         $bytes = ob_get_clean();

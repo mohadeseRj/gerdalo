@@ -107,7 +107,7 @@ export default function CartView() {
         <Typography variant="h6">{t('empty')}</Typography>
         {cart.removed.length > 0 && <Typography color="text.secondary">{t('allExpired')}</Typography>}
         <Button component={Link} href="/products" variant="contained">{t('browse')}</Button>
-        {drafts && <Button component={Link} href="/account/designs" variant="outlined">{t('resume')}</Button>}
+        {drafts && <Button component={Link} href="/studio/designs/" variant="outlined">{t('resume')}</Button>}
         {!loading && !user && <Button variant="text" onClick={openLogin}>{t('login')}</Button>}
       </Stack>
     </Paper> : <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) minmax(280px,360px)' } }}>

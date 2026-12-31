@@ -1,6 +1,12 @@
 /* Gerdalu — Design Tokens (Light + Dark) */
 
 :root {
+  --studio-accent: #FFD700;
+  --studio-highlight: #FFF4C5;
+  --studio-edge: #B9BFC5;
+  --studio-disabled: #E1E2E4;
+  --studio-shadow: 0 2px 12px rgb(20 28 40 / 5%);
+
   --yellow-700: #B88900;
   --yellow-600: #D9A400;
   --yellow-500: #FFC900;
@@ -49,6 +55,10 @@ html[lang="en"] {
 }
 
 :root[data-theme="dark"] {
+  --studio-edge: #727982;
+  --studio-disabled: #393E45;
+  --studio-shadow: 0 2px 12px rgb(0 0 0 / 16%);
+
   --yellow-700: #E0AC2E; --yellow-600: #F2C233; --yellow-500: #FFC900;
   --yellow-400: #FFD84D; --yellow-100: #3A2E05;
   --ink-900: #F4F0E2; --ink-700: #C7C0A9; --ink-400: #948E79;

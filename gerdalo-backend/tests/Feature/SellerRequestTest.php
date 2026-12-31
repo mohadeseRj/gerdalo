@@ -132,6 +132,136 @@ final class SellerRequestTest extends TestCase
         $this->assertDatabaseCount('seller_registration_debts', 0);
     }
 
+    public function test_five_steps_resume_without_bank_details_or_a_public_profile(): void
+    {
+        $buyer = $this->user();
+        $body = $this->sellerSubmission($buyer);
+        $fields = array_diff_key($body['fields'], array_flip(['iban', 'card', 'holder', 'artist']));
+        $fields['gender'] = 'female';
+        $fields['document'] = 'card';
+        $fields['identity_back_file'] = $this->file(true);
+        $this->get(self::API.'/files/'.$fields['identity_file'])->assertForbidden();
+        $this->postJson(self::API.'/submit', ['fields' => $fields] + $body)
+            ->assertUnprocessable()->assertJsonValidationErrors('accept_terms');
+        $draft = ['fields' => ['terms_version' => $fields['terms_version'], 'accept_terms' => true],
+            'advance' => true, 'step' => 1, 'revision' => 0];
+        $this->putJson(self::API.'/draft', $draft)->assertOk()->assertJsonPath('step', 2);
+        $this->assertDatabaseHas('designer_terms_acceptances', ['designer_id' => $buyer->id, 'version' => $fields['terms_version']]);
+        $this->getJson(self::API.'/form')->assertJsonPath('step', 2)->assertJsonPath('fields.accept_terms', true);
+        $fields['identity_file'] = $this->file();
+        unset($fields['identity_back_file']);
+        $identity = ['fields' => $fields, 'advance' => true, 'step' => 2, 'revision' => 1];
+        $this->putJson(self::API.'/draft', $identity)->assertUnprocessable()->assertJsonValidationErrors('identity_back_file');
+        $identity['fields']['identity_back_file'] = $fields['identity_file'];
+        $this->putJson(self::API.'/draft', $identity)->assertUnprocessable()->assertJsonValidationErrors('identity_back_file');
+        $identity['fields']['identity_back_file'] = $this->file();
+        $this->putJson(self::API.'/draft', $identity)->assertUnprocessable()->assertJsonValidationErrors('identity_back_file');
+        $fields['identity_back_file'] = $this->file(true);
+        $this->get(self::API.'/files/'.$fields['identity_back_file'])->assertForbidden();
+        foreach ([2, 3, 4, 5] as $step) {
+            $draft = ['fields' => $fields, 'advance' => true, 'step' => $step, 'revision' => $step - 1];
+            $this->putJson(self::API.'/draft', $draft)->assertOk()->assertJsonPath('step', min(5, $step + 1));
+        }
+        $draft['revision'] = 5;
+        foreach (['accept_rights', 'accept_accuracy'] as $key) {
+            $this->postJson(self::API.'/submit', ['fields' => [$key => false] + $fields] + $draft)
+                ->assertUnprocessable()->assertJsonValidationErrors($key);
+        }
+        $this->postJson(self::API.'/submit', $draft)->assertCreated()->assertJsonMissingPath('fields.iban');
+        $this->postJson(self::API.'/submit', $draft)->assertConflict();
+        $this->assertDatabaseCount('seller_requests', 1);
+        $admin = $this->user('admin');
+        $admin->givePermissionTo(['designers.view', 'designers.approve', 'panel.identity.view']);
+        $this->actingAs($admin, 'api');
+        $url = '/api/v1/admin/designers/'.$buyer->id;
+        $this->getJson("$url/application")->assertOk()->assertJsonPath('gender', 'female')
+            ->assertJsonPath('identity_file', $fields['identity_file'])
+            ->assertJsonPath('identity_back_file', $fields['identity_back_file'])->assertJsonMissingPath('iban');
+        $this->get("$url/application/".$fields['identity_back_file'])->assertOk();
+        $admin->revokePermissionTo('panel.identity.view');
+        $this->getJson("$url/application")->assertOk()->assertJsonMissingPath('identity_back_file');
+        $this->get("$url/application/".$fields['identity_back_file'])->assertForbidden();
+        $admin->givePermissionTo('panel.identity.view');
+        $this->postJson("$url/approve", ['application_id' => $buyer->fresh()->designer_application['id']])->assertOk();
+        $this->assertDatabaseCount('designer_terms_acceptances', 1);
+        $this->assertDatabaseCount('seller_registration_debts', 1);
+        app('auth')->forgetGuards();
+        foreach (['fa', 'en'] as $locale) {
+            foreach (["/api/v1/seller-guide?locale=$locale", "/api/v1/designers?locale=$locale"] as $path) {
+                $public = $this->getJson($path)->assertOk();
+                $this->assertFalse(str_contains($public->getContent(), $fields['national_id']));
+                $this->assertFalse(str_contains($public->getContent(), $fields['identity_file']));
+                $this->assertFalse(str_contains($public->getContent(), 'national_id'));
+                $this->assertFalse(str_contains($public->getContent(), 'identity_file'));
+                $this->assertFalse(str_contains($public->getContent(), $fields['identity_back_file']));
+                $this->assertFalse(str_contains($public->getContent(), 'identity_back_file'));
+            }
+        }
+        $this->get(self::API.'/files/'.$fields['identity_file'])->assertUnauthorized();
+        $this->assertFalse(str_contains(json_encode(DB::table('logs')->get()), $fields['national_id']));
+    }
+
+    public function test_studio_repair_reopens_the_identity_step_and_preserves_other_answers(): void
+    {
+        $buyer = $this->user();
+        $body = $this->sellerSubmission($buyer);
+        $fields = array_diff_key($body['fields'], array_flip(['iban', 'card', 'holder']));
+        $draft = ['flow' => 'studio', 'fields' => $fields, 'advance' => true, 'step' => 1, 'revision' => 0];
+        foreach (range(1, 5) as $step) {
+            $draft['step'] = $step;
+            $this->putJson(self::API.'/draft', $draft)->assertOk();
+            $draft['revision']++;
+        }
+        $this->postJson(self::API.'/submit', $draft)->assertCreated();
+        $admin = $this->user('admin');
+        $admin->givePermissionTo(['designers.view', 'designers.reject']);
+        $this->actingAs($admin, 'api');
+        $this->postJson('/api/v1/admin/designers/'.$buyer->id.'/repair', [
+            'reason' => 'اصلاح مدرک', 'application_id' => $buyer->fresh()->designer_application['id'],
+        ])->assertOk();
+        $this->actingAs($buyer->fresh(), 'api');
+        $state = $this->getJson(self::API.'/form')->assertOk()->assertJsonPath('reason', 'اصلاح مدرک')
+            ->assertJsonPath('fields.specialties', $fields['specialties'])->json();
+        $replacement = $this->file();
+        $fields = $state['fields'];
+        $fields['identity_file'] = $replacement;
+        $draft = ['flow' => 'studio', 'fields' => $fields, 'advance' => true, 'step' => 2, 'revision' => $state['revision']];
+        foreach ([2, 3, 4, 5] as $step) {
+            $draft['step'] = $step;
+            $this->putJson(self::API.'/draft', $draft)->assertOk();
+            $draft['revision']++;
+        }
+        $this->postJson(self::API.'/submit', $draft)->assertCreated()->assertJsonPath('fields.identity_file', $replacement);
+        $this->assertDatabaseCount('seller_requests', 1);
+        $this->assertDatabaseCount('designer_terms_acceptances', 1);
+    }
+
+    public function test_identity_upload_discards_exif_and_refuses_invalid_or_oversized_files(): void
+    {
+        Storage::fake('designer_files');
+        $buyer = $this->user();
+        $this->actingAs($buyer, 'api');
+        $image = imagecreatetruecolor(40, 40);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = ob_get_clean();
+        $metadata = "Exif\0\0private-marker";
+        $input = substr($jpeg, 0, 2)."\xff\xe1".pack('n', strlen($metadata) + 2).$metadata.substr($jpeg, 2);
+        $upload = fn ($bytes) => $this->call('POST', self::API.'/files', [], [], [], [
+            'CONTENT_TYPE' => 'application/octet-stream', 'HTTP_X_FILE_KIND' => 'identity',
+        ], $bytes);
+        $file = $upload($input)->assertCreated()->json('id');
+        $saved = SellerRequests::disk()->get(SellerRequests::path($buyer->id, $file));
+        $this->assertFalse(str_contains($saved, 'private-marker'));
+        $this->assertFalse(str_contains($saved, 'Exif'));
+        $this->assertSame('image/jpeg', getimagesizefromstring($saved)['mime']);
+        $upload('not an image')->assertUnprocessable();
+        $upload($input.'trailing-data')->assertUnprocessable();
+        $upload(substr($input, 0, -2))->assertUnprocessable();
+        $upload($input.str_repeat('x', 5242881))->assertUnprocessable();
+        $this->assertDatabaseCount('seller_request_files', 1);
+    }
+
     public function test_guide_draft_is_private_and_publishing_versions_terms_once(): void
     {
         $admin = $this->user('admin');

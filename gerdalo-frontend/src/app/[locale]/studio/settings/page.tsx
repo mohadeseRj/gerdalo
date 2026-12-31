@@ -1,3 +1,4 @@
+import StudioDenied from "@/components/designer/StudioDenied";
 import { Stack } from "@mui/material";
 import { getTranslations } from "next-intl/server";
 import StopRequest from "@/components/designer/earnings/StopRequest";
@@ -6,11 +7,11 @@ import DesignerAvatarForm from "@/components/designer/settings/DesignerAvatarFor
 import DesignerProfileForm from "@/components/designer/settings/DesignerProfileForm";
 import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import { PanelFormCard } from "@/components/panel/PanelForm";
-import { requireDesigner } from "@/lib/studio-session";
+import { studioAccess } from "@/lib/studio-session";
 import { getDesignerProfile, type DesignerLanguage } from "@/services/designerService";
 
 export default async function Page() {
-  await requireDesigner();
+  if (await studioAccess() !== "full") return <StudioDenied />;
   const t = await getTranslations("designer");
   const data = await getDesignerProfile();
   const languages: DesignerLanguage[] = [

@@ -1,15 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Skeleton, Stack, Typography } from '@mui/material';
-import { ArrowDownward, Add, OpenInNew } from '@mui/icons-material';
+import { Add } from '@mui/icons-material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/contexts/AuthContext';
 import { safeLoginPath } from '@/lib/login-path';
 import { sellerGuide, type Guide, type GuideText } from '@/services/sellerService';
-import SellerForm from './SellerForm';
 import DirectoryCard from './DirectoryCard';
 import styles from './SellerPage.module.css';
 
@@ -44,30 +43,18 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
   const t = useTranslations('common.seller');
   const locale = useLocale();
   const params = useSearchParams();
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const requested = params.get('next');
   const origin = requested && safeLoginPath(requested) ? requested : '';
   const [guide, setGuide] = useState<Guide>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [floating, setFloating] = useState(true);
-  const form = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
     setError(false);
     sellerGuide(locale).then(data => { if (active) setGuide(data); }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
   }, [locale, retry]);
-  useEffect(() => {
-    if (!guide || !form.current || loading) return;
-    if (params.get('form')) {
-      if (user?.can_sell) { location.replace(locale === 'en' ? '/en/studio/' : '/studio/'); return; }
-      form.current.scrollIntoView();
-    }
-    const observer = new IntersectionObserver(([entry]) => setFloating(!entry.isIntersecting && entry.boundingClientRect.top > 0));
-    observer.observe(form.current);
-    return () => observer.disconnect();
-  }, [guide, loading, params, user, locale]);
   if (error) return <Alert severity="error" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('error')}</Alert>;
   if (!guide) return <Skeleton height={540} />;
   if (terms) return <Stack gap={2} sx={{ maxWidth: 850, mx: 'auto', p: 3 }}>
@@ -77,14 +64,14 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
   </Stack>;
   const fallback = t.raw('defaults') as GuideText;
   const content = guide.guide ?? { ...fallback, title: t('title'), intro: t('intro') };
-  const jump = () => form.current?.scrollIntoView({ behavior: 'smooth' });
+  const destination = user?.can_sell ? '/studio/' : '/studio/become-designer/' + (origin ? '?next=' + encodeURIComponent(origin) : '');
   return <div className={styles.page}>
     <div className={styles.content}>
       <section className={styles.hero}>
         <div>
           <Typography component="h1">{content.title}</Typography>
           <Typography>{content.intro}</Typography>
-          <Button variant="contained" className={styles.primary} onClick={jump}>{content.cta || t('cta')}</Button>
+          <Button variant="contained" className={styles.primary} component={Link} href={destination}>{content.cta || t('cta')}</Button>
         </div>
         <Box component="img" src="/images/designer/Frosted glass tablet with yellow accents.webp"
           width={1554} height={792} alt="" />
@@ -116,15 +103,7 @@ export default function SellerPage({ terms = false }: { terms?: boolean }) {
           </Accordion>)}
         </div>
       </section>
-      <Box ref={form} id="form" sx={{ scrollMarginTop: 100 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} mb={1.5}>
-          <Typography component="h2" className={styles.formTitle}>{t('form')}</Typography>
-          <Button className={styles.guide} startIcon={<OpenInNew />} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>{t('guide')}</Button>
-        </Stack>
-        <SellerForm guide={guide} origin={origin} />
-      </Box>
+      <Button component={Link} href={destination} variant="contained">{content.cta || t('cta')}</Button>
     </div>
-    {floating && <Button variant="dark" onClick={jump} sx={{ position: 'fixed', bottom: { xs: 88, md: 24 }, insetInlineStart: 20,
-      zIndex: 5, gap: 1, boxShadow: 'var(--shadow-card)' }}><ArrowDownward />{t('jump')}</Button>}
   </div>;
 }

@@ -130,13 +130,14 @@ export type PanelNavigation = {
 };
 
 export default function PanelSidebar({
-  navigation, sidebarId, toggleActive, onNavigate, toggleLabel,
+  navigation, sidebarId, toggleActive, onNavigate, toggleLabel, studio,
 }: {
   navigation: PanelNavigation;
   sidebarId: string;
   toggleActive: () => void;
   onNavigate?: () => void;
   toggleLabel: string;
+  studio?: boolean;
 }) {
   const pathname = usePathname();
   const isActive = (href: string, exact = false) => {
@@ -151,6 +152,19 @@ export default function PanelSidebar({
   useEffect(() => {
     if (activeAccordion) setExpanded(activeAccordion);
   }, [activeAccordion]);
+
+  if (studio) return <nav id={sidebarId} aria-label={navigation.label} className="studio-sidebar">
+    <Link className="studio-logo" href={navigation.baseHref} prefetch={false} onNavigate={onNavigate}>
+      <SiteLogo imageHeight={44} />
+    </Link>
+    <Typography color="text.secondary">{navigation.label}</Typography>
+    {navigation.groups.flatMap(group => group.links).map(item => (
+      <Link key={item.href} href={item.href} prefetch={false} onNavigate={onNavigate}
+        aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
+        {renderIcon(item.icon)}{item.label}
+      </Link>
+    ))}
+  </nav>;
 
   return (
     <Box className="leftSidebarDark hide-for-horizontal-nav">

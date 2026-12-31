@@ -76,7 +76,7 @@ export default function Gallery({ projects, setProjects, embedded = false }: {
       <Stack direction="row" flexWrap="wrap" gap={1}>
         <Button component={Link} href={'/editor/?project=' + p.id} variant="contained">{t('continue')}</Button>
         {!embedded && user?.can_sell && p.snapshot?.items.some(item => item.pages.some(page => page.length)) &&
-          <Button component={Link} href={'/studio/designs/new/?project=' + p.id}>{offer('offer')}</Button>}
+          <Button component={Link} href={'/studio/designs/selling/new/?project=' + p.id}>{offer('offer')}</Button>}
         <Button disabled={busy || projects.length >= 5} onClick={() => change(p, 'copy')}>{t('copy')}</Button>
         <Button onClick={() => setRename(p)}>{t('rename')}</Button>
         <IconButton aria-label={t('remove')} onClick={() => setTarget(p)}><DeleteOutline /></IconButton>
@@ -116,7 +116,7 @@ export function AccountGallery() {
     <Typography component="h1" variant="h5" fontWeight={800}>{text('title')}</Typography>
     <TabContext value={tab}>
       <TabList variant="scrollable" allowScrollButtonsMobile aria-label={text('title')}
-        onChange={(_, value: string) => router.replace('/account/designs/?tab=' + value, { scroll: false })}>
+        onChange={(_, value: string) => router.replace('/studio/designs/?tab=' + value, { scroll: false })}>
         {tabs.map(value => <Tab key={value} value={value} label={text(`tabs.${value}`)} />)}
       </TabList>
       <TabPanel value="drafts" sx={{ px: 0 }}>

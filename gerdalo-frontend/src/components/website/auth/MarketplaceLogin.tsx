@@ -78,7 +78,7 @@ export default function MarketplaceLogin() {
     navigating.current = true;
     sessionStorage.removeItem(storageKey);
     sessionStorage.removeItem(editedKey);
-    const target = designer ? user.can_sell ? STUDIO_BASE : "/designer-request/?form=1" : origin;
+    const target = designer ? user.can_sell ? STUDIO_BASE : "/studio/become-designer/" : origin;
     window.location.replace(withLocalePrefix(target, locale));
   }, [loading, user, ready, designer, origin, locale]);
 

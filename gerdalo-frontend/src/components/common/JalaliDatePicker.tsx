@@ -53,9 +53,9 @@ export type JalaliPickerProps = {
   maxDate?: string;
 };
 
-function JalaliProvider({ children }: { children: React.ReactNode }) {
+function JalaliProvider({ children, english = false }: { children: React.ReactNode; english?: boolean }) {
   return (
-    <LocalizationProvider dateAdapter={AdapterDateFnsJalali} localeText={localeText}>
+    <LocalizationProvider dateAdapter={AdapterDateFnsJalali} localeText={english ? undefined : localeText}>
       {children}
     </LocalizationProvider>
   );
@@ -97,10 +97,11 @@ export function JalaliDateTimePicker({
 
 type BirthDatePickerProps = Omit<JalaliPickerProps, "maxDate"> & {
   locale: string;
+  jalali?: boolean;
   required?: boolean;
 };
 
-export function BirthDatePicker({ locale, value, onChange, label, disabled, required, size = "medium", ...props }: BirthDatePickerProps) {
+export function BirthDatePicker({ locale, jalali, value, onChange, label, disabled, required, size = "medium", ...props }: BirthDatePickerProps) {
   const slots = pickerSlotProps({ ...props, size, fullWidth: props.fullWidth ?? true });
   const pickerProps = {
     label,
@@ -116,9 +117,9 @@ export function BirthDatePicker({ locale, value, onChange, label, disabled, requ
     },
   };
   const date = parseDateValue(value);
-  if (locale === "fa") {
+  if (jalali || locale === "fa") {
     return (
-      <JalaliProvider>
+      <JalaliProvider english={locale === "en"}>
         <DatePicker {...pickerProps} value={date} onChange={next => onChange(toLocalDate(next))} />
       </JalaliProvider>
     );
