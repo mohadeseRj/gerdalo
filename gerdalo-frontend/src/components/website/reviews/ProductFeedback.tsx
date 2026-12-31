@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api-client';
 import { productImageUrl } from '@/lib/product-format';
 import { buildSignInUrl, withLocalePrefix } from '@/lib/redirects';
 import { reviewService, type MyReview, type PublicReview, type Question, type ReviewPage, type ReviewSort, type SubjectType } from '@/services/reviewService';
+import styles from '../products/ProductDetail.module.css';
 import PrivateImage from './PrivateImage';
 import ReviewForm from './ReviewForm';
 import ReviewStars from './ReviewStars';
@@ -16,6 +17,7 @@ import ReviewStars from './ReviewStars';
 const REVIEWS = 5;
 const QUESTIONS = 3;
 const picture = (url: string) => productImageUrl(url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api') ?? url;
+
 const card = { p: 2, borderRadius: 'var(--radius-md)', minWidth: 0, overflowWrap: 'anywhere' } as const;
 
 export const useFeedbackDate = () => {
@@ -123,16 +125,17 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
 
   const note = (place: 'reviews' | 'questions') => message?.place === place &&
     <Alert severity={message.severity} onClose={() => setMessage(undefined)}>{message.text}</Alert>;
+  const ready = type === 'ready';
   const problem = <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button>}>{t('loadError')}</Alert>;
   const summary = reviews?.summary;
   const own = mine?.review;
   const waiting = own && own.status !== 'published';
-  const write = (label: string) => <Button variant="outlined" onClick={() => { setMessage(undefined); setWriting(true); }}
+  const write = (label: string) => <Button variant="outlined" className={ready ? styles.outline : undefined} onClick={() => { setMessage(undefined); setWriting(true); }}
     sx={{ alignSelf: 'flex-start' }}>{label}</Button>;
 
   return <>
-    <Box component="section" id="reviews" aria-labelledby="reviews-title" sx={{ scrollMarginTop: 140 }}>
-      <Stack spacing={2}>
+    <Box component="section" id="reviews" className={ready ? styles.section : undefined} aria-labelledby="reviews-title" sx={{ scrollMarginTop: 140 }}>
+      <Stack spacing={ready ? 0.5 : 2}>
         <Typography component="h2" variant="h5" id="reviews-title">{t('title')}</Typography>
         {note('reviews')}
         {failed.reviews ? problem : !reviews ? <Typography role="status">{t('loading')}</Typography> : <>
@@ -149,7 +152,7 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
                 <Typography variant="body2" color="text.secondary" sx={{ width: 40, textAlign: 'end' }}>{number(row.percent)}{locale === 'fa' ? '٪' : '%'}</Typography>
               </Stack>)}
             </Stack>
-          </Stack> : <Typography color="text.secondary">{t('empty')}</Typography>}
+          </Stack> : <Typography variant={ready ? 'body2' : 'body1'} color="text.secondary">{t('empty')}</Typography>}
 
           {summary!.photos.length > 0 && <Box>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('photos')}</Typography>
@@ -180,7 +183,8 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
           {own && !waiting && write(t('edit'))}
           {!own && mine?.can_review && write(t('write'))}
           {!own && (!buyer || mine?.can_review === false) && <Typography variant="body2" color="text.secondary">
-            {t('afterPurchase')} <Button variant="text" size="small" onClick={ask}>{t('questions.ask')}</Button>
+            {t('afterPurchase')}
+            {!ready && <Button variant="text" size="small" onClick={ask}>{t('questions.ask')}</Button>}
           </Typography>}
 
           {summary!.count > 0 && <Stack direction="row" gap={2} flexWrap="wrap" alignItems="center">
@@ -191,7 +195,7 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
             <FormControlLabel label={t('onlyPhotos')} control={<Switch checked={photos} onChange={event => { setPhotos(event.target.checked); setLimit(REVIEWS); }} />} />
           </Stack>}
           {summary!.count > 0 && !reviews.data.length && <Typography color="text.secondary">{t('noPhotos')}</Typography>}
-          <Stack component="ul" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {(!ready || reviews.data.length > 0) && <Stack component="ul" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
             {reviews.data.map(review => <Paper component="li" key={review.id} variant="outlined" sx={card}>
               <Stack spacing={1}>
                 <Stack direction="row" gap={1.5} flexWrap="wrap" alignItems="center">
@@ -212,17 +216,17 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
                 </Stack>}
               </Stack>
             </Paper>)}
-          </Stack>
+          </Stack>}
           {reviews.data.length < reviews.total && <Button variant="text" onClick={() => setLimit(value => value + REVIEWS)} sx={{ alignSelf: 'center' }}>{t('more')}</Button>}
         </>}
       </Stack>
     </Box>
 
-    <Box component="section" id="questions" aria-labelledby="questions-title" sx={{ scrollMarginTop: 140 }}>
-      <Stack spacing={2}>
+    <Box component="section" id="questions" className={ready ? styles.section : undefined} aria-labelledby="questions-title" sx={{ scrollMarginTop: 140 }}>
+      <Stack spacing={ready ? 0.5 : 2}>
         <Stack direction="row" gap={2} alignItems="center" justifyContent="space-between" flexWrap="wrap">
           <Typography component="h2" variant="h5" id="questions-title">{t('questions.title')}</Typography>
-          {!asking && user?.type !== 'admin' && <Button variant="outlined" onClick={ask}>{t('questions.ask')}</Button>}
+          {!asking && user?.type !== 'admin' && <Button variant="outlined" className={ready ? styles.outline : undefined} onClick={ask}>{t('questions.ask')}</Button>}
         </Stack>
         {note('questions')}
         {asking && <Paper variant="outlined" sx={card}>
@@ -236,7 +240,7 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
           </Stack>
         </Paper>}
         {failed.questions ? problem : !questions ? <Typography role="status">{t('loading')}</Typography>
-          : !questions.data.length ? <Typography color="text.secondary">{t('questions.empty')}</Typography> : <>
+          : !questions.data.length ? <Typography variant={ready ? 'body2' : 'body1'} color="text.secondary">{t('questions.empty')}</Typography> : <>
             <Stack component="ul" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
               {questions.data.map(question => <Paper component="li" key={question.id} id={`question-${question.id}`} variant="outlined"
                 sx={{ ...card, ...(String(question.id) === focus ? { borderColor: 'var(--yellow-500)', borderWidth: 2 } : {}) }}>

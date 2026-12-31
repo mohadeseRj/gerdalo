@@ -1,5 +1,6 @@
 "use client";
 
+import styles from './ProductDetail.module.css';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
@@ -12,12 +13,12 @@ type Image = { url: string; alt?: string; label?: string };
 type Frame = { x: number; y: number; width: number; height: number };
 const THUMBNAILS = 5;
 
-export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame, surface }: {
+export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame, surface, floating = false }: {
   images: Image[]; name: string; caption?: string; actions: ReactNode;
   /** The page may drive the shown image and lay the printable frame over it. */
   position?: number; onPosition?: (index: number) => void; frame?: Frame | null;
   /** Ground behind the first image, so see-through parts of a design can be judged. */
-  surface?: string;
+  surface?: string; floating?: boolean;
 }) {
   const t = useTranslations('common.productDetail');
   const list = useTranslations('common.products');
@@ -66,9 +67,13 @@ export default function ProductGallery({ images, name, caption, actions, positio
   const Previous = locale === 'fa' ? ChevronRight : ChevronLeft;
   const Next = locale === 'fa' ? ChevronLeft : ChevronRight;
 
-  return <Paper component="section" aria-label={t('gallery')} sx={{ p: 2, minWidth: 0, alignSelf: 'start', border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)' }}>
-    <Stack direction="row" justifyContent="flex-end" gap={1} sx={{ mb: 1 }}>{actions}</Stack>
-    <Box tabIndex={0} role="group" aria-label={t('galleryKeys')} onKeyDown={event => {
+  return <Paper className={floating ? [styles.card, styles.gallery].join(' ') : undefined}
+    component="section" aria-label={t('gallery')} sx={{
+      p: 2, minWidth: 0, alignSelf: 'start', border: '1px solid var(--line)',
+      borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)',
+    }}>
+    <Stack className={floating ? styles.actions : undefined} direction="row" justifyContent="flex-end" gap={1} sx={{ mb: 1 }}>{actions}</Stack>
+    <Box className={floating ? styles.picture : undefined} tabIndex={0} role="group" aria-label={t('galleryKeys')} onKeyDown={event => {
       if (event.key === 'Enter' && usable) setFull(true);
       keys(event);
     }} {...swipe}
@@ -81,7 +86,7 @@ export default function ProductGallery({ images, name, caption, actions, positio
       }}
       onPointerLeave={() => setZoom(null)}
       sx={{
-        position: 'relative', aspectRatio: '1', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        position: 'relative', aspectRatio: floating ? '1 / 1.04' : '1', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
         bgcolor: index === 0 && surface ? surface : 'var(--paper-100)', borderRadius: 'var(--radius-lg)', touchAction: 'pan-y', cursor: usable ? 'zoom-in' : 'default',
         '&:focus-visible': { outline: '3px solid var(--ink-900)', outlineOffset: 3 },
       }}>

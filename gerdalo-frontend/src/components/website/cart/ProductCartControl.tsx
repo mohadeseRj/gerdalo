@@ -1,5 +1,6 @@
 'use client';
 
+import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -16,8 +17,8 @@ export function useCartLine(productId: number, variantId?: number) {
 }
 
 /** "Add to cart", then the quantity of that combination (F-138). */
-export default function ProductCartControl({ productId, variantId, price, disabled, compact }: {
-  productId: number; variantId: number; price: number; disabled: boolean; compact?: boolean;
+export default function ProductCartControl({ productId, variantId, price, disabled, compact, buttonClassName }: {
+  productId: number; variantId: number; price: number; disabled: boolean; compact?: boolean; buttonClassName?: string;
 }) {
   const t = useTranslations('common.shoppingCart');
   const locale = useLocale();
@@ -52,7 +53,8 @@ export default function ProductCartControl({ productId, variantId, price, disabl
         <Typography variant="body2" fontWeight={700} role="status">{t('inCart')}</Typography>
         <Button component={Link} href="/cart" variant="text" sx={{ alignSelf: 'flex-start' }}>{t('viewFull')}</Button>
       </>}
-    </> : <Button variant="contained" size={compact ? 'medium' : 'large'} disabled={disabled} loading={busy}
+    </> : <Button variant="contained" className={buttonClassName}
+      startIcon={buttonClassName && <ShoppingCartOutlinedIcon />} size={compact ? 'medium' : 'large'} disabled={disabled} loading={busy}
       onClick={() => void act(() => cartService.add(locale, { product_id: productId, variant_id: variantId, expected: price }))}>{t('add')}</Button>}
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
   </Stack>;

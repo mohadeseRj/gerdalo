@@ -1,6 +1,7 @@
 'use client';
 
-import { Box, Button, Dialog, DialogContent, DialogTitle, Stack, ToggleButton, Tooltip, Typography } from '@mui/material';
+import styles from './ProductDetail.module.css';
+import { MenuItem, Select, Box, Button, Dialog, DialogContent, DialogTitle, Stack, ToggleButton, Tooltip, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { productImageUrl, swatchColor } from '@/lib/product-format';
@@ -15,13 +16,14 @@ export const prose = {
 
 type Entry = { key: string; label: string };
 
-export function VariantOptions<T extends Choosable>({ variants, current, colors, sizes, models, choose, sizeGuide, onSizeGuide }: {
+export function VariantOptions<T extends Choosable>({ variants, current, colors, sizes, models, choose, sizeGuide, onSizeGuide, detail = false }: {
   variants: T[]; current: T; colors: (Entry & { swatch: string })[]; sizes: Entry[]; models: string[];
-  choose: (field: keyof Selection, value: string) => void; sizeGuide: boolean; onSizeGuide: () => void;
+  choose: (field: keyof Selection, value: string) => void; sizeGuide: boolean; detail?: boolean; onSizeGuide: () => void;
 }) {
   const t = useTranslations('common.productDetail');
   const color = colors.find(item => item.key === current.color);
-  const options = (field: 'size' | 'model', entries: Entry[], extra?: ReactNode) => <Stack spacing={1}>
+  const group = detail ? { pt: 1.5, borderTop: '1px solid var(--directory-line)' } : undefined;
+  const options = (field: 'size' | 'model', entries: Entry[], extra?: ReactNode) => <Stack spacing={1} sx={group}>
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
       <Typography variant="subtitle2">{t(field)}{entries.length === 1 ? `: ${entries[0].label}` : ''}</Typography>
       {extra}
@@ -29,9 +31,12 @@ export function VariantOptions<T extends Choosable>({ variants, current, colors,
     {entries.length > 1 && <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t(field)}>
       {entries.map(entry => {
         const possible = orderable(variants, current, field, entry.key);
-        return <ToggleButton key={entry.key} value={entry.key} size="small" selected={current[field] === entry.key}
+        return <ToggleButton className={detail ? styles.option : undefined} key={entry.key} value={entry.key} size="small" selected={current[field] === entry.key}
           onClick={() => choose(field, entry.key)} aria-label={possible ? entry.label : `${entry.label} (${t('unavailable')})`}
-          sx={{ minWidth: 48, textTransform: 'none', textDecoration: possible ? 'none' : 'line-through', color: possible ? 'text.primary' : 'text.disabled' }}>
+          sx={{
+            minWidth: 48, textTransform: 'none', textDecoration: possible ? 'none' : 'line-through',
+            color: possible ? 'text.primary' : 'text.disabled',
+          }}>
           {entry.label}
         </ToggleButton>;
       })}
@@ -40,24 +45,35 @@ export function VariantOptions<T extends Choosable>({ variants, current, colors,
   const guideButton = sizeGuide && <Button size="small" variant="text" onClick={onSizeGuide}>{t('sizeGuide')}</Button>;
 
   return <>
-    {colors.length > 0 && <Stack spacing={1}>
+    {colors.length > 0 && <Stack spacing={1} sx={group}>
       <Typography variant="subtitle2">{colors.length === 1 ? `${t('color')}: ${colors[0].label}` : t('chooseColor', { name: color?.label ?? '' })}</Typography>
-      {colors.length > 1 && <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('color')}>
+      {(detail || colors.length > 1) && <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('color')}>
         {colors.map(item => {
           const possible = orderable(variants, current, 'color', item.key);
           return <Tooltip key={item.key} title={item.label}>
-            <ToggleButton value={item.key} size="small" selected={current.color === item.key} onClick={() => choose('color', item.key)}
+            <ToggleButton className={detail ? [styles.option, styles.swatch].join(' ') : undefined}
+              value={item.key} size="small" selected={current.color === item.key} onClick={() => choose('color', item.key)}
               aria-label={possible ? item.label : `${item.label} (${t('unavailable')})`} sx={{ gap: 1, textTransform: 'none', minHeight: 44, minWidth: 44, borderRadius: 'var(--radius-pill)' }}>
               <Box component="span" aria-hidden="true" sx={{ width: 24, height: 24, borderRadius: '50%', border: '1px solid var(--ink-400)', bgcolor: swatchColor(item.label, item.swatch), position: 'relative', overflow: 'hidden',
                 ...(!possible && { '&::after': { content: '""', position: 'absolute', left: '-20%', right: '-20%', top: 'calc(50% - 1px)', borderTop: '2px solid var(--ink-900)', transform: 'rotate(-45deg)' } }) }} />
-              <Box component="span" sx={{ display: { md: 'none' }, textDecoration: possible ? 'none' : 'line-through' }}>{item.label}</Box>
+              {!detail && <Box component="span" sx={{ display: { md: 'none' }, textDecoration: possible ? 'none' : 'line-through' }}>{item.label}</Box>}
             </ToggleButton>
           </Tooltip>;
         })}
       </Stack>}
     </Stack>}
     {sizes.length > 0 ? options('size', sizes, guideButton) : sizeGuide && <Button variant="text" onClick={onSizeGuide} sx={{ alignSelf: 'flex-start' }}>{t('sizeGuide')}</Button>}
-    {models.length > 0 && options('model', models.map(model => ({ key: model, label: model })))}
+    {models.length > 0 && (detail ? <Stack spacing={0.75} sx={group}>
+      <Typography variant="subtitle2" id="product-model-label">{t('model')}</Typography>
+      <Select size="small" fullWidth labelId="product-model-label" className={styles.model}
+        value={current.model ?? ''} displayEmpty onChange={event => choose('model', event.target.value)}>
+        {models.map(model => <MenuItem key={model} value={model}
+          sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere',
+            textDecoration: orderable(variants, current, 'model', model) ? 'none' : 'line-through' }}>
+          {model}
+        </MenuItem>)}
+      </Select>
+    </Stack> : options('model', models.map(model => ({ key: model, label: model }))))}
   </>;
 }
 

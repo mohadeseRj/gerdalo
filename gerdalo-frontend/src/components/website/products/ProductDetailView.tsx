@@ -1,9 +1,11 @@
 "use client";
 
+import styles from './ProductDetail.module.css';
+import { detailGrid, detailPadding } from './productDetailLayout';
 import { joinList } from '@/lib/joinList';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import {
-  Alert, Box, Breadcrumbs, Button, Chip, GlobalStyles, IconButton, Paper, Snackbar, Stack,
+  Alert, Box, Breadcrumbs, Button, Chip, IconButton, Paper, Skeleton, Snackbar, Stack,
   Table, TableBody, TableCell, TableRow, Tooltip, Typography,
 } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
@@ -12,7 +14,7 @@ import Section from '@/components/website/ds/Section';
 import TaxonomyLinks from '@/components/website/products/TaxonomyLinks';
 import ProductFeedback from '@/components/website/reviews/ProductFeedback';
 import { Link } from '@/i18n/routing';
-import { formatProductPrice, productImageUrl } from '@/lib/product-format';
+import { formatProductPrice } from '@/lib/product-format';
 import { changeChoice, initialVariant, type Selection } from '@/lib/variant-choice';
 import ProductCartControl, { useCartLine } from '@/components/website/cart/ProductCartControl';
 import { prices, type QuoteLine } from '@/services/priceService';
@@ -59,6 +61,9 @@ export default function ProductDetailView({ product, extras, content, choice }: 
   const rows = useProductRows(product.id, nothingLeft);
   const price = (value: number) => `${formatProductPrice(value, locale)} ${list('toman')}`;
   const title = product.title || product.name;
+  // Studio products use "design · model" as the catalog title.
+  const prefix = extras.design_name && extras.design_name + ' · ';
+  const productName = prefix && title.startsWith(prefix) ? title.slice(prefix.length).trim() || title : title;
   const remix = product.customization
     ? '/designs/' + encodeURIComponent(product.customization.design) + '#models' : undefined;
 
@@ -113,13 +118,13 @@ export default function ProductDetailView({ product, extras, content, choice }: 
     }
   }
 
-  const amounts = variant && <Stack spacing={0.5} alignItems="flex-start">
+  const amounts = variant && <Stack spacing={0.5} sx={{ py: 0.75 }} alignItems="flex-start">
     {variant.discount_amount > 0 && <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
       <Typography component="del" color="text.secondary" aria-label={`${list('original')}: ${price(variant.original_price)}`}>{price(variant.original_price)}</Typography>
       <Chip size="small" label={list('discountLabel', { percent: formatProductPrice(variant.discount_percent, locale) })}
         sx={{ bgcolor: 'var(--yellow-500)', color: 'common.black', fontWeight: 700 }} />
     </Stack>}
-    <Typography variant="h5" component="p" fontWeight={800}>{price(variant.unit_price)}</Typography>
+    <Typography variant="h5" component="p" fontWeight={800} sx={{ fontSize: "1.25rem" }}>{price(variant.unit_price)}</Typography>
     {!!line?.saving_percent && <Typography variant="body2">{pricing('saving', { percent: line.saving_percent })}</Typography>}
   </Stack>;
 
@@ -134,54 +139,67 @@ export default function ProductDetailView({ product, extras, content, choice }: 
     ...extras.category_path.map(item => ({ href: '/products?type=ready&category=' + encodeURIComponent(item.slug), label: item.name })),
   ];
 
-  return <Box sx={{ bgcolor: 'var(--paper-0)', py: { xs: 3, md: 5 }, pb: { xs: 12, md: 5 } }}><Section>
-    <Breadcrumbs aria-label={t('breadcrumb')} sx={{ mb: 2, '& ol': { flexWrap: 'nowrap', overflowX: 'auto' }, '& li': { whiteSpace: 'nowrap' } }}>
+  return <Box className={styles.page}><Section>
+    <Breadcrumbs aria-label={t('breadcrumb')} sx={{ mb: 3, fontSize: 13, '& a': { color: 'var(--directory-muted)', fontWeight: 600 },
+      '& a:hover': { textDecoration: 'underline' }, '& li': { minWidth: 0 } }}>
       {breadcrumb.map(item => <Link key={item.href} href={item.href} prefetch={false}>{item.label}</Link>)}
-      <Typography>{title}</Typography>
+      <Typography variant="body2">{productName === title ? title : extras.design_name}</Typography>
     </Breadcrumbs>
     {offline && <Alert severity="warning" sx={{ mb: 2 }}>{t('offline')}</Alert>}
-    <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) minmax(0,1fr)', lg: 'minmax(0,5fr) minmax(0,4fr) minmax(280px,3fr)' } }}>
-      <Box sx={{ gridRow: { md: 'span 2', lg: 'auto' }, minWidth: 0 }}>
-        <ProductGallery key={variant?.color ?? ''} images={images} name={title} caption={caption} actions={<>
-          <ProductFavoriteButton product={{ id: product.id, name: title }} sx={{ border: '1px solid var(--line)' }} />
+    <Box sx={detailGrid}>
+      <Box sx={{ minWidth: 0 }}>
+        <ProductGallery floating key={variant?.color ?? ''} images={images} name={title} caption={caption} actions={<>
+          <ProductFavoriteButton product={{ id: product.id, name: title }} />
           <Tooltip title={t('share')}>
-            <IconButton aria-label={t('share')} onClick={share} sx={{ border: '1px solid var(--line)' }}><ShareOutlinedIcon fontSize="small" /></IconButton>
+            <IconButton aria-label={t('share')} onClick={share}><ShareOutlinedIcon fontSize="small" /></IconButton>
           </Tooltip>
         </>} />
       </Box>
 
-      <Stack spacing={2.5} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 800, fontSize: { xs: '1.6rem', md: '2rem' } }}>{title}</Typography>
-        {(extras.design_name || extras.designer) && <Stack direction="row" gap={2} flexWrap="wrap">
-          {extras.design_name && <Typography variant="body2">{t('design')}: {extras.design_name}</Typography>}
-          {extras.designer && <Typography variant="body2">{t('designer')}: {extras.designer.slug
-            ? <Link href={'/designers/' + encodeURIComponent(extras.designer.slug)} prefetch={false} style={{ textDecoration: 'underline' }}>{extras.designer.name}</Link>
-            : extras.designer.name}</Typography>}
-        </Stack>}
-
-        {variant && <VariantOptions variants={variants} current={variant} colors={colors} sizes={sizes} models={models} choose={choose}
-          sizeGuide={!!extras.size_guide} onSizeGuide={() => setGuide(true)} />}
-        {variant && soldOut && size && color && variants.some(item => item.color === variant.color && item.is_purchasable) &&
-          <Typography role="status">{t('soldOutInColor', { color: color.label })}</Typography>}
-        {remix && <Button component={Link} href={remix} variant="outlined" sx={{ alignSelf: 'flex-start' }}>{t('remix')}</Button>}
-
-        {extras.specifications.length > 0 && <Stack spacing={0.5} alignItems="flex-start">
-          {extras.specifications.slice(0, 4).map(row => <Typography key={row.name} variant="body2"><Box component="span" color="text.secondary">{row.name}: </Box>{row.value}</Typography>)}
-          <Button size="small" variant="text" href="#specifications">{t('allSpecifications')}</Button>
-        </Stack>}
-        {extras.designer?.slug && extras.design_tags.length > 0 && <Stack component="ul" aria-label={t('tags')} direction="row" gap={1} flexWrap="wrap"
-          sx={{ listStyle: 'none', p: 0, m: 0 }}>
-          {extras.design_tags.map(tag => <li key={tag}>
-            <Chip label={tag} variant="outlined" component={Link} clickable
-              href={`/designers/${encodeURIComponent(extras.designer!.slug!)}?tag=${encodeURIComponent(tag)}`} />
-          </li>)}
-        </Stack>}
-        <TaxonomyLinks collections={product.collections} tags={product.tags} />
-      </Stack>
-
-      <Paper component="aside" aria-label={t('cartBar')} sx={{ ...panel, p: 2.5, minWidth: 0, gridColumn: { md: 2, lg: 'auto' }, position: { lg: 'sticky' }, top: { lg: 96 } }}>
+      <Paper className={styles.card} sx={{ p: detailPadding }}>
         <Stack spacing={1.5}>
-          {combination && <Typography variant="body2">{t('selection')}: <strong>{combination}</strong></Typography>}
+          <Box>
+            <Typography component="h1" fontWeight={800} sx={{ fontSize: '1.5rem', lineHeight: 1.4 }}>{productName}</Typography>
+            {extras.design_name && extras.design_name !== productName &&
+              <Typography fontWeight={600} sx={{ color: 'var(--directory-muted)', fontSize: '1.125rem' }}>
+                {extras.design_name}
+              </Typography>}
+            {extras.designer && <Typography variant="body2" sx={{ mt: 1 }}>
+              {t('designer')}: {extras.designer.slug
+                ? <Link href={'/designers/' + encodeURIComponent(extras.designer.slug)} prefetch={false}
+                    style={{ fontWeight: 700, textDecoration: 'underline', textDecorationColor: 'var(--directory-accent)',
+                      textDecorationThickness: 2, textUnderlineOffset: 5 }}>{extras.designer.name}</Link>
+                : extras.designer.name}
+            </Typography>}
+          </Box>
+          {variant && <VariantOptions detail variants={variants} current={variant} colors={colors} sizes={sizes} models={models} choose={choose}
+            sizeGuide={!!extras.size_guide} onSizeGuide={() => setGuide(true)} />}
+          {variant && soldOut && size && color && variants.some(item => item.color === variant.color && item.is_purchasable) &&
+            <Typography role="status">{t('soldOutInColor', { color: color.label })}</Typography>}
+          {remix && <Button component={Link} href={remix} variant="outlined" fullWidth className={styles.outline}>{t('remix')}</Button>}
+
+          {extras.specifications.length > 0 && <Stack spacing={0.5} alignItems="flex-start">
+            {extras.specifications.slice(0, 4).map(row => <Typography key={row.name} variant="body2"><Box component="span" color="text.secondary">{row.name}: </Box>{row.value}</Typography>)}
+            <Button size="small" variant="text" href="#specifications">{t('allSpecifications')}</Button>
+          </Stack>}
+          {extras.designer?.slug && extras.design_tags.length > 0 && <Stack component="ul" aria-label={t('tags')} direction="row" gap={1} flexWrap="wrap"
+            sx={{ listStyle: 'none', p: 0, m: 0 }}>
+            {extras.design_tags.map(tag => <li key={tag}>
+              <Chip label={tag} variant="outlined" component={Link} clickable
+                href={`/designers/${encodeURIComponent(extras.designer!.slug!)}?tag=${encodeURIComponent(tag)}`} />
+            </li>)}
+          </Stack>}
+          <TaxonomyLinks collections={product.collections} tags={product.tags} />
+        </Stack>
+      </Paper>
+
+      <Paper component="aside" className={styles.card} aria-label={t('cartBar')}
+        sx={{ p: detailPadding, gridColumn: { sm: '1 / -1', lg: 'auto' } }}>
+        <Stack spacing={1.5}>
+          {combination && <Box>
+            <Typography variant="caption" sx={{ color: 'var(--directory-muted)' }}>{t('selection')}</Typography>
+            <Typography variant="body2" fontWeight={700} sx={{ mt: 0.5 }}>{combination}</Typography>
+          </Box>}
           {soldOut || !variant ? <>
             <Typography variant="h5" component="p" fontWeight={800}>{t('unavailable')}</Typography>
             {variant && <RestockButton variantId={variant.id} productId={product.id} size="large" />}
@@ -189,38 +207,31 @@ export default function ProductDetailView({ product, extras, content, choice }: 
             {amounts}
             {!inCart && (!variant.is_purchasable || !variant.price_ready) && <Alert severity="info">{product.price_incomplete || !variant.price_ready ? pricing('incomplete') : t('unavailable')}</Alert>}
             {variant.is_purchasable && variant.stock <= 5 && <Typography color="error.main" fontWeight={700}>{t('lowStock', { count: variant.stock })}</Typography>}
-            <ProductCartControl key={variant.id} productId={product.id} variantId={variant.id} price={variant.unit_price}
+            <ProductCartControl buttonClassName={styles.buy} key={variant.id} productId={product.id} variantId={variant.id} price={variant.unit_price}
               disabled={!variant.is_purchasable || !variant.price_ready} />
-            {line && <PriceBreakdown line={line} label={t('priceDetails')} />}
+            {variant.is_purchasable && variant.price_ready && !quoteFailed &&
+              <Box sx={{ pt: 1.5, borderTop: '1px solid var(--directory-line)' }}>
+                {line ? <PriceBreakdown detail line={line} label={t('priceDetails')} /> : <Skeleton width="40%" />}
+              </Box>}
             {quoteFailed && <Alert severity="error" action={<Button onClick={() => setQuoteRetry(value => value + 1)}>{t('retry')}</Button>}>{pricing('error')}</Alert>}
           </>}
           {extras.preparation_days !== null && <Typography variant="body2">{t('ready', { days: extras.preparation_days })}</Typography>}
           {content.shipping.length > 0 && <Box>
             <Typography variant="body2">{t('shipping')}: {joinList(content.shipping, locale)}</Typography>
-            <Typography variant="caption" color="text.secondary">{t('shippingNote')}</Typography>
+            <Typography variant="caption" sx={{ color: 'var(--directory-muted)', display: 'block', mt: 0.75, lineHeight: 1.8 }}>{t('shippingNote')}</Typography>
           </Box>}
         </Stack>
       </Paper>
     </Box>
 
-    {sections.length > 0 && <Stack component="nav" aria-label={t('sections')} direction="row" gap={1}
-      sx={{ position: 'sticky', top: 72, zIndex: 3, mt: 4, py: 1, overflowX: 'auto', bgcolor: 'var(--paper-0)', borderBottom: '1px solid var(--line)' }}>
-      <SectionLinks sections={sections} />
-    </Stack>}
-
-    <Stack spacing={4} sx={{ mt: 4, minWidth: 0 }}>
-      {nothingLeft && <><RowsFeedback {...rows} /><ProductRow productId={product.id} name="similar" rows={rows.rows} /></>}
-      {content.benefits.length > 0 && <Box component="ul" aria-label={t('benefits')} sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(auto-fit,minmax(200px,1fr))' } }}>
-        {content.benefits.map(item => <Paper component="li" key={item} variant="outlined" sx={{ p: 2, textAlign: 'center', fontWeight: 700 }}>{item}</Paper>)}
-      </Box>}
-      <ProductRow productId={product.id} name="same_design" rows={rows.rows} remix={remix} />
-      {extras.intro.length > 0 && <Box component="section" id="introduction" sx={{ scrollMarginTop: 140 }}>
-        <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{t('introduction')}</Typography>
+    <Box sx={{ mt: 1, minWidth: 0 }}>
+      {extras.intro.length > 0 && <Box component="section" id="introduction" className={styles.section} sx={{ scrollMarginTop: 140 }}>
+        <Typography component="h2" variant="h5" sx={{ mb: 0.5 }}>{t('introduction')}</Typography>
         <Expandable more={t('more')} less={t('less')}>
-          {extras.intro.map((text, index) => <Typography key={index} component="div" className="product-description" sx={{ ...prose, mb: 2 }} dangerouslySetInnerHTML={{ __html: text }} />)}
+          {extras.intro.map((text, index) => <Typography key={index} component="div" className="product-description" sx={{ ...prose, fontSize: 14, lineHeight: 2, "& + &": { mt: 0.5 } }} dangerouslySetInnerHTML={{ __html: text }} />)}
         </Expandable>
       </Box>}
-      {extras.specifications.length > 0 && <Box component="section" id="specifications" sx={{ scrollMarginTop: 140 }}>
+      {extras.specifications.length > 0 && <Box component="section" id="specifications" className={styles.section} sx={{ scrollMarginTop: 140 }}>
         <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{t('specifications')}</Typography>
         <Paper sx={{ ...panel, overflow: 'hidden' }}><Table><TableBody>
           {extras.specifications.map(row => <TableRow key={row.name}>
@@ -230,25 +241,36 @@ export default function ProductDetailView({ product, extras, content, choice }: 
         </TableBody></Table></Paper>
       </Box>}
       <ProductFeedback key={product.id} type="ready" id={product.id} name={title} />
+    </Box>
+    {sections.length > 0 && <Stack component="nav" aria-label={t('sections')} direction="row" gap={1}
+      sx={{ mt: 1, flexWrap: 'wrap' }}>
+      <SectionLinks sections={sections} />
+    </Stack>}
+
+    <Stack spacing={2} sx={{ minWidth: 0 }}>
       <Box ref={rows.anchor} />
+      {nothingLeft && <><RowsFeedback {...rows} /><ProductRow productId={product.id} name="similar" rows={rows.rows} /></>}
+      <ProductRow productId={product.id} name="same_design" rows={rows.rows} remix={remix} />
       {!nothingLeft && <><RowsFeedback {...rows} /><ProductRow productId={product.id} name="similar" rows={rows.rows} /></>}
       <ProductRow productId={product.id} name="designer" rows={rows.rows}
         href={extras.designer?.slug ? '/designers/' + encodeURIComponent(extras.designer.slug) : undefined} />
       <ProductRow productId={product.id} name="companions" rows={rows.rows} />
     </Stack>
 
-    {/* Keeps the end of the footer clear of the fixed bar. */}
-    <GlobalStyles styles={{ '@media (max-width: 899.95px)': { body: { paddingBottom: 72 } } }} />
-    <Paper square elevation={8} sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', insetInline: 0, bottom: 'calc(61px + env(safe-area-inset-bottom))', zIndex: 1050, px: 2, py: 1, gap: 2, alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--paper-0)' }}>
+    <Paper square elevation={8} className={styles.mobileBar} sx={{
+      display: { xs: 'flex', md: 'none' }, position: 'fixed', insetInline: 0,
+      bottom: 'calc(61px + env(safe-area-inset-bottom))', zIndex: 1050, px: 2, py: 1, gap: 1,
+      alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--directory-paper)',
+    }}>
       {soldOut || !variant ? <>
         <Typography fontWeight={800}>{t('unavailable')}</Typography>
         {variant && <RestockButton variantId={variant.id} productId={product.id} />}
       </> : <>
         <Box sx={{ minWidth: 0 }}>
           {variant.discount_amount > 0 && <Typography component="del" variant="caption" color="text.secondary">{price(variant.original_price)}</Typography>}
-          <Typography fontWeight={800}>{price(variant.unit_price)}</Typography>
+          <Typography variant="body2" fontWeight={800}>{price(variant.unit_price)}</Typography>
         </Box>
-        <ProductCartControl key={variant.id} compact productId={product.id} variantId={variant.id} price={variant.unit_price}
+        <ProductCartControl buttonClassName={styles.buy} key={variant.id} compact productId={product.id} variantId={variant.id} price={variant.unit_price}
           disabled={!variant.is_purchasable || !variant.price_ready} />
       </>}
     </Paper>
