@@ -31,7 +31,7 @@ export function LatestProducts({ products }: { products: NonNullable<HomepageDat
     <Section sx={sectionSpacing}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1, mb: 2 }}>
         <Typography id="home-products-heading" component="h2" variant="h5" fontWeight={800}>{t("title")}</Typography>
-        <Stack direction="row" sx={{ "& .swiper-button-lock": { display: "none" } }}>
+        <Stack direction="row" sx={{ "@media (scripting: none)": { display: "none" }, "& .swiper-button-lock": { display: "none" } }}>
           <IconButton id="home-products-previous" aria-label={t("previous")}>
             <PreviousIcon />
           </IconButton>
@@ -43,7 +43,14 @@ export function LatestProducts({ products }: { products: NonNullable<HomepageDat
       <Box
         role="group"
         aria-labelledby="home-products-heading"
-        sx={{ "& .swiper-slide": { height: "auto" } }}>
+        sx={{
+          "& .swiper-slide": { height: "auto" },
+          "& .swiper:not(.swiper-initialized) .swiper-slide": {
+            // Swiper sets width: 100% outside the MUI cascade layer.
+            flexBasis: { xs: "calc(50% - 8px)", md: "calc((100% - 32px) / 3)", lg: "calc(25% - 12px)" },
+            marginInlineEnd: "16px",
+          },
+        }}>
         <Swiper
           key={direction}
           dir={direction}

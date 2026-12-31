@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Alert, Box, Breadcrumbs, Button, Chip, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
+import { PaginationItem, Alert, Box, Breadcrumbs, Button, Chip, MenuItem, Pagination, Paper, Stack, TextField, Typography } from '@mui/material';
 import { SectionError, SectionLoading } from '@/components/common/SectionFeedback';
 import Section from '@/components/website/ds/Section';
 import { Link } from '@/i18n/routing';
-import { filters, indexable, latestListing, listingQuery, sorts } from '@/lib/storefront';
+import { listingPath, filters, indexable, latestListing, listingQuery, sorts } from '@/lib/storefront';
 import { productService, type ListingPage } from '@/services/productService';
 import ProductCard from './ProductCard';
 import MobileProductFilters from './MobileProductFilters';
@@ -33,7 +33,7 @@ function savePosition() {
   window.history.replaceState({ ...history.state, listingScroll: window.scrollY }, '');
 }
 
-export default function ProductsListing() {
+export default function ProductsListing({ initial }: { initial: ListingPage | null }) {
   const locale = useLocale();
   const t = useTranslations('common.products');
   const search = useSearchParams();
@@ -42,10 +42,10 @@ export default function ProductsListing() {
   const type = query.get('type') ?? 'ready';
   const term = query.get('q');
   const order = query.get('sort') ?? (term ? 'relevance' : 'newest');
-  const [data, setData] = useState<ListingPage>();
+  const [data, setData] = useState<ListingPage | undefined>(initial ?? undefined);
   const [loadedType, setLoadedType] = useState(type);
-  const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(!initial);
+  const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   const restore = useRef<number | null>(null);
@@ -125,9 +125,15 @@ export default function ProductsListing() {
   }
 
   const props = { query, change, data: loadedType === type ? data : undefined };
+  const pageHref = (page: number) => {
+    const next = new URLSearchParams(query);
+    next.set("page", String(page));
+    return "/products?" + next.toString();
+  };
   const clear = () => change(clearFilters(query));
+  const availableSorts = sorts.filter(value => (value !== "relevance" || term) && (type === "ready" || !["rating", "discount"].includes(value)));
   const title = term ? t('results', { term }) : t(type);
-  const offline = error && !navigator.onLine;
+  const offline = error && typeof navigator !== "undefined" && !navigator.onLine;
   const emptyCategory = name && active.length === 1;
   return <Box sx={{ bgcolor: 'var(--paper-0)', pb: 6 }}>
     <Section>
@@ -141,11 +147,36 @@ export default function ProductsListing() {
         <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} sx={{ my: 2 }}>
           <Typography component="h1" variant="h5" fontWeight={800}>{title}</Typography>
           <Typography role="status">{data && (!error || offline) ? t('count', { count: data.total }) : t('loading')}</Typography>
-          {term && <Button onClick={() => change(new URLSearchParams({ type: 'ready' }))}>{t('clearSearch')}</Button>}
+          {term && <Button component={Link} href="/products?type=ready">{t('clearSearch')}</Button>}
         </Stack>
       </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'clamp(240px,24vw,320px) minmax(0,1fr)' }, gap: 3 }}>
-        <Paper component="aside" variant="outlined" sx={{ display: { xs: 'none', lg: 'block' }, p: 2, alignSelf: 'start',
+      <Box sx={{ display: 'grid', '& > noscript': { display: 'contents' }, gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'clamp(240px,24vw,320px) minmax(0,1fr)' }, gap: 3 }}>
+        <noscript>
+          <Paper component="details" variant="outlined" sx={{ p: 2, alignSelf: "start", "& summary": { cursor: "pointer" } }}>
+            <summary>{t("filters")} ? {t("sort")}</summary>
+            <Stack component="form" method="get" spacing={2} sx={{ mt: 2 }}>
+              <input type="hidden" name="type" value={type} />
+              {["q", "model", "variant"].map(field => query.has(field) &&
+                <input key={field} type="hidden" name={field} value={query.get(field) ?? ""} />)}
+              <TextField select label={t("sort")} name="sort" defaultValue={order} slotProps={{ select: { native: true } }}>
+                {availableSorts.map(value => <option key={value} value={value}>{t(value)}</option>)}
+              </TextField>
+              {Object.entries(data?.options ?? {}).map(([field, options]) => options.length > 0 &&
+                <TextField key={field} select label={t(field)} name={field} defaultValue={query.get(field) ?? ""}
+                  slotProps={{ select: { native: true } }}>
+                  <option value="">{t("removeAll")}</option>
+                  {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </TextField>)}
+              <TextField name="min_price" label={t("from")} defaultValue={query.get("min_price")} />
+              <TextField name="max_price" label={t("to")} defaultValue={query.get("max_price")} />
+              {type !== "design" && <label><input type="checkbox" name="in_stock" value="1" defaultChecked={query.has("in_stock")} />{t("in_stock")}</label>}
+              {type === "ready" && <label><input type="checkbox" name="discount" value="1" defaultChecked={query.has("discount")} />{t("onlyDiscount")}</label>}
+              <Button type="submit" variant="contained">{t("apply")}</Button>
+              <Button component={Link} href={listingPath(clearFilters(query))}>{t("removeAll")}</Button>
+            </Stack>
+          </Paper>
+        </noscript>
+        <Paper component="aside" variant="outlined" sx={{ display: { xs: 'none', lg: 'block' }, '@media (scripting: none)': { display: 'none' }, p: 2, alignSelf: 'start',
           position: 'sticky', top: 100, maxHeight: 'calc(100dvh - 110px)', overflowY: 'auto', borderRadius: 'var(--radius-sm)' }}>
           <Stack direction="row" alignItems="center" justifyContent="space-between">
             <Typography fontWeight={800}>{t('filters')}</Typography>
@@ -155,7 +186,7 @@ export default function ProductsListing() {
         </Paper>
         <Box sx={{ minWidth: 0 }}>
           <Stack direction="row" gap={1} sx={{ alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--paper-0)',
-            position: { xs: 'sticky', lg: 'static' }, top: 72, zIndex: 2, py: 1 }}>
+            '@media (scripting: none)': { display: 'none' }, position: { xs: 'sticky', lg: 'static' }, top: 72, zIndex: 2, py: 1 }}>
             <Box sx={{ display: { lg: 'none' } }}><MobileProductFilters {...props} count={active.length} /></Box>
             <TextField id="listing-sort" select size="small" label={t('sort')} value={order} sx={{ minWidth: 160 }}
               onChange={event => {
@@ -163,7 +194,7 @@ export default function ProductsListing() {
                 next.set('sort', event.target.value);
                 change(next);
               }}>
-              {sorts.filter(value => (value !== 'relevance' || term) && (type === 'ready' || !['rating', 'discount'].includes(value)))
+              {availableSorts
                 .map(value => <MenuItem key={value} value={value}>{t(value)}</MenuItem>)}
             </TextField>
           </Stack>
@@ -172,7 +203,7 @@ export default function ProductsListing() {
               label={data?.options[field]?.find(option => option.value === value)?.label ??
                 (field === 'discount' ? t('onlyDiscount') : field === 'in_stock' ? t(field) : t(field) + ' ' + value)}
               onDelete={() => change(updateFilter(query, field, value))} />)}
-            <Button onClick={clear}>{t('removeAll')}</Button>
+            <Button component={Link} href={listingPath(clearFilters(query))} onClick={clear}>{t('removeAll')}</Button>
           </Stack>}
           {offline && <Alert severity="warning" action={<Button onClick={() => setRetry(n => n + 1)}>{t('retry')}</Button>}>{t('offline')}</Alert>}
           {error && !offline ? <SectionError message={t('error')} retryLabel={t('retry')} retry={() => setRetry(n => n + 1)} />
@@ -180,7 +211,7 @@ export default function ProductsListing() {
             : !data?.data.length ? <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
               <Typography>{term ? t('searchEmpty', { term }) : emptyCategory ? t('categoryEmpty') : active.length ? t('filterEmpty') : t('empty')}</Typography>
               {term || emptyCategory ? <Button component={Link} href="/products">{t(term ? 'viewProducts' : 'backProducts')}</Button>
-                : active.length > 0 && <Button onClick={clear}>{t('clearFilters')}</Button>}
+                : active.length > 0 && <Button component={Link} href={listingPath(clearFilters(query))} onClick={clear}>{t('clearFilters')}</Button>}
             </Paper> : <>
               <Box sx={{ ...grid, opacity: loading ? 0.5 : 1 }} data-testid="product-grid">
                 {data.data.map(product => <ProductCard key={product.id} product={{ ...product, kind: loadedType }} designQuery={designQuery(query)} />)}
@@ -188,12 +219,13 @@ export default function ProductsListing() {
               {data.last_page > 1 && <Stack alignItems="center" sx={{ mt: 3 }}>
                 <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                   <Pagination count={data.last_page} page={data.current_page} onChange={(_, value) => change(new URLSearchParams(query), value)}
+                    renderItem={item => item.page && !item.disabled ? <PaginationItem {...item} component={Link} href={pageHref(item.page)} /> : <PaginationItem {...item} />}
                     aria-label={t('pagination')} getItemAriaLabel={(kind, number) => kind === 'page' ? t('page', { page: number ?? 1 }) : t(kind === 'previous' ? 'previous' : 'next')} />
                 </Box>
                 <Stack direction="row" alignItems="center" sx={{ display: { sm: 'none' } }}>
-                  <Button disabled={data.current_page === 1} onClick={() => change(new URLSearchParams(query), data.current_page - 1)}>{t('previous')}</Button>
+                  <Button component={Link} href={pageHref(data.current_page - 1)} disabled={data.current_page === 1}>{t('previous')}</Button>
                   {data.current_page}
-                  <Button disabled={data.current_page === data.last_page} onClick={() => change(new URLSearchParams(query), data.current_page + 1)}>{t('next')}</Button>
+                  <Button component={Link} href={pageHref(data.current_page + 1)} disabled={data.current_page === data.last_page}>{t('next')}</Button>
                 </Stack>
               </Stack>}
             </>}

@@ -16,6 +16,12 @@ import { useReducedMotion } from "@/components/website/homepage/useReducedMotion
 /** Last results per row, so returning with the browser "back" button keeps the page height. */
 const cache = new Map<string, unknown[]>();
 
+const slides = { xs: 2.25, md: 3, lg: 4 };
+const spaceBetween = 12;
+
+// Match Swiper's slide width on the first paint, before it sets inline widths.
+const slideWidth = (count: number) => `calc((100% - ${(count - 1) * spaceBetween}px) / ${count})`;
+
 const rowPosition = (key: string): number =>
   typeof window === "undefined" ? 0 : Number(window.history.state?.[key]) || 0;
 
@@ -132,7 +138,13 @@ export default function ProductsHubRow<T extends { id: number }>({
             },
             "&.hub-carousel-locked": { display: "none" },
           },
+          "@media (scripting: none)": { "& button[aria-controls]": { display: "none" } },
           "& .swiper-slide": { height: "auto" },
+          "& .swiper:not(.swiper-initialized) .swiper-slide": {
+            // Swiper sets width: 100% outside the MUI cascade layer.
+            flexBasis: { xs: slideWidth(slides.xs), md: slideWidth(slides.md), lg: slideWidth(slides.lg) },
+            marginInlineEnd: `${spaceBetween}px`,
+          },
           "& .swiper": { py: 0.5 },
         }}>
         <IconButton id={previous} aria-label={t("previous")} aria-controls={rail} sx={{ insetInlineStart: "-8px" }}>
@@ -142,7 +154,7 @@ export default function ProductsHubRow<T extends { id: number }>({
           <NextIcon fontSize="small" />
         </IconButton>
         {items === undefined ? (
-          <Stack direction="row" role="status" aria-label={catalog("loading")} sx={{ gap: 1.5 }}>
+          <Stack direction="row" role="status" aria-label={catalog("loading")} sx={{ gap: 1.5, "@media (scripting: none)": { display: "none" } }}>
             {[0, 1, 2, 3].map(index => <Skeleton key={index} variant="rounded" height={220}
               sx={{ flex: 1, display: { xs: index > 1 ? "none" : "block", sm: "block" } }} />)}
           </Stack>
@@ -156,9 +168,9 @@ export default function ProductsHubRow<T extends { id: number }>({
             key={`${direction}-${cacheKey}`}
             dir={direction}
             modules={[Navigation, A11y, Mousewheel]}
-            slidesPerView={2.25}
-            breakpoints={{ 600: { slidesPerView: 3 }, 1200: { slidesPerView: 4 } }}
-            spaceBetween={12}
+            slidesPerView={slides.xs}
+            breakpoints={{ 600: { slidesPerView: slides.md }, 1200: { slidesPerView: slides.lg } }}
+            spaceBetween={spaceBetween}
             speed={reducedMotion ? 0 : 300}
             watchOverflow
             mousewheel={{ forceToAxis: true }}

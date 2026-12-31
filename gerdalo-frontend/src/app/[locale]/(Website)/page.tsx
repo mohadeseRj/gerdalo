@@ -17,7 +17,10 @@ export default async function HomePage({ searchParams }: Props) {
   const locale = await getLocale();
   const token = (await searchParams).preview ? (await cookies()).get("auth_token")?.value : undefined;
   const preview = token ? await getHomePreview(locale, token) : null;
-  // Data sections are not awaited: hero text shows at once and each section keeps its own skeleton.
-  return <HomePageClient content={preview ?? await getHomeContent(locale)} preview={!!preview}
-    data={getHomepage(locale)} designs={preview ? Promise.resolve(preview.featured ?? []) : getFeaturedDesigns(locale)} />;
+  const [content, data, designs] = await Promise.all([
+    preview ?? getHomeContent(locale),
+    getHomepage(locale),
+    preview ? preview.featured ?? [] : getFeaturedDesigns(locale),
+  ]);
+  return <HomePageClient content={content} preview={!!preview} data={data} designs={designs} />;
 }

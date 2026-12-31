@@ -1,8 +1,8 @@
 import ProductsHub from "@/components/website/products/ProductsHub";
 import ProductsListing from "@/components/website/products/ProductsListing";
 import { redirect } from "@/i18n/routing";
-import { validCategoryId } from "@/lib/products-hub";
-import { getHubCategories, getHubProducts } from "@/lib/products-hub-server";
+import { hubProductParams, validCategoryId } from "@/lib/products-hub";
+import { getCatalogListing, getHubCategories, getHubProducts } from "@/lib/products-hub-server";
 import { indexable, listingPath, listingQuery } from "@/lib/storefront";
 
 type Props = {
@@ -32,8 +32,15 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   }
   if (query.size || Object.keys(input).some(key => ['type', 'q', 'page', 'sort', 'category', 'color', 'size', 'designer',
     'style', 'topic', 'printable_on', 'discount', 'in_stock', 'min_price', 'max_price'].includes(key))) {
-    return <ProductsListing />;
+    return <ProductsListing initial={await getCatalogListing(locale, query)} />;
   }
-  const [categories, latest] = await Promise.all([getHubCategories(locale), getHubProducts(locale)]);
-  return <ProductsHub categories={categories?.data ?? null} latest={latest} />;
+  const [categories, latest, designs, bestsellers, deals] = await Promise.all([
+    getHubCategories(locale),
+    getHubProducts(locale),
+    getCatalogListing(locale, new URLSearchParams({ type: "design", hub: "1" })),
+    getCatalogListing(locale, new URLSearchParams({ type: "ready", sort: "bestseller", hub: "1" })),
+    getHubProducts(locale, hubProductParams({ deals: true })),
+  ]);
+  return <ProductsHub categories={categories?.data ?? null} latest={latest}
+    designs={designs?.data} bestsellers={bestsellers?.data} deals={deals ?? undefined} />;
 }

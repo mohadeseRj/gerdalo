@@ -2,7 +2,7 @@
 
 import { FormEvent, RefObject, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { getPathname, Link, usePathname, useRouter } from "@/i18n/routing";
 import { Box, CircularProgress, ClickAwayListener, Dialog, IconButton, InputBase, Typography } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
@@ -191,7 +191,7 @@ export default function HeaderSearch({
     ...(compact && { display: "flex", flexDirection: "column", height: "100dvh", p: 1.5 }) }}>
     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
       {compact && <IconButton aria-label={t("searchBack")} onClick={cancel}><Back /></IconButton>}
-      <Box component="form" onSubmit={submit} role="search" sx={{
+      <Box component="form" action={getPathname({ locale, href: "/products" })} method="get" onSubmit={submit} role="search" sx={{
         display: "flex", alignItems: "center", flex: 1, minWidth: 0, height: 44, px: 1.25, gap: 0.75,
         bgcolor: WHITE, border: "1px solid " + BORDER, borderRadius: radii.pill,
         "&:focus-within": { borderColor: "var(--yellow-500)",
@@ -199,6 +199,7 @@ export default function HeaderSearch({
       }}>
         <SearchIcon aria-hidden sx={{ fontSize: 20, color: MUTED }} />
         <InputBase
+          name="q"
           inputRef={inputRef}
           autoFocus={autoFocus}
           value={query}

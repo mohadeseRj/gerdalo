@@ -36,9 +36,12 @@ function useReturnPosition() {
   }, []);
 }
 
-export default function ProductsHub({ categories, latest }: {
+export default function ProductsHub({ categories, latest, designs, bestsellers, deals }: {
   categories: Category[] | null;
   latest: Product[] | null;
+  designs?: Product[];
+  bestsellers?: Product[];
+  deals?: Product[];
 }) {
   const t = useTranslations("common.productsHub");
   const catalog = useTranslations("common.products");
@@ -71,7 +74,7 @@ export default function ProductsHub({ categories, latest }: {
           load={signal => productService.categories(signal, locale)
             .then(all => all.filter(category => category.raw_count && categoryImage(category)).slice(0, 12))}
           errorMessage={t("categoryError")} onEmpty={onEmpty} />
-        <ProductsHubRow<Product> id="hub-designs" cacheKey={`hub-designs-${locale}`} title={t("designs")} href={designsPath}
+        <ProductsHubRow<Product> id="hub-designs" cacheKey={`hub-designs-${locale}`} title={t("designs")} initial={designs} href={designsPath}
           load={signal => productService.listing(new URLSearchParams({ type: "design", hub: "1" }), signal, locale).then(page => page.data)}
           render={design => <ProductCard product={{ ...design, kind: "design" }} heading="h3" oneLine />}
           errorMessage={t("designError")} onEmpty={onEmpty} />
@@ -87,11 +90,11 @@ export default function ProductsHub({ categories, latest }: {
         </Stack>
         {/* The server answers with nothing until three products have sold (F-097). */}
         <ProductsHubRow<Product> id="hub-bestsellers" cacheKey={`hub-bestsellers-${locale}`} title={t("bestsellers")}
-          href={bestsellersPath} render={productCard}
+          href={bestsellersPath} initial={bestsellers} render={productCard}
           load={signal => productService.listing(new URLSearchParams({ type: "ready", sort: "bestseller", hub: "1" }), signal, locale)
             .then(page => page.data)}
           errorMessage={t("productError")} onEmpty={onEmpty} />
-        <ProductsHubRow<Product> id="hub-deals" cacheKey={`hub-deals-${locale}`} title={t("deals")} href={dealsPath}
+        <ProductsHubRow<Product> id="hub-deals" cacheKey={`hub-deals-${locale}`} title={t("deals")} href={dealsPath} initial={deals}
           load={signal => productService.list(hubProductParams({ deals: true }), signal, locale).then(page => page.data)}
           render={productCard} errorMessage={t("productError")} onEmpty={onEmpty} />
       </Section>

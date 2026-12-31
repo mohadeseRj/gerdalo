@@ -3225,6 +3225,7 @@
     }
   },
   "app": {
+    "scriptsRequired": "To use this section, enable JavaScript in your browser and reload the page.",
     "siteNameFallback": "Gerdalo",
     "images": {
       "notFound": "Page not found",

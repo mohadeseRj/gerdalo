@@ -78,7 +78,7 @@ export default function CartView() {
   if (user?.type === 'admin') return <Section><Alert severity="info">{t('empty')}</Alert></Section>;
   if (!cart) return <Section>{failed
     ? <Alert severity="error" action={<Button onClick={reload}>{t('retry')}</Button>}>{t(failed)}</Alert>
-    : <LinearProgress />}</Section>;
+    : <LinearProgress sx={{ "@media (scripting: none)": { display: "none" } }} />}</Section>;
 
   const ended = cart.removed.filter(line => line.reason === 'reservation');
   const expired = cart.removed.filter(line => line.reason === 'expired');

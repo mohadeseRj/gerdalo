@@ -1,11 +1,10 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Box } from "@mui/material";
 import { getLocale, getTranslations } from "next-intl/server";
 import CatalogListingHero from "@/components/website/ds/CatalogListingHero";
 import Section from "@/components/website/ds/Section";
 import DesignerInvitation from "@/components/website/designers/DesignerInvitation";
-import DirectoryResults, { DirectoryCount, DirectoryFilters, DirectoryLoading } from "@/components/website/designers/DirectoryResults";
+import DirectoryResults, { DirectoryCount, DirectoryFilters } from "@/components/website/designers/DirectoryResults";
 import { getCanonicalPathname, getSiteOrigin } from "@/lib/canonical-path";
 import { directoryQueryString, parseDirectoryQuery } from "@/lib/designer-directory-query";
 import { fetchActivePublicLocales } from "@/lib/public-languages";
@@ -50,14 +49,10 @@ export default async function Page({ searchParams }: Props) {
     <Box sx={{ bgcolor: "var(--paper-0)", pb: 3 }}>
       <CatalogListingHero breadcrumb={common("breadcrumb")} home={common("home")} current={t("title")}
         title={t("title")} subtitle={content?.subtitle || t("subtitle")}
-        meta={<Suspense><DirectoryCount locale={locale} query={query} /></Suspense>} />
+        meta={<DirectoryCount locale={locale} query={query} />} />
       <Section>
-        <Suspense fallback={null}>
-          <DirectoryFilters locale={locale} query={query} />
-        </Suspense>
-        <Suspense key={directoryQueryString(query)} fallback={<DirectoryLoading label={t("loading")} />}>
-          <DirectoryResults locale={locale} query={query} />
-        </Suspense>
+        <DirectoryFilters locale={locale} query={query} />
+        <DirectoryResults locale={locale} query={query} />
       </Section>
       <DesignerInvitation content={content?.invitation} hideForDesigner />
     </Box>

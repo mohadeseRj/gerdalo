@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import { Button, Skeleton, Stack } from "@mui/material";
+import { Button, Stack } from "@mui/material";
 import { getLocale, getTranslations } from "next-intl/server";
 import BlogListingPage from "@/components/website/blog/BlogListingPage";
 import Section from "@/components/website/ds/Section";
@@ -14,17 +13,7 @@ export async function generateMetadata() {
 
 export default async function BlogPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const t = await getTranslations("common.website.blog");
-  return (
-    <Suspense fallback={
-      <Section sx={{ py: 4 }}>
-        <Stack role="status" aria-label={t("loading")} spacing={2}>
-          {[1, 2, 3].map(item => <Skeleton key={item} variant="rounded" height={140} />)}
-        </Stack>
-      </Section>
-    }>
-      <BlogPageContent searchParams={searchParams} />
-    </Suspense>
-  );
+  return <BlogPageContent searchParams={searchParams} />;
 }
 
 async function BlogPageContent({ searchParams }: { searchParams: Promise<{ page?: string }> }) {

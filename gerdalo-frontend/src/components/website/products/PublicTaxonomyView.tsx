@@ -1,5 +1,4 @@
-import { Suspense } from 'react';
-import { Alert, Box, Button, Paper, Skeleton, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import Section from '@/components/website/ds/Section';
@@ -78,14 +77,7 @@ export default async function PublicTaxonomyView({ locale, path, page, query, se
           </Stack>
         </Stack>
       </Paper>}
-      <Suspense key={`${selectedPage}:${filters}`} fallback={<Stack spacing={2} role="status" aria-busy="true">
-        <Typography>{t('loading')}</Typography>
-        <Box sx={productGrid} aria-hidden="true">
-          {[1, 2, 3, 4].map(key => <Skeleton key={key} variant="rounded" sx={{ height: { xs: 200, lg: 245 } }} />)}
-        </Box>
-      </Stack>}>
-        <ProductList entry={entry} page={selectedPage} filters={filters} />
-      </Suspense>
+      <ProductList entry={entry} page={selectedPage} filters={filters} />
     </Stack>
   </Section>;
 }

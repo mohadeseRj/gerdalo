@@ -178,7 +178,7 @@ export default function MarketplaceLogin() {
     }
   }
 
-  if (!ready || loading || user) return <Stack alignItems="center" py={8}><CircularProgress /></Stack>;
+  if (!ready || loading || user) return <Stack alignItems="center" py={8} sx={{ "@media (scripting: none)": { display: "none" } }}><CircularProgress /></Stack>;
 
   const masked = "\u2066" + mobile.slice(0, 4) + "••••" + mobile.slice(-3) + "\u2069";
   const verify = !!challenge;

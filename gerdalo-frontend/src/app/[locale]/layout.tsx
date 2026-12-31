@@ -24,6 +24,15 @@ import { vazirmatn, quicksand, lora } from "@/lib/fonts";
 import MuiRtlCacheProvider from "@/providers/MuiRtlCacheProvider";
 import RootThemeProvider from "@/providers/RootThemeProvider";
 
+const nativeCarouselStyles = `
+  .swiper:not(.swiper-initialized) {
+    overflow-x: auto !important;
+    scroll-snap-type: x proximity;
+    touch-action: auto;
+  }
+  .swiper:not(.swiper-initialized) .swiper-slide { scroll-snap-align: start; }
+`;
+
 function resolveDirection(locale: string): "rtl" | "ltr" {
   return locale === "fa" ? "rtl" : "ltr";
 }
@@ -81,6 +90,7 @@ export default async function RootLayout(props: RootLayoutProps) {
       suppressHydrationWarning
     >
       <head>
+        <noscript><style>{nativeCarouselStyles}</style></noscript>
         <script dangerouslySetInnerHTML={{ __html: themeMigrationScript }} />
         <link
           rel="stylesheet"

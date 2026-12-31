@@ -298,6 +298,7 @@ export default function PopularDesignsSection({ designs }: { designs: FeaturedDe
               display: { xs: "block", lg: "none" },
               mx: -2.5,
               px: 2.5,
+              "& .swiper:not(.swiper-initialized) .swiper-slide": { marginInlineEnd: "10px" },
               "& .popular-designs-swiper": {
                 overflow: "visible",
               },

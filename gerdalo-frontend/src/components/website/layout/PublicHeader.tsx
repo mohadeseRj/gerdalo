@@ -208,6 +208,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
         component="header"
         sx={{
           position: "fixed",
+          "@media (scripting: none)": { "& .script-search": { display: "none" } },
           top: headerHidden ? -120 : 0,
           left: 0,
           right: 0,
@@ -290,12 +291,14 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               </Stack>
             </Stack>
 
-            <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1, minWidth: 0 }}>
+            <Box sx={{ display: { xs: "none", lg: "flex" }, flex: 1, justifyContent: "center", px: 1, minWidth: 0,
+              "@media (scripting: none)": { display: "flex" } }}>
               <HeaderSearch inputRef={searchInput} placeholder={t("searchPlaceholder")} ariaLabel={t("search")} />
             </Box>
 
             <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0 }}>
               <IconButton
+                className="script-search"
                 onClick={() => {
                   window.history.pushState({ mobileSearch: true }, "");
                   setMobileSearchOpen(true);
@@ -306,6 +309,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               </IconButton>
 
               <Box sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center", gap: 0.5 }}>
+                <noscript>{activeLocales.map(code => <Link key={code} href={pathname} locale={code}>{code.toUpperCase()}</Link>)}</noscript>
                 <LanguageSwitcher activeLocales={activeLocales} />
                 <DarkMode variant="public" />
               </Box>
@@ -337,7 +341,8 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               )}
 
               <Box sx={{ display: { xs: "none", lg: "block" }, ms: 0.5 }}>
-                {loading ? <Box sx={{ width: 96, height: 36 }} aria-busy="true" /> : <HeaderAccount
+                <noscript><Button component={Link} href="/login">{accountText("login")}</Button></noscript>
+                {loading ? <Box sx={{ width: 96, height: 36, "@media (scripting: none)": { display: "none" } }} aria-busy="true" /> : <HeaderAccount
                   authState={authState}
                   buyerLabel={t("myAccount")}
                   adminLabel={t("adminPanel")}
@@ -539,13 +544,26 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
         <Stack component="nav" direction="row" sx={{
           position: "fixed", insetInline: 0, bottom: 0, zIndex: 1100, display: { lg: "none" },
           bgcolor: "var(--paper-0)", borderTop: "1px solid var(--line)", pb: "env(safe-area-inset-bottom)",
+          "& noscript": { display: "contents" },
           "& a, & button": { flex: 1, minWidth: 0, px: 0, minHeight: 60, fontSize: 11, flexDirection: "column", gap: 0.5 },
         }}>
           <Button component={Link} prefetch={false} href="/"><HomeOutlinedIcon />{accountText("home")}</Button>
-          <Button onClick={() => setMobileOpen(true)}><GridViewOutlinedIcon />{accountText("categories")}</Button>
+          <noscript>
+            <Box component="details" sx={{ flex: 1, textAlign: "center", "& summary": { cursor: "pointer", listStyle: "none", fontSize: 11, py: 1 },
+              "& a": { minHeight: 44, fontSize: 14 } }}>
+              <summary><GridViewOutlinedIcon sx={{ display: "block", mx: "auto" }} />{accountText("categories")}</summary>
+              <Stack sx={{ position: "absolute", bottom: "100%", insetInline: 0, bgcolor: WHITE, boxShadow: "var(--shadow-card)" }}>
+                <Button component={Link} href={categoriesPath}>{accountText("categories")}</Button>
+                {HEADER_MAIN_NAV.map(item => <Button key={item.id} component={Link} href={item.href}>{t("nav." + item.labelKey)}</Button>)}
+                <Stack direction="row">{activeLocales.map(code => <Button key={code} component={Link} href={pathname} locale={code}>{code.toUpperCase()}</Button>)}</Stack>
+              </Stack>
+            </Box>
+          </noscript>
+          <Button sx={{ "@media (scripting: none)": { display: "none" } }} onClick={() => setMobileOpen(true)}><GridViewOutlinedIcon />{accountText("categories")}</Button>
           <Button component={Link} prefetch={false} href="/editor"><BrushOutlinedIcon />{accountText("design")}</Button>
           <Button component={Link} prefetch={false} href={PageUrls.Website.Cart}><CartIcon />{t("cart")}</Button>
-          <Button disabled={loading} onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
+          <noscript><Button component={Link} href="/login"><PersonOutlineIcon />{t("myAccount")}</Button></noscript>
+          <Button sx={{ "@media (scripting: none)": { display: "none" } }} disabled={loading} onClick={authState === "guest" ? openLogin : authState === "admin" ? () => setMobileOpen(true) : openMobileAccount}>
             <PersonOutlineIcon />{t("myAccount")}
           </Button>
         </Stack>

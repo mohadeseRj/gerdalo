@@ -1,6 +1,5 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Alert, Avatar, Box, Breadcrumbs, Button, Paper, Skeleton, Stack, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Breadcrumbs, Button, Paper, Stack, Typography } from '@mui/material';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { FilterFields } from '@/components/website/products/FilterFields';
@@ -95,14 +94,7 @@ export default async function CollectionView({ locale, path, query }: Collection
           <Typography variant="body2" sx={{ color: 'var(--ink-400)' }}>{t('productsCount', { count: entry.products_count })}</Typography>
         </Stack>
       </Paper>
-      <Suspense fallback={<Stack spacing={2} role="status" aria-busy="true">
-        <Typography>{t('loading')}</Typography>
-        <Box sx={productGrid} aria-hidden="true">
-          {[1, 2, 3, 4].map(key => <Skeleton key={key} variant="rounded" sx={{ height: { xs: 200, lg: 245 } }} />)}
-        </Box>
-      </Stack>}>
-        <Products entry={entry} path={path} query={query} />
-      </Suspense>
+      <Products entry={entry} path={path} query={query} />
     </Stack>
   </Section>;
 }
