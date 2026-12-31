@@ -3,7 +3,7 @@
 import CategoryOutlined from "@mui/icons-material/CategoryOutlined";
 import { Box, Card, CardActionArea, Typography } from "@mui/material";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import styles from "./ProductsHub.module.css";
 import { Link } from "@/i18n/routing";
 import { categoryProductsPath } from "@/lib/products-hub";
 import { productImageUrl } from "@/lib/product-format";
@@ -42,19 +42,17 @@ const cardStyle = { height: "100%", borderRadius: "var(--radius-md)", borderColo
 const mediaStyle = { position: "relative", display: "grid", placeItems: "center", bgcolor: "var(--paper-100)" };
 
 export function HubCategoryCard({ category }: { category: Category }) {
-  const t = useTranslations('common.products');
   const image = categoryImage(category);
   return (
-    <Card variant="outlined" sx={cardStyle}>
+    <Card variant="outlined" className={styles.card} sx={cardStyle}>
       <CardActionArea component={Link} href={categoryProductsPath(category.slug)} prefetch={false} sx={{ height: "100%" }}>
-        <Box sx={{ ...mediaStyle, aspectRatio: "4 / 3", color: "text.secondary" }}>
+        <Box sx={{ ...mediaStyle, bgcolor: "transparent", aspectRatio: "1.45", color: "text.secondary" }}>
           {image ? (
-            <Image src={image} alt="" fill sizes="176px" style={{ objectFit: "contain", padding: "8%" }} />
+            <Image src={image} alt="" fill sizes="176px" style={{ objectFit: "contain", padding: "5%" }} />
           ) : <CategoryOutlined aria-hidden sx={{ fontSize: 36 }} />}
         </Box>
-        <Typography component="h3" sx={{ px: 1, py: 1.25, textAlign: "center", fontSize: "0.95rem", fontWeight: 800, overflowWrap: "anywhere" }}>
+        <Typography component="h3" sx={{ px: 1, py: 0.75, textAlign: "center", fontSize: "0.95rem", fontWeight: 800, overflowWrap: "anywhere" }}>
           {category.name}
-          <Typography component="span" display="block" variant="caption">{t('models', { count: category.raw_count ?? 0 })}</Typography>
         </Typography>
       </CardActionArea>
     </Card>

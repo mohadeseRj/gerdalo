@@ -1,0 +1,122 @@
+﻿@import "../../../styles/directory-tokens.css";
+
+.page {
+  background:
+    radial-gradient(ellipse 40% 220px at 100% 130px, var(--directory-glow), transparent 75%),
+    radial-gradient(ellipse 25% 120px at 0 220px, var(--directory-glow), transparent 80%),
+    var(--directory-paper);
+  color: var(--directory-ink);
+  padding-block: 0 32px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+.hero img {
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  object-fit: contain;
+}
+
+.subtitle {
+  color: var(--directory-muted);
+}
+
+/* Swiper clips its slides by default. Allow shadows above and below the row. */
+.page .rail {
+  overflow: visible;
+  clip-path: inset(-40px -10px);
+}
+
+/* With all slides in view, the outside edges can show the full shadow too. */
+.page :has(> :global(.hub-carousel-locked)) > .rail {
+  clip-path: none;
+}
+
+.page .card,
+.page .banner,
+.page .viewAll {
+  background: var(--directory-glass);
+  border: 1px solid var(--directory-edge);
+  color: var(--directory-ink);
+  box-shadow: var(--directory-shadow);
+}
+
+.page .card {
+  border-radius: var(--radius-md);
+}
+
+.page article.card > div:first-child {
+  background: color-mix(in srgb, var(--directory-paper), var(--directory-line) 24%);
+}
+
+.page .viewAll {
+  gap: 4px;
+  padding-inline: 12px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--directory-small-shadow);
+}
+
+.viewAll svg {
+  color: var(--directory-accent);
+}
+
+.page .banner {
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse 35% 150% at 24% 110%, var(--directory-glow), transparent), var(--directory-glass);
+}
+
+.accent {
+  border-inline-start: 4px solid var(--directory-accent);
+  padding-inline-start: 12px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform 180ms ease;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (min-width: 900px) {
+  .page article.card {
+    gap: 4px;
+  }
+
+  .page article.card h3,
+  .page article.card h3 ~ div p {
+    font-size: 0.875rem;
+  }
+
+  .page article.card button,
+  .page article.card a[class*="MuiIconButton"] {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 599px) {
+  .hero {
+    padding-block: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page article.card h3 {
+    padding-inline: 8px;
+  }
+
+  .page {
+    padding-bottom: 96px;
+  }
+}

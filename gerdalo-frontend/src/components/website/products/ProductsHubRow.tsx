@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import ArrowBack from "@mui/icons-material/ArrowBack";
+import ArrowForward from "@mui/icons-material/ArrowForward";
+import styles from "./ProductsHub.module.css";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import { Box, Button, IconButton, Paper, Skeleton, Stack, Typography } from "@mui/material";
@@ -16,11 +19,11 @@ import { useReducedMotion } from "@/components/website/homepage/useReducedMotion
 /** Last results per row, so returning with the browser "back" button keeps the page height. */
 const cache = new Map<string, unknown[]>();
 
-const slides = { xs: 2.25, md: 3, lg: 4 };
-const spaceBetween = 12;
+const defaultSlides = { xs: 2.25, md: 3, lg: 4 };
+const defaultSpacing = 12;
 
 // Match Swiper's slide width on the first paint, before it sets inline widths.
-const slideWidth = (count: number) => `calc((100% - ${(count - 1) * spaceBetween}px) / ${count})`;
+const slideWidth = (count: number, spaceBetween: number) => `calc((100% - ${(count - 1) * spaceBetween}px) / ${count})`;
 
 const rowPosition = (key: string): number =>
   typeof window === "undefined" ? 0 : Number(window.history.state?.[key]) || 0;
@@ -29,6 +32,9 @@ type Props<T extends { id: number }> = {
   id: string;
   cacheKey: string;
   title: string;
+  hub?: boolean;
+  categories?: boolean;
+  subtitle?: string;
   /** Without a destination the row has no "view all" link. */
   href?: string;
   load: (signal: AbortSignal) => Promise<T[]>;
@@ -42,7 +48,7 @@ type Props<T extends { id: number }> = {
 };
 
 export default function ProductsHubRow<T extends { id: number }>({
-  id, cacheKey, title, href, load, initial, render, errorMessage, emptyMessage, filters, onEmpty,
+  id, cacheKey, title, href, load, initial, render, errorMessage, emptyMessage, filters, onEmpty, hub, categories, subtitle,
 }: Props<T>) {
   const t = useTranslations("common.productsHub");
   const catalog = useTranslations("common.products");
@@ -99,19 +105,27 @@ export default function ProductsHubRow<T extends { id: number }>({
   const previous = `${id}-previous`;
   const next = `${id}-next`;
   const ready = !!items?.length;
+  const slides = categories ? { xs: 2, md: 4, lg: 6 } : hub ? { xs: 2, md: 3, lg: 4 } : defaultSlides;
+  const desktop = hub ? 900 : 1200;
+  const spacing = hub && !categories ? 18 : defaultSpacing;
+  const Arrow = direction === "rtl" ? ArrowBack : ArrowForward;
 
   return (
     <Paper ref={section} id={id} component="section" aria-labelledby={heading} variant="outlined" sx={{
-      minWidth: 0, p: { xs: 1.5, sm: 2.5, lg: 3 }, borderRadius: "var(--radius-lg)",
-      borderColor: "var(--line)", bgcolor: "background.paper", scrollMarginTop: 90,
+      minWidth: 0, p: hub ? 0 : { xs: 1.5, sm: 2.5, lg: 3 }, borderRadius: "var(--radius-lg)",
+      border: hub ? "none" : undefined, borderColor: "var(--line)", bgcolor: hub ? "transparent" : "background.paper", scrollMarginTop: 90,
     }}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-        <Typography id={heading} component="h2" fontWeight={800} sx={{ fontSize: { xs: "1.1rem", md: "1.4rem" } }}>
-          {href ? <Link href={href} prefetch={false} style={{ color: "inherit", textDecoration: "none" }}>{title}</Link> : title}
-        </Typography>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography id={heading} component="h2" fontWeight={800} sx={{ fontSize: { xs: "1.1rem", md: "1.4rem" } }}>
+            {href ? <Link href={href} prefetch={false} style={{ color: "inherit", textDecoration: "none" }}>{title}</Link> : title}
+          </Typography>
+          {subtitle && <Typography className={styles.subtitle} variant="body2">{subtitle}</Typography>}
+        </Box>
         {href && <Button component={Link} href={href} prefetch={false} aria-label={t("viewSection", { section: title })}
-          variant="soft" sx={{ minHeight: 44, whiteSpace: "nowrap", px: { xs: 1, sm: 1.75 } }}>
+          variant="soft" className={hub ? styles.viewAll : undefined} sx={{ minHeight: 44, whiteSpace: "nowrap", px: { xs: 1, sm: 1.75 } }}>
           {t("viewAll")}
+          {hub && <Arrow aria-hidden fontSize="small" />}
         </Button>}
       </Stack>
       {filters}
@@ -126,9 +140,9 @@ export default function ProductsHubRow<T extends { id: number }>({
         sx={{
           minWidth: 0,
           position: "relative",
-          px: { xs: 0, sm: 2 },
+          px: hub ? 0 : { xs: 0, sm: 2 },
           "& > .MuiIconButton-root": {
-            display: { xs: "none", sm: ready ? "inline-flex" : "none" },
+            display: { xs: hub && ready ? "inline-flex" : "none", sm: ready ? "inline-flex" : "none" },
             position: "absolute", top: "50%", zIndex: 2, transform: "translateY(-50%)",
             width: 44, height: 44, bgcolor: "background.paper", color: "text.primary",
             border: "1px solid var(--line)", boxShadow: "var(--shadow-card)",
@@ -142,8 +156,10 @@ export default function ProductsHubRow<T extends { id: number }>({
           "& .swiper-slide": { height: "auto" },
           "& .swiper:not(.swiper-initialized) .swiper-slide": {
             // Swiper sets width: 100% outside the MUI cascade layer.
-            flexBasis: { xs: slideWidth(slides.xs), md: slideWidth(slides.md), lg: slideWidth(slides.lg) },
-            marginInlineEnd: `${spaceBetween}px`,
+            flexBasis: hub
+              ? { xs: slideWidth(slides.xs, spacing), sm: slideWidth(slides.md, spacing), md: slideWidth(slides.lg, spacing) }
+              : { xs: slideWidth(slides.xs, spacing), md: slideWidth(slides.md, spacing), lg: slideWidth(slides.lg, spacing) },
+            marginInlineEnd: `${spacing}px`,
           },
           "& .swiper": { py: 0.5 },
         }}>
@@ -155,8 +171,10 @@ export default function ProductsHubRow<T extends { id: number }>({
         </IconButton>
         {items === undefined ? (
           <Stack direction="row" role="status" aria-label={catalog("loading")} sx={{ gap: 1.5, "@media (scripting: none)": { display: "none" } }}>
-            {[0, 1, 2, 3].map(index => <Skeleton key={index} variant="rounded" height={220}
-              sx={{ flex: 1, display: { xs: index > 1 ? "none" : "block", sm: "block" } }} />)}
+            {Array.from({ length: slides.lg }, (_, index) => <Skeleton key={index} variant="rounded" height={hub ? (categories ? 140 : 260) : 220}
+              sx={{ flex: 1, display: hub
+                ? { xs: index >= 2 ? "none" : "block", sm: index >= slides.md ? "none" : "block", md: "block" }
+                : { xs: index >= 2 ? "none" : "block", sm: "block" } }} />)}
           </Stack>
         ) : items === null ? (
           <SectionError message={errorMessage} retryLabel={catalog("retry")}
@@ -165,12 +183,13 @@ export default function ProductsHubRow<T extends { id: number }>({
           <Typography role="status" color="text.secondary" sx={{ py: 2, px: 0.5 }}>{emptyMessage}</Typography>
         ) : (
           <Swiper
+            className={hub ? styles.rail : undefined}
             key={`${direction}-${cacheKey}`}
             dir={direction}
             modules={[Navigation, A11y, Mousewheel]}
             slidesPerView={slides.xs}
-            breakpoints={{ 600: { slidesPerView: slides.md }, 1200: { slidesPerView: slides.lg } }}
-            spaceBetween={spaceBetween}
+            breakpoints={{ 600: { slidesPerView: slides.md }, [desktop]: { slidesPerView: slides.lg } }}
+            spaceBetween={spacing}
             speed={reducedMotion ? 0 : 300}
             watchOverflow
             mousewheel={{ forceToAxis: true }}
