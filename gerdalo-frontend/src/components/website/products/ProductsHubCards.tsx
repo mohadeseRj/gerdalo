@@ -3,7 +3,7 @@
 import CategoryOutlined from "@mui/icons-material/CategoryOutlined";
 import { Box, Card, CardActionArea, Typography } from "@mui/material";
 import Image from "next/image";
-import styles from "./ProductsHub.module.css";
+import styles from "./ProductCard.module.css";
 import { Link } from "@/i18n/routing";
 import { categoryProductsPath } from "@/lib/products-hub";
 import { productImageUrl } from "@/lib/product-format";
@@ -44,7 +44,7 @@ const mediaStyle = { position: "relative", display: "grid", placeItems: "center"
 export function HubCategoryCard({ category }: { category: Category }) {
   const image = categoryImage(category);
   return (
-    <Card variant="outlined" className={styles.card} sx={cardStyle}>
+    <Card variant="outlined" className={`${styles.page} ${styles.card}`} sx={cardStyle}>
       <CardActionArea component={Link} href={categoryProductsPath(category.slug)} prefetch={false} sx={{ height: "100%" }}>
         <Box sx={{ ...mediaStyle, bgcolor: "transparent", aspectRatio: "1.45", color: "text.secondary" }}>
           {image ? (

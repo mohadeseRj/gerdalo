@@ -1,0 +1,64 @@
+@import "../../../styles/directory-tokens.css";
+
+.page.card {
+  background: var(--directory-glass);
+  border: 1px solid var(--directory-edge);
+  color: var(--directory-ink);
+  box-shadow: var(--directory-shadow);
+  border-radius: var(--radius-md);
+}
+
+.page.card.unavailable {
+  background: var(--neutral-bg);
+  filter: grayscale(1);
+}
+
+.page.card .media {
+  background: color-mix(in srgb, var(--directory-paper), var(--directory-line) 24%);
+}
+
+/* Swiper clips its slides by default. Allow shadows above and below the row. */
+.rail:global(.swiper) {
+  overflow: visible;
+  clip-path: inset(-40px -10px);
+}
+
+/* With all slides in view, the outside edges can show the full shadow too. */
+:has(> :global(.hub-carousel-locked)) > .rail,
+.rail:has(:global(.swiper-slide):only-child) {
+  clip-path: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform 180ms ease;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (min-width: 900px) {
+  article.page.card {
+    gap: 4px;
+  }
+
+  .page.card .title,
+  .page.card .price {
+    font-size: 0.875rem;
+  }
+
+  .page.card :global(.MuiIconButton-root) {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 599px) {
+  .page.card .title {
+    padding-inline: 8px;
+  }
+}

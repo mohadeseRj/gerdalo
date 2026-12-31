@@ -18,7 +18,7 @@ import { productService, type Category, type Product } from "@/services/productS
 
 const hubWidth = { maxWidth: { xs: "100%", md: "min(85vw, 1120px)" } };
 const rows = ["hub-latest", "hub-categories", "hub-designs", "hub-bestsellers", "hub-deals"];
-const productCard = (product: Product) => <ProductCard product={product} heading="h3" oneLine hub />;
+const productCard = (product: Product) => <ProductCard product={product} heading="h3" oneLine />;
 
 /** Keeps the vertical position in the history entry, for the browser "back" button. */
 function useReturnPosition() {
@@ -94,7 +94,7 @@ export default function ProductsHub({ categories, latest, designs, bestsellers, 
           errorMessage={t("categoryError")} onEmpty={onEmpty} />
         <ProductsHubRow<Product> hub id="hub-designs" cacheKey={`hub-designs-${locale}`} title={t("designs")} initial={designs} href={designsPath}
           load={signal => productService.listing(new URLSearchParams({ type: "design", hub: "1" }), signal, locale).then(page => page.data)}
-          render={design => <ProductCard product={{ ...design, kind: "design" }} heading="h3" oneLine hub />}
+          render={design => <ProductCard product={{ ...design, kind: "design" }} heading="h3" oneLine />}
           errorMessage={t("designError")} onEmpty={onEmpty} />
         <Stack className={styles.banner} sx={{ p: { xs: 2, md: 2.5 }, flexDirection: { xs: "column", sm: "row" },
           gap: 2, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" } }}>

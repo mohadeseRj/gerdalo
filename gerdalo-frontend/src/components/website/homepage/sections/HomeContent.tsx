@@ -9,6 +9,7 @@ import { A11y, Navigation } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import Section from "@/components/website/ds/Section";
 import ProductCard from "@/components/website/products/ProductCard";
+import cardStyles from "@/components/website/products/ProductCard.module.css";
 import { BlogPostThumbnail } from "@/components/website/blog/BlogPostThumbnail";
 import { Link } from "@/i18n/routing";
 import { PageUrls } from "@/lib/pages";
@@ -52,6 +53,7 @@ export function LatestProducts({ products }: { products: NonNullable<HomepageDat
           },
         }}>
         <Swiper
+          className={cardStyles.rail}
           key={direction}
           dir={direction}
           modules={[Navigation, A11y]}

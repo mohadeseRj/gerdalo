@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import ArrowForward from "@mui/icons-material/ArrowForward";
 import styles from "./ProductsHub.module.css";
+import cardStyles from "./ProductCard.module.css";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import { Box, Button, IconButton, Paper, Skeleton, Stack, Typography } from "@mui/material";
@@ -183,7 +184,7 @@ export default function ProductsHubRow<T extends { id: number }>({
           <Typography role="status" color="text.secondary" sx={{ py: 2, px: 0.5 }}>{emptyMessage}</Typography>
         ) : (
           <Swiper
-            className={hub ? styles.rail : undefined}
+            className={cardStyles.rail}
             key={`${direction}-${cacheKey}`}
             dir={direction}
             modules={[Navigation, A11y, Mousewheel]}
