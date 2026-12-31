@@ -34,6 +34,8 @@ type Props<T extends { id: number }> = {
   cacheKey: string;
   title: string;
   hub?: boolean;
+  /** Display the full collection in the product detail grid. */
+  grid?: boolean;
   categories?: boolean;
   subtitle?: string;
   /** Without a destination the row has no "view all" link. */
@@ -49,7 +51,7 @@ type Props<T extends { id: number }> = {
 };
 
 export default function ProductsHubRow<T extends { id: number }>({
-  id, cacheKey, title, href, load, initial, render, errorMessage, emptyMessage, filters, onEmpty, hub, categories, subtitle,
+  id, cacheKey, title, href, load, initial, render, errorMessage, emptyMessage, filters, onEmpty, hub, grid, categories, subtitle,
 }: Props<T>) {
   const t = useTranslations("common.productsHub");
   const catalog = useTranslations("common.products");
@@ -113,8 +115,8 @@ export default function ProductsHubRow<T extends { id: number }>({
 
   return (
     <Paper ref={section} id={id} component="section" aria-labelledby={heading} variant="outlined" sx={{
-      minWidth: 0, p: hub ? 0 : { xs: 1.5, sm: 2.5, lg: 3 }, borderRadius: "var(--radius-lg)",
-      border: hub ? "none" : undefined, borderColor: "var(--line)", bgcolor: hub ? "transparent" : "background.paper", scrollMarginTop: 90,
+      minWidth: 0, p: hub || grid ? 0 : { xs: 1.5, sm: 2.5, lg: 3 }, borderRadius: "var(--radius-lg)",
+      border: hub || grid ? "none" : undefined, borderColor: "var(--line)", bgcolor: hub || grid ? "transparent" : "background.paper", scrollMarginTop: 90,
     }}>
       <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
         <Box sx={{ minWidth: 0 }}>
@@ -124,13 +126,20 @@ export default function ProductsHubRow<T extends { id: number }>({
           {subtitle && <Typography className={styles.subtitle} variant="body2">{subtitle}</Typography>}
         </Box>
         {href && <Button component={Link} href={href} prefetch={false} aria-label={t("viewSection", { section: title })}
-          variant="soft" className={hub ? styles.viewAll : undefined} sx={{ minHeight: 44, whiteSpace: "nowrap", px: { xs: 1, sm: 1.75 } }}>
+          variant="soft" className={hub || grid ? styles.viewAll : undefined} sx={{ minHeight: 44, ...(grid && { bgcolor: "color-mix(in srgb, var(--directory-accent) 18%, transparent)" }), whiteSpace: "nowrap", px: { xs: 1, sm: 1.75 } }}>
           {t("viewAll")}
           {hub && <Arrow aria-hidden fontSize="small" />}
         </Button>}
       </Stack>
       {filters}
-      <Box id={rail}
+      {grid && items ? <Box sx={{
+        display: 'grid', gap: 2, gridAutoRows: '1fr', gridTemplateColumns: {
+          xs: 'repeat(2,minmax(0,1fr))', sm: 'repeat(3,minmax(0,1fr))', lg: 'repeat(4,minmax(0,1fr))',
+        },
+        '@media (max-width: 359px)': { gridTemplateColumns: 'minmax(0,1fr)' },
+      }}>
+        {items.map((item, index) => <Box key={index} sx={{ minWidth: 0 }}>{render(item)}</Box>)}
+      </Box> : <Box id={rail}
         onKeyDown={event => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();
@@ -204,7 +213,7 @@ export default function ProductsHubRow<T extends { id: number }>({
             {items.map(item => <SwiperSlide key={item.id}>{render(item)}</SwiperSlide>)}
           </Swiper>
         )}
-      </Box>
+      </Box>}
     </Paper>
   );
 }

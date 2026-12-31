@@ -13,12 +13,12 @@ type Image = { url: string; alt?: string; label?: string };
 type Frame = { x: number; y: number; width: number; height: number };
 const THUMBNAILS = 5;
 
-export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame, surface, floating = false }: {
+export default function ProductGallery({ images, name, caption, actions, position, onPosition, frame, surface, floating = false, thumbnails = false }: {
   images: Image[]; name: string; caption?: string; actions: ReactNode;
   /** The page may drive the shown image and lay the printable frame over it. */
   position?: number; onPosition?: (index: number) => void; frame?: Frame | null;
   /** Ground behind the first image, so see-through parts of a design can be judged. */
-  surface?: string; floating?: boolean;
+  surface?: string; floating?: boolean; thumbnails?: boolean;
 }) {
   const t = useTranslations('common.productDetail');
   const list = useTranslations('common.products');
@@ -69,7 +69,7 @@ export default function ProductGallery({ images, name, caption, actions, positio
 
   return <Paper className={floating ? [styles.card, styles.gallery].join(' ') : undefined}
     component="section" aria-label={t('gallery')} sx={{
-      p: 2, minWidth: 0, alignSelf: 'start', border: '1px solid var(--line)',
+      p: 2, minWidth: 0, alignSelf: thumbnails ? 'stretch' : 'start', border: '1px solid var(--line)',
       borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-card)',
     }}>
     <Stack className={floating ? styles.actions : undefined} direction="row" justifyContent="flex-end" gap={1} sx={{ mb: 1 }}>{actions}</Stack>
@@ -103,20 +103,22 @@ export default function ProductGallery({ images, name, caption, actions, positio
       <Typography role="status" aria-live="polite" sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' }}>
         {t('imagePosition', { current: index + 1, total: sources.length })}
       </Typography>
-      <Stack direction="row" justifyContent="center" gap={0.5} sx={{ display: { xs: 'flex', md: 'none' }, mt: 1.5 }}>
+      {!thumbnails && <Stack direction="row" justifyContent="center" gap={0.5} sx={{ display: { xs: 'flex', md: 'none' }, mt: 1.5 }}>
         {sources.map((item, position) => <ButtonBase key={item.src + position} aria-label={t('thumbnail', { index: position + 1 })}
           aria-current={position === index} onClick={() => setActive(position)}
           sx={{ width: 24, height: 24, '&::after': { content: '""', width: 8, height: 8, borderRadius: '50%', bgcolor: position === index ? 'var(--ink-900)' : 'var(--line)' } }} />)}
-      </Stack>
-      <Box sx={{ display: { xs: 'none', md: 'grid' }, gridTemplateColumns: `repeat(${THUMBNAILS},minmax(0,1fr))`, gap: 1, mt: 1.5 }}>
-        {sources.slice(0, THUMBNAILS).map((item, position) => {
-          const rest = position === THUMBNAILS - 1 ? sources.length - THUMBNAILS : 0;
+      </Stack>}
+      <Box sx={{ display: thumbnails ? 'flex' : { xs: 'none', md: 'grid' },
+        ...(thumbnails && { overflowX: 'auto', p: 0.75, '& > button': { flex: '0 0 auto', width: { xs: 64, md: 84 } } }),
+        gridTemplateColumns: `repeat(${THUMBNAILS},minmax(0,1fr))`, gap: 1, mt: 1.5 }}>
+        {sources.slice(0, thumbnails ? undefined : THUMBNAILS).map((item, position) => {
+          const rest = !thumbnails && position === THUMBNAILS - 1 ? sources.length - THUMBNAILS : 0;
           return <ButtonBase key={item.src + position} aria-current={position === index}
             aria-label={rest > 0 ? t('moreImages', { count: rest }) : t('thumbnail', { index: position + 1 })}
             onClick={() => { setActive(position); if (rest > 0) setFull(true); }}
-            sx={{ position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 'var(--radius-sm)', bgcolor: 'var(--paper-100)',
-              border: '2px solid', borderColor: position === index ? 'var(--ink-900)' : 'var(--line)' }}>
-            {item.src && !broken.includes(item.src) && <Box component="img" src={item.src} alt="" style={{ width: '100%', height: '100%' }} sx={{ objectFit: 'cover' }} />}
+            sx={{ position: 'relative', aspectRatio: '1', overflow: 'hidden', borderRadius: 'var(--radius-sm)', bgcolor: thumbnails ? 'var(--directory-paper)' : 'var(--paper-100)',
+              border: '2px solid', borderColor: position === index ? (thumbnails ? 'var(--directory-accent)' : 'var(--ink-900)') : 'var(--line)' }}>
+            {item.src && !broken.includes(item.src) && <Box component="img" src={item.src} alt="" style={{ width: '100%', height: '100%' }} sx={{ objectFit: thumbnails ? 'contain' : 'cover' }} />}
             {rest > 0 && <Box component="span" sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', p: 0.5, bgcolor: 'var(--ink-900)', opacity: 0.8, color: 'var(--paper-0)', fontSize: 12, fontWeight: 700 }}>{t('moreImages', { count: rest })}</Box>}
           </ButtonBase>;
         })}

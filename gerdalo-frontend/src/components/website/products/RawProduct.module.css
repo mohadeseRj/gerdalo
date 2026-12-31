@@ -1,0 +1,92 @@
+.page .badge {
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--directory-line) 55%, transparent);
+  color: inherit;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  height: auto;
+  min-height: 24px;
+  max-width: 100%;
+}
+
+.badge :global(.MuiChip-label) {
+  white-space: normal;
+}
+
+.page .group {
+  border-top: 1px solid var(--directory-line);
+  padding-top: 12px;
+}
+
+.page .stepper {
+  align-items: center;
+  border: 1px solid var(--directory-line);
+  border-radius: var(--radius-pill);
+  background: var(--directory-glass);
+  box-shadow: var(--directory-small-shadow);
+}
+
+.stepper button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.stepper input {
+  text-align: center;
+  font-weight: 700;
+  appearance: textfield;
+}
+
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.stepper:focus-within {
+  outline: 2px solid var(--directory-accent);
+}
+
+.page article h3 {
+  display: block;
+  max-height: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.page article {
+  padding: 4px;
+  min-width: 0;
+}
+
+.page article > div:first-child {
+  border-radius: var(--radius-md);
+}
+
+.page [role="combobox"] {
+  background: var(--directory-glass);
+}
+
+.page .mobileBar {
+  flex-wrap: wrap;
+}
+
+.page .stepper :global(.MuiInputBase-root) {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepper :global(.Mui-error) {
+  color: var(--danger);
+}
+
+.page article h3 a {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 899.95px) {
+  body:has(.mobileBar) {
+    padding-bottom: 72px;
+  }
+}

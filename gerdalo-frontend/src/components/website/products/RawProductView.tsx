@@ -1,12 +1,17 @@
 'use client';
 
+import styles from './ProductDetail.module.css';
+import raw from './RawProduct.module.css';
+import { detailGrid, detailPadding } from './productDetailLayout';
+import Add from '@mui/icons-material/Add';
+import Remove from '@mui/icons-material/Remove';
 import { joinList } from '@/lib/joinList';
 import CheckroomOutlined from '@mui/icons-material/CheckroomOutlined';
 import CropFreeOutlined from '@mui/icons-material/CropFreeOutlined';
 import ShareOutlined from '@mui/icons-material/ShareOutlined';
 import {
-  Alert, Box, Breadcrumbs, Button, Chip, Drawer, GlobalStyles, IconButton, Paper, Snackbar, Stack, Table, TableBody, TableCell, TableRow,
-  TextField, ToggleButton, Tooltip, Typography,
+  Alert, Box, Breadcrumbs, Button, Chip, Drawer, IconButton, Paper, Snackbar, Stack, Table, TableBody, TableCell, TableRow,
+  InputBase, ToggleButton, Tooltip, Typography,
 } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +30,7 @@ import PrintGuide, { centimetres } from './PrintGuide';
 import ProductCard from './ProductCard';
 import ProductFavoriteButton from './ProductFavoriteButton';
 import ProductGallery from './ProductGallery';
-import { Expandable, SectionLinks, SizeGuide, VariantOptions, panel, prose } from './productParts';
+import { Expandable, SectionLinks, SizeGuide, VariantOptions, prose } from './productParts';
 import ProductsHubRow from './ProductsHubRow';
 import ReadyFilePanel from './ReadyFilePanel';
 import RestockButton from './RestockButton';
@@ -37,6 +42,7 @@ export default function RawProductView({ item, content, choice, preferred }: {
   const detail = useTranslations('common.productDetail');
   const feedback = useTranslations('common.reviews');
   const list = useTranslations('common.products');
+  const cart = useTranslations('common.shoppingCart');
   const pricing = useTranslations('common.pricing');
   const editor = useTranslations('common.editor');
   const packText = useTranslations('common.designPacks');
@@ -166,18 +172,18 @@ export default function RawProductView({ item, content, choice, preferred }: {
   }
 
   // Ordering a design from our designers is the third way, only while an allowed pack is active (F-162, F-163).
+  const readyFile = <Box sx={{ pt: 0.5 }}>
+    <Button fullWidth variant="contained" className={styles.buy} size="large" disabled={!item.areas.length} onClick={() => { setPaths(false); setUpload(true); }}>{editor('readyFile')}</Button>
+    <Typography variant="caption" color="text.secondary">{t('readyFileHint')}</Typography>
+  </Box>;
   const ways = <Stack spacing={1.5}>
-    <Box>
-      <Button fullWidth variant="contained" size="large" disabled={!item.areas.length} onClick={() => { setPaths(false); setUpload(true); }}>{editor('readyFile')}</Button>
-      <Typography variant="caption" color="text.secondary">{t('readyFileHint')}</Typography>
-    </Box>
     {editorHref && <Box>
-      <Button fullWidth variant="outlined" size="large" component={Link} href={editorHref} prefetch={false}>{editor('start')}</Button>
+      <Button fullWidth variant="outlined" className={styles.outline} size="large" component={Link} href={editorHref} prefetch={false}>{editor('start')}</Button>
       <Typography variant="caption" color="text.secondary">{t('selfHint')}</Typography>
       {item.designs.length > 0 && <Button fullWidth component={Link} href={`${editorHref}&panel=gallery`} prefetch={false}>{editor('fromGallery')}</Button>}
     </Box>}
     {canPack && <Box>
-      <Button fullWidth variant="outlined" size="large" onClick={() => { setPaths(false); setPacking(true); }}>{packText('way')}</Button>
+      <Button fullWidth variant="outlined" className={styles.outline} size="large" onClick={() => { setPaths(false); setPacking(true); }}>{packText('way')}</Button>
       <Typography variant="caption" color="text.secondary">{packText('wayHint')}</Typography>
     </Box>}
   </Stack>;
@@ -195,27 +201,21 @@ export default function RawProductView({ item, content, choice, preferred }: {
     { href: '/', label: detail('home') }, { href: '/products', label: detail('products') }, { href: listing, label: t('rawProducts') },
     ...item.category_path.map(entry => ({ href: `${listing}&category=${encodeURIComponent(entry.slug)}`, label: entry.name })),
   ];
-  const benefits = content.raw_benefits ?? content.benefits;
   const picked = variant ? `${item.slug}:${variant.id}` : item.slug;
-  const designs = item.designs.length > 0 && <ProductsHubRow<Product> id="row-designs" cacheKey={`raw-${item.id}-designs-${locale}-${picked}`}
-    title={t('designs')} href={`/products?type=design&model=${encodeURIComponent(item.slug)}${variant ? `&variant=${variant.id}` : ''}`}
-    initial={item.designs} load={async () => item.designs} errorMessage={detail('rowError')}
-    render={design => <ProductCard product={design} heading="h3" oneLine
-      designQuery={'?' + new URLSearchParams({ products: picked, from: item.slug })} />} />;
-  const row = (name: 'samples' | 'similar', title: string, items: Product[], href?: string) => items.length > 0 &&
-    <ProductsHubRow<Product> id={`row-${name}`} cacheKey={`raw-${item.id}-${name}-${locale}`} title={title} href={href}
-      initial={items} load={async () => items} errorMessage={detail('rowError')}
-      render={product => <ProductCard product={product} heading="h3" oneLine />} />;
+  const row = (name: 'designs' | 'samples' | 'similar', items: Product[], href?: string) => items.length > 0 &&
+    <ProductsHubRow<Product> grid id={`row-${name}`} cacheKey={`raw-${item.id}-${name}-${locale}-${picked}`}
+      title={t(name)} href={href} initial={items} load={async () => items} errorMessage={detail('rowError')}
+      render={product => <ProductCard product={product} heading="h3" catalog
+        designQuery={name === 'designs' ? '?' + new URLSearchParams({ products: picked, from: item.slug }) : undefined} />} />;
 
-  return <Box sx={{ bgcolor: 'var(--paper-0)', py: { xs: 3, md: 5 }, pb: { xs: 12, md: 5 } }}><Section>
+  return <Box className={`${styles.page} ${raw.page}`}><Section>
     <Breadcrumbs aria-label={detail('breadcrumb')} sx={{ mb: 2, '& ol': { flexWrap: 'nowrap', overflowX: 'auto' }, '& li': { whiteSpace: 'nowrap' } }}>
       {breadcrumb.map(entry => <Link key={entry.href} href={entry.href} prefetch={false}>{entry.label}</Link>)}
       <Typography>{item.name}</Typography>
     </Breadcrumbs>
     {offline && <Alert severity="warning" sx={{ mb: 2 }}>{detail('offline')}</Alert>}
-    <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) minmax(0,1fr)', lg: 'minmax(0,5fr) minmax(0,4fr) minmax(280px,3fr)' } }}>
-      <Box sx={{ gridRow: { md: 'span 2', lg: 'auto' }, minWidth: 0 }}>
-        <ProductGallery images={images} name={item.name} position={position} onPosition={setPosition} frame={frame}
+    <Box sx={{ ...detailGrid, alignItems: 'stretch' }}>
+      <ProductGallery floating thumbnails images={images} name={item.name} position={position} onPosition={setPosition} frame={frame}
           caption={!own.length && color && item.gallery.some(image => image.color) ? detail('imageOfColor', { name: item.name, color: color.label }) : undefined}
           actions={<>
             <ProductFavoriteButton type="raw" product={{ id: item.id, name: item.name }} sx={{ border: '1px solid var(--line)' }} />
@@ -223,38 +223,45 @@ export default function RawProductView({ item, content, choice, preferred }: {
               <IconButton aria-label={detail('share')} onClick={share} sx={{ border: '1px solid var(--line)' }}><ShareOutlined fontSize="small" /></IconButton>
             </Tooltip>
           </>} />
-      </Box>
 
-      <Stack spacing={2.5} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Chip label={t('label')} size="small" sx={{ alignSelf: 'flex-start', fontWeight: 700 }} />
-        <Typography component="h1" variant="h4" sx={{ fontWeight: 800, fontSize: { xs: '1.6rem', md: '2rem' } }}>{item.name}</Typography>
-        {variant && <VariantOptions variants={variants} current={variant} colors={colors} sizes={sizes} models={models} choose={choose}
-          sizeGuide={!!item.size_guide} onSizeGuide={() => setGuide(true)} />}
-
-        {current && <Stack spacing={1} alignItems="flex-start">
-          <Typography variant="subtitle2">{t('printAreas')}</Typography>
-          {item.areas.length === 1
-            ? <Typography variant="body2">{t('oneArea', { name: current.name, size: sizeText(current) })}</Typography>
-            : <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('printAreas')}>
-              {item.areas.map((entry, index) => <ToggleButton key={entry.name} value={index} size="small" selected={showArea && index === area}
-                onClick={() => chooseArea(index)} sx={{ gap: 1, textTransform: 'none', minHeight: 44 }}>
-                <CheckroomOutlined fontSize="small" />
-                <span><Box component="span" sx={{ display: 'block', fontWeight: 700 }}>{entry.name}</Box>{sizeText(entry)}</span>
-              </ToggleButton>)}
-            </Stack>}
-          {item.areas.some(entry => entry.frame) && <Button size="small" variant="text" startIcon={<CropFreeOutlined />} aria-pressed={showArea}
-            onClick={() => { if (!showArea) showSide(area); setShowArea(value => !value); }}>{t(showArea ? 'hideArea' : 'showArea')}</Button>}
-        </Stack>}
-
-        {item.specifications.length > 0 && <Stack spacing={0.5} alignItems="flex-start">
-          {item.specifications.slice(0, 4).map(entry => <Typography key={entry.name} variant="body2"><Box component="span" color="text.secondary">{entry.name}: </Box>{entry.value}</Typography>)}
-          <Button size="small" variant="text" href="#specifications">{detail('allSpecifications')}</Button>
-        </Stack>}
-      </Stack>
-
-      <Paper component="aside" aria-label={t('start')} sx={{ ...panel, p: 2.5, minWidth: 0, gridColumn: { md: 2, lg: 'auto' }, position: { lg: 'sticky' }, top: { lg: 96 } }}>
+      <Paper className={styles.card} sx={{ p: detailPadding }}>
         <Stack spacing={1.5}>
-          {combination && <Typography variant="body2">{detail('selection')}: <strong>{combination}</strong></Typography>}
+          <Chip label={t('label')} size="small" className={raw.badge} />
+          <Typography component="h1" variant="h4" sx={{ fontWeight: 800, fontSize: { xs: '1.4rem', md: '1.65rem' } }}>{item.name}</Typography>
+          {variant && <VariantOptions detail variants={variants} current={variant} colors={colors} sizes={sizes} models={models} choose={choose}
+            sizeGuide={!!item.size_guide} onSizeGuide={() => setGuide(true)} />}
+
+          {current && <Stack spacing={1} alignItems="flex-start" className={raw.group}>
+            <Typography variant="subtitle2" fontWeight={800}>{t('printAreas')}</Typography>
+            {item.areas.length === 1
+              ? <Box>
+                <Typography variant="body2" fontWeight={700}>{current.name}</Typography>
+                <Typography variant="caption" color="text.secondary">{sizeText(current)}</Typography>
+              </Box>
+              : <Stack direction="row" gap={1} flexWrap="wrap" role="group" aria-label={t('printAreas')}>
+                {item.areas.map((entry, index) => <ToggleButton key={entry.name} value={index} size="small" selected={showArea && index === area}
+                  onClick={() => chooseArea(index)} sx={{ gap: 1, textTransform: 'none', minHeight: 44 }}>
+                  <CheckroomOutlined fontSize="small" />
+                  <span><Box component="span" sx={{ display: 'block', fontWeight: 700 }}>{entry.name}</Box><Typography variant="caption" color="text.secondary">{sizeText(entry)}</Typography></span>
+                </ToggleButton>)}
+              </Stack>}
+            {item.areas.some(entry => entry.frame) && <Button fullWidth className={styles.outline} variant="outlined" startIcon={<CropFreeOutlined />} aria-pressed={showArea}
+              onClick={() => { if (!showArea) showSide(area); setShowArea(value => !value); }}>{t(showArea ? 'hideArea' : 'showArea')}</Button>}
+          </Stack>}
+
+          {item.specifications.length > 0 && <Stack spacing={0.5} alignItems="flex-start">
+            {item.specifications.slice(0, 4).map(entry => <Typography key={entry.name} variant="body2"><Box component="span" color="text.secondary">{entry.name}: </Box>{entry.value}</Typography>)}
+            <Button size="small" variant="text" href="#specifications">{detail('allSpecifications')}</Button>
+          </Stack>}
+        </Stack>
+      </Paper>
+
+      <Paper component="aside" className={styles.card} aria-label={t('start')} sx={{ p: detailPadding, gridColumn: { sm: '1 / -1', lg: 'auto' } }}>
+        <Stack spacing={1.5} sx={{ height: '100%' }}>
+          {combination && <Box>
+            <Typography variant="caption" color="text.secondary">{detail('selection')}</Typography>
+            <Typography variant="body2" fontWeight={700}>{combination}</Typography>
+          </Box>}
           {soldOut ? <>
             <Typography variant="h5" component="p" fontWeight={800}>{detail('unavailable')}</Typography>
             {variant && <RestockButton variantId={variant.id} productId={null} size="large" />}
@@ -265,70 +272,83 @@ export default function RawProductView({ item, content, choice, preferred }: {
             </Box>
             {!variant.ready && <Alert severity="info">{pricing('incomplete')}</Alert>}
             {variant.stock <= 5 && <Typography color="error.main" fontWeight={700}>{detail('lowStock', { count: variant.stock })}</Typography>}
-            {variant.ready && <TextField type="number" size="small" label={pricing('quantity')} value={count} error={count > variant.stock || count < 1}
-              onChange={event => setCount(Number(event.target.value))} slotProps={{ htmlInput: { min: 1, max: variant.stock, step: 1 } }} />}
-            {line && <PriceBreakdown line={line} label={detail('priceDetails')} />}
+            {variant.ready && <Box>
+              <Typography variant="subtitle2" sx={{ mb: 0.75 }}>{pricing('quantity')}</Typography>
+              <Stack direction="row" className={raw.stepper}>
+                <IconButton aria-label={cart('increase')} disabled={count >= variant.stock} onClick={() => setCount(count + 1)}>
+                  <Add fontSize="small" />
+                </IconButton>
+                <InputBase type="number" value={count} error={count > variant.stock || count < 1}
+                  onChange={event => setCount(Number(event.target.value))}
+                  inputProps={{ 'aria-label': pricing('quantity'), min: 1, max: variant.stock, step: 1 }} />
+                <IconButton aria-label={cart('decrease')} disabled={count <= 1} onClick={() => setCount(count - 1)}>
+                  <Remove fontSize="small" />
+                </IconButton>
+              </Stack>
+            </Box>}
+            <Box className={raw.group}>
+              {line ? <PriceBreakdown line={line} detail showSaving label={detail('priceDetails')} />
+                : <Typography fontWeight={800}>{detail('priceDetails')}</Typography>}
+            </Box>
             {quoteFailed && <Alert severity="error" action={<Button onClick={() => setQuoteRetry(value => value + 1)}>{detail('retry')}</Button>}>{pricing('error')}</Alert>}
           </>}
           {item.preparation_days !== null && <Typography variant="body2">{detail('ready', { days: item.preparation_days })}</Typography>}
           {content.shipping.length > 0 && <Box>
-            <Typography variant="body2">{detail('shipping')}: {joinList(content.shipping, locale)}</Typography>
+            <Typography variant="body2" fontWeight={600}>{detail('shipping')}: {joinList(content.shipping, locale)}</Typography>
             <Typography variant="caption" color="text.secondary">{detail('shippingNote')}</Typography>
           </Box>}
           {!soldOut && <>
-            <Typography variant="body2">{t('priceNote')}</Typography>
+            <Typography variant="caption" color="text.secondary">{t('priceNote')}</Typography>
             <Box sx={{ display: { xs: 'none', md: 'block' } }}>{ways}</Box>
+            <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>{readyFile}</Box>
           </>}
         </Stack>
       </Paper>
     </Box>
 
-    <Stack component="nav" aria-label={detail('sections')} direction="row" gap={1}
-      sx={{ position: 'sticky', top: 72, zIndex: 3, mt: 4, py: 1, overflowX: 'auto', bgcolor: 'var(--paper-0)', borderBottom: '1px solid var(--line)' }}>
-      <SectionLinks sections={sections} />
+    <Stack spacing={3} sx={{ mt: 4, minWidth: 0 }}>
+      {row('designs', item.designs, `/products?type=design&model=${encodeURIComponent(item.slug)}${variant ? `&variant=${variant.id}` : ''}`)}
+      {row('samples', item.samples)}
+      <Stack component="nav" aria-label={detail('sections')} direction="row" gap={1}
+        sx={{ position: 'sticky', top: 72, zIndex: 3, overflowX: 'auto', bgcolor: 'var(--directory-paper)' }}>
+        <SectionLinks sections={sections} />
+      </Stack>
+      <Stack>
+        {item.description && <Box component="section" className={styles.section} id="introduction" sx={{ scrollMarginTop: 140 }}>
+          <Typography component="h2" variant="h5" sx={{ mb: 0.75 }}>{detail('introduction')}</Typography>
+          <Expandable more={detail('more')} less={detail('less')}><Typography sx={prose}>{item.description}</Typography></Expandable>
+        </Box>}
+        {item.specifications.length > 0 && <Box component="section" className={styles.section} id="specifications" sx={{ scrollMarginTop: 140 }}>
+          <Typography component="h2" variant="h5" sx={{ mb: 0.75 }}>{detail('specifications')}</Typography>
+          <Box sx={{ overflow: 'hidden' }}><Table><TableBody>
+            {item.specifications.map(entry => <TableRow key={entry.name}>
+              <TableCell component="th" scope="row" sx={{ width: '35%', color: 'text.secondary' }}>{entry.name}</TableCell>
+              <TableCell sx={{ overflowWrap: 'anywhere' }}>{entry.value}</TableCell>
+            </TableRow>)}
+          </TableBody></Table></Box>
+        </Box>}
+        <Box component="section" className={styles.section} id="print-guide" sx={{ scrollMarginTop: 140 }}>
+          <Typography component="h2" variant="h5" sx={{ mb: 0.75 }}>{t('guide')}</Typography>
+          <PrintGuide item={item} siteText={content.print_guide} />
+        </Box>
+        <ProductFeedback key={item.id} type="raw" id={item.id} name={item.name} />
+      </Stack>
+      {row('similar', item.similar, category ? `${listing}&category=${encodeURIComponent(category.slug)}` : listing)}
     </Stack>
 
-    <Stack spacing={4} sx={{ mt: 4, minWidth: 0 }}>
-      {benefits.length > 0 && <Box component="ul" aria-label={detail('benefits')} sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0,1fr)', sm: 'repeat(auto-fit,minmax(200px,1fr))' } }}>
-        {benefits.map(text => <Paper component="li" key={text} variant="outlined" sx={{ p: 2, textAlign: 'center', fontWeight: 700 }}>{text}</Paper>)}
-      </Box>}
-      {designs}
-      {row('samples', t('samples'), item.samples)}
-      {item.description && <Box component="section" id="introduction" sx={{ scrollMarginTop: 140 }}>
-        <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{detail('introduction')}</Typography>
-        <Expandable more={detail('more')} less={detail('less')}><Typography sx={prose}>{item.description}</Typography></Expandable>
-      </Box>}
-      {item.specifications.length > 0 && <Box component="section" id="specifications" sx={{ scrollMarginTop: 140 }}>
-        <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{detail('specifications')}</Typography>
-        <Paper sx={{ ...panel, overflow: 'hidden' }}><Table><TableBody>
-          {item.specifications.map(entry => <TableRow key={entry.name}>
-            <TableCell component="th" scope="row" sx={{ width: '35%', color: 'text.secondary' }}>{entry.name}</TableCell>
-            <TableCell sx={{ overflowWrap: 'anywhere' }}>{entry.value}</TableCell>
-          </TableRow>)}
-        </TableBody></Table></Paper>
-      </Box>}
-      <Box component="section" id="print-guide" sx={{ scrollMarginTop: 140 }}>
-        <Typography component="h2" variant="h5" sx={{ mb: 2 }}>{t('guide')}</Typography>
-        <PrintGuide item={item} siteText={content.print_guide} />
-      </Box>
-      <ProductFeedback key={item.id} type="raw" id={item.id} name={item.name} />
-      {row('similar', t('similar'), item.similar, category ? `${listing}&category=${encodeURIComponent(category.slug)}` : listing)}
-    </Stack>
-
-    {/* Keeps the end of the footer clear of the fixed bar. */}
-    <GlobalStyles styles={{ '@media (max-width: 899.95px)': { body: { paddingBottom: 72 } } }} />
-    <Paper square elevation={8} sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', insetInline: 0, bottom: 'calc(61px + env(safe-area-inset-bottom))', zIndex: 1050, px: 2, py: 1, gap: 2, alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--paper-0)' }}>
+    <Paper square elevation={8} className={raw.mobileBar} sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', insetInline: 0, bottom: 'calc(61px + env(safe-area-inset-bottom))', zIndex: 1050, px: 2, py: 1, gap: 2, alignItems: 'center', justifyContent: 'space-between', bgcolor: 'var(--directory-paper)' }}>
       {soldOut ? <>
         <Typography fontWeight={800}>{detail('unavailable')}</Typography>
         {variant && <RestockButton variantId={variant.id} productId={null} />}
       </> : <>
         <Typography fontWeight={800}>{price(variant.price)}</Typography>
-        <Button variant="contained" onClick={() => setPaths(true)}>{t('start')}</Button>
+        <Button variant="contained" className={styles.buy} onClick={() => setPaths(true)}>{t('start')}</Button>
       </>}
     </Paper>
     <Drawer anchor="bottom" open={paths} onClose={() => setPaths(false)} sx={{ zIndex: theme => theme.zIndex.modal }}>
       <Stack spacing={2} sx={{ p: 2.5 }}>
         <Typography component="h2" variant="h6" fontWeight={800}>{t('start')}</Typography>
+        {readyFile}
         {ways}
       </Stack>
     </Drawer>
