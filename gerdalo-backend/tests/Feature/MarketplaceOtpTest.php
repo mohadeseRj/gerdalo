@@ -22,7 +22,8 @@ final class MarketplaceOtpTest extends TestCase
         config(['services.sms_demo_code' => '042681', 'services.marketplace_sms' => 'kavenegar']);
         foreach ([self::PHONE, '09351234567'] as $phone) {
             $sent = $this->postJson(self::API.'send', ['phone' => $phone])
-                ->assertOk()->assertHeader('X-Otp-Local', '1')->assertHeader('X-Otp-Length', '6');
+                ->assertOk()->assertHeader('X-Otp-Local', '1')->assertHeader('X-Otp-Length', '6')
+                ->assertHeader('X-Otp-Demo-Code', '042681');
             $data = ['phone' => $phone, 'challenge' => $sent->headers->get('X-Otp-Challenge')];
             $this->postJson(self::API.'verify', $data + ['otp' => '123456'])
                 ->assertUnprocessable()->assertJsonPath('code', 'OTP_INVALID')->assertJsonMissingPath('data.access_token');

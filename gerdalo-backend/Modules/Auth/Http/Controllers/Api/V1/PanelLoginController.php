@@ -77,11 +77,12 @@ final class PanelLoginController
             return $this->errorResponse('LIMIT', 'برای دریافت کد تازه یک دقیقه صبر کنید.', 429);
         }
         RateLimiter::hit($key.':send', 60);
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $demo = config('services.sms_demo_code'); // SMS_DEMO_MODE: fixed code, nothing is sent
+        $code = filled($demo) ? (string) $demo : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         if ($phone === PanelMobile::LOCAL) {
             Log::build(['driver' => 'single', 'path' => storage_path('logs/panel-local.log')])
                 ->info('Panel login code', ['code' => $code]);
-        } elseif (app()->environment('local', 'testing') || !(new KavenegarSms)->deliver($phone, $code)) {
+        } elseif (!filled($demo) && (app()->environment('local', 'testing') || !(new KavenegarSms)->deliver($phone, $code))) {
             return $this->errorResponse('OTP_UNAVAILABLE', 'ارسال کد ورود در دسترس نیست.', 503);
         }
         Cache::put($key, $this->digest($user, $code), 300);

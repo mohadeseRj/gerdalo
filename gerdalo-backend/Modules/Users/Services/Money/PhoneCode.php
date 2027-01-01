@@ -13,7 +13,7 @@ use Modules\Users\Models\User;
 /** The SMS code that confirms a change of the bank account, with the limits of the login code (D-10). */
 final class PhoneCode
 {
-    /** @return array{length: int, resend: int, local: bool} */
+    /** @return array{length: int, resend: int, local: bool, demo_code?: string} */
     public function send(User $user, ?string $mobile = null): array
     {
         $key = $mobile ? "mobile-code:$user->id" : "bank-code:$user->id";
@@ -37,7 +37,8 @@ final class PhoneCode
             Cache::put($key, ['digest' => $this->digest($user, $code), 'attempts' => 0], $settings['otp_lifetime']);
             RateLimiter::clear("$key:verify");
 
-            return ['length' => strlen($code), 'resend' => (int) $settings['otp_resend'], 'local' => $local];
+            return ['length' => strlen($code), 'resend' => (int) $settings['otp_resend'], 'local' => $local]
+                + ($demo ? ['demo_code' => (string) $demo] : []);
         });
     }
 

@@ -18,7 +18,7 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => ['Retry-After', 'X-Otp-Challenge', 'X-Otp-Length', 'X-Otp-Local'],
+    'exposed_headers' => ['Retry-After', 'X-Otp-Challenge', 'X-Otp-Length', 'X-Otp-Local', 'X-Otp-Demo-Code'],
 
     'max_age' => 86400,
 

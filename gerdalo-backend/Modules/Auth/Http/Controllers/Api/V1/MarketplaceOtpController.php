@@ -70,12 +70,14 @@ final class MarketplaceOtpController
             ], $settings['otp_lifetime']);
             RateLimiter::clear("$key:verify");
 
-            return $this->successResponse(null, $local ? 'OTP_LOCAL' : 'OTP_SENT',
+            $response = $this->successResponse(null, $local ? 'OTP_LOCAL' : 'OTP_SENT',
                 $local ? 'Test code stored locally.' : 'Verification code sent.')
                 ->header('X-Otp-Challenge', $id)
                 ->header('X-Otp-Length', $length)
                 ->header('X-Otp-Local', $local ? '1' : '0')
                 ->header('Retry-After', $settings['otp_resend']);
+
+            return $demo ? $response->header('X-Otp-Demo-Code', $demo) : $response;
         });
     }
 

@@ -39,6 +39,20 @@ final class PanelAccessTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_demo_mode_outside_local_needs_password_and_demo_code(): void
+    {
+        Http::preventStrayRequests();
+        config(['services.sms_demo_code' => '042681']);
+        $user = $this->admin('09120000004');
+        $credentials = ['phone' => $user->phone, 'password' => self::PASSWORD];
+        $this->postJson(self::LOGIN, $credentials)->assertOk()->assertJsonPath('code', 'CODE_REQUIRED');
+        $this->postJson(self::LOGIN, $credentials + ['code' => '000000'])->assertUnprocessable();
+        $this->assertDatabaseCount('panel_sessions', 0);
+        $this->postJson(self::LOGIN, $credentials + ['code' => '042681'])->assertOk()
+            ->assertJsonStructure(['data' => ['access_token']]);
+        Http::assertNothingSent();
+    }
+
     private function admin(string $phone, string $role = 'super-admin'): User
     {
         $user = User::create(['first_name' => 'Test', 'last_name' => 'Staff', 'phone' => $phone,

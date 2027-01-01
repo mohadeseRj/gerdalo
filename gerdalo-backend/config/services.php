@@ -2,7 +2,10 @@
 
 return [
     'local_panel_password' => env('LOCAL_PANEL_PASSWORD'),
-    'sms_demo_code' => env('APP_ENV') === 'local' ? env('SMS_DEMO_CODE') : null,
+    // SMS_DEMO_MODE turns on a fixed, publicly shown login code in any environment. Remove it once SMS works:
+    // while it is on, anyone can sign in to any customer or designer account by knowing its mobile number.
+    'sms_demo_code' => env('SMS_DEMO_MODE', false) ? env('SMS_DEMO_CODE', '123456')
+        : (env('APP_ENV') === 'local' ? env('SMS_DEMO_CODE') : null),
     'marketplace_sms' => env('MARKETPLACE_SMS_DRIVER', 'kavenegar'),
     'notice_preview' => env('NOTICE_PREVIEW', false),
 
