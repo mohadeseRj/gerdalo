@@ -1,0 +1,10 @@
+@import "../../../../../styles/directory-tokens.css";
+
+.page {
+  background: radial-gradient(ellipse 30% 260px at 100% 120px, var(--directory-glow), transparent 85%),
+    var(--directory-paper);
+}
+
+.page:dir(ltr) {
+  background-image: radial-gradient(ellipse 30% 260px at 0 120px, var(--directory-glow), transparent 85%);
+}
