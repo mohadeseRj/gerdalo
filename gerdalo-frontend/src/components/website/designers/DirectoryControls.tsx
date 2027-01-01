@@ -39,34 +39,36 @@ export default function DirectoryControls({ query, offered, total }: { query: Di
     </Box>;
 
   return (
-    <Box className={styles.controls} aria-busy={pending}>
-      <Stack direction="row" alignItems="center" gap={2}>
-        <Typography component="h2" fontWeight={900} fontSize={{ xs: 20, md: 26 }}>{t("heading")}</Typography>
-        {total !== undefined && <Typography className={styles.count} role="status" aria-live="polite">
-          {t("count", { count: total })}
-        </Typography>}
-      </Stack>
+    <>
       {options.length > 0 && <Box className={styles.fields}>
         <FilterPanel inline active={query.specialty.length > 0} onClear={() => replace({ specialty: [], q: "" })}>
           {specialties(query.specialty, specialty => replace({ specialty, q: "" }))}
         </FilterPanel>
       </Box>}
-      {options.length > 0 && <Box sx={{ display: { xs: "block", md: "none" } }}>
-        <FilterDrawer count={query.specialty.length} open={!!chosen} onOpen={() => setChosen(query.specialty)}
-          onClose={() => setChosen(undefined)} onClear={() => setChosen([])}
-          action={<Button fullWidth variant="contained" onClick={() => {
-            replace({ specialty: chosen ?? [], q: "" });
-            setChosen(undefined);
-          }}>{t("apply")}</Button>}>
-          {specialties(chosen ?? [], setChosen)}
-        </FilterDrawer>
-      </Box>}
-      <Select id="designer-directory-sort" value={query.sort} size="small" className={styles.sort}
-        inputProps={{ "aria-label": t("sort") }} onChange={event => replace({ sort: event.target.value as DirectorySort })}>
-        {directorySorts.map(sort => <MenuItem key={sort} value={sort}>{t(`sorts.${sort}`)}</MenuItem>)}
-      </Select>
-      {/* The old cards stay while the new ones load, so say that a change is on its way. */}
-      {pending && <Typography role="status" sx={{ width: "100%" }}>{t("loading")}</Typography>}
-    </Box>
+      <Box className={styles.controls} aria-busy={pending}>
+        <Stack direction="row" alignItems="center" gap={2}>
+          <Typography component="h2" fontWeight={900} fontSize={{ xs: 20, md: 26 }}>{t("heading")}</Typography>
+          {total !== undefined && <Typography className={styles.count} role="status" aria-live="polite">
+            {t("count", { count: total })}
+          </Typography>}
+        </Stack>
+        {options.length > 0 && <Box sx={{ display: { xs: "block", md: "none" } }}>
+          <FilterDrawer count={query.specialty.length} open={!!chosen} onOpen={() => setChosen(query.specialty)}
+            onClose={() => setChosen(undefined)} onClear={() => setChosen([])}
+            action={<Button fullWidth variant="contained" onClick={() => {
+              replace({ specialty: chosen ?? [], q: "" });
+              setChosen(undefined);
+            }}>{t("apply")}</Button>}>
+            {specialties(chosen ?? [], setChosen)}
+          </FilterDrawer>
+        </Box>}
+        <Select id="designer-directory-sort" value={query.sort} size="small" className={styles.sort}
+          inputProps={{ "aria-label": t("sort") }} onChange={event => replace({ sort: event.target.value as DirectorySort })}>
+          {directorySorts.map(sort => <MenuItem key={sort} value={sort}>{t(`sorts.${sort}`)}</MenuItem>)}
+        </Select>
+        {/* The old cards stay while the new ones load, so say that a change is on its way. */}
+        {pending && <Typography role="status" sx={{ width: "100%" }}>{t("loading")}</Typography>}
+      </Box>
+    </>
   );
 }

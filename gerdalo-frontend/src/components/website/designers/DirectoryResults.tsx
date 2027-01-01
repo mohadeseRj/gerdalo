@@ -29,23 +29,25 @@ export default async function DirectoryResults({ locale, query }: { locale: stri
   const page = await loadDirectory(locale, directoryQueryString(query));
   const filtered = query.q !== "" || query.specialty.length > 0 || query.page > 1;
 
-  return <>
+  return <div className={styles.results}>
     <DirectoryControls query={query} offered={page?.specialties ?? []} total={page?.total} />
-    {!page ? <Alert severity="error" action={<DirectoryRetry label={t("retry")} />}>{t("error")}</Alert> : <>
-      {page.data.length === 0 ? (
-        <Paper className={styles.panel} sx={{ p: 5, textAlign: "center" }}>
-          <Stack alignItems="center" gap={2}>
-            <Typography>{t(filtered ? "noResults" : "empty")}</Typography>
-            {filtered && <ClearFilters href={directoryQueryString({ q: "", specialty: [], sort: query.sort, page: 1 })} label={t("clearFilters")} />}
-          </Stack>
-        </Paper>
-      ) : (
-        <Box sx={{ ...grid, listStyle: "none", p: 0, m: 0 }} component="ul" data-testid="designer-directory-grid">
-          {page.data.map(card => <DirectoryCard key={card.slug} card={card} directory />)}
-        </Box>
-      )}
-      <DirectoryPagination query={query} pages={page.last_page} />
-    </>}
-  </>;
+    <div className={styles.cards}>
+      {!page ? <Alert severity="error" action={<DirectoryRetry label={t("retry")} />}>{t("error")}</Alert> : <>
+        {page.data.length === 0 ? (
+          <Paper className={styles.panel} sx={{ p: 5, textAlign: "center" }}>
+            <Stack alignItems="center" gap={2}>
+              <Typography>{t(filtered ? "noResults" : "empty")}</Typography>
+              {filtered && <ClearFilters href={directoryQueryString({ q: "", specialty: [], sort: query.sort, page: 1 })} label={t("clearFilters")} />}
+            </Stack>
+          </Paper>
+        ) : (
+          <Box sx={{ ...grid, listStyle: "none", p: 0, m: 0 }} component="ul" data-testid="designer-directory-grid">
+            {page.data.map(card => <DirectoryCard key={card.slug} card={card} directory />)}
+          </Box>
+        )}
+        <DirectoryPagination query={query} pages={page.last_page} />
+      </>}
+    </div>
+  </div>;
 }
 
