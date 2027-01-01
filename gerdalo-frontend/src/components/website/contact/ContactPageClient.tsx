@@ -16,11 +16,11 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Section, SocialIconButton } from "@/components/website/ds";
 import { FullWidthLayout } from "@/components/website/layout";
-import { CONTACT_INFO, CONTACT_SOCIAL_LINKS } from "@/lib/contact-info";
+import { CONTACT_INFO, CONTACT_MAP_CENTER, CONTACT_SOCIAL_LINKS } from "@/lib/contact-info";
 import { useInView } from "@/hooks/useInView";
 import { useReducedMotion } from "@/components/website/homepage/useReducedMotion";
 import { animate } from "@/components/website/homepage/animations";
-import { BORDER, INK, MUTED, radii, SOFT, softShadow, WHITE, YELLOW } from "@/components/website/GerdaloUI";
+import { BORDER, INK, MUTED, radii, SOFT, WHITE, YELLOW } from "@/components/website/GerdaloUI";
 import ContactForm from "./ContactForm";
 
 type SocialId = (typeof CONTACT_SOCIAL_LINKS)[number]["id"];
@@ -42,7 +42,7 @@ const detailValueSx = {
   justifySelf: { xs: "center", md: "start" },
 } as const;
 
-export default function ContactPageClient() {
+export default function ContactPageClient({ hasNeshanKey }: { hasNeshanKey: boolean }) {
   const t = useTranslations("common.website.contact");
   const reduced = useReducedMotion();
 
@@ -321,7 +321,7 @@ export default function ContactPageClient() {
                     <Typography sx={{ color: MUTED, fontSize: 13, lineHeight: 1.6 }}>{t("locationSubtitle")}</Typography>
                   </Box>
                   <Box sx={{ flex: 1, minHeight: { xs: 170, md: 190 } }}>
-                    <MapPlaceholder label={t("mapLabel")} />
+                    <ContactMap hasNeshanKey={hasNeshanKey} label={t("mapLabel")} linkText={t("openNeshan")} />
                   </Box>
                 </Box>
               </Grid>
@@ -452,69 +452,45 @@ function HeroDecor() {
   );
 }
 
-function MapPlaceholder({ label }: { label: string }) {
+function ContactMap({ label, linkText, hasNeshanKey }: {
+  label: string;
+  linkText: string;
+  hasNeshanKey: boolean;
+}) {
+  const [fallback, setFallback] = React.useState(!hasNeshanKey);
+  const imageRef = React.useRef<HTMLImageElement>(null);
+
+  React.useEffect(() => {
+    // The image can fail before React attaches its error handler.
+    const image = imageRef.current;
+    if (image?.complete && !image.naturalWidth) setFallback(true);
+  }, []);
+
+  const [latitude, longitude] = CONTACT_MAP_CENTER.split(",").map(Number);
+  const bounds = [longitude - 0.005, latitude - 0.003, longitude + 0.005, latitude + 0.003];
+
   return (
-    <Box
-      role="img"
-      aria-label={label}
-      sx={{
-        position: "relative",
-        height: "100%",
-        minHeight: { xs: 200, md: 220 },
-        borderRadius: radii.lg,
-        border: `1px solid ${BORDER}`,
-        overflow: "hidden",
-        bgcolor: "var(--paper-100)",
-        backgroundImage: `
-          linear-gradient(color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px),
-          linear-gradient(90deg, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px)
-        `,
-        backgroundSize: "28px 28px",
-      }}>
-      <Box
-        aria-hidden
-        sx={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "radial-gradient(circle at 55% 42%, color-mix(in srgb, var(--yellow-500) 18%, transparent) 0%, transparent 55%)",
-        }}
-      />
-      <Box
-        aria-hidden
-        sx={{
-          position: "absolute",
-          top: "38%",
-          left: "52%",
-          transform: "translate(-50%, -100%)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}>
-        <Box
-          sx={{
-            width: 18,
-            height: 18,
-            borderRadius: "50% 50% 50% 0",
-            bgcolor: YELLOW,
-            border: `2px solid ${INK}`,
-            transform: "rotate(-45deg)",
-            boxShadow: softShadow,
-          }}
+    <Box sx={{
+      height: "100%", minHeight: 220, display: "flex", flexDirection: "column",
+      borderRadius: radii.lg, border: `1px solid ${BORDER}`, overflow: "hidden",
+      bgcolor: "var(--paper-100)",
+      "& img, & iframe": { flex: 1, width: "100%", minHeight: 180, border: 0, objectFit: "cover" },
+    }}>
+      {fallback ? (
+        <iframe
+          title={label}
+          src={`https://www.openstreetmap.org/export/embed.html?bbox=${bounds.join(",")}&layer=mapnik`}
+          loading="eager"
         />
-        <Box
-          sx={{
-            mt: 0.75,
-            px: 1.25,
-            py: 0.5,
-            borderRadius: radii.pill,
-            bgcolor: WHITE,
-            border: `1px solid ${BORDER}`,
-            boxShadow: softShadow,
-          }}>
-          <Typography sx={{ color: INK, fontWeight: 700, fontSize: 12, whiteSpace: "nowrap" }}>{label}</Typography>
-        </Box>
-      </Box>
+      ) : (
+        <Box component="img" ref={imageRef} src="/api/contact-map" alt={label} loading="lazy"
+          onError={() => setFallback(true)} />
+      )}
+      <Typography component="a" href={`https://neshan.org/maps/@${CONTACT_MAP_CENTER},16z,0.0p`}
+        target="_blank" rel="noopener noreferrer"
+        sx={{ color: INK, fontWeight: 700, textAlign: "center", py: 1, fontSize: 13 }}>
+        {linkText}
+      </Typography>
     </Box>
   );
 }

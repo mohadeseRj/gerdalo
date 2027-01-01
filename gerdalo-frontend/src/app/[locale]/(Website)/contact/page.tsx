@@ -9,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  return <ContactPageClient />;
+  return <ContactPageClient hasNeshanKey={Boolean(process.env.NESHAN_API_KEY)} />;
 }

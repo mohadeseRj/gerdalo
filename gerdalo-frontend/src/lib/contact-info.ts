@@ -6,16 +6,16 @@ export const CONTACT_INFO = {
   brand: "Gerdalo",
   email: "hello@gerdalo.com",
   supportEmail: "support@gerdalo.com",
-  phone: "+380 44 123 45 67",
+  phone: "021 8878323",
   whatsapp: "+380441234567",
   telegram: "@gerdalo",
   instagram: "@gerdalo",
   bale: "@gerdalo",
-  address: "Kyiv, Ukraine",
-  addressCity: "Kyiv, Ukraine",
+  address: "Tehran, beginning of Shariati St, No. 362, Amir Building",
+  addressCity: "Tehran, Iran",
   emailHref: "mailto:hello@gerdalo.com",
   supportEmailHref: "mailto:support@gerdalo.com",
-  phoneHref: "tel:+380441234567",
+  phoneHref: "tel:0218878323",
   /** Placeholder social links — replace with real accounts when ready. */
   whatsappHref: "https://wa.me/380441234567",
   telegramHref: "https://t.me/gerdalo",
@@ -29,3 +29,5 @@ export const CONTACT_SOCIAL_LINKS = [
   { id: "instagram", href: CONTACT_INFO.instagramHref, labelKey: "instagram" },
   { id: "bale", href: CONTACT_INFO.baleHref, labelKey: "bale" },
 ] as const;
+
+export const CONTACT_MAP_CENTER = "35.70346,51.4313";

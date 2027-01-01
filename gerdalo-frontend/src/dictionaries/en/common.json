@@ -2478,8 +2478,9 @@
       "sendAgain": "Send another message",
       "locationTitle": "Find Gerdalo",
       "locationSubtitle": "We're always happy to hear from you.",
-      "addressCity": "Tehran, Iran",
-      "mapLabel": "Tehran, Iran",
+      "addressCity": "Amir Building, No. 362, beginning of Shariati St, Tehran",
+      "mapLabel": "Shariati Street area, Tehran",
+      "openNeshan": "View on Neshan",
       "validation": {
         "required": "{field} is required",
         "email": "Please enter a valid email address",
