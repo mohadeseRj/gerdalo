@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useTranslations } from "next-intl";
 
@@ -9,40 +9,18 @@ interface SiteLogoProps {
 
 export default function SiteLogo({ imageHeight = 36 }: SiteLogoProps) {
   const t = useTranslations("common.app");
-  const brand = t("logoAlt");
-  const fontSize = Math.round(imageHeight * 0.72);
-  const mark = Math.max(8, Math.round(imageHeight * 0.28));
 
   return (
     <span
-      aria-label={brand}
+      role="img"
+      aria-label={t("logoAlt")}
       style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: Math.round(imageHeight * 0.22),
+        display: "inline-block",
         height: imageHeight,
-        direction: "ltr",
-        fontFamily: "var(--fontFamily)",
-        fontSize,
-        fontWeight: 800,
-        letterSpacing: 0,
-        color: "var(--ink-900)",
-        whiteSpace: "nowrap",
-        userSelect: "none",
-        lineHeight: 1,
-      }}>
-      {brand}
-      <span
-        aria-hidden
-        style={{
-          width: mark,
-          height: mark,
-          background: "var(--yellow-500)",
-          borderRadius: 2,
-          transform: "rotate(45deg)",
-          flexShrink: 0,
-        }}
-      />
-    </span>
+        aspectRatio: "475.01 / 284.01",
+        backgroundColor: "var(--yellow-500)",
+        mask: "url(/images/gerdalo-mark.svg) center / contain no-repeat",
+      }}
+    />
   );
 }
