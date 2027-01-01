@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Box, Button, IconButton, Stack, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import { useTranslations } from "next-intl";
 import Section from "@/components/website/ds/Section";
-import { Link } from "@/i18n/routing";
-import { categoryProductsPath } from "@/lib/products-hub";
+import { HubCategoryCard } from "@/components/website/products/ProductsHubCards";
 import type { Category } from "@/services/productService";
 import { useReducedMotion } from "../useReducedMotion";
 
@@ -61,14 +60,12 @@ export default function CategorySection({ categories }: { categories: Category[]
         )}
       </Stack>
       <Box component="ul" id="home-categories" aria-labelledby="home-categories-heading" ref={viewport}
-        sx={{ display: "flex", m: 0, py: 1, px: 0.5, gap: 1.5, listStyle: "none", overflowX: "auto",
-          scrollSnapType: "inline proximity", scrollPaddingInline: theme => theme.spacing(0.5) }}>
+        sx={{ display: "flex", m: 0, py: 2, px: 1, gap: 1.5, listStyle: "none", overflowX: "auto",
+          scrollSnapType: "inline proximity", scrollPaddingInline: theme => theme.spacing(1) }}>
         {categories.map(category => (
-          <Box component="li" key={category.id} sx={{ flexShrink: 0, scrollSnapAlign: "start" }}>
-            <Button component={Link} href={categoryProductsPath(category.slug)}
-              prefetch={false} variant="outlined" sx={{ minHeight: 44, px: 2.5, borderColor: "var(--line)", color: "var(--ink-900)", bgcolor: "var(--paper-100)" }}>
-              {category.name}
-            </Button>
+          <Box component="li" key={category.id} sx={{ flexShrink: 0, minWidth: 0, scrollSnapAlign: "start",
+            flexBasis: { xs: "calc((100% - 12px) / 2)", sm: "calc((100% - 36px) / 4)", md: "calc((100% - 60px) / 6)" } }}>
+            <HubCategoryCard category={category} />
           </Box>
         ))}
       </Box>
