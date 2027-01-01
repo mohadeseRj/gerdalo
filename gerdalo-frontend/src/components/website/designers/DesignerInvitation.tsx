@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import styles from "./Directory.module.css";
 import Section from "@/components/website/ds/Section";
 import { Link } from "@/i18n/routing";
-import { buildSignInUrl } from "@/lib/redirects";
 import { useAuth } from "@/contexts/AuthContext";
 import { mediaUrl, type HomeContent } from "@/lib/site-content";
 
@@ -18,9 +17,8 @@ export default function DesignerInvitation({ content, hideForDesigner = false, d
   const t = useTranslations("common.website.home.invitation");
   const listing = useTranslations("common.designerDirectory");
   const { user, loading } = useAuth();
-  const form = "/studio/become-designer/";
   if (hideForDesigner && user?.can_sell) return null;
-  const href = user?.can_sell ? "/studio/" : user ? form : buildSignInUrl(form);
+  const href = user?.can_sell ? "/studio/" : "/designer-guide/";
   if (directory) {
     return (
       <Stack className={styles.invitation}>
