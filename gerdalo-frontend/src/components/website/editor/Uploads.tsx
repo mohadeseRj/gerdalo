@@ -7,6 +7,7 @@ import { decode } from './decode';
 import { fileUrl, type Project } from './projects';
 
 export function useUploads(work: Workspace, catalog: Catalog, online: boolean, add: (items: Layer[]) => void, initial: Layer[] = [], projects: Project[] = []) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.editor');
   const [images, setImages] = useState<(Layer & { aspect: number })[]>(() => initial.map(l => ({ ...l, aspect: l.pixelWidth ? l.pixelWidth / l.pixelHeight! : l.width / l.height })));
   const [busy, setBusy] = useState(false);
@@ -59,7 +60,7 @@ export function useUploads(work: Workspace, catalog: Catalog, online: boolean, a
   const panel = <Stack gap={2}>
     {input(false)}
     <Box sx={{ display: { xs: 'block', md: 'none' } }}>{input(true)}</Box>
-    <Typography variant="caption">{catalog.formats.join(' / ').toUpperCase()} · {catalog.maxKb / 1024} MB · 300 PPI
+    <Typography variant="caption">{catalog.formats.join(' / ').toUpperCase()} · {catalog.maxKb / 1024} {interfaceText("uploadResolution")}
       {!!work.area.pixel_width && ' · ' + work.area.pixel_width + ' × ' + work.area.pixel_height + ' px'}</Typography>
     {busy && <Typography>{t('busy')}</Typography>}
     {failure && <Alert severity="error">{failure.file.name} · {t(failure.key)}

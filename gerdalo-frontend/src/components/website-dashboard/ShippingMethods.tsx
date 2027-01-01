@@ -9,9 +9,11 @@ import { Link } from "@/i18n/routing";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { normalizeNumber } from "@/lib/marketplace-format";
 import { PageUrls } from "@/lib/pages";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const endpoint = "/v1/admin/shipping-methods";
-const weekdays = [[6, "شنبه"], [7, "یکشنبه"], [1, "دوشنبه"], [2, "سه‌شنبه"], [3, "چهارشنبه"], [4, "پنجشنبه"], [5, "جمعه"]] as const;
+const weekdays = [[6, panelMessages.shippingMethods.weekdays], [7, panelMessages.shippingMethods.weekdays2], [1, panelMessages.shippingMethods.weekdays3], [2, panelMessages.shippingMethods.weekdays4], [3, panelMessages.shippingMethods.weekdays5], [4, panelMessages.shippingMethods.weekdays6], [5, panelMessages.shippingMethods.weekdays7]] as const;
 const number = new Intl.NumberFormat("fa-IR");
 
 type Slot = { from: string; to: string; capacity: number | string };
@@ -29,6 +31,7 @@ const empty: Method = {
 };
 
 export default function ShippingMethods() {
+  const panelText = useTranslations("panel.shippingMethods");
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
@@ -72,13 +75,13 @@ export default function ShippingMethods() {
         body: JSON.stringify({ ...draft, free_from: draft.free_from === "" ? null : draft.free_from }),
       });
       setDraft(undefined);
-      setMessage("روش ارسال ذخیره شد.");
+      setMessage(panelText("shippingMethods"));
       setRetry(value => value + 1);
     } catch (error) {
       if (error instanceof ApiError) setErrors(error.errors ?? {});
-      setMessage(error instanceof ApiError && error.status === 0 ? "اتصال اینترنت قطع شده است." :
-        error instanceof ApiError && error.status === 409 ? "این روش تغییر کرده است. صفحه را دوباره بارگذاری کنید." :
-        "ذخیره انجام نشد. مقدارها را بررسی کنید.");
+      setMessage(error instanceof ApiError && error.status === 0 ? panelText("offline") :
+        error instanceof ApiError && error.status === 409 ? panelText("shippingMethods2") :
+        panelText("shippingMethods3"));
     } finally {
       setBusy(false);
     }
@@ -93,97 +96,97 @@ export default function ShippingMethods() {
   return <Stack spacing={3}>
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>زمان آماده‌سازی در هر دسته و تعطیلات در <Link href={PageUrls.WebsiteDashboard.Settings}>تنظیمات</Link> ثبت می‌شوند.</Typography>
-        {!data.methods.length ? <Alert severity="info">هنوز روش ارسالی ثبت نشده است. تا ثبت نشود، خریدار نمی‌تواند ادامه دهد.</Alert>
-          : <PanelTable label="روش‌های ارسال" columns={["نام", "نوع", "شهرها", "هزینه (تومان)", "وضعیت", ""]}>
+        <Typography>{panelText("typography")} <Link href={PageUrls.WebsiteDashboard.Settings}>{panelText("link")}</Link> {panelText("typography2")}</Typography>
+        {!data.methods.length ? <Alert severity="info">{panelText("alert")}</Alert>
+          : <PanelTable label={panelText("label")} columns={[panelText("name"), panelText("columns"), panelText("columns2"), panelText("columns3"), panelText("status"), ""]}>
             {data.methods.map(method => <TableRow key={method.id}>
               <TableCell>{method.name_fa}</TableCell>
-              <TableCell>{method.kind === "courier" ? "پیک" : "پست"}</TableCell>
-              <TableCell>{method.cities === null ? "همه شهرها" : number.format(method.cities.length)}</TableCell>
+              <TableCell>{method.kind === "courier" ? panelText("tableCell") : panelText("tableCell2")}</TableCell>
+              <TableCell>{method.cities === null ? panelText("tableCell3") : number.format(method.cities.length)}</TableCell>
               <TableCell>{number.format(Number(method.cost))}</TableCell>
-              <TableCell>{method.is_active ? "فعال" : "غیرفعال"}</TableCell>
-              <TableCell><Button onClick={() => open(method)}>{data.editable ? "ویرایش" : "دیدن"}</Button></TableCell>
+              <TableCell>{method.is_active ? panelText("tableCell4") : panelText("tableCell5")}</TableCell>
+              <TableCell><Button onClick={() => open(method)}>{data.editable ? panelText("edit") : panelText("button")}</Button></TableCell>
             </TableRow>)}
           </PanelTable>}
-        {data.editable && <Button variant="contained" onClick={() => open(empty)} sx={{ alignSelf: "flex-start" }}>افزودن روش</Button>}
+        {data.editable && <Button variant="contained" onClick={() => open(empty)} sx={{ alignSelf: "flex-start" }}>{panelText("button2")}</Button>}
       </Stack>
     </PanelFormCard>
 
-    {message && <Alert severity={message === "روش ارسال ذخیره شد." ? "success" : "error"}>{message}</Alert>}
+    {message && <Alert severity={message === panelText("shippingMethods") ? "success" : "error"}>{message}</Alert>}
 
     {draft && <PanelForm onSubmit={save} busy={busy}>
       <PanelFormCard>
         <Stack spacing={2}>
-          <Typography variant="h6">{draft.id ? "ویرایش روش ارسال" : "روش ارسال تازه"}</Typography>
+          <Typography variant="h6">{draft.id ? panelText("typography3") : panelText("typography4")}</Typography>
           <Stack sx={columns}>
-            <TextField select label="نوع" disabled={disabled || !!draft.id} value={draft.kind}
+            <TextField select label={panelText("columns")} disabled={disabled || !!draft.id} value={draft.kind}
               onChange={event => change({ kind: event.target.value as Method["kind"] })}>
-              <MenuItem value="post">پست</MenuItem>
-              <MenuItem value="courier">پیک</MenuItem>
+              <MenuItem value="post">{panelText("tableCell2")}</MenuItem>
+              <MenuItem value="courier">{panelText("tableCell")}</MenuItem>
             </TextField>
-            {input("name_fa", "نام فارسی")}
-            {input("name_en", "نام انگلیسی")}
-            {input("cost", "هزینه (تومان)", true)}
-            {input("free_from", "حد ارسال رایگان (تومان)", true, "خالی یعنی ارسال رایگان ندارد.")}
-            {input("days_min", draft.kind === "courier" ? "فاصله تحویل پس از آماده‌سازی (روز کاری)" : "کمترین زمان ارسال (روز کاری)", true)}
-            {draft.kind === "post" && input("days_max", "بیشترین زمان ارسال (روز کاری)", true)}
+            {input("name_fa", panelText("stack"))}
+            {input("name_en", panelText("stack2"))}
+            {input("cost", panelText("columns3"), true)}
+            {input("free_from", panelText("stack3"), true, panelText("stack4"))}
+            {input("days_min", draft.kind === "courier" ? panelText("stack5") : panelText("stack6"), true)}
+            {draft.kind === "post" && input("days_max", panelText("stack7"), true)}
           </Stack>
-          <FormControlLabel label="فعال" control={<Checkbox checked={draft.is_active} disabled={disabled}
+          <FormControlLabel label={panelText("tableCell4")} control={<Checkbox checked={draft.is_active} disabled={disabled}
             onChange={(_, checked) => change({ is_active: checked })} />} />
         </Stack>
       </PanelFormCard>
 
       <PanelFormCard>
         <Stack spacing={2}>
-          <Typography variant="h6">شهرها</Typography>
-          <FormControlLabel label="همه شهرها" control={<Checkbox checked={draft.cities === null} disabled={disabled}
+          <Typography variant="h6">{panelText("columns2")}</Typography>
+          <FormControlLabel label={panelText("tableCell3")} control={<Checkbox checked={draft.cities === null} disabled={disabled}
             onChange={(_, checked) => change({ cities: checked ? null : [] })} />} />
           {draft.cities !== null && <>
             <Autocomplete options={data.locations} value={null} disabled={disabled} blurOnSelect getOptionLabel={province => province.name}
               onChange={(_, province) => { if (province) change({ cities: [...new Set([...draft.cities!, ...province.cities.map(city => city.id)])] }); }}
-              renderInput={params => <TextField {...params} label="افزودن همه شهرهای یک استان" />} />
+              renderInput={params => <TextField {...params} label={panelText("label2")} />} />
             <Autocomplete multiple disableCloseOnSelect limitTags={20} disabled={disabled} options={cities}
               value={cities.filter(city => draft.cities!.includes(city.id))} groupBy={city => city.province}
               getOptionLabel={city => city.name} getOptionKey={city => city.id} isOptionEqualToValue={(a, b) => a.id === b.id}
               onChange={(_, selected) => change({ cities: selected.map(city => city.id) })}
-              renderInput={params => <TextField {...params} label="شهرها" error={!!errors.cities} helperText={errors.cities?.[0]} />} />
+              renderInput={params => <TextField {...params} label={panelText("columns2")} error={!!errors.cities} helperText={errors.cities?.[0]} />} />
           </>}
         </Stack>
       </PanelFormCard>
 
       {draft.kind === "courier" && <PanelFormCard>
         <Stack spacing={2}>
-          <Typography variant="h6">روزهای پیک</Typography>
+          <Typography variant="h6">{panelText("typography5")}</Typography>
           <FormGroup row>
             {weekdays.map(([value, label]) => <FormControlLabel key={value} label={label}
               control={<Checkbox checked={draft.weekdays.includes(value)} disabled={disabled}
                 onChange={(_, checked) => change({ weekdays: checked ? [...draft.weekdays, value] : draft.weekdays.filter(item => item !== value) })} />} />)}
           </FormGroup>
-          {errors.weekdays && <Alert severity="error">دست‌کم یک روز انتخاب کنید.</Alert>}
-          <Typography variant="h6">بازه‌ها و ظرفیت</Typography>
+          {errors.weekdays && <Alert severity="error">{panelText("alert2")}</Alert>}
+          <Typography variant="h6">{panelText("typography6")}</Typography>
           {draft.slots.map((slot, index) => {
             const set = (values: Partial<Slot>) => change({ slots: draft.slots.map((item, i) => i === index ? { ...item, ...values } : item) });
             const problem = (key: string) => errors[`slots.${index}.${key}`];
             return <Stack key={index} direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-              <TextField type="time" label="از" value={slot.from} disabled={disabled} error={!!problem("from")}
+              <TextField type="time" label={panelText("label3")} value={slot.from} disabled={disabled} error={!!problem("from")}
                 onChange={event => set({ from: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField type="time" label="تا" value={slot.to} disabled={disabled} error={!!problem("to")}
+              <TextField type="time" label={panelText("label4")} value={slot.to} disabled={disabled} error={!!problem("to")}
                 onChange={event => set({ to: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField label="ظرفیت" value={slot.capacity} disabled={disabled} error={!!problem("capacity")}
+              <TextField label={panelText("label5")} value={slot.capacity} disabled={disabled} error={!!problem("capacity")}
                 onChange={event => set({ capacity: normalizeNumber(event.target.value) })} />
               <Button color="error" disabled={disabled || draft.slots.length === 1}
-                onClick={() => change({ slots: draft.slots.filter((_, i) => i !== index) })}>حذف بازه</Button>
+                onClick={() => change({ slots: draft.slots.filter((_, i) => i !== index) })}>{panelText("button3")}</Button>
             </Stack>;
           })}
           {errors.slots && <Alert severity="error">{errors.slots[0]}</Alert>}
           <Button disabled={disabled || draft.slots.length === 12} sx={{ alignSelf: "flex-start" }}
-            onClick={() => change({ slots: [...draft.slots, { from: "", to: "", capacity: 5 }] })}>افزودن بازه</Button>
+            onClick={() => change({ slots: [...draft.slots, { from: "", to: "", capacity: 5 }] })}>{panelText("button4")}</Button>
         </Stack>
       </PanelFormCard>}
 
       <Stack direction="row" spacing={1}>
-        {data.editable && <Button type="submit" variant="contained" disabled={busy}>ذخیره روش</Button>}
-        <Button disabled={busy} onClick={() => setDraft(undefined)}>انصراف</Button>
+        {data.editable && <Button type="submit" variant="contained" disabled={busy}>{panelText("button5")}</Button>}
+        <Button disabled={busy} onClick={() => setDraft(undefined)}>{panelText("cancel")}</Button>
       </Stack>
     </PanelForm>}
   </Stack>;

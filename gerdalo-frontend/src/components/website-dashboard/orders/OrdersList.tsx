@@ -14,6 +14,8 @@ import { Link } from "@/i18n/routing";
 import apiClient from "@/lib/api-client";
 import { PageUrls } from "@/lib/pages";
 import { date, endpoint, failure, number, plain, statuses } from "./shared";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 type Row = {
   id: number; status: string; total: number; buyer: string; created_at: string;
@@ -29,12 +31,13 @@ type Data = {
 const EMPTY = { status: "", type: "", from: "", to: "", number: "", urgent: false, late: false, slot: false, follow_up: false };
 
 const BULK = [
-  { action: "start", from: "paid", label: "شروع بررسی", approve: false },
-  { action: "approve", from: "processing", label: "تایید برای چاپ", approve: true },
-  { action: "deliver", from: "shipped", label: "ثبت تحویل", approve: false },
+  { action: "start", from: "paid", label: panelMessages.ordersList.label, approve: false },
+  { action: "approve", from: "processing", label: panelMessages.ordersList.label2, approve: true },
+  { action: "deliver", from: "shipped", label: panelMessages.ordersList.label3, approve: false },
 ];
 
 export default function OrdersList() {
+  const panelText = useTranslations("panel.ordersList");
   // The dashboard opens the list already filtered.
   const asked = useSearchParams();
   const [filters, setFilters] = useState(() => ({
@@ -79,8 +82,8 @@ export default function OrdersList() {
       const answer = await apiClient<{ results: { id: number; ok: boolean; message: string | null }[] }>(endpoint + path,
         { method: "POST", requiresAuth: true, body: JSON.stringify(body) });
       const failed = answer.results.filter(result => !result.ok);
-      setMessage({ ok: !failed.length, text: `${number.format(answer.results.length - failed.length)} سفارش ثبت شد.`
-        + failed.map(result => ` سفارش ${plain.format(result.id)}: ${result.message}.`).join("") });
+      setMessage({ ok: !failed.length, text: panelText("text", { length: number.format(answer.results.length - failed.length) })
+        + failed.map(result => panelText("text2", { id: plain.format(result.id), message2: result.message ?? "" })).join("") });
       setSelected([]);
       setCodes(undefined);
     } catch (error) {
@@ -97,56 +100,57 @@ export default function OrdersList() {
 
   return <Stack spacing={3}>
     <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
-      {data.can.create && <Button component={Link} href={PageUrls.WebsiteDashboard.OrderNew} variant="contained">ثبت دستی</Button>}
-      <Button component={Link} href={PageUrls.WebsiteDashboard.Printers} variant="outlined">چاپخانه‌ها</Button>
+      {data.can.create && <Button component={Link} href={PageUrls.WebsiteDashboard.OrderNew} variant="contained">{panelText("button")}</Button>}
+      <Button component={Link} href={PageUrls.WebsiteDashboard.Printers} variant="outlined">{panelText("button2")}</Button>
     </Stack>
-    {data.attention.slot > 0 && <Alert severity="warning" action={<Button onClick={() => filter({ ...EMPTY, slot: true })}>دیدن</Button>}>
-      بازه پیک {number.format(data.attention.slot)} سفارش پر شده است. برای زمان تازه با مشتری هماهنگ کنید.
+    {data.attention.slot > 0 && <Alert severity="warning" action={<Button onClick={() => filter({ ...EMPTY, slot: true })}>{panelText("action")}</Button>}>
+
+     {panelText("alert")} {number.format(data.attention.slot)} {panelText("alert2")}
     </Alert>}
-    {data.attention.follow_up > 0 && <Alert severity="info" action={<Button onClick={() => filter({ ...EMPTY, follow_up: true })}>دیدن</Button>}>
-      {number.format(data.attention.follow_up)} بسته پیگیری تحویل می‌خواهد.
+    {data.attention.follow_up > 0 && <Alert severity="info" action={<Button onClick={() => filter({ ...EMPTY, follow_up: true })}>{panelText("action")}</Button>}>
+      {number.format(data.attention.follow_up)} {panelText("alert3")}
     </Alert>}
-    {data.attention.review > 0 && <Alert severity="info" action={<Button onClick={() => filter({ ...EMPTY, status: "paid" })}>دیدن</Button>}>
-      {number.format(data.attention.review)} سفارش منتظر بررسی
+    {data.attention.review > 0 && <Alert severity="info" action={<Button onClick={() => filter({ ...EMPTY, status: "paid" })}>{panelText("action")}</Button>}>
+      {number.format(data.attention.review)} {panelText("alert4")}
     </Alert>}
     <PanelFormCard>
       <Stack spacing={2}>
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(5, 1fr)" } }}>
-          <TextField select label="وضعیت" value={filters.status} onChange={event => filter({ status: event.target.value })} size="small">
-            <MenuItem value="">همه</MenuItem>
+          <TextField select label={panelText("status")} value={filters.status} onChange={event => filter({ status: event.target.value })} size="small">
+            <MenuItem value="">{panelText("all")}</MenuItem>
             {Object.entries(statuses).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
-          <TextField select label="نوع سفارش" value={filters.type} onChange={event => filter({ type: event.target.value })} size="small">
-            <MenuItem value="">همه</MenuItem>
-            <MenuItem value="ready">محصول آماده</MenuItem>
-            <MenuItem value="custom">طرح شخصی</MenuItem>
-            <MenuItem value="plain">بدون چاپ</MenuItem>
-            <MenuItem value="pack">طراحی اختصاصی</MenuItem>
+          <TextField select label={panelText("label4")} value={filters.type} onChange={event => filter({ type: event.target.value })} size="small">
+            <MenuItem value="">{panelText("all")}</MenuItem>
+            <MenuItem value="ready">{panelText("menuItem")}</MenuItem>
+            <MenuItem value="custom">{panelText("menuItem2")}</MenuItem>
+            <MenuItem value="plain">{panelText("menuItem3")}</MenuItem>
+            <MenuItem value="pack">{panelText("menuItem4")}</MenuItem>
           </TextField>
-          <TextField type="date" label="از تاریخ (میلادی)" value={filters.from} onChange={event => filter({ from: event.target.value })}
+          <TextField type="date" label={panelText("label5")} value={filters.from} onChange={event => filter({ from: event.target.value })}
             size="small" slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField type="date" label="تا تاریخ (میلادی)" value={filters.to} onChange={event => filter({ to: event.target.value })}
+          <TextField type="date" label={panelText("label6")} value={filters.to} onChange={event => filter({ to: event.target.value })}
             size="small" slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField label="شماره سفارش" value={filters.number} size="small" inputMode="numeric"
+          <TextField label={panelText("label7")} value={filters.number} size="small" inputMode="numeric"
             onChange={event => filter({ number: event.target.value.replace(/[^0-9]/g, "") })} />
         </Box>
         <Stack direction="row" flexWrap="wrap" useFlexGap gap={1} alignItems="center">
-          {flag("urgent", "فوری")}{flag("late", "دیرشده")}{flag("slot", "بازه پیک پر شده")}{flag("follow_up", "پیگیری تحویل")}
-          <Button onClick={() => filter(EMPTY)}>پاک‌کردن فیلترها</Button>
+          {flag("urgent", panelText("stack"))}{flag("late", panelText("stack2"))}{flag("slot", panelText("stack3"))}{flag("follow_up", panelText("stack4"))}
+          <Button onClick={() => filter(EMPTY)}>{panelText("button3")}</Button>
         </Stack>
         {message && <Alert severity={message.ok ? "success" : "warning"}>{message.text}</Alert>}
         {data.can.update && selected.length > 0 && <Stack direction="row" flexWrap="wrap" useFlexGap gap={1} alignItems="center">
-          <Typography variant="body2">{number.format(selected.length)} سفارش انتخاب شده</Typography>
+          <Typography variant="body2">{number.format(selected.length)} {panelText("typography")}</Typography>
           {BULK.filter(item => (!item.approve || data.can.approve) && chosen.some(row => row.status === item.from)).map(item =>
             <Button key={item.action} variant="outlined" disabled={busy} onClick={() => setBulk(item)}>{item.label}</Button>)}
           {sending.length > 0 && <Button variant="outlined" disabled={busy}
-            onClick={() => setCodes(Object.fromEntries(sending.map(row => [row.id, ""])))}>ثبت گروهی کد رهگیری</Button>}
+            onClick={() => setCodes(Object.fromEntries(sending.map(row => [row.id, ""])))}>{panelText("button4")}</Button>}
         </Stack>}
-        {!data.data.length ? <Alert severity="info">سفارشی در این فهرست نیست.</Alert>
-          : <PanelTable label="سفارش‌ها" columns={["", "شماره", "تاریخ", "خریدار", "کالاها", "مبلغ (تومان)", "وضعیت", "چاپخانه"]}>
+        {!data.data.length ? <Alert severity="info">{panelText("alert5")}</Alert>
+          : <PanelTable label={panelText("label8")} columns={["", panelText("number"), panelText("date"), panelText("columns"), panelText("columns2"), panelText("columns3"), panelText("status"), panelText("columns4")]}>
             {data.data.map(row => <TableRow key={row.id}>
               <TableCell padding="checkbox">
-                {data.can.update && <Checkbox checked={selected.includes(row.id)} slotProps={{ input: { "aria-label": `انتخاب سفارش ${row.id}` } }}
+                {data.can.update && <Checkbox checked={selected.includes(row.id)} slotProps={{ input: { "aria-label": panelText("arialabel", { id: row.id }) } }}
                   onChange={(_, checked) => setSelected(checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />}
               </TableCell>
               <TableCell><Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${row.id}/`}>{plain.format(row.id)}</Button></TableCell>
@@ -164,12 +168,12 @@ export default function OrdersList() {
               <TableCell>
                 <Stack spacing={0.5} alignItems="flex-start">
                   <Typography variant="body2">{statuses[row.status] ?? row.status}</Typography>
-                  {row.design_stage && <Chip size="small" variant="outlined" label={({ contact: "منتظر اطلاعات تماس", review: "بررسی طرح", approved: "طرح تاییدشده" } as Record<string, string>)[row.design_stage] ?? "هماهنگی و طراحی"} />}
-                  {row.urgent && <Chip size="small" color="error" label="فوری" />}
-                  {row.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
-                  {row.late && <Chip size="small" color="error" variant="outlined" label="دیرشده" />}
-                  {row.slot_full && <Chip size="small" color="warning" label="بازه پیک پر شده" />}
-                  {row.follow_up && <Chip size="small" color="info" label="پیگیری تحویل" />}
+                  {row.design_stage && <Chip size="small" variant="outlined" label={({ contact: panelText("contact"), review: panelText("review"), approved: panelText("approved") } as Record<string, string>)[row.design_stage] ?? panelText("label9")} />}
+                  {row.urgent && <Chip size="small" color="error" label={panelText("stack")} />}
+                  {row.manual && <Chip size="small" variant="outlined" label={panelText("button")} />}
+                  {row.late && <Chip size="small" color="error" variant="outlined" label={panelText("stack2")} />}
+                  {row.slot_full && <Chip size="small" color="warning" label={panelText("stack3")} />}
+                  {row.follow_up && <Chip size="small" color="info" label={panelText("stack4")} />}
                 </Stack>
               </TableCell>
               <TableCell>{row.printer ?? "—"}</TableCell>
@@ -179,25 +183,26 @@ export default function OrdersList() {
       </Stack>
     </PanelFormCard>
 
-    <PanelConfirmDialog open={!!bulk} title={bulk?.label ?? ""} busy={busy} cancel="انصراف" confirm={bulk?.label ?? ""}
-      description={`«${bulk?.label}» برای ${number.format(chosen.filter(row => row.status === bulk?.from).length)} سفارشِ «${statuses[bulk?.from ?? ""]}» ثبت می‌شود و مشتری‌ها اعلان می‌گیرند.`}
+    <PanelConfirmDialog open={!!bulk} title={bulk?.label ?? ""} busy={busy} cancel={panelText("cancel")} confirm={bulk?.label ?? ""}
+      description={panelText("description", { label: bulk?.label ?? "", length2: number.format(chosen.filter(row => row.status === bulk?.from).length), from3: statuses[bulk?.from ?? ""] })}
       onCancel={() => setBulk(undefined)}
       onConfirm={() => void run("/bulk", { action: bulk!.action, orders: chosen.filter(row => row.status === bulk!.from).map(row => ({ id: row.id, from: row.status })) })} />
 
     <Dialog open={!!codes} onClose={() => { if (!busy) setCodes(undefined); }} fullWidth maxWidth="xs">
-      <DialogTitle>ثبت گروهی کد رهگیری</DialogTitle>
+      <DialogTitle>{panelText("button4")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2">سفارش‌های دارای کد «ارسال‌شده» می‌شوند و مشتری اعلان می‌گیرد.</Typography>
-          {sending.map(row => <TextField key={row.id} label={`سفارش ${plain.format(row.id)}`} value={codes?.[row.id] ?? ""}
+          <Typography variant="body2">{panelText("typography2")}</Typography>
+          {sending.map(row => <TextField key={row.id} label={panelText("label10", { id: plain.format(row.id) })} value={codes?.[row.id] ?? ""}
             onChange={event => setCodes({ ...codes, [row.id]: event.target.value })} />)}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button disabled={busy} onClick={() => setCodes(undefined)}>انصراف</Button>
+        <Button disabled={busy} onClick={() => setCodes(undefined)}>{panelText("cancel")}</Button>
         <Button variant="contained" disabled={busy || !Object.values(codes ?? {}).some(code => code.trim())}
           onClick={() => void run("/tracking", { rows: Object.entries(codes!).filter(([, code]) => code.trim()).map(([id, code]) => ({ id: Number(id), code: code.trim() })) })}>
-          ثبت ارسال
+
+         {panelText("button5")}
         </Button>
       </DialogActions>
     </Dialog>

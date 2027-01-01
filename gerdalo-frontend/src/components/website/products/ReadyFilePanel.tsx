@@ -39,6 +39,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
 export default function ReadyFilePanel({ open, onClose, item, variant, area: areaIndex, onArea, siteGuide }: {
   open: boolean; onClose: () => void; item: RawProductPage; variant: Variant; area: number; onArea: (index: number) => void; siteGuide?: string;
 }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.rawProduct');
   const editor = useTranslations('common.editor');
   const locale = useLocale();
@@ -150,8 +151,8 @@ export default function ReadyFilePanel({ open, onClose, item, variant, area: are
             <Surface area={area} layers={[{ ...art, src: file.src }]} src={photo(item as unknown as Model, variant, area)} small />
           </Box>
           <Typography variant="body2" id="ready-file-size">
-            {t('printSize')}: <bdi>{centimetres(art.width * area.width_mm, locale)} × {centimetres(art.height * area.height_mm, locale)} cm</bdi>
-            {ppi !== null && <> · <bdi>{Math.floor(ppi)} PPI</bdi></>}
+            {t('printSize')}: <bdi>{centimetres(art.width * area.width_mm, locale)} × {centimetres(art.height * area.height_mm, locale)} {interfaceText("centimetres")}</bdi>
+            {ppi !== null && <> · <bdi>{Math.floor(ppi)} {interfaceText("ppi")}</bdi></>}
           </Typography>
           <Slider value={percent} min={1} max={100} aria-labelledby="ready-file-size" onChange={(_, value) => setPercent(value as number)} />
         </>}

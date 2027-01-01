@@ -11,6 +11,7 @@ export function Preview({ design, catalog, outputs, correct, confirm, order }: {
   design: Design; catalog: Catalog; outputs?: Output[]; correct: (page: number, layer?: string) => void; confirm?: () => void;
   order?: { label: string; busy: boolean; run: () => void };
 }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.editor');
   const [view, setView] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -53,7 +54,7 @@ export function Preview({ design, catalog, outputs, correct, confirm, order }: {
     {warnings.map(w => <Alert key={w.key + w.id} severity={['outside', 'blocked'].includes(w.key) ? 'error' : 'warning'}
       action={<Button onClick={() => correct(w.page, w.id)}>{t('correct')}</Button>}>{t(w.key)}</Alert>)}
     {outputs && <Stack gap={1}>
-      {outputs.map(p => <Typography key={p.page}>{p.name} · {p.width_cm} × {p.height_cm} cm</Typography>)}
+      {outputs.map(p => <Typography key={p.page}>{p.name} · {p.width_cm} × {p.height_cm} {interfaceText("centimetres")}</Typography>)}
       <FormControlLabel control={<Checkbox checked={allowed} onChange={e => setAllowed(e.target.checked)} />} label={t('rights')} />
       {order && <Button variant="contained" loading={order.busy} disabled={!allowed || warnings.some(w => ['blocked', 'outside'].includes(w.key))} onClick={order.run}>{order.label}</Button>}
       {confirm && <Button variant={order ? 'outlined' : 'contained'} disabled={!allowed || warnings.some(w => ['blocked', 'outside'].includes(w.key))} onClick={confirm}>{t('confirm')}</Button>}

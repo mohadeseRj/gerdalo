@@ -9,6 +9,7 @@ import { designBlob } from "@/services/designerWorkflowService";
 type Area = { name: string; width_mm: number; height_mm: number; safe_margin_mm: number };
 
 export default function PrintTemplate({ model, area, index }: { model: number; area: Area; index: number }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations("studio");
   const fmt = useFormatter();
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,7 @@ export default function PrintTemplate({ model, area, index }: { model: number; a
   }
 
   return <Stack spacing={0.5} alignItems="start">
-    <Button loading={busy} onClick={download}>{t("printTemplate")} · {area.name} · PDF</Button>
+    <Button loading={busy} onClick={download}>{t("printTemplate")} · {area.name} {interfaceText("pdf")}</Button>
     <Typography variant="body2">
       {fmt.number(area.width_mm)} × {fmt.number(area.height_mm)} {t("millimeters")} · {t("safeMargin")} {fmt.number(area.safe_margin_mm)} {t("millimeters")}
     </Typography>

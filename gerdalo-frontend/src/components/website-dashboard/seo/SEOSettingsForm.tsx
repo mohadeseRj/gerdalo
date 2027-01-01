@@ -47,6 +47,7 @@ function buildExampleTitle(
 }
 
 export default function SEOSettingsForm() {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -279,7 +280,7 @@ export default function SEOSettingsForm() {
                   fullWidth
                   size="small"
                   variant="outlined"
-                  placeholder="| or - or ·"
+                  placeholder={interfaceText("titleSeparator")}
                   helperText={t("seo.settings.separatorHelper")}
                   sx={{
                     "& .MuiInputBase-root": { fontSize: "0.875rem" },
@@ -392,7 +393,7 @@ export default function SEOSettingsForm() {
               </Box>
 
               <TextField
-                label="robots.txt"
+                label={interfaceText("robotsFile")}
                 value={robotsTxt}
                 onChange={(e) => setRobotsTxt(e.target.value)}
                 fullWidth

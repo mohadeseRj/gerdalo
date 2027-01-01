@@ -16,6 +16,7 @@ import { adminPanelNavigation } from "./adminPanelNavigation";
 const MENU_BADGES_REFETCH_MS = 60_000;
 
 export default function WebsiteDashboardLayout({ children }: { children: ReactNode }) {
+  const panelText = useTranslations("panel.websiteDashboardLayout");
   const [menuBadges, setMenuBadges] = useState<MenuBadgesData | null>(null);
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
@@ -65,7 +66,7 @@ export default function WebsiteDashboardLayout({ children }: { children: ReactNo
   return (
     <PanelShell navigation={navigation} closeOnNavigate search={<PanelSearch permissions={user?.permissions} />}
       account={<PanelAccountMenu logout={{ href: "/authentication/logout/" }} />}>
-      {permitted ? <div key={search}>{children}</div> : <Alert severity="error">به این بخش دسترسی نداری</Alert>}
+      {permitted ? <div key={search}>{children}</div> : <Alert severity="error">{panelText("alert")}</Alert>}
     </PanelShell>
   );
 }

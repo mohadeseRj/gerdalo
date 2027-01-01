@@ -1,8 +1,9 @@
 import { Chip } from '@mui/material';
 import type { DesignStatus } from '@/services/catalogDesignService';
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 export const designStatusLabels: Record<DesignStatus, string> = {
-  draft: 'پیش‌نویس', pending_review: 'در انتظار تایید', approved: 'تاییدشده', rejected: 'ردشده', inactive: 'غیرفعال',
+  draft: panelMessages.catalogDesignStatus.draft, pending_review: panelMessages.catalogDesignStatus.pending_review, approved: panelMessages.catalogDesignStatus.approved, rejected: panelMessages.catalogDesignStatus.rejected, inactive: panelMessages.catalogDesignStatus.inactive,
 };
 const colors = { draft: 'default', pending_review: 'warning', approved: 'success', rejected: 'error', inactive: 'default' } as const;
 

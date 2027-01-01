@@ -1,4 +1,11 @@
 {
+  "workList": {
+    "pendingDesigns": "طرح‌های استودیو در انتظار بررسی",
+    "reviewQueue": "صف بررسی طرح‌های استودیو",
+    "topics": "سبک‌ها و موضوع‌ها",
+    "createBrandDesign": "ثبت طرح گردالو",
+    "percent": "٪"
+  },
   "waitingForYou": "منتظر تو",
   "firstDesign": "اولین طرحت را ثبت کن",
   "previousRange": "بازه قبل",

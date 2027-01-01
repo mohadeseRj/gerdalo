@@ -385,6 +385,7 @@ function UrlInputDialog({
   onConfirm,
   onUploadImage,
 }: UrlInputDialogProps) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations("common.shared.richText");
   const [value, setValue] = useState(initialValue);
   const [target, setTarget] = useState(initialTarget);
@@ -648,7 +649,7 @@ function UrlInputDialog({
               fullWidth
               size="small"
               label={t("fields.rel")}
-              placeholder="noopener noreferrer"
+              placeholder={interfaceText("linkRelation")}
               value={rel}
               onChange={(e) => setRel(e.target.value)}
               variant="outlined"

@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { Box, Typography } from '@mui/material';
 import { productImageUrl } from '@/lib/product-format';
 import type { RawArea } from '@/services/rawCatalogService';
+import { useTranslations } from "next-intl";
 
 type Frame = NonNullable<RawArea['frame']>;
 
@@ -11,10 +12,11 @@ export default function PrintFrame({ photo, frame, disabled, onChange }: {
   disabled: boolean;
   onChange: (frame: Frame) => void;
 }) {
+  const panelText = useTranslations("panel.printFrame");
   const start = useRef<{ x: number; y: number } | null>(null);
   const [preview, setPreview] = useState<Frame>();
   const current = preview ?? frame;
-  if (!photo) return <Typography>برای تعیین کادر، ابتدا تصویر اصلی را انتخاب کنید.</Typography>;
+  if (!photo) return <Typography>{panelText("typography")}</Typography>;
 
   function point(event: PointerEvent<HTMLElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -23,7 +25,7 @@ export default function PrintFrame({ photo, frame, disabled, onChange }: {
   }
 
   return <Box sx={{ maxWidth: 480 }}>
-    <Typography>کادر چاپ را روی عکس بکشید.</Typography>
+    <Typography>{panelText("typography2")}</Typography>
     <Box sx={{ position: 'relative', touchAction: 'none', cursor: 'crosshair' }}
       onPointerDown={event => {
         if (disabled) return;
@@ -43,7 +45,7 @@ export default function PrintFrame({ photo, frame, disabled, onChange }: {
       }}
       onPointerCancel={() => { start.current = null; setPreview(undefined); }}>
       <Box component="img" draggable={false} src={productImageUrl(photo, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api')}
-        alt="تصویر اصلی کالا" sx={{ width: '100%', display: 'block' }} />
+        alt={panelText("alt")} sx={{ width: '100%', display: 'block' }} />
       {current && <Box sx={{
         position: 'absolute', pointerEvents: 'none', border: '2px solid', borderColor: 'primary.main',
         left: current.x * 100 + '%', top: current.y * 100 + '%', width: current.width * 100 + '%', height: current.height * 100 + '%',

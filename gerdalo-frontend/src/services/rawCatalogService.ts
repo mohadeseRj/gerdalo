@@ -1,3 +1,4 @@
+import panelMessages from "@/dictionaries/fa/panel.json";
 import apiClient from '@/lib/api-client';
 import type { PriceRates } from './priceService';
 import type { Product } from './productService';
@@ -124,7 +125,7 @@ export const rawCatalogService = {
     const response = await fetch(base + endpoint + '/media/' + file.id + '/file', {
       headers: { Authorization: 'Bearer ' + authService.getToken() }, cache: 'no-store',
     });
-    if (!response.ok) throw new Error('دریافت فایل انجام نشد.');
+    if (!response.ok) throw new Error(panelMessages.catalogValidation.downloadFailed);
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = url;

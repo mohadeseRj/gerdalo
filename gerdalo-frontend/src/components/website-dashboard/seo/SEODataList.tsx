@@ -34,6 +34,7 @@ function slugToLabel(slug: string): string {
 }
 
 export default function SEODataList() {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const [loading, setLoading] = useState(true);
@@ -213,7 +214,7 @@ export default function SEODataList() {
                             {item.label}
                           </Typography>
                           {item.type === "pattern" && (
-                            <Chip label="{title}" size="small" sx={{ fontSize: "0.65rem", height: 20 }} />
+                            <Chip label={interfaceText("titleToken")} size="small" sx={{ fontSize: "0.65rem", height: 20 }} />
                           )}
                         </Box>
                       </TableCell>

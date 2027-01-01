@@ -11,16 +11,18 @@ import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { formatMarketplaceDate, normalizeDigits } from "@/lib/marketplace-format";
 import type { EarningRow, PayoutStatus } from "@/services/earningsService";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const endpoint = "/v1/admin/settlements";
 const number = new Intl.NumberFormat("fa-IR");
-const toman = (value: number) => `${number.format(value)} تومان`;
+const toman = (value: number) => panelMessages.settlements.toman.replace("{value}", () => String(number.format(value)));
 const when = (value: string) => formatMarketplaceDate(value, "fa-IR", true);
-const tabs = [["payouts", "درخواست‌ها"], ["bank-changes", "تغییر شبا"], ["holds", "توقف نظارتی"], ["designers", "طراحان و بدهی"]] as const;
+const tabs = [["payouts", panelMessages.settlements.tabs], ["bank-changes", panelMessages.settlements.tabs2], ["holds", panelMessages.settlements.tabs3], ["designers", panelMessages.settlements.tabs4]] as const;
 type TabKey = typeof tabs[number][0];
 
 const payoutStatuses: Record<PayoutStatus, string> = {
-  pending: "در انتظار بررسی", transferring: "در حال واریز", paid: "واریزشده", rejected: "ردشده", cancelled: "لغوشده",
+  pending: panelMessages.settlements.pendingReview, transferring: panelMessages.settlements.transferring, paid: panelMessages.settlements.paid, rejected: panelMessages.settlements.rejected, cancelled: panelMessages.settlements.cancelled,
 };
 
 type Payout = {
@@ -45,14 +47,15 @@ type Field = { key: string; label: string; type?: string; multiline?: boolean };
 type Action = { title: string; text: ReactNode; fields?: Field[]; path: string; body?: Record<string, unknown>; confirm: string };
 
 const failure = (error: unknown) => {
-  if (!(error instanceof ApiError)) return "انجام نشد. دوباره تلاش کنید.";
-  if (!error.status) return "اتصال اینترنت قطع شده است. دوباره تلاش کنید.";
-  if (error.status === 403) return "به این بخش دسترسی نداری";
-  if (error.status === 409) return "وضعیت تغییر کرده است. فهرست دوباره خوانده شد.";
-  return Object.values(error.errors ?? {})[0]?.[0] ?? "انجام نشد. مقدارها را بررسی کنید.";
+  if (!(error instanceof ApiError)) return panelMessages.settlements.failed;
+  if (!error.status) return panelMessages.settlements.failure;
+  if (error.status === 403) return panelMessages.settlements.failure2;
+  if (error.status === 409) return panelMessages.settlements.failure3;
+  return Object.values(error.errors ?? {})[0]?.[0] ?? panelMessages.settlements.failure4;
 };
 
 export default function Settlements() {
+  const panelText = useTranslations("panel.settlements");
   const asked = useSearchParams().get("tab");
   const [tab, setTab] = useState<TabKey>(() => tabs.find(([key]) => key === asked)?.[0] ?? "payouts");
   const [status, setStatus] = useState("open");
@@ -87,7 +90,7 @@ export default function Settlements() {
     setMessage(undefined);
     try {
       await apiClient(endpoint + path, { method: "POST", requiresAuth: true, ...(body ? { body: JSON.stringify(body) } : {}) });
-      setMessage({ ok: true, text: "انجام شد." });
+      setMessage({ ok: true, text: panelText("text") });
       setAction(undefined);
     } catch (error) {
       setMessage({ ok: false, text: failure(error) });
@@ -111,13 +114,13 @@ export default function Settlements() {
       {tabs.map(([key, label]) => <Tab key={key} value={key} label={label} />)}
     </Tabs>
     {message && !action && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
-    {tab === "payouts" && <TextField select size="small" label="وضعیت" value={status} sx={{ maxWidth: 260 }}
+    {tab === "payouts" && <TextField select size="small" label={panelText("status")} value={status} sx={{ maxWidth: 260 }}
       onChange={event => { setStatus(event.target.value); setPage(1); setData(undefined); }}>
-      <MenuItem value="open">درخواست‌های باز</MenuItem>
+      <MenuItem value="open">{panelText("menuItem")}</MenuItem>
       {(["paid", "rejected", "cancelled"] as const).map(key => <MenuItem key={key} value={key}>{payoutStatuses[key]}</MenuItem>)}
     </TextField>}
 
-    {tab === "designers" && <TextField size="small" label="جستجوی طراح" value={search} sx={{ maxWidth: 360 }}
+    {tab === "designers" && <TextField size="small" label={panelText("label")} value={search} sx={{ maxWidth: 360 }}
       onChange={event => { setSearch(event.target.value); setPage(1); }} />}
 
     {!body || error ? <PanelSectionState error={error} retry={() => setRetry(retry + 1)} /> : <>
@@ -140,30 +143,31 @@ export default function Settlements() {
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button disabled={busy} onClick={() => setAction(undefined)}>انصراف</Button>
+        <Button disabled={busy} onClick={() => setAction(undefined)}>{panelText("cancel")}</Button>
         <Button variant="contained" disabled={busy || action?.fields?.some(field => !values[field.key]?.trim())} onClick={submit}>{action?.confirm}</Button>
       </DialogActions>
     </Dialog>
   </Stack>;
 }
 
-const itemName = (item: EarningRow) => item.kind === "fee" ? `دستمزد کار ${number.format(item.job ?? 0)}` : item.name || "طرح";
+const itemName = (item: EarningRow) => item.kind === "fee" ? panelMessages.settlements.itemName.replace("{job}", () => String(number.format(item.job ?? 0))) : item.name || panelMessages.settlements.itemName2;
 
 function Payouts({ list, busy, run, open }: {
   list: Page<Payout>; busy: boolean; run: (path: string) => Promise<void>; open: (action: Action) => void;
 }) {
-  if (!list.data.length) return <Alert severity="info">درخواستی نیست.</Alert>;
+  const panelText = useTranslations("panel.settlements");
+  if (!list.data.length) return <Alert severity="info">{panelText("alert")}</Alert>;
   return <>{list.data.map(payout => {
     const sum = payout.items.reduce((total, item) => total + item.share - item.debt, 0);
     return <PanelFormCard key={payout.id}>
       <Stack spacing={1.5}>
         <Typography variant="h6">{payout.designer} · {toman(payout.amount)}</Typography>
         <Typography variant="body2">{payoutStatuses[payout.status]} · {when(payout.at)}</Typography>
-        <Typography>صاحب حساب: {payout.holder} · شبا: <bdi dir="ltr" style={{ overflowWrap: "anywhere" }}>{payout.iban}</bdi></Typography>
-        {payout.bank_change && <Alert severity="warning">این طراح درخواست تغییر حساب دارد. پیش از واریز آن را بررسی کنید.</Alert>}
-        {payout.date && <Typography>واریز {formatMarketplaceDate(payout.date, "fa-IR")} · پیگیری <bdi>{payout.tracking}</bdi></Typography>}
-        {payout.reason && <Typography>دلیل: {payout.reason}</Typography>}
-        {payout.items.length > 0 && <PanelTable label="ریز فروش‌ها" columns={["مورد", "سفارش", "تعداد", "نمایشی به خریدار", "خالص تسویه", "کسر بدهی"]}>
+        <Typography>{panelText("typography")} {payout.holder} {panelText("typography2")} <bdi dir="ltr" style={{ overflowWrap: "anywhere" }}>{payout.iban}</bdi></Typography>
+        {payout.bank_change && <Alert severity="warning">{panelText("alert2")}</Alert>}
+        {payout.date && <Typography>{panelText("typography3")} {formatMarketplaceDate(payout.date, "fa-IR")} {panelText("typography4")} <bdi>{payout.tracking}</bdi></Typography>}
+        {payout.reason && <Typography>{panelText("typography5")} {payout.reason}</Typography>}
+        {payout.items.length > 0 && <PanelTable label={panelText("label2")} columns={[panelText("columns"), panelText("columns2"), panelText("columns3"), panelText("columns4"), panelText("columns5"), panelText("columns6")]}>
           {payout.items.map(item => <TableRow key={item.id}>
             <TableCell>{itemName(item)}</TableCell><TableCell>{number.format(item.order)}</TableCell>
             <TableCell>{number.format(item.quantity)}</TableCell><TableCell>{item.shown === null ? "—" : toman(item.shown)}</TableCell>
@@ -171,17 +175,17 @@ function Payouts({ list, busy, run, open }: {
           </TableRow>)}
         </PanelTable>}
         {(payout.status === "pending" || payout.status === "transferring") && <>
-          {sum !== payout.amount && <Typography variant="body2">اصلاح‌ها و کسر برگشتی: <bdi dir="ltr">{number.format(payout.amount - sum)}</bdi> تومان</Typography>}
+          {sum !== payout.amount && <Typography variant="body2">{panelText("typography6")} <bdi dir="ltr">{number.format(payout.amount - sum)}</bdi> {panelText("toman2")}</Typography>}
           <Stack direction="row" gap={1} flexWrap="wrap">
-            {payout.status === "pending" && <Button variant="contained" disabled={busy} onClick={() => run(`/payouts/${payout.id}/start`)}>شروع واریز</Button>}
+            {payout.status === "pending" && <Button variant="contained" disabled={busy} onClick={() => run(`/payouts/${payout.id}/start`)}>{panelText("button")}</Button>}
             {payout.status === "transferring" && <Button variant="contained" disabled={busy} onClick={() => open({
-              title: "ثبت واریز", text: `${toman(payout.amount)} به ${payout.holder}`, confirm: "ثبت", path: `/payouts/${payout.id}/paid`,
-              fields: [{ key: "date", label: "تاریخ واریز", type: "date" }, { key: "tracking", label: "شماره پیگیری" }],
-            })}>ثبت واریز</Button>}
+              title: panelText("title"), text: panelText("text2", { amount: toman(payout.amount), holder2: payout.holder }), confirm: panelText("submit"), path: `/payouts/${payout.id}/paid`,
+              fields: [{ key: "date", label: panelText("label3"), type: "date" }, { key: "tracking", label: panelText("label4") }],
+            })}>{panelText("title")}</Button>}
             <Button color="error" disabled={busy} onClick={() => open({
-              title: "رد درخواست", text: `${toman(payout.amount)} به موجودی ${payout.designer} برمی‌گردد.`, confirm: "رد درخواست",
-              path: `/payouts/${payout.id}/reject`, fields: [{ key: "reason", label: "دلیل", multiline: true }],
-            })}>رد</Button>
+              title: panelText("title2"), text: panelText("text3", { amount: toman(payout.amount), designer2: payout.designer }), confirm: panelText("title2"),
+              path: `/payouts/${payout.id}/reject`, fields: [{ key: "reason", label: panelText("label5"), multiline: true }],
+            })}>{panelText("reject")}</Button>
           </Stack>
         </>}
       </Stack>
@@ -190,80 +194,84 @@ function Payouts({ list, busy, run, open }: {
 }
 
 function Changes({ list, open }: { list: Page<Change>; open: (action: Action) => void }) {
-  if (!list.data.length) return <Alert severity="info">تغییری منتظر تایید نیست.</Alert>;
+  const panelText = useTranslations("panel.settlements");
+  if (!list.data.length) return <Alert severity="info">{panelText("alert3")}</Alert>;
   const bank = (label: string, value: Bank | null) => <Stack sx={{ flex: 1, minWidth: 0 }}>
     <Typography fontWeight={700}>{label}</Typography>
     {value ? <>
       <Typography>{value.holder}</Typography>
       <Typography sx={{ overflowWrap: "anywhere" }}><bdi dir="ltr">{value.iban}</bdi></Typography>
       <Typography><bdi dir="ltr">{value.card}</bdi></Typography>
-    </> : <Typography>ثبت نشده</Typography>}
+    </> : <Typography>{panelText("bank")}</Typography>}
   </Stack>;
   return <>{list.data.map(change => <PanelFormCard key={change.id}>
     <Stack spacing={1.5}>
       <Typography variant="h6">{change.designer} · {when(change.at)}</Typography>
-      <Stack direction={{ xs: "column", sm: "row" }} gap={2}>{bank("اطلاعات قبلی", change.previous)}{bank("اطلاعات تازه", change.next)}</Stack>
+      <Stack direction={{ xs: "column", sm: "row" }} gap={2}>{bank(panelText("stack"), change.previous)}{bank(panelText("stack2"), change.next)}</Stack>
       <Stack direction="row" gap={1}>
-        <Button variant="contained" onClick={() => open({ title: "تایید حساب تازه", text: change.designer, confirm: "تایید", path: `/bank-changes/${change.id}/approve` })}>تایید</Button>
+        <Button variant="contained" onClick={() => open({ title: panelText("title3"), text: change.designer, confirm: panelText("approve"), path: `/bank-changes/${change.id}/approve` })}>{panelText("approve")}</Button>
         <Button color="error" onClick={() => open({
-          title: "رد تغییر حساب", text: change.designer, confirm: "رد", path: `/bank-changes/${change.id}/reject`,
-          fields: [{ key: "reason", label: "دلیل", multiline: true }],
-        })}>رد</Button>
+          title: panelText("title4"), text: change.designer, confirm: panelText("reject"), path: `/bank-changes/${change.id}/reject`,
+          fields: [{ key: "reason", label: panelText("label5"), multiline: true }],
+        })}>{panelText("reject")}</Button>
       </Stack>
     </Stack>
   </PanelFormCard>)}</>;
 }
 
 function Holds({ list, busy, run }: { list: { flagged: Flagged[]; works: HeldWork[] }; busy: boolean; run: (path: string) => Promise<void> }) {
-  if (!list.flagged.length && !list.works.length) return <Alert severity="info">سهمی نگه داشته نشده است.</Alert>;
-  const reasons: Record<string, string> = { share: "سهم طراح از فاکتور بیش از حد تعیین‌شده", bulk: "خرید حجیم با ضریب بالا" };
+  const panelText = useTranslations("panel.settlements");
+  if (!list.flagged.length && !list.works.length) return <Alert severity="info">{panelText("alert4")}</Alert>;
+  const reasons: Record<string, string> = { share: panelText("share"), bulk: panelText("bulk") };
   return <>
     {list.flagged.map(item => <PanelFormCard key={item.id}>
       <Stack spacing={1}>
-        <Typography variant="h6">{item.designer} · {itemName(item)} · سفارش {number.format(item.order)}</Typography>
-        <Typography>سهم {toman(item.share)} از فاکتور {toman(item.invoice)} · {number.format(item.quantity)} عدد</Typography>
+        <Typography variant="h6">{item.designer} · {itemName(item)} {panelText("typography7")} {number.format(item.order)}</Typography>
+        <Typography>{panelText("typography8")} {toman(item.share)} {panelText("typography9")} {toman(item.invoice)} · {number.format(item.quantity)} {panelText("typography10")}</Typography>
         <Typography>{item.reasons.map(reason => reasons[reason] ?? reason).join("، ")}</Typography>
-        <Typography variant="body2">{item.kept ? "نگه داشته شده تا تصمیم شما" : item.release_at
-          ? `خودکار آزاد می‌شود: ${when(item.release_at)}` : `${number.format(item.days)} روز پس از مهلت عادی`}</Typography>
+        <Typography variant="body2">{item.kept ? panelText("typography11") : item.release_at
+          ? panelText("typography12", { value: when(item.release_at) }) : panelText("typography13", { days: number.format(item.days) })}</Typography>
         <Stack direction="row" gap={1}>
-          <Button variant="contained" disabled={busy} onClick={() => run(`/holds/${item.id}/release`)}>آزاد کردن توقف</Button>
-          {!item.kept && <Button disabled={busy} onClick={() => run(`/holds/${item.id}/keep`)}>نگه داشتن</Button>}
+          <Button variant="contained" disabled={busy} onClick={() => run(`/holds/${item.id}/release`)}>{panelText("button2")}</Button>
+          {!item.kept && <Button disabled={busy} onClick={() => run(`/holds/${item.id}/keep`)}>{panelText("button3")}</Button>}
         </Stack>
       </Stack>
     </PanelFormCard>)}
     {list.works.map(work => <PanelFormCard key={work.id}>
       <Stack spacing={1} alignItems="flex-start">
-        <Typography variant="h6">گزارش حق مالکیت · {work.name} · {work.designer}</Typography>
+        <Typography variant="h6">{panelText("typography14")} {work.name} · {work.designer}</Typography>
         <Typography>{work.reason}</Typography>
-        <Typography>درآمد در انتظار: {toman(work.pending)}</Typography>
-        <Button variant="contained" disabled={busy} onClick={() => run(`/works/${work.id}/release-income`)}>آزاد کردن درآمد</Button>
+        <Typography>{panelText("typography15")} {toman(work.pending)}</Typography>
+        <Button variant="contained" disabled={busy} onClick={() => run(`/works/${work.id}/release-income`)}>{panelText("button4")}</Button>
       </Stack>
     </PanelFormCard>)}
   </>;
 }
 
 function Designers({ list, open }: { list: Page<Designer>; open: (action: Action) => void }) {
-  if (!list.data.length) return <Alert severity="info">طراحی نیست.</Alert>;
+  const panelText = useTranslations("panel.settlements");
+  if (!list.data.length) return <Alert severity="info">{panelText("alert5")}</Alert>;
   return <>{list.data.map(designer => <PanelFormCard key={designer.id}>
     <Stack spacing={1}>
-      <Typography variant="h6">{designer.name}{designer.status === "disabled" ? " · دسترسی متوقف" : ""}</Typography>
-      <Typography>در انتظار {toman(designer.balances.pending)} · قابل برداشت {toman(designer.balances.available)} · در حال تسویه {toman(designer.balances.settling)} · واریزشده {toman(designer.balances.paid)}</Typography>
-      {designer.balances.owed > 0 && <Typography>کسر از درآمد بعدی: {toman(designer.balances.owed)}</Typography>}
-      {designer.debt && <Typography>بدهی ثبت‌نام: اولیه {toman(designer.debt.initial)} · کسرشده {toman(designer.debt.deducted)} · مانده {toman(designer.debt.remaining)}</Typography>}
+      <Typography variant="h6">{designer.name}{designer.status === "disabled" ? panelText("typography16") : ""}</Typography>
+      <Typography>{panelText("typography17")} {toman(designer.balances.pending)} {panelText("typography18")} {toman(designer.balances.available)} {panelText("typography19")} {toman(designer.balances.settling)} {panelText("typography20")} {toman(designer.balances.paid)}</Typography>
+      {designer.balances.owed > 0 && <Typography>{panelText("typography21")} {toman(designer.balances.owed)}</Typography>}
+      {designer.debt && <Typography>{panelText("typography22")} {toman(designer.debt.initial)} {panelText("typography23")} {toman(designer.debt.deducted)} {panelText("typography24")} {toman(designer.debt.remaining)}</Typography>}
       {designer.stop_request && <Alert severity="warning">
-        درخواست توقف فعالیت در {when(designer.stop_request.at)} · سفارش باز: {number.format(designer.stop_request.open_orders)}
-        {designer.stop_request.note ? ` · ${designer.stop_request.note}` : ""}. توقف دسترسی از صفحه همان طراح انجام می‌شود.
+
+       {panelText("alert6")} {when(designer.stop_request.at)} {panelText("alert7")} {number.format(designer.stop_request.open_orders)}
+        {designer.stop_request.note ? ` · ${designer.stop_request.note}` : ""}{panelText("alert8")}
       </Alert>}
       <Stack direction="row" gap={1} flexWrap="wrap">
         {designer.debt && designer.debt.remaining > 0 && <Button onClick={() => open({
-          title: "بخشودگی مانده بدهی", text: `${toman(designer.debt!.remaining)} بخشوده می‌شود.`, confirm: "بخشودن",
-          path: `/designers/${designer.id}/waive`, body: { remaining: designer.debt!.remaining }, fields: [{ key: "reason", label: "دلیل", multiline: true }],
-        })}>بخشودگی بدهی</Button>}
+          title: panelText("title5"), text: panelText("text4", { remaining: toman(designer.debt!.remaining) }), confirm: panelText("confirm"),
+          path: `/designers/${designer.id}/waive`, body: { remaining: designer.debt!.remaining }, fields: [{ key: "reason", label: panelText("label5"), multiline: true }],
+        })}>{panelText("button5")}</Button>}
         <Button onClick={() => open({
-          title: "ردیف اصلاحی", text: "مبلغ مثبت به موجودی قابل برداشت اضافه و مبلغ منفی از آن کم می‌شود.", confirm: "ثبت",
+          title: panelText("title6"), text: panelText("text5"), confirm: panelText("submit"),
           path: `/designers/${designer.id}/adjust`, body: { key: crypto.randomUUID() },
-          fields: [{ key: "amount", label: "مبلغ (تومان)" }, { key: "reason", label: "دلیل", multiline: true }],
-        })}>ثبت اصلاح</Button>
+          fields: [{ key: "amount", label: panelText("label6") }, { key: "reason", label: panelText("label5"), multiline: true }],
+        })}>{panelText("button6")}</Button>
       </Stack>
     </Stack>
   </PanelFormCard>)}</>;

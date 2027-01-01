@@ -1,4 +1,36 @@
 {
+  "editorExamples": {
+    "beautifulLife": "Life is beautiful",
+    "keepShining": "Keep shining",
+    "nameExample": "Alex 10",
+    "helloWorld": "Hello world",
+    "birthday": "Happy birthday",
+    "love": "Love you",
+    "nowruz": "Happy Nowruz",
+    "bestFriend": "Best friend",
+    "shine": "Shine bright"
+  },
+  "interfaceLabels": {
+    "linkRelation": "noopener noreferrer",
+    "ppi": "PPI",
+    "pdf": "· PDF",
+    "ibanPrefix": "IR",
+    "instagram": "Instagram",
+    "pixels": "px",
+    "centimetres": "cm",
+    "uploadResolution": "MB · 300 PPI",
+    "ppiSeparator": "PPI ·",
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide",
+    "breadcrumb": "Breadcrumb",
+    "preview": "Draft preview",
+    "persian": "فارسی",
+    "english": "English",
+    "latin": "Latin",
+    "attributeLanguage": "Attribute language",
+    "currency": "toman",
+    "percent": "%"
+  },
   "designPage": {
     "loading": "Loading design",
     "error": "Unable to load this design.",

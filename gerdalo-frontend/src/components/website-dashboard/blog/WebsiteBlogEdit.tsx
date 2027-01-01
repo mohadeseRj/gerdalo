@@ -309,6 +309,7 @@ function FaqItem({
 
 // ─── Main Editor Component ──────────────────────────────────────────────────
 export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
@@ -696,7 +697,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
             href={PageUrls.Website.BlogPost(blog.slug)}
             locale={blog.locale ?? "fa"}
             target="_blank"
-            rel="noopener noreferrer"
+            rel={interfaceText("linkRelation")}
             aria-label={t("blog.posts.preview")}
             sx={{
               color: "text.secondary",
@@ -869,7 +870,8 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                     borderColor: "divider",
                   }}>
                     <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 600 }}>
-                      /blog/
+
+                     {interfaceText("blogPath")}
                     </Typography>
                     <Box
                       component="input"
@@ -1029,7 +1031,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
                     }}
                   />
                   <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 1.5, fontSize: "0.75rem", lineHeight: 1.4 }}>
-                    {blog.photo.width}×{blog.photo.height} • {(blog.photo.size_kb || 0).toFixed(1)} KB
+                    {blog.photo.width}×{blog.photo.height} • {(blog.photo.size_kb || 0).toFixed(1)} {interfaceText("kilobytes")}
                   </Typography>
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
                     <Button
@@ -1277,7 +1279,7 @@ export default function WebsiteBlogEdit({ id }: WebsiteBlogEditProps) {
         isLoading={deleting}
       >
         <TextField fullWidth size="small" label={t("blog.posts.redirectDestination")} value={redirectTo}
-          disabled={deleting} placeholder="/blog/" slotProps={{ htmlInput: { dir: "ltr" } }}
+          disabled={deleting} placeholder={interfaceText("blogPath")} slotProps={{ htmlInput: { dir: "ltr" } }}
           error={!!redirectError} helperText={redirectError}
           onChange={event => setRedirectTo(event.target.value)} />
         <TextField select fullWidth size="small" sx={{ mt: 2 }} label={t("blog.posts.redirectStatus")}

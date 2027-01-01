@@ -8,12 +8,14 @@ import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTi
 import { useAuth } from "@/contexts/AuthContext";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { hasPermission } from "@/lib/permissions";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const endpoint = "/v1/admin/users";
-const paymentStatus: Record<string, string> = { open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ" };
+const paymentStatus: Record<string, string> = { open: panelMessages.supportUsers.open, unknown: panelMessages.supportUsers.unknown, paid: panelMessages.supportUsers.paid, failed: panelMessages.supportUsers.failed, cancelled: panelMessages.supportUsers.cancel, mismatch: panelMessages.supportUsers.mismatch };
 const actions = {
-  identity: "اصلاح نام و کد ملی", mobile: "تغییر موبایل", logout: "خروج از همه دستگاه‌ها",
-  disable: "غیرفعال کردن حساب", enable: "فعال کردن حساب", delete: "حذف حساب",
+  identity: panelMessages.supportUsers.identity, mobile: panelMessages.supportUsers.mobile, logout: panelMessages.supportUsers.logout,
+  disable: panelMessages.supportUsers.disable, enable: panelMessages.supportUsers.enable, delete: panelMessages.supportUsers.delete,
 };
 type Action = keyof typeof actions;
 type User = { id: number; first_name: string; last_name: string; phone: string | null; is_active: boolean;
@@ -31,6 +33,7 @@ type List = { data: User[]; last_page: number };
 function AccountAction({ account, action, close, refresh, identity }: {
   account: Detail; action: Action; close: () => void; refresh: () => void; identity: boolean;
 }) {
+  const panelText = useTranslations("panel.supportUsers");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -50,7 +53,7 @@ function AccountAction({ account, action, close, refresh, identity }: {
       if (sending) setSent(true);
       else refresh();
     } catch (failure) {
-      setError(failure instanceof ApiError && failure.status === 409 ? failure.message : "اطلاعات را بررسی کنید و دوباره تلاش کنید.");
+      setError(failure instanceof ApiError && failure.status === 409 ? failure.message : panelText("accountAction"));
     } finally {
       setBusy(false);
     }
@@ -62,28 +65,28 @@ function AccountAction({ account, action, close, refresh, identity }: {
       <DialogContent>
         <Stack spacing={2} pt={1}>
           {action === "identity" && <>
-            <TextField name="first_name" label="نام" defaultValue={account.first_name} required />
-            <TextField name="last_name" label="نام خانوادگی" defaultValue={account.last_name} required />
-            {identity && <TextField name="national_id" label="کد ملی" defaultValue={account.national_id ?? ""} />}
+            <TextField name="first_name" label={panelText("name")} defaultValue={account.first_name} required />
+            <TextField name="last_name" label={panelText("label")} defaultValue={account.last_name} required />
+            {identity && <TextField name="national_id" label={panelText("label2")} defaultValue={account.national_id ?? ""} />}
           </>}
           {action === "mobile" && <>
-            <TextField name="phone" label="موبایل جدید" value={phone} required onChange={event => {
+            <TextField name="phone" label={panelText("label3")} value={phone} required onChange={event => {
               setPhone(event.target.value); setSent(false);
             }} />
-            {sent && <TextField name="code" label="کد تایید شماره جدید" required />}
+            {sent && <TextField name="code" label={panelText("label4")} required />}
           </>}
           {["mobile", "identity"].includes(action) && <FormControlLabel
             control={<Checkbox checked={verified} onChange={event => setVerified(event.target.checked)} required />}
-            label={action === "mobile" ? "هویت کاربر بررسی شد" : "کاربر درخواست اصلاح داده است"} />}
-          {action === "delete" && <Alert severity="warning">اطلاعات شخصی برای همیشه حذف می‌شود و سوابق مالی باقی می‌ماند.</Alert>}
-          {["delete", "disable", "identity"].includes(action) && <TextField name="reason" label="دلیل" required multiline />}
+            label={action === "mobile" ? panelText("label5") : panelText("label6")} />}
+          {action === "delete" && <Alert severity="warning">{panelText("alert")}</Alert>}
+          {["delete", "disable", "identity"].includes(action) && <TextField name="reason" label={panelText("label7")} required multiline />}
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={close} disabled={busy}>انصراف</Button>
+        <Button onClick={close} disabled={busy}>{panelText("cancel")}</Button>
         <Button type="submit" loading={busy} color={action === "delete" ? "error" : "primary"}>
-          {action === "mobile" && !sent ? "ارسال کد" : "تایید"}
+          {action === "mobile" && !sent ? panelText("button") : panelText("approve")}
         </Button>
       </DialogActions>
     </form>
@@ -91,6 +94,7 @@ function AccountAction({ account, action, close, refresh, identity }: {
 }
 
 export default function SupportUsers() {
+  const panelText = useTranslations("panel.supportUsers");
   const { user, loading } = useAuth();
   const allowed = hasPermission(user?.permissions, "panel.users.view");
   const [filter, setFilter] = useState({ q: "", level: "", page: 1 });
@@ -115,59 +119,59 @@ export default function SupportUsers() {
     return () => { active = false; };
   }, [allowed, filter, id, revision]);
 
-  if (loading) return <Typography>در حال دریافت اطلاعات…</Typography>;
-  if (!allowed) return <Alert severity="warning">دسترسی ندارید.</Alert>;
-  const money = (value: number) => value.toLocaleString("fa") + " تومان";
+  if (loading) return <Typography>{panelText("typography")}</Typography>;
+  if (!allowed) return <Alert severity="warning">{panelText("forbidden")}</Alert>;
+  const money = (value: number) => value.toLocaleString("fa") + panelText("money");
   const close = () => { setId(0); setDetail(undefined); };
   return <Stack spacing={2}>
-    <Typography variant="h5">کاربران</Typography>
+    <Typography variant="h5">{panelText("typography2")}</Typography>
     <Stack component="form" direction={{ xs: "column", sm: "row" }} spacing={2} onSubmit={event => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       setFilter({ q: String(form.get("q")), level: String(form.get("level")), page: 1 });
     }}>
-      <TextField name="q" label="نام یا موبایل" />
-      <TextField select name="level" label="سطح" defaultValue="" sx={{ minWidth: 140 }}>
-        <MenuItem value="">همه</MenuItem><MenuItem value="1">۱ · خریدار</MenuItem><MenuItem value="2">۲ · طراح</MenuItem>
+      <TextField name="q" label={panelText("label8")} />
+      <TextField select name="level" label={panelText("label9")} defaultValue="" sx={{ minWidth: 140 }}>
+        <MenuItem value="">{panelText("all")}</MenuItem><MenuItem value="1">{panelText("menuItem")}</MenuItem><MenuItem value="2">{panelText("menuItem2")}</MenuItem>
       </TextField>
-      <Button type="submit" variant="contained">جست‌وجو</Button>
+      <Button type="submit" variant="contained">{panelText("search")}</Button>
     </Stack>
-    {error && <Alert severity="error">دریافت اطلاعات ممکن نشد.</Alert>}
-    {!list && !error && <Typography>در حال دریافت اطلاعات…</Typography>}
-    {list?.data.length === 0 && <Typography>کاربری پیدا نشد.</Typography>}
+    {error && <Alert severity="error">{panelText("alert2")}</Alert>}
+    {!list && !error && <Typography>{panelText("typography")}</Typography>}
+    {list?.data.length === 0 && <Typography>{panelText("typography3")}</Typography>}
     {list?.data.map(row => <Button key={row.id} variant="outlined" onClick={() => setId(row.id)}>
-      {row.first_name} {row.last_name} · {row.phone ?? row.identifier} · سطح {row.designer_status === "approved" ? "۲" : "۱"}
-      {!row.is_active && " · غیرفعال"}
+      {row.first_name} {row.last_name} · {row.phone ?? row.identifier} {panelText("button2")} {row.designer_status === "approved" ? "۲" : "۱"}
+      {!row.is_active && panelText("button3")}
     </Button>)}
     {list && list.last_page > 1 && <Pagination count={list.last_page} page={filter.page}
       onChange={(_, page) => setFilter({ ...filter, page })} />}
     <Dialog open={!!id} onClose={close} fullWidth maxWidth="md">
-      <DialogTitle>پرونده کاربر</DialogTitle>
+      <DialogTitle>{panelText("dialogTitle")}</DialogTitle>
       <DialogContent>
-        {!detail ? <Typography>{error ? "پرونده در دسترس نیست." : "در حال دریافت اطلاعات…"}</Typography> :
+        {!detail ? <Typography>{error ? panelText("typography4") : panelText("typography")}</Typography> :
           <Stack spacing={2}>
             <Typography>{detail.first_name} {detail.last_name} · {detail.phone} · {detail.email}</Typography>
-            {detail.national_id && <Typography>کد ملی {detail.national_id}</Typography>}
+            {detail.national_id && <Typography>{panelText("label2")} {detail.national_id}</Typography>}
             {hasPermission(user?.permissions, "panel.users.update") && <Stack direction="row" flexWrap="wrap">
               {(Object.keys(actions) as Action[]).filter(key => key !== (detail.is_active ? "enable" : "disable"))
                 .map(key => <Button key={key} onClick={() => setAction(key)}>{actions[key]}</Button>)}
             </Stack>}
-            <Typography variant="h6">نشانی‌ها</Typography>
+            <Typography variant="h6">{panelText("typography5")}</Typography>
             {detail.addresses.map((row, i) => <Typography key={i}>{Object.values(row).join("، ")}</Typography>)}
-            <Typography variant="h6">سفارش‌ها</Typography>
+            <Typography variant="h6">{panelText("typography6")}</Typography>
             {detail.orders.map(row => <Button key={row.id} href={"/grdl-pnl/orders/" + row.id + "/"}>
               {row.id} · {statuses[row.status] ?? row.status} · {money(row.total_toman)}
             </Button>)}
-            <Typography variant="h6">پرداخت‌ها</Typography>
+            <Typography variant="h6">{panelText("typography7")}</Typography>
             {detail.payments.map((row, i) => <Typography key={i}>{row.order_id} · {money(row.amount_toman)} · {paymentStatus[row.status] ?? row.status} · {row.tracking_code}</Typography>)}
-            <Typography variant="h6">دیدگاه‌ها</Typography>
+            <Typography variant="h6">{panelText("typography8")}</Typography>
             {detail.reviews.map(row => <Typography key={row.id}>{row.status} · {row.body}</Typography>)}
-            <Typography variant="h6">پیام‌ها</Typography>
+            <Typography variant="h6">{panelText("typography9")}</Typography>
             {detail.messages.map(row => <Button key={row.id} href={"/grdl-pnl/contact-forms/" + row.id + "/"}>{row.body}</Button>)}
             {detail.notices.map((message, i) => <Typography key={i}>{message}</Typography>)}
           </Stack>}
       </DialogContent>
-      <DialogActions><Button onClick={close}>بستن</Button></DialogActions>
+      <DialogActions><Button onClick={close}>{panelText("close")}</Button></DialogActions>
     </Dialog>
     {action && detail && <AccountAction account={detail} action={action} close={() => setAction(undefined)}
       identity={hasPermission(user?.permissions, "panel.identity.view")} refresh={() => {

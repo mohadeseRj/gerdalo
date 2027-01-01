@@ -10,6 +10,7 @@ import { useMoneyError } from './useMoneyError';
 
 /** The account withdrawals go to; a change needs an SMS code and the team's approval (F-352). */
 export default function BankAccount({ data, changed }: { data: Earnings; changed: () => void }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('studio.money');
   const locale = useLocale();
   const problem = useMoneyError();
@@ -65,7 +66,7 @@ export default function BankAccount({ data, changed }: { data: Earnings; changed
         <TextField required label={t('bank.iban')} value={fields.iban.slice(2)}
           onChange={event => setFields(value => ({ ...value, iban: iranianIban(event.target.value) }))}
           slotProps={{
-            input: { dir: 'ltr', startAdornment: <InputAdornment position="start">IR</InputAdornment> },
+            input: { dir: 'ltr', startAdornment: <InputAdornment position="start">{interfaceText("ibanPrefix")}</InputAdornment> },
             htmlInput: { dir: 'ltr', inputMode: 'numeric' },
           }} />
         <TextField required label={t('bank.card')} value={fields.card} onChange={set('card')} inputProps={{ dir: 'ltr', inputMode: 'numeric', maxLength: 19 }} />

@@ -18,6 +18,7 @@ const defaultChoice = (model: Model): Placement => {
 };
 
 export default function WorkForm({ id, brand = false }: { id?: number; brand?: boolean }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const endpoint = brand ? queue + '/brand' : studio;
   const home = brand ? '/grdl-pnl/catalog/designs/queue/' : '/studio/designs/selling/';
   const t = useTranslations('studio');
@@ -225,10 +226,10 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
         <Checkbox checked={draft.allowed.includes(m.id)} disabled={disabled} onChange={e => change({
           allowed: e.target.checked ? [...draft.allowed, m.id] : draft.allowed.filter(n => n !== m.id),
         })} />} />)}
-      <Typography>{t('share')} · {fmt.number(weight / 100)}٪</Typography>
+      <Typography>{t('share')} · {fmt.number(weight / 100)}{t("workList.percent")}</Typography>
       {partners.map((p, index) => <Stack key={p.id} direction="row" flexWrap="wrap" gap={1} alignItems="center">
         <Typography>{models.partners.find(row => row.id === p.id)?.name}</Typography>
-        <TextField type="number" label="%" disabled={disabled} value={p.weight / 100} onChange={e => {
+        <TextField type="number" label={t("workList.percent")} disabled={disabled} value={p.weight / 100} onChange={e => {
           setPartners(partners.map((row, i) => i === index ? { ...row, weight: Math.round(Number(e.target.value) * 100), accepted: false } : row));
           change({});
         }} />
@@ -254,7 +255,7 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
               <PrintTemplate key={index} model={model.id} area={area} index={index} />)}
             <Preview model={model} file={draft.file} choice={choice} admin={brand}
               adjust={!disabled && step === 2 && editing === model.id ? data => update(model, data) : undefined} />
-            {model.ppi && <Typography>{fmt.number(model.ppi)} PPI</Typography>}
+            {model.ppi && <Typography>{fmt.number(model.ppi)} {interfaceText("ppi")}</Typography>}
             {model.reason && <Alert severity="warning">{t(model.reason === 'price' ? 'incomplete' : model.reason)}</Alert>}
             {!model.reason && model.ppi && model.ppi < 150 && <Alert severity="warning">{t('warning')}</Alert>}
             {step === 2 && choice && <>
@@ -272,7 +273,7 @@ export default function WorkForm({ id, brand = false }: { id?: number; brand?: b
               <Button onClick={() => setEditing(editing === model.id ? undefined : model.id)}>{t('adjust')}</Button>
               {editing === model.id && (['scale', 'x', 'y'] as const).map(key => <Box key={key}>
                 <Typography>{t(key === 'x' ? 'horizontal' : key === 'y' ? 'vertical' : key)}</Typography>
-                <Slider aria-label={key} min={key === 'scale' ? 1 : 0} max={100} disabled={disabled} value={choice[key]}
+                <Slider aria-label={t(key === "x" ? "horizontal" : key === "y" ? "vertical" : key)} min={key === 'scale' ? 1 : 0} max={100} disabled={disabled} value={choice[key]}
                   onChange={(_, value) => update(model, { [key]: Number(value) })} />
               </Box>)}
             </>}

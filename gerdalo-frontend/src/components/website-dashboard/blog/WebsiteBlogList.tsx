@@ -142,6 +142,7 @@ function isPublished(blog: Blog): boolean {
 }
 
 export default function WebsiteBlogList() {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const router = useRouter();
@@ -528,7 +529,7 @@ export default function WebsiteBlogList() {
                                 component={Link}
                                 href={PageUrls.Website.BlogPost(blog.slug)}
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel={interfaceText("linkRelation")}
                                 size="small"
                                 sx={{ borderRadius: 1, color: "text.secondary", "&:hover": { color: "primary.main", bgcolor: "action.hover" } }}>
                                 <OpenInNewIcon sx={{ fontSize: "1rem" }} />

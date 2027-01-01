@@ -9,9 +9,11 @@ import { PanelTable } from "@/components/panel/PanelList";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { normalizeNumber } from "@/lib/marketplace-format";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const endpoint = "/v1/admin/discount-codes";
-const parts = [["raw", "کالای خام"], ["print", "چاپ"], ["design", "طرح"]] as const;
+const parts = [["raw", panelMessages.discountCodes.parts], ["print", panelMessages.discountCodes.parts2], ["design", panelMessages.discountCodes.parts3]] as const;
 const number = new Intl.NumberFormat("fa-IR");
 const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
@@ -31,6 +33,7 @@ const empty: Code = {
 };
 
 export default function DiscountCodes() {
+  const panelText = useTranslations("panel.discountCodes");
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
@@ -60,15 +63,15 @@ export default function DiscountCodes() {
     setMessage(undefined);
     setErrors({});
   }
-  const failure = (error: unknown) => error instanceof ApiError && error.status === 0 ? "اتصال اینترنت قطع شده است." :
-    error instanceof ApiError && error.status === 409 ? "این کد تغییر کرده است. صفحه را دوباره بارگذاری کنید." :
-    error instanceof ApiError && error.errors?.code ? error.errors.code[0] : "انجام نشد. مقدارها را بررسی کنید.";
+  const failure = (error: unknown) => error instanceof ApiError && error.status === 0 ? panelText("offline") :
+    error instanceof ApiError && error.status === 409 ? panelText("failure") :
+    error instanceof ApiError && error.errors?.code ? error.errors.code[0] : panelText("failure2");
 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || busy) return;
     if (!draft.starts_at || !draft.ends_at) {
-      setErrors({ ...(!draft.starts_at && { starts_at: ["زمان شروع را وارد کنید."] }), ...(!draft.ends_at && { ends_at: ["زمان پایان را وارد کنید."] }) });
+      setErrors({ ...(!draft.starts_at && { starts_at: [panelText("starts_at")] }), ...(!draft.ends_at && { ends_at: [panelText("ends_at")] }) });
       return;
     }
     setBusy(true);
@@ -82,7 +85,7 @@ export default function DiscountCodes() {
         }),
       });
       setDraft(undefined);
-      setMessage({ ok: true, text: `کد ${saved.code} ذخیره شد.` });
+      setMessage({ ok: true, text: panelText("text", { code: saved.code }) });
       setRetry(value => value + 1);
     } catch (error) {
       if (error instanceof ApiError) setErrors(error.errors ?? {});
@@ -97,7 +100,7 @@ export default function DiscountCodes() {
     setBusy(true);
     try {
       await apiClient(`${endpoint}/${removing.id}`, { method: "DELETE", requiresAuth: true });
-      setMessage({ ok: true, text: `کد ${removing.code} حذف شد.` });
+      setMessage({ ok: true, text: panelText("text2", { code: removing.code }) });
       if (draft?.id === removing.id) setDraft(undefined);
     } catch (error) {
       setMessage({ ok: false, text: failure(error) });
@@ -117,23 +120,23 @@ export default function DiscountCodes() {
   return <Stack spacing={3}>
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>هر سفارش یک کد می‌پذیرد. کد پس از تخفیف محصول و فقط روی اجزای انتخابی اعمال می‌شود؛ هزینه ارسال و سهم طراح تغییر نمی‌کند.</Typography>
-        {!data.codes.length ? <Alert severity="info">هنوز کدی ثبت نشده است.</Alert>
-          : <PanelTable label="کدهای تخفیف" columns={["کد", "مقدار", "زمان", "تعداد استفاده", "مجموع تخفیف (تومان)", "وضعیت", ""]}>
+        <Typography>{panelText("typography")}</Typography>
+        {!data.codes.length ? <Alert severity="info">{panelText("alert")}</Alert>
+          : <PanelTable label={panelText("label")} columns={[panelText("columns"), panelText("columns2"), panelText("columns3"), panelText("columns4"), panelText("columns5"), panelText("status"), ""]}>
             {data.codes.map(code => <TableRow key={code.id}>
               <TableCell><bdi>{code.code}</bdi></TableCell>
-              <TableCell>{code.type === "percent" ? `${number.format(Number(code.value))}٪` : `${number.format(Number(code.value))} تومان`}</TableCell>
-              <TableCell>{date(code.starts_at)} تا {date(code.ends_at)}</TableCell>
-              <TableCell>{number.format(code.uses ?? 0)}{code.max_uses ? ` از ${number.format(Number(code.max_uses))}` : ""}</TableCell>
-              <TableCell>{number.format(code.discounted ?? 0)}{code.max_amount ? ` از ${number.format(Number(code.max_amount))}` : ""}</TableCell>
-              <TableCell>{code.is_active ? "فعال" : "غیرفعال"}</TableCell>
+              <TableCell>{code.type === "percent" ? panelText("tableCell", { value: number.format(Number(code.value)) }) : panelText("tableCell2", { value: number.format(Number(code.value)) })}</TableCell>
+              <TableCell>{date(code.starts_at)} {panelText("tableCell3")} {date(code.ends_at)}</TableCell>
+              <TableCell>{number.format(code.uses ?? 0)}{code.max_uses ? panelText("tableCell4", { value: number.format(Number(code.max_uses)) }) : ""}</TableCell>
+              <TableCell>{number.format(code.discounted ?? 0)}{code.max_amount ? panelText("tableCell4", { value: number.format(Number(code.max_amount)) }) : ""}</TableCell>
+              <TableCell>{code.is_active ? panelText("tableCell5") : panelText("tableCell6")}</TableCell>
               <TableCell>
-                <Button onClick={() => open(code)}>ویرایش</Button>
-                {code.deletable && <Button color="error" onClick={() => setRemoving(code)}>حذف</Button>}
+                <Button onClick={() => open(code)}>{panelText("edit")}</Button>
+                {code.deletable && <Button color="error" onClick={() => setRemoving(code)}>{panelText("delete")}</Button>}
               </TableCell>
             </TableRow>)}
           </PanelTable>}
-        <Button variant="contained" onClick={() => open(empty)} sx={{ alignSelf: "flex-start" }}>افزودن کد</Button>
+        <Button variant="contained" onClick={() => open(empty)} sx={{ alignSelf: "flex-start" }}>{panelText("button")}</Button>
       </Stack>
     </PanelFormCard>
 
@@ -142,56 +145,56 @@ export default function DiscountCodes() {
     {draft && <PanelForm onSubmit={save} busy={busy}>
       <PanelFormCard>
         <Stack spacing={2}>
-          <Typography variant="h6">{draft.id ? "ویرایش کد تخفیف" : "کد تخفیف تازه"}</Typography>
+          <Typography variant="h6">{draft.id ? panelText("typography2") : panelText("typography3")}</Typography>
           <Stack sx={columns}>
-            <TextField label="کد" disabled={busy} value={draft.code} error={!!errors.code}
-              helperText={errors.code?.[0] ?? (draft.id ? undefined : "خالی بماند تا خودکار ساخته شود.")}
+            <TextField label={panelText("columns")} disabled={busy} value={draft.code} error={!!errors.code}
+              helperText={errors.code?.[0] ?? (draft.id ? undefined : panelText("helperText"))}
               onChange={event => change({ code: event.target.value })} />
-            <TextField select label="نوع" disabled={busy} value={draft.type}
+            <TextField select label={panelText("label2")} disabled={busy} value={draft.type}
               onChange={event => change({ type: event.target.value as Code["type"] })}>
-              <MenuItem value="percent">درصد</MenuItem>
-              <MenuItem value="amount">مبلغ ثابت</MenuItem>
+              <MenuItem value="percent">{panelText("menuItem")}</MenuItem>
+              <MenuItem value="amount">{panelText("menuItem2")}</MenuItem>
             </TextField>
-            {input("value", draft.type === "percent" ? "درصد تخفیف" : "مبلغ تخفیف (تومان)")}
+            {input("value", draft.type === "percent" ? panelText("stack") : panelText("stack2"))}
             <span />
             {(["starts_at", "ends_at"] as const).map(key => <JalaliDateTimePicker key={key} size="medium" disabled={busy}
-              label={key === "starts_at" ? "شروع" : "پایان"} value={draft[key]} error={!!errors[key]} helperText={errors[key]?.[0]}
+              label={key === "starts_at" ? panelText("label3") : panelText("label4")} value={draft[key]} error={!!errors[key]} helperText={errors[key]?.[0]}
               onChange={value => change({ [key]: value })} />)}
-            {input("max_uses", "سقف تعداد استفاده", "خالی یعنی بدون سقف.")}
-            {input("max_amount", "سقف مجموع تخفیف (تومان)", "خالی یعنی بدون سقف.")}
+            {input("max_uses", panelText("stack3"), panelText("stack4"))}
+            {input("max_amount", panelText("stack5"), panelText("stack4"))}
           </Stack>
-          <FormControlLabel label="فعال" control={<Checkbox checked={draft.is_active} disabled={busy}
+          <FormControlLabel label={panelText("tableCell5")} control={<Checkbox checked={draft.is_active} disabled={busy}
             onChange={(_, checked) => change({ is_active: checked })} />} />
         </Stack>
       </PanelFormCard>
 
       <PanelFormCard>
         <Stack spacing={2}>
-          <Typography variant="h6">دامنه</Typography>
+          <Typography variant="h6">{panelText("typography4")}</Typography>
           <FormGroup row>
             {parts.map(([value, label]) => <FormControlLabel key={value} label={label}
               control={<Checkbox checked={draft.parts.includes(value)} disabled={busy}
                 onChange={(_, checked) => change({ parts: checked ? [...draft.parts, value] : draft.parts.filter(item => item !== value) })} />} />)}
           </FormGroup>
-          {errors.parts && <Alert severity="error">دست‌کم یک بخش انتخاب کنید.</Alert>}
-          <FormControlLabel label="همه دسته‌ها" control={<Checkbox checked={draft.categories === null} disabled={busy}
+          {errors.parts && <Alert severity="error">{panelText("alert2")}</Alert>}
+          <FormControlLabel label={panelText("label5")} control={<Checkbox checked={draft.categories === null} disabled={busy}
             onChange={(_, checked) => change({ categories: checked ? null : [] })} />} />
           {draft.categories !== null && <Autocomplete multiple disableCloseOnSelect disabled={busy} options={data.categories}
             value={data.categories.filter(category => draft.categories!.includes(category.id))}
             getOptionLabel={category => category.name} getOptionKey={category => category.id} isOptionEqualToValue={(a, b) => a.id === b.id}
             onChange={(_, selected) => change({ categories: selected.map(category => category.id) })}
-            renderInput={params => <TextField {...params} label="دسته‌های مجاز" error={!!errors.categories}
-              helperText={errors.categories?.[0] ?? "زیردسته‌ها هم مشمول‌اند."} />} />}
+            renderInput={params => <TextField {...params} label={panelText("label6")} error={!!errors.categories}
+              helperText={errors.categories?.[0] ?? panelText("helperText2")} />} />}
         </Stack>
       </PanelFormCard>
 
       <Stack direction="row" spacing={1}>
-        <Button type="submit" variant="contained" disabled={busy}>ذخیره کد</Button>
-        <Button disabled={busy} onClick={() => setDraft(undefined)}>انصراف</Button>
+        <Button type="submit" variant="contained" disabled={busy}>{panelText("button2")}</Button>
+        <Button disabled={busy} onClick={() => setDraft(undefined)}>{panelText("cancel")}</Button>
       </Stack>
     </PanelForm>}
 
-    <PanelConfirmDialog open={!!removing} title="حذف کد تخفیف" description={`کد ${removing?.code ?? ""} حذف شود؟`}
-      cancel="انصراف" confirm="حذف" busy={busy} onCancel={() => setRemoving(undefined)} onConfirm={() => void remove()} />
+    <PanelConfirmDialog open={!!removing} title={panelText("title")} description={panelText("description", { code: removing?.code ?? "" })}
+      cancel={panelText("cancel")} confirm={panelText("delete")} busy={busy} onCancel={() => setRemoving(undefined)} onConfirm={() => void remove()} />
   </Stack>;
 }

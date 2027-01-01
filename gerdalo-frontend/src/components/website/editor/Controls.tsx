@@ -16,6 +16,7 @@ export function Controls({ layer: l, area, change, tools, missing }: {
   layer: Layer; area: Area; change: (patch: Partial<Layer>) => void; tools: Tool[]; missing: boolean;
 }) {
   const t = useTranslations('common.editor');
+  const labels = useTranslations('common.interfaceLabels');
   const locale = useLocale();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -51,7 +52,7 @@ export function Controls({ layer: l, area, change, tools, missing }: {
       <Stack direction="row" gap={1}>
         <TextField size="small" label={t('search')} value={query} onChange={e => setQuery(e.target.value)} />
         <TextField select size="small" value={filter} onChange={e => setFilter(e.target.value)} sx={{ minWidth: 95 }}>
-          <MenuItem value="all">{t('all')}</MenuItem><MenuItem value="fa">فارسی</MenuItem><MenuItem value="en">Latin</MenuItem>
+          <MenuItem value="all">{t('all')}</MenuItem><MenuItem value="fa">{labels("persian")}</MenuItem><MenuItem value="en">{labels("latin")}</MenuItem>
         </TextField>
       </Stack>
       <Stack direction="row" gap={1} flexWrap="wrap">

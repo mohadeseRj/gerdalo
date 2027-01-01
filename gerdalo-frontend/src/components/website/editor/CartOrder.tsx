@@ -36,6 +36,7 @@ export function useCartOrder({ state, saved, owner, line, revision, report, repr
   repriced: (line: QuoteLine) => void;
 }) {
   const t = useTranslations('common.shoppingCart');
+  const labels = useTranslations('common.interfaceLabels');
   const orderText = useTranslations('common.accountOrders');
   const locale = useLocale();
   const [requested, setRequested] = useState(false);
@@ -44,7 +45,7 @@ export function useCartOrder({ state, saved, owner, line, revision, report, repr
   const [changed, setChanged] = useState<Offer[]>();
   const [expired, setExpired] = useState<Offer[]>();
   const [done, setDone] = useState<Done>();
-  const amount = useCallback((value: number) => formatProductPrice(value, locale) + ' ' + (locale === 'fa' ? 'تومان' : 'toman'), [locale]);
+  const amount = useCallback((value: number) => formatProductPrice(value, locale) + ' ' + labels("currency"), [locale, labels]);
 
   function fail(error: unknown) {
     if (error instanceof ApiError && !error.status) { report(t(cartProblem(error))); return; }

@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, LinearProgress, Stack, Typography } from '@mui/material';
 import WorkForm from '@/components/designer/works/WorkForm';
 import { call, queue } from '@/services/studioWorks';
+import { useTranslations } from "next-intl";
 
 export default function Page() {
+  const panelText = useTranslations("panel.queue_newPage");
   const [terms, setTerms] = useState<{ version: number; body: string }>();
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -14,8 +16,8 @@ export default function Page() {
   }, []);
   if (ready) return <WorkForm brand />;
   return <Stack gap={2}>
-    <Typography variant="h5">ثبت طرح گردالو</Typography>
-    {error && <Alert severity="error">دسترسی یا نسخه قوانین را بررسی کنید.</Alert>}
+    <Typography variant="h5">{panelText("createBrandDesign")}</Typography>
+    {error && <Alert severity="error">{panelText("alert")}</Alert>}
     {!terms && !error && <LinearProgress />}
     {terms && <>
       <Typography sx={{ whiteSpace: 'pre-wrap' }}>{terms.body}</Typography>
@@ -25,7 +27,7 @@ export default function Page() {
           await call(queue + '/brand/activate', { version: terms.version, accept: true });
           setReady(true);
         } catch { setError(true); } finally { setBusy(false); }
-      }}>پذیرش قوانین نسخه {terms.version} برای حساب گردالو و ادامه</Button>
+      }}>{panelText("button")} {terms.version} {panelText("button2")}</Button>
     </>}
   </Stack>;
 }

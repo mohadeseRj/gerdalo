@@ -17,6 +17,7 @@ type WebsiteBreadcrumbsProps = {
 
 export default function WebsiteBreadcrumbs({ items }: WebsiteBreadcrumbsProps) {
   const t = useTranslations("common.website.header");
+  const labels = useTranslations("common.interfaceLabels");
   const locale = useLocale();
 
   const crumbs = useMemo<BreadcrumbItem[]>(() => {
@@ -47,7 +48,7 @@ export default function WebsiteBreadcrumbs({ items }: WebsiteBreadcrumbsProps) {
             }}
           />
         }
-        aria-label="breadcrumb"
+        aria-label={labels("breadcrumb")}
       >
         {crumbs.map((item, index) => {
           const isLast = index === crumbs.length - 1;

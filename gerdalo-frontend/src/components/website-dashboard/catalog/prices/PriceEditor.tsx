@@ -5,8 +5,10 @@ import { Alert, Button, Checkbox, FormControlLabel, MenuItem, Paper, Slider, Sta
   TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { prices, type PriceRates, type Simulation, type Tier } from '@/services/priceService';
 import { ApiError } from '@/lib/api-client';
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
-const labels = { production: 'تولید', design: 'طراحی', platform: 'پلتفرم', packaging: 'بسته‌بندی' };
+const labels = { production: panelMessages.priceEditor.production, design: panelMessages.priceEditor.design, platform: panelMessages.priceEditor.platform, packaging: panelMessages.priceEditor.packaging };
 const sections = ['production', 'design', 'platform', 'packaging'] as const;
 const format = (amount: number | null) => amount === null ? '—' : amount.toLocaleString('fa');
 const first = [{ from: 1, amount: 0 }];
@@ -30,6 +32,7 @@ type Props = {
 };
 
 export default function PriceEditor({ id, rates, variants, disabled, printFee, onChange, onApply, busy }: Props) {
+  const panelText = useTranslations("panel.priceEditor");
   const [quantity, setQuantity] = useState(1);
   const [factor, setFactor] = useState(100);
   const [selected, setSelected] = useState('');
@@ -45,7 +48,7 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
       prices.simulate(id, { rates, quantity, factor, key, print_fee: printFee }, controller.signal)
         .then(setResult).catch(reason => {
           if (!controller.signal.aborted) setError(reason instanceof ApiError
-            ? Object.values(reason.errors ?? {}).flat()[0] ?? reason.message : 'محاسبه قیمت انجام نشد.');
+            ? Object.values(reason.errors ?? {}).flat()[0] ?? reason.message : panelText("timer"));
         });
     }, 350);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -61,12 +64,12 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
 
   const line = result?.quote.lines[0];
   return <Stack gap={2}>
-    <Typography variant="body2">مبالغ به تومان است. هر پله تا یک عدد پیش از شروع پله بعد ادامه دارد. پله آخر سقف ندارد.</Typography>
+    <Typography variant="body2">{panelText("typography")}</Typography>
     <TableContainer component={Paper} variant="outlined">
       <Table size="small" sx={{ minWidth: 620 }}>
-        <TableHead><TableRow><TableCell>تیراژ</TableCell>{sections.map(s => <TableCell key={s}>{labels[s]}</TableCell>)}</TableRow></TableHead>
+        <TableHead><TableRow><TableCell>{panelText("tableCell")}</TableCell>{sections.map(s => <TableCell key={s}>{labels[s]}</TableCell>)}</TableRow></TableHead>
         <TableBody>{Array.from(new Set(sections.flatMap(s => rates[s].map(t => t.from)))).sort((a, b) => a - b).map(from =>
-          <TableRow key={from}><TableCell>{format(from)} به بالا</TableCell>
+          <TableRow key={from}><TableCell>{format(from)} {panelText("tableCell2")}</TableCell>
             {sections.map(s => <TableCell key={s}>{format(rates[s].filter(t => t.from <= from).at(-1)?.amount ?? null)}</TableCell>)}
           </TableRow>)}</TableBody>
       </Table>
@@ -76,53 +79,53 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
         <Stack gap={1.5}>
           <Typography fontWeight={700}>{labels[section]}</Typography>
           {rates[section].map((tier, i) => <Stack key={i} direction="row" gap={1} alignItems="center">
-            <TextField size="small" label="از تعداد" type="number" value={tier.from} disabled={disabled || !i || section === 'packaging'}
+            <TextField size="small" label={panelText("label")} type="number" value={tier.from} disabled={disabled || !i || section === 'packaging'}
               onChange={event => update(section, rates[section].map((t, j) => i === j ? { ...t, from: Number(event.target.value) } : t))} />
-            <TextField size="small" label="مبلغ" type="number" value={tier.amount} disabled={disabled}
+            <TextField size="small" label={panelText("label2")} type="number" value={tier.amount} disabled={disabled}
               onChange={event => update(section, rates[section].map((t, j) => i === j ? { ...t, amount: Number(event.target.value) } : t))} />
             {i > 0 && section !== 'packaging' && <Button disabled={disabled} onClick={() => {
               const next = rates[section].filter((_, j) => i !== j);
               if (section === 'production') onChange({ ...rates, production: next, packaging: rates.packaging.filter((_, j) => j !== i) });
               else update(section, next);
-            }}>حذف</Button>}
+            }}>{panelText("delete")}</Button>}
           </Stack>)}
           {section !== 'packaging' && <Button disabled={disabled} onClick={() => update(section, [
             ...rates[section], { from: rates[section].at(-1)!.from + 1, amount: 0 },
-          ])}>افزودن پله</Button>}
+          ])}>{panelText("button")}</Button>}
         </Stack>
       </Paper>)}
     </Stack>
-    <TextField label="نرخ ترکیبی مالیات و درگاه (درصد)" type="number" value={rates.rate === null ? '' : rates.rate / 100}
+    <TextField label={panelText("label3")} type="number" value={rates.rate === null ? '' : rates.rate / 100}
       disabled={disabled} onChange={event => onChange({ ...rates, rate: event.target.value === '' ? null : Math.round(Number(event.target.value) * 100) })} />
-    <Typography>ضریب تولید {format(rates.factor / 100)}</Typography>
-    <Slider aria-label="ضریب تولید" min={70} max={300} step={1} disabled={disabled} value={rates.factor}
+    <Typography>{panelText("typography2")} {format(rates.factor / 100)}</Typography>
+    <Slider aria-label={panelText("typography2")} min={70} max={300} step={1} disabled={disabled} value={rates.factor}
       onChange={(_, value) => onChange({ ...rates, factor: Number(value) })} />
-    {rates.factor > 200 && <Alert severity="warning">بازه ویژه ۲٫۵ تا ۳ با تایید مدیر و احراز هویت کامل است. بالاتر از ۲٫۵ تعریف مدل جدید را بررسی کنید.</Alert>}
-    <FormControlLabel label="ضریب تولید شامل تعرفه چاپ هم شود" control={<Checkbox disabled={disabled} checked={rates.include_print}
+    {rates.factor > 200 && <Alert severity="warning">{panelText("alert")}</Alert>}
+    <FormControlLabel label={panelText("label4")} control={<Checkbox disabled={disabled} checked={rates.include_print}
       onChange={event => onChange({ ...rates, include_print: event.target.checked })} />} />
-    {variants.map(v => <TextField key={v.key} label={'مبلغ اضافه ' + v.name} value={rates.additions[v.key] ?? 0} type="number"
+    {variants.map(v => <TextField key={v.key} label={panelText("label5") + v.name} value={rates.additions[v.key] ?? 0} type="number"
       disabled={disabled} onChange={event => onChange({ ...rates, additions: { ...rates.additions, [v.key]: Number(event.target.value) } })} />)}
-    <Typography variant="h6">شبیه‌ساز</Typography>
+    <Typography variant="h6">{panelText("typography3")}</Typography>
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
-      {variants.length > 0 && <TextField select label="ترکیب" value={key} onChange={event => setSelected(event.target.value)}>
+      {variants.length > 0 && <TextField select label={panelText("label6")} value={key} onChange={event => setSelected(event.target.value)}>
         {variants.map(v => <MenuItem key={v.key} value={v.key}>{v.name}</MenuItem>)}
       </TextField>}
-      <TextField label="تعداد" type="number" value={quantity} onChange={event => setQuantity(Number(event.target.value))} />
-      <TextField label="ضریب طراح" type="number" value={factor / 100} onChange={event => setFactor(Math.round(Number(event.target.value) * 100))} />
+      <TextField label={panelText("label7")} type="number" value={quantity} onChange={event => setQuantity(Number(event.target.value))} />
+      <TextField label={panelText("label8")} type="number" value={factor / 100} onChange={event => setFactor(Math.round(Number(event.target.value) * 100))} />
     </Stack>
     {error && <Alert severity="error">{error}</Alert>}
-    {rates.rate === null && <Alert severity="warning">نرخ ترکیبی را وارد کنید.</Alert>}
+    {rates.rate === null && <Alert severity="warning">{panelText("alert2")}</Alert>}
     {result && line && <Stack gap={1}>
       <Table size="small">
-        <TableHead><TableRow><TableCell>هر واحد</TableCell><TableCell>قیمت نمایشی به خریدار</TableCell><TableCell>درآمد خالص تسویه</TableCell></TableRow></TableHead>
+        <TableHead><TableRow><TableCell>{panelText("tableCell3")}</TableCell><TableCell>{panelText("tableCell4")}</TableCell><TableCell>{panelText("tableCell5")}</TableCell></TableRow></TableHead>
         <TableBody>{(['production', 'design', 'platform'] as const).map(s =>
           <TableRow key={s}><TableCell>{labels[s]}</TableCell><TableCell>{format(line.display[s])}</TableCell><TableCell>{format(line.net[s])}</TableCell></TableRow>)}
-          <TableRow><TableCell>بسته‌بندی و هزینه متغیر</TableCell><TableCell>—</TableCell><TableCell>{format(line.net.packaging + line.net.variable)}</TableCell></TableRow>
+          <TableRow><TableCell>{panelText("tableCell6")}</TableCell><TableCell>—</TableCell><TableCell>{format(line.net.packaging + line.net.variable)}</TableCell></TableRow>
         </TableBody>
       </Table>
-      <Typography fontWeight={700}>قیمت واحد {format(line.unit)} · جمع {format(result.quote.total)} تومان</Typography>
-      <Alert severity="info">قیمت یک عدد با ضریب طراح یک، از {format(result.old)} به {format(result.new)} تومان · {format(result.affected)} محصول متاثر</Alert>
+      <Typography fontWeight={700}>{panelText("typography4")} {format(line.unit)} {panelText("typography5")} {format(result.quote.total)} {panelText("toman")}</Typography>
+      <Alert severity="info">{panelText("alert3")} {format(result.old)} {panelText("alert4")} {format(result.new)} {panelText("alert5")} {format(result.affected)} {panelText("alert6")}</Alert>
     </Stack>}
-    <Button variant="contained" disabled={disabled || busy || !result} onClick={onApply}>اعمال</Button>
+    <Button variant="contained" disabled={disabled || busy || !result} onClick={onApply}>{panelText("button2")}</Button>
   </Stack>;
 }

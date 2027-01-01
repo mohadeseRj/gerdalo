@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import ReadyCatalogWizard from '@/components/website-dashboard/catalog/ready/ReadyCatalogWizard';
+import panelMessages from "@/dictionaries/fa/panel.json";
 
-export const metadata = { title: 'محصول آماده' };
+export const metadata = { title: panelMessages.products_itemPage.title };
 
 export default async function Page({ params }: { params: Promise<{ item: string }> }) {
   const { item } = await params;

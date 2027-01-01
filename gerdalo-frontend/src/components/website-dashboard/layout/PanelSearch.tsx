@@ -7,8 +7,10 @@ import { useRouter } from "@/lib/router";
 import { PageUrls } from "@/lib/pages";
 import { hasPermission } from "@/lib/permissions";
 import { normalizeInput } from "@/lib/marketplace-format";
+import { useTranslations } from "next-intl";
 
 export default function PanelSearch({ permissions }: { permissions?: string[] }) {
+  const panelText = useTranslations("panel.panelSearch");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -30,27 +32,27 @@ export default function PanelSearch({ permissions }: { permissions?: string[] })
   }
 
   const destinations = [
-    ["panel.orders.view", "شماره سفارش", PageUrls.WebsiteDashboard.Orders],
-    ["designers.view", "نام یا موبایل طراح", PageUrls.WebsiteDashboard.Designers],
-    ["access.admins.view", "نام یا موبایل همکار", PageUrls.WebsiteDashboard.Admins],
-    ["catalog.products.view", "محصول", PageUrls.WebsiteDashboard.CatalogProducts],
-    ["designers.designs.view", "طرح", PageUrls.WebsiteDashboard.CatalogDesigns],
+    ["panel.orders.view", panelText("destinations"), PageUrls.WebsiteDashboard.Orders],
+    ["designers.view", panelText("destinations2"), PageUrls.WebsiteDashboard.Designers],
+    ["access.admins.view", panelText("destinations3"), PageUrls.WebsiteDashboard.Admins],
+    ["catalog.products.view", panelText("destinations4"), PageUrls.WebsiteDashboard.CatalogProducts],
+    ["designers.designs.view", panelText("destinations5"), PageUrls.WebsiteDashboard.CatalogDesigns],
   ].filter(([permission]) => hasPermission(permissions, permission));
   if (!destinations.length && !users) return null;
   return <>
-    <IconButton aria-label="جست‌وجوی پنل" onClick={() => setOpen(true)}><SearchIcon /></IconButton>
+    <IconButton aria-label={panelText("arialabel")} onClick={() => setOpen(true)}><SearchIcon /></IconButton>
     <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
-      <DialogTitle>جست‌وجوی پنل</DialogTitle>
+      <DialogTitle>{panelText("arialabel")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField autoFocus label="عبارت جست‌وجو" value={query} disabled={busy} onChange={event => {
+          <TextField autoFocus label={panelText("label")} value={query} disabled={busy} onChange={event => {
             setQuery(event.target.value);
             setResults(undefined);
             setError(false);
           }} />
-          {users && <Button disabled={!query.trim()} loading={busy} onClick={searchUsers}>نام یا موبایل کاربر</Button>}
-          {error && <Alert severity="error">جست‌وجو انجام نشد.</Alert>}
-          {results?.length === 0 && <Typography>کاربری پیدا نشد.</Typography>}
+          {users && <Button disabled={!query.trim()} loading={busy} onClick={searchUsers}>{panelText("button")}</Button>}
+          {error && <Alert severity="error">{panelText("alert")}</Alert>}
+          {results?.length === 0 && <Typography>{panelText("typography")}</Typography>}
           {results?.map(user => <Button key={user.id} href={`/grdl-pnl/users/?id=${user.id}`}>{user.first_name} {user.last_name} · {user.phone}</Button>)}
           {destinations.map(([permission, label, path]) => <Button key={permission} disabled={!query.trim()}
             onClick={() => {

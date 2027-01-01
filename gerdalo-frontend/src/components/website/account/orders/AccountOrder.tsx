@@ -21,6 +21,7 @@ const POST_TRACKING = 'https://tracking.post.ir/';
 
 /** One order from top to bottom in the order of F-308. */
 export default function AccountOrder({ id }: { id: number }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.accountOrders');
   const shipping = useTranslations('common.checkoutShipping');
   const packText = useTranslations('common.designPacks');
@@ -183,7 +184,7 @@ export default function AccountOrder({ id }: { id: number }) {
           <Button size="small" variant="outlined" onClick={() => void navigator.clipboard.writeText(order.tracking!).then(() => setCopied(true))}>
             {copied ? t('copied') : t('copy')}
           </Button>
-          {delivery.kind === 'post' && <Button size="small" variant="outlined" href={POST_TRACKING} target="_blank" rel="noopener noreferrer">{t('track')}</Button>}
+          {delivery.kind === 'post' && <Button size="small" variant="outlined" href={POST_TRACKING} target="_blank" rel={interfaceText("linkRelation")}>{t('track')}</Button>}
         </Stack>
       </>}
     </>)}

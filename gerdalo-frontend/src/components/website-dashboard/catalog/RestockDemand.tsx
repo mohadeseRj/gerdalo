@@ -6,6 +6,7 @@ import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import { Link } from "@/i18n/routing";
 import apiClient from "@/lib/api-client";
 import { PageUrls } from "@/lib/pages";
+import { useTranslations } from "next-intl";
 
 type Row = {
   variant_id: number; product_id: number | null; raw_model_id: number | null; waiting: number;
@@ -14,6 +15,7 @@ type Row = {
 
 /** How many people wait for each combination (F-413). */
 export default function RestockDemand() {
+  const panelText = useTranslations("panel.restockDemand");
   const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState<unknown>();
   const load = useCallback(() => {
@@ -24,9 +26,9 @@ export default function RestockDemand() {
 
   if (!rows) return <PanelSectionState error={error} retry={load} />;
   return <TableContainer component={Paper}>
-    <Table size="small" aria-label="درخواست‌های «خبرم کن»">
+    <Table size="small" aria-label={panelText("arialabel")}>
       <TableHead><TableRow>
-        {["محصول", "رنگ", "سایز", "مدل", "کد کالا", "منتظران", "موجودی"].map(label => <TableCell key={label}>{label}</TableCell>)}
+        {[panelText("tableRow"), panelText("tableRow2"), panelText("tableRow3"), panelText("tableRow4"), panelText("tableRow5"), panelText("tableRow6"), panelText("tableRow7")].map(label => <TableCell key={label}>{label}</TableCell>)}
       </TableRow></TableHead>
       <TableBody>
         {rows.map(row => <TableRow key={`${row.variant_id}-${row.product_id}`}>
@@ -39,10 +41,10 @@ export default function RestockDemand() {
           <TableCell>
             <Button size="small" component={Link} href={row.raw_model_id
               ? `${PageUrls.WebsiteDashboard.CatalogRawProducts}${row.raw_model_id}/`
-              : `${PageUrls.WebsiteDashboard.CatalogProducts}?q=${encodeURIComponent(row.name)}`}>موجودی</Button>
+              : `${PageUrls.WebsiteDashboard.CatalogProducts}?q=${encodeURIComponent(row.name)}`}>{panelText("tableRow7")}</Button>
           </TableCell>
         </TableRow>)}
-        {!rows.length && <TableRow><TableCell colSpan={7} align="center">کسی منتظر موجود شدن کالایی نیست.</TableCell></TableRow>}
+        {!rows.length && <TableRow><TableCell colSpan={7} align="center">{panelText("tableCell")}</TableCell></TableRow>}
       </TableBody>
     </Table>
   </TableContainer>;

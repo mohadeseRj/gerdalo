@@ -20,6 +20,7 @@ export function Picker({ catalog, pick }: { catalog: Catalog; pick: (slug: strin
 }
 
 export function ProductPanel({ work, swap }: { work: Workspace; swap: () => void }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.editor');
   const { model, variant } = work.design;
   const variants = model.variants.filter(v => v.color_key === variant.color_key);
@@ -46,7 +47,7 @@ export function ProductPanel({ work, swap }: { work: Workspace; swap: () => void
     {model.category_defaults?.sizes && <details><summary>{t('sizes')}</summary>{model.category_defaults.sizes}</details>}
     <details><summary>{t('guide')}</summary>
       <Typography sx={{ whiteSpace: 'pre-wrap' }}>{model.guide || model.category_defaults?.notes}</Typography>
-      {model.areas.map((a, i) => <Typography key={i}>{a.name} · {a.pixel_width} × {a.pixel_height} px</Typography>)}
+      {model.areas.map((a, i) => <Typography key={i}>{a.name} · {a.pixel_width} × {a.pixel_height} {interfaceText("pixels")}</Typography>)}
       {model.guides?.map(g => <Button key={g.url} href={api + g.url}>{g.name}</Button>)}
     </details>
   </Stack>;

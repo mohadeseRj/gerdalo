@@ -11,6 +11,7 @@ export const formatNames = (formats: string[], locale: string) => joinList(forma
 
 /** File rules of one raw model; shown on its page and beside the upload (F-167). */
 export default function PrintGuide({ item, siteText }: { item: RawProductPage; siteText?: string }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.rawProduct');
   const downloads = useTranslations('common.rawCatalog');
   const locale = useLocale();
@@ -20,7 +21,7 @@ export default function PrintGuide({ item, siteText }: { item: RawProductPage; s
     <Box component="ul" sx={{ m: 0, ps: 2.5, listStyleType: 'disc' }}>
       {item.areas.map(area => <Typography component="li" variant="body2" key={area.name}>
         {t('areaFile', { name: area.name, width: centimetres(area.width_mm, locale), height: centimetres(area.height_mm, locale) })}{' '}
-        <bdi>{area.pixel_width} × {area.pixel_height} px</bdi>
+        <bdi>{area.pixel_width} × {area.pixel_height} {interfaceText("pixels")}</bdi>
       </Typography>)}
     </Box>
     <Typography variant="body2">{t('transparent')}</Typography>

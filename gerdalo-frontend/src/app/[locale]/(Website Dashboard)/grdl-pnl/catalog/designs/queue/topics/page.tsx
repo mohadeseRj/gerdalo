@@ -2,8 +2,10 @@
 import { useState, useEffect } from 'react';
 import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { call, queue, type Topic } from '@/services/studioWorks';
+import { useTranslations } from "next-intl";
 
 export default function Page() {
+  const panelText = useTranslations("panel.queue_topicsPage");
   const [items, setItems] = useState<Topic[]>([]);
   const [kind, setKind] = useState('style');
   const [fa, setFa] = useState('');
@@ -24,21 +26,21 @@ export default function Page() {
     } catch { setError(true); } finally { setBusy(false); }
   }
   return <Stack gap={2}>
-    <Typography variant="h5">سبک‌ها و موضوع‌ها</Typography>
-    {error && <Alert severity="error">مجوز، نام تکراری یا گزینه‌های ادغام را بررسی کنید.</Alert>}
-    <TextField select label="نوع" value={kind} onChange={e => { setKind(e.target.value); setMerge(''); setInto(''); }}>
-      <MenuItem value="style">سبک</MenuItem><MenuItem value="topic">موضوع</MenuItem>
+    <Typography variant="h5">{panelText("topics")}</Typography>
+    {error && <Alert severity="error">{panelText("alert")}</Alert>}
+    <TextField select label={panelText("label")} value={kind} onChange={e => { setKind(e.target.value); setMerge(''); setInto(''); }}>
+      <MenuItem value="style">{panelText("menuItem")}</MenuItem><MenuItem value="topic">{panelText("menuItem2")}</MenuItem>
     </TextField>
     {list.map(item => <Typography key={item.id}>{item.fa} · {item.en}</Typography>)}
-    <TextField label="نام فارسی" value={fa} onChange={e => setFa(e.target.value)} />
-    <TextField label="نام انگلیسی" value={en} onChange={e => setEn(e.target.value)} />
-    <Button disabled={busy || !fa.trim() || !en.trim()} onClick={() => save({ fa, en })}>افزودن</Button>
-    <TextField select label="ادغام مورد" value={merge} onChange={e => setMerge(e.target.value)}>
+    <TextField label={panelText("label2")} value={fa} onChange={e => setFa(e.target.value)} />
+    <TextField label={panelText("label3")} value={en} onChange={e => setEn(e.target.value)} />
+    <Button disabled={busy || !fa.trim() || !en.trim()} onClick={() => save({ fa, en })}>{panelText("button")}</Button>
+    <TextField select label={panelText("label4")} value={merge} onChange={e => setMerge(e.target.value)}>
       {list.map(item => <MenuItem key={item.id} value={item.id}>{item.fa}</MenuItem>)}
     </TextField>
-    <TextField select label="در مورد" value={into} onChange={e => setInto(e.target.value)}>
+    <TextField select label={panelText("label5")} value={into} onChange={e => setInto(e.target.value)}>
       {list.map(item => <MenuItem key={item.id} value={item.id}>{item.fa}</MenuItem>)}
     </TextField>
-    <Button disabled={busy || !merge || !into || merge === into} onClick={() => save({ merge: Number(merge), into: Number(into) })}>ادغام</Button>
+    <Button disabled={busy || !merge || !into || merge === into} onClick={() => save({ merge: Number(merge), into: Number(into) })}>{panelText("button2")}</Button>
   </Stack>;
 }

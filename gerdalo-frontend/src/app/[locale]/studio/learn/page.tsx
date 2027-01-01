@@ -5,6 +5,7 @@ import PrintTemplate from "@/components/designer/PrintTemplate";
 import { studioAccess } from "@/lib/studio-session";
 import { sellerGuide } from "@/services/sellerService";
 import { call, studio, type Options } from "@/services/studioWorks";
+import { useTranslations } from "next-intl";
 
 export async function generateMetadata() {
   const t = await getTranslations("studio");
@@ -12,6 +13,7 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const access = await studioAccess();
   const t = await getTranslations("studio");
   const [guide, options] = await Promise.all([
@@ -25,7 +27,7 @@ export default async function Page() {
     {lessons.map((lesson, i) => <PanelFormCard key={i}>
       <Typography variant="h6">{lesson.title}</Typography>
       <Typography sx={{ whiteSpace: "pre-wrap" }}>{lesson.description}</Typography>
-      <Button href={lesson.url} target="_blank" rel="noopener noreferrer">{t("openTutorial")}</Button>
+      <Button href={lesson.url} target="_blank" rel={interfaceText("linkRelation")}>{t("openTutorial")}</Button>
     </PanelFormCard>)}
     {options?.models.map(model => <PanelFormCard key={model.id}>
       <Typography variant="h6">{model.name}</Typography>

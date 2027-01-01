@@ -7,16 +7,17 @@ import { Art } from './Surface';
 import type { Workspace } from './useDesign';
 
 export function Quality({ work, layer, catalog }: { work: Workspace; layer: Layer; catalog: Catalog }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations('common.editor');
   const locale = useLocale();
   const { area } = work;
   const ppi = quality(layer, area);
   const cm = (n: number) => (n / 10).toLocaleString(locale, { maximumFractionDigits: 1 });
   return <Stack>
-    {!!area.width_mm && <Typography variant="caption" dir="ltr">{cm(layer.width * area.width_mm)} × {cm(layer.height * area.height_mm)} cm</Typography>}
+    {!!area.width_mm && <Typography variant="caption" dir="ltr">{cm(layer.width * area.width_mm)} × {cm(layer.height * area.height_mm)} {interfaceText("centimetres")}</Typography>}
     {ppi != null && <Typography variant="caption" role={ppi < catalog.minimum ? 'alert' : undefined}
       color={ppi < catalog.minimum ? 'error' : ppi < catalog.warning ? 'warning.main' : 'success.main'}>
-      {Math.floor(ppi)} PPI · {t(ppi < catalog.minimum ? 'blocked' : ppi < catalog.warning ? 'low' : ppi < 300 ? 'medium' : 'good')}
+      {Math.floor(ppi)} {interfaceText("ppiSeparator")} {t(ppi < catalog.minimum ? 'blocked' : ppi < catalog.warning ? 'low' : ppi < 300 ? 'medium' : 'good')}
     </Typography>}
   </Stack>;
 }

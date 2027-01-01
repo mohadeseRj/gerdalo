@@ -25,6 +25,7 @@ type DesignerPage = { data: DesignerSummary[]; current_page: number; last_page: 
 type Action = (typeof designerTransitions)[keyof typeof designerTransitions][number];
 
 export default function DesignerAdmin() {
+  const panelText = useTranslations("panel.designerAdmin");
   const initialQuery = useSearchParams().get("q") ?? "";
   const t = useTranslations("designer");
   const account = useTranslations("common.marketplaceProfile");
@@ -152,7 +153,7 @@ export default function DesignerAdmin() {
                 <TableRow key={designer.id}>
                   <TableCell component="th" scope="row">{designer.name}</TableCell>
                   <TableCell><bdi>{designer.email}</bdi></TableCell>
-                  <TableCell>{t(`states.${designer.status}`)}{designer.reviewer && <Typography variant="caption" display="block">در حال بررسی توسط {designer.reviewer}</Typography>}</TableCell>
+                  <TableCell>{t(`states.${designer.status}`)}{designer.reviewer && <Typography variant="caption" display="block">{panelText("typography")} {designer.reviewer}</Typography>}</TableCell>
                   <TableCell><Button aria-label={`${t("details")} ${designer.name}`} onClick={() => setSelected(designer.id)}>{t("details")}</Button></TableCell>
                 </TableRow>
               ))}</TableBody>
@@ -184,7 +185,7 @@ export default function DesignerAdmin() {
                     </Stack>
                   ))}
                 </Stack>
-                {detail.reviewer && <Typography>در حال بررسی توسط {detail.reviewer}</Typography>}
+                {detail.reviewer && <Typography>{panelText("typography")} {detail.reviewer}</Typography>}
                 {detail.has_form && <SellerReview key={detail.id} id={detail.id} />}
                 {detail.application && !detail.has_form && (
                   <Stack component="dl" spacing={1} m={0}>
@@ -200,9 +201,9 @@ export default function DesignerAdmin() {
                 )}
                 {!editingProfile && detail.portfolio && ["approved", "disabled"].includes(detail.status) && (
                   <Stack spacing={1}>
-                    <Typography>محصول منتشرشده {detail.portfolio.products} · سفارش باز {detail.portfolio.orders} · کار باز {detail.portfolio.jobs.length}</Typography>
-                    {detail.portfolio.stop && <Alert severity="warning">درخواست توقف فعالیت · {detail.portfolio.stop.note}
-                      <Typography>ابتدا سفارش‌ها و کارهای باز را تعیین تکلیف و درآمد را تسویه کنید.</Typography>
+                    <Typography>{panelText("typography2")} {detail.portfolio.products} {panelText("typography3")} {detail.portfolio.orders} {panelText("typography4")} {detail.portfolio.jobs.length}</Typography>
+                    {detail.portfolio.stop && <Alert severity="warning">{panelText("alert")} {detail.portfolio.stop.note}
+                      <Typography>{panelText("typography5")}</Typography>
                     </Alert>}
                     {detail.portfolio.can_limit && <Stack component="form" direction="row" spacing={1} key={detail.id}
                       onSubmit={async event => {
@@ -217,26 +218,28 @@ export default function DesignerAdmin() {
                           const { data } = await apiClient<{ data: DesignerDetail }>(`${endpoint}/${detail.id}`, { requiresAuth: true });
                           setDetail(data);
                         } catch {
-                          setError("سقف ضریب ذخیره نشد. هویت طراح و ضرایب آثار را بررسی کنید.");
+                          setError(panelText("onSubmit"));
                         } finally {
                           setBusy(false);
                         }
                       }}>
-                      <TextField name="limit" type="number" label="سقف ضریب طراح" defaultValue={detail.portfolio.limit / 100}
+                      <TextField name="limit" type="number" label={panelText("label")} defaultValue={detail.portfolio.limit / 100}
                         slotProps={{ htmlInput: { min: 3.01, max: 10, step: 0.01 } }} required />
-                      <Button type="submit" disabled={busy}>ذخیره</Button>
+                      <Button type="submit" disabled={busy}>{panelText("save")}</Button>
                     </Stack>}
-                    <Typography>فروش‌ها {detail.portfolio.sales}</Typography>
+                    <Typography>{panelText("typography6")} {detail.portfolio.sales}</Typography>
                     {detail.portfolio.works.map(work => <Typography key={work.id}>
-                      {work.name} · {work.status} · سقف ضریب {work.factor_limit / 100}
+                      {work.name} · {work.status} {panelText("typography7")} {work.factor_limit / 100}
                     </Typography>)}
                     {detail.portfolio.jobs.map(job => <Button key={job.id} href={`/grdl-pnl/design-orders/${job.order_id}/`}>
-                      کار اختصاصی {job.id} · سفارش {job.order_id}
+
+                     {panelText("button")} {job.id} {panelText("button2")} {job.order_id}
                     </Button>)}
                     {detail.portfolio.balances && <Typography>
-                      بدهی {detail.portfolio.balances.debt.toLocaleString("fa")} · موجودی {detail.portfolio.balances.available.toLocaleString("fa")} · در انتظار {detail.portfolio.balances.pending.toLocaleString("fa")} تومان
+
+                     {panelText("typography8")} {detail.portfolio.balances.debt.toLocaleString("fa")} {panelText("typography9")} {detail.portfolio.balances.available.toLocaleString("fa")} {panelText("typography10")} {detail.portfolio.balances.pending.toLocaleString("fa")} {panelText("toman")}
                     </Typography>}
-                    {detail.portfolio.payouts.map(row => <Typography key={row.id}>تسویه {row.id} · {row.amount_toman.toLocaleString("fa")} تومان · {row.status}</Typography>)}
+                    {detail.portfolio.payouts.map(row => <Typography key={row.id}>{panelText("typography11")} {row.id} · {row.amount_toman.toLocaleString("fa")} {panelText("typography12")} {row.status}</Typography>)}
                   </Stack>
                 )}
                 {!editingProfile && detail.profile.translations.fa?.description && (
@@ -265,7 +268,7 @@ export default function DesignerAdmin() {
                 {expanded && (
                   <Stack component="form" spacing={2} onSubmit={(event) => { event.preventDefault(); void transition(decision); }}>
                     <Stack direction="row" flexWrap="wrap">
-                      {['تصویر مدرک خوانا نیست', 'اطلاعات بانکی با هویت متقاضی مطابقت ندارد', 'نشانی ناقص است'].map(text =>
+                      {[panelText("stack"), panelText("stack2"), panelText("stack3")].map(text =>
                         <Button key={text} onClick={() => setReason(text)}>{text}</Button>)}
                     </Stack>
                     <TextField id="designer-reason" value={reason} onChange={(event) => setReason(event.target.value)}
@@ -292,20 +295,20 @@ export default function DesignerAdmin() {
         </DialogActions>
       </Dialog>
       {detail?.portfolio && <Dialog open={confirmStop} onClose={() => setConfirmStop(false)} fullWidth maxWidth="xs">
-        <DialogTitle>توقف دسترسی طراحی</DialogTitle>
+        <DialogTitle>{panelText("dialogTitle")}</DialogTitle>
         <DialogContent>
           <Stack spacing={2}>
-            <Typography>{detail.portfolio.products} محصول پنهان می‌شود. {detail.portfolio.orders} سفارش باز ادامه دارد. حساب خرید و درآمد و تسویه در دسترس می‌ماند.</Typography>
-            {detail.portfolio.jobs.length > 0 && <TextField select label="طراح جایگزین" value={replacement} onChange={event => setReplacement(event.target.value)}
-              helperText={`انتقال ${detail.portfolio.jobs.length} کار باز`}>
+            <Typography>{detail.portfolio.products} {panelText("typography13")} {detail.portfolio.orders} {panelText("typography14")}</Typography>
+            {detail.portfolio.jobs.length > 0 && <TextField select label={panelText("label2")} value={replacement} onChange={event => setReplacement(event.target.value)}
+              helperText={panelText("helperText", { length: detail.portfolio.jobs.length })}>
               {detail.portfolio.replacements.map(row => <MenuItem key={row.id} value={row.id}>{row.first_name} {row.last_name}</MenuItem>)}
             </TextField>}
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmStop(false)}>انصراف</Button>
+          <Button onClick={() => setConfirmStop(false)}>{panelText("cancel")}</Button>
           <Button color="error" disabled={busy || (!!detail.portfolio.jobs.length && !replacement)}
-            onClick={() => { setConfirmStop(false); void transition("disable"); }}>تایید توقف</Button>
+            onClick={() => { setConfirmStop(false); void transition("disable"); }}>{panelText("button3")}</Button>
         </DialogActions>
       </Dialog>}
     </Stack>

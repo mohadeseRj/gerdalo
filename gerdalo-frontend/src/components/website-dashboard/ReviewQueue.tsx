@@ -9,6 +9,8 @@ import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import PrivateImage from "@/components/website/reviews/PrivateImage";
 import apiClient, { ApiError } from "@/lib/api-client";
 import ReviewStars from '@/components/website/reviews/ReviewStars';
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 type Kind = "review" | "question" | "collection" | "profile";
 type Cover = { bios?: Record<string, string>; names: Record<string, string>; image_url: string | null };
@@ -25,30 +27,32 @@ const endpoint = "/v1/admin/reviews";
 const number = new Intl.NumberFormat("fa-IR");
 const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 const reasons: Record<Kind, string[]> = {
-  review: ["متن توهین‌آمیز یا نامناسب است", "دیدگاه درباره این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
-  question: ["پرسش تکراری است", "پرسش درباره این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
-  profile: ["نام هنری نیاز به اصلاح دارد", "معرفی نیاز به اصلاح دارد", "تصویر مناسب نیست"],
-  collection: ["نام کالکشن گویا یا مناسب نیست", "تصویر کاور کیفیت کافی ندارد", "کاور یا نام، حق دیگران را نقض می‌کند", "اطلاعات تماس یا تبلیغ در نام یا کاور است"],
+  review: [panelMessages.reviewQueue.review, panelMessages.reviewQueue.review2, panelMessages.reviewQueue.review3],
+  question: [panelMessages.reviewQueue.question, panelMessages.reviewQueue.question2, panelMessages.reviewQueue.review3],
+  profile: [panelMessages.reviewQueue.profile, panelMessages.reviewQueue.profile2, panelMessages.reviewQueue.profile3],
+  collection: [panelMessages.reviewQueue.collection, panelMessages.reviewQueue.collection2, panelMessages.reviewQueue.collection3, panelMessages.reviewQueue.collection4],
 };
 
 /** The name and cover of a designer collection; nothing else of it is reviewed (F-392). */
 function CoverVersion({ title, value }: { title: string; value: Cover }) {
+  const panelText = useTranslations("panel.reviewQueue");
   return <Box sx={{ flex: 1, minWidth: 0 }}>
     <Typography fontWeight={700} sx={{ mb: 1 }}>{title}</Typography>
     {value.image_url ? <Box component="img" src={value.image_url} alt={title}
       style={{ width: "100%", maxWidth: 360, height: "auto", aspectRatio: "4 / 3" }} sx={{ objectFit: "cover", display: "block" }} />
-      : <Typography color="text.secondary">بدون کاور</Typography>}
-    <Typography sx={{ mt: 1 }}>نام فارسی: {value.names.fa || "—"}</Typography>
+      : <Typography color="text.secondary">{panelText("typography")}</Typography>}
+    <Typography sx={{ mt: 1 }}>{panelText("typography2")} {value.names.fa || "—"}</Typography>
     {value.bios && Object.entries(value.bios).map(([code, bio]) => <Typography key={code} sx={{ whiteSpace: "pre-wrap" }}>{code} · {bio}</Typography>)}
-    <Typography>نام انگلیسی: <bdi>{value.names.en || "—"}</bdi></Typography>
+    <Typography>{panelText("typography3")} <bdi>{value.names.en || "—"}</bdi></Typography>
   </Box>;
 }
-const failure = (error: unknown) => error instanceof ApiError && !error.status ? "اتصال اینترنت قطع شده است. دوباره تلاش کنید."
-  : error instanceof ApiError && error.status === 403 ? "به این کار دسترسی نداری."
-  : error instanceof ApiError && error.status === 409 ? "این مورد هم‌زمان تغییر کرده است. اطلاعات تازه نمایش داده شد." : "انجام نشد. دوباره تلاش کنید.";
+const failure = (error: unknown) => error instanceof ApiError && !error.status ? panelMessages.reviewQueue.failure
+  : error instanceof ApiError && error.status === 403 ? panelMessages.reviewQueue.failure2
+  : error instanceof ApiError && error.status === 409 ? panelMessages.reviewQueue.failure3 : panelMessages.reviewQueue.failed;
 
 /** Reviews and questions waiting for a decision, oldest first; the next one opens by itself (F-392). */
 export default function ReviewQueue() {
+  const panelText = useTranslations("panel.reviewQueue");
   const [tab, setTab] = useState<Kind | "studio">("review");
   const [selected, setSelected] = useState<Row["kind"]>();
   const kind = tab === "studio" ? selected ?? "profile" : tab;
@@ -125,20 +129,20 @@ export default function ReviewQueue() {
 
   const picture = (image: string) => `${endpoint}/images/${item!.id}/${image}`;
   const reasonFields = <Stack spacing={1.5}>
-    <TextField select size="small" label="دلیل‌های آماده" value={reasons[kind === "design" ? "profile" : kind].includes(reason) ? reason : ""} onChange={event => setReason(event.target.value)}>
+    <TextField select size="small" label={panelText("label")} value={reasons[kind === "design" ? "profile" : kind].includes(reason) ? reason : ""} onChange={event => setReason(event.target.value)}>
       {reasons[kind === "design" ? "profile" : kind].map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
     </TextField>
-    <TextField size="small" multiline minRows={2} label={kind === "review" ? "دلیل رد" : kind === "question" ? "دلیل منتشرنشدن" : "دلیل اصلاح"} value={reason}
+    <TextField size="small" multiline minRows={2} label={kind === "review" ? panelText("label2") : kind === "question" ? panelText("label3") : panelText("label4")} value={reason}
       onChange={event => setReason(event.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
   </Stack>;
 
   return <Stack spacing={3}>
-    <Tabs variant="scrollable" value={tab} onChange={(_, value: Kind | "studio") => { openNext.current = false; setTab(value); setPage(1); setOpen(undefined); setQueue(undefined); setMessage(undefined); }} aria-label="نوع بررسی">
-      <Tab value="studio" label="صف استودیو" />
-      <Tab value="review" label={`دیدگاه‌ها (${number.format(queue.counts.review)})`} />
-      <Tab value="question" label={`پرسش‌ها (${number.format(queue.counts.question)})`} />
-      <Tab value="profile" label={"پروفایل‌ها (" + number.format(queue.counts.profile) + ")"} />
-      <Tab value="collection" label={`کالکشن‌ها (${number.format(queue.counts.collection)})`} />
+    <Tabs variant="scrollable" value={tab} onChange={(_, value: Kind | "studio") => { openNext.current = false; setTab(value); setPage(1); setOpen(undefined); setQueue(undefined); setMessage(undefined); }} aria-label={panelText("arialabel")}>
+      <Tab value="studio" label={panelText("label5")} />
+      <Tab value="review" label={panelText("label6", { review: number.format(queue.counts.review) })} />
+      <Tab value="question" label={panelText("label7", { question: number.format(queue.counts.question) })} />
+      <Tab value="profile" label={panelText("label8") + number.format(queue.counts.profile) + ")"} />
+      <Tab value="collection" label={panelText("label9", { collection: number.format(queue.counts.collection) })} />
     </Tabs>
     {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
 
@@ -146,84 +150,84 @@ export default function ReviewQueue() {
       <Stack spacing={2} sx={{ overflowWrap: "anywhere" }}>
         <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
           <Typography component="h2" variant="h6">{item.proposed.names.fa || item.name}</Typography>
-          <Button variant="text" onClick={() => setOpen(undefined)}>بستن</Button>
+          <Button variant="text" onClick={() => setOpen(undefined)}>{panelText("close")}</Button>
         </Stack>
-        {item.reviewer && <Alert severity="warning">در حال بررسی توسط {item.reviewer}</Alert>}
-        <Typography variant="body2" color="text.secondary">{[item.author, item.date && date(item.date), kind === "profile" ? "پروفایل طراح" : "کالکشن طراح"].filter(Boolean).join(" · ")}</Typography>
-        {item.status !== "pending" && <Alert severity="info">درباره این مورد تصمیم گرفته شده است.</Alert>}
+        {item.reviewer && <Alert severity="warning">{panelText("alert")} {item.reviewer}</Alert>}
+        <Typography variant="body2" color="text.secondary">{[item.author, item.date && date(item.date), kind === "profile" ? panelText("typography4") : panelText("typography5")].filter(Boolean).join(" · ")}</Typography>
+        {item.status !== "pending" && <Alert severity="info">{panelText("alert2")}</Alert>}
         <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
-          {item.published && <CoverVersion title="نسخه فعلی سایت" value={item.published as unknown as Cover} />}
-          <CoverVersion title={item.published ? "نسخه پیشنهادی" : "برای انتشار اولیه"} value={item.proposed} />
+          {item.published && <CoverVersion title={panelText("title")} value={item.published as unknown as Cover} />}
+          <CoverVersion title={item.published ? panelText("title2") : panelText("title3")} value={item.proposed} />
         </Stack>
         {item.status === "pending" && <>
           <Button variant="contained" disabled={busy} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "approve", version: item.version }, kind === "profile" ? "پروفایل تایید شد." : "کالکشن تایید شد.")}>تایید</Button>
+            onClick={() => void decide({ action: "approve", version: item.version }, kind === "profile" ? panelText("onClick") : panelText("onClick2"))}>{panelText("approve")}</Button>
           {reasonFields}
           <Button variant="outlined" color="error" disabled={busy || !reason.trim()} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "changes", version: item.version, reason: reason.trim() }, "درخواست اصلاح ثبت شد.")}>نیاز به اصلاح</Button>
+            onClick={() => void decide({ action: "changes", version: item.version, reason: reason.trim() }, panelText("onClick3"))}>{panelText("button")}</Button>
         </>}
       </Stack>
     </PanelFormCard>}
 
     {open && kind === "design" && <>
-      <Button onClick={() => setOpen(undefined)}>بستن</Button>
+      <Button onClick={() => setOpen(undefined)}>{panelText("close")}</Button>
       <WorkReview key={open} id={open} onDecision={nextStudioItem} />
     </>}
     {open && kind !== "design" && !((kind === "collection" || kind === "profile") && item?.proposed) && (!item ? <PanelSectionState error={undefined} retry={() => setRetry(retry + 1)} /> : <PanelFormCard>
       <Stack spacing={2} sx={{ overflowWrap: "anywhere" }}>
         <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" justifyContent="space-between">
           <Typography component="h2" variant="h6">{item.name}</Typography>
-          <Button variant="text" onClick={() => setOpen(undefined)}>بستن</Button>
+          <Button variant="text" onClick={() => setOpen(undefined)}>{panelText("close")}</Button>
         </Stack>
-        {item.reviewer && <Alert severity="warning">در حال بررسی توسط {item.reviewer}</Alert>}
+        {item.reviewer && <Alert severity="warning">{panelText("alert")} {item.reviewer}</Alert>}
         <Typography variant="body2" color="text.secondary">
-          {[item.author, date(item.date), item.type === "ready" ? "محصول آماده" : "کالای خام",
-            item.color && `رنگ ${item.color}`, item.size && `سایز ${item.size}`, item.model && `مدل ${item.model}`].filter(Boolean).join(" · ")}
+          {[item.author, date(item.date), item.type === "ready" ? panelText("typography6") : panelText("typography7"),
+            item.color && panelText("typography8", { color: item.color }), item.size && panelText("typography9", { size: item.size }), item.model && panelText("typography10", { model: item.model })].filter(Boolean).join(" · ")}
         </Typography>
-        {item.status !== "pending" && <Alert severity="info">درباره این مورد تصمیم گرفته شده است.</Alert>}
+        {item.status !== "pending" && <Alert severity="info">{panelText("alert2")}</Alert>}
         {kind === "review" && <ReviewStars readOnly value={item.rating} />}
-        <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.body || "بدون متن"}</Typography>
+        <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.body || panelText("typography11")}</Typography>
         {!!item.images?.length && <Stack direction="row" gap={2} flexWrap="wrap">
           {item.images.map((image, index) => <Stack key={image} alignItems="center">
-            <Box sx={{ opacity: hidden.includes(image) ? 0.35 : 1 }}><PrivateImage path={picture(image)} alt={`تصویر ${number.format(index + 1)}`} size={140} /></Box>
-            <FormControlLabel label="پنهان شود" control={<Checkbox checked={hidden.includes(image)}
+            <Box sx={{ opacity: hidden.includes(image) ? 0.35 : 1 }}><PrivateImage path={picture(image)} alt={panelText("alt", { value: number.format(index + 1) })} size={140} /></Box>
+            <FormControlLabel label={panelText("label10")} control={<Checkbox checked={hidden.includes(image)}
               onChange={event => setHidden(current => event.target.checked ? [...current, image] : current.filter(id => id !== image))} />} />
           </Stack>)}
         </Stack>}
         {item.published && <Alert severity="info" icon={false}>
-          <Typography fontWeight={700}>نسخه‌ای که اکنون در سایت است</Typography>
+          <Typography fontWeight={700}>{panelText("typography12")}</Typography>
           <ReviewStars readOnly size="small" value={item.published.rating} />
-          <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.published.body || "بدون متن"}</Typography>
+          <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.published.body || panelText("typography11")}</Typography>
           <Stack direction="row" gap={1} flexWrap="wrap">
-            {item.published.images.map((image, index) => <PrivateImage key={image} path={picture(image)} alt={`تصویر منتشرشده ${number.format(index + 1)}`} />)}
+            {item.published.images.map((image, index) => <PrivateImage key={image} path={picture(image)} alt={panelText("alt2", { value: number.format(index + 1) })} />)}
           </Stack>
         </Alert>}
 
         {item.status === "pending" && (kind === "review" ? <>
           <Button variant="contained" disabled={busy} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "approve", version: item.version, hidden }, "دیدگاه منتشر شد.")}>تایید و انتشار</Button>
+            onClick={() => void decide({ action: "approve", version: item.version, hidden }, panelText("onClick4"))}>{panelText("button2")}</Button>
           {reasonFields}
           <Button variant="outlined" color="error" disabled={busy || !reason.trim()} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "reject", version: item.version, reason: reason.trim() }, "دیدگاه رد شد.")}>رد دیدگاه</Button>
+            onClick={() => void decide({ action: "reject", version: item.version, reason: reason.trim() }, panelText("onClick5"))}>{panelText("button3")}</Button>
         </> : <>
-          <TextField multiline minRows={3} label="پاسخ با نام گردالو" value={answer} onChange={event => setAnswer(event.target.value)}
+          <TextField multiline minRows={3} label={panelText("label11")} value={answer} onChange={event => setAnswer(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 2000 } }} />
           <Button variant="contained" disabled={busy || !answer.trim()} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "answer", answer: answer.trim() }, "پاسخ منتشر شد.")}>پاسخ و انتشار</Button>
+            onClick={() => void decide({ action: "answer", answer: answer.trim() }, panelText("onClick6"))}>{panelText("button4")}</Button>
           {reasonFields}
           <Button variant="outlined" color="error" disabled={busy || !reason.trim()} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "hide", reason: reason.trim() }, "پرسش منتشر نشد.")}>منتشر نشود</Button>
+            onClick={() => void decide({ action: "hide", reason: reason.trim() }, panelText("onClick7"))}>{panelText("button5")}</Button>
         </>)}
       </Stack>
     </PanelFormCard>)}
 
-    {!queue.data.length ? <Alert severity="info">موردی در صف نیست.</Alert> : <>
-      <PanelTable label="صف بررسی" columns={[tab === "studio" ? "مورد بررسی" : kind === "profile" ? "طراح" : kind === "collection" ? "کالکشن" : "کالا", "تاریخ ارسال", "همکار", ""]}>
+    {!queue.data.length ? <Alert severity="info">{panelText("alert3")}</Alert> : <>
+      <PanelTable label={panelText("label12")} columns={[tab === "studio" ? panelText("columns") : kind === "profile" ? panelText("columns2") : kind === "collection" ? panelText("columns3") : panelText("columns4"), panelText("columns5"), panelText("columns6"), ""]}>
         {queue.data.map(row => <TableRow key={row.kind + "-" + row.id} selected={row.id === open && (!row.kind || row.kind === kind)}>
-          <TableCell sx={{ overflowWrap: "anywhere" }}>{row.kind && ({ profile: "پروفایل", design: "طرح", collection: "کالکشن" }[row.kind] + " · ")}{row.name}</TableCell>
+          <TableCell sx={{ overflowWrap: "anywhere" }}>{row.kind && ({ profile: panelText("profile4"), design: panelText("design"), collection: panelText("columns3") }[row.kind] + " · ")}{row.name}</TableCell>
           <TableCell>{date(row.date)}</TableCell>
           <TableCell>{row.reviewer ? <Chip size="small" label={row.reviewer} /> : "—"}</TableCell>
-          <TableCell><Button size="small" variant="outlined" onClick={() => { setMessage(undefined); setSelected(row.kind); setOpen(row.id); }}>بررسی</Button></TableCell>
+          <TableCell><Button size="small" variant="outlined" onClick={() => { setMessage(undefined); setSelected(row.kind); setOpen(row.id); }}>{panelText("button6")}</Button></TableCell>
         </TableRow>)}
       </PanelTable>
       <PanelPagination page={queue.current_page} count={queue.last_page} onPage={setPage} />

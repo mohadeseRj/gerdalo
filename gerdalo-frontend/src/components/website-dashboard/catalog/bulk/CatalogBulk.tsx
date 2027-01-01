@@ -7,13 +7,16 @@ import { useAuth } from '@/contexts/AuthContext';
 import { hasPermission } from '@/lib/permissions';
 import { ApiError } from '@/lib/api-client';
 import { catalogBulk, type BulkPreview, type BulkRow } from '@/services/catalogBulkService';
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
-const labels = { stock: 'موجودی', production: 'تولید', design: 'طراحی', platform: 'پلتفرم', packaging: 'بسته‌بندی' };
+const labels = { stock: panelMessages.catalogBulk.stock, production: panelMessages.catalogBulk.production, design: panelMessages.catalogBulk.design, platform: panelMessages.catalogBulk.platform, packaging: panelMessages.catalogBulk.packaging };
 const number = new Intl.NumberFormat('fa-IR');
 const keyOf = (row: BulkRow) => [row.model_id, row.kind, row.variant_id, row.tier].join(':');
-const describe = (row: BulkRow) => row.kind === 'stock' ? 'ترکیب ' + row.variant_id : 'از تعداد ' + number.format(row.tier ?? 1);
+const describe = (row: BulkRow) => row.kind === 'stock' ? panelMessages.catalogBulk.describe + row.variant_id : panelMessages.catalogBulk.describe2 + number.format(row.tier ?? 1);
 
 export default function CatalogBulk() {
+  const panelText = useTranslations("panel.catalogBulk");
   const { user, loading } = useAuth();
   const canView = hasPermission(user?.permissions, 'catalog.variants.view');
   const canEdit = (row: BulkRow) => hasPermission(user?.permissions, row.kind === 'stock' ? 'catalog.inventory.adjust' : 'catalog.variants.manage');
@@ -33,7 +36,7 @@ export default function CatalogBulk() {
     if (!canView) return;
     const controller = new AbortController();
     catalogBulk.models(controller.signal).then(setModels).catch(() => {
-      if (!controller.signal.aborted) setError('دریافت فهرست مدل‌ها انجام نشد.');
+      if (!controller.signal.aborted) setError(panelText("catalogBulk"));
     });
     return () => controller.abort();
   }, [canView]);
@@ -43,7 +46,7 @@ export default function CatalogBulk() {
     setRows([]);
     setBusy(true);
     catalogBulk.rows(id, controller.signal).then(setRows).catch(() => {
-      if (!controller.signal.aborted) setError('دریافت ردیف‌ها انجام نشد.');
+      if (!controller.signal.aborted) setError(panelText("catalogBulk2"));
     }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
   }, [canView, id, reload]);
@@ -73,38 +76,39 @@ export default function CatalogBulk() {
         ({ ...row, amount: changes[keyOf(row)] === '' ? -1 : Number(changes[keyOf(row)]) }));
       const result = await catalogBulk.bulk(file ?? entries, apply);
       if (apply) {
-        setNotice(number.format(result.changes.length) + ' ردیف ثبت شد.');
+        setNotice(number.format(result.changes.length) + panelText("catalogBulk3"));
         reset();
         setReload(value => value + 1);
       } else setPreview(result);
     } catch (reason) {
       setPreview(undefined);
-      setError(reason instanceof ApiError ? Object.values(reason.errors ?? {}).flat()[0] ?? reason.message : 'عملیات انجام نشد.');
+      setError(reason instanceof ApiError ? Object.values(reason.errors ?? {}).flat()[0] ?? reason.message : panelText("catalogBulk4"));
     } finally { setBusy(false); }
   }
 
   if (loading) return <LinearProgress />;
-  if (!canView) return <Alert severity="warning">دسترسی به جدول قیمت و موجودی ندارید.</Alert>;
+  if (!canView) return <Alert severity="warning">{panelText("alert")}</Alert>;
   const editable = rows.filter(canEdit);
   return <Stack gap={2} sx={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
-    <Typography variant="h4" component="h1">قیمت و موجودی گروهی</Typography>
+    <Typography variant="h4" component="h1">{panelText("typography")}</Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {notice && <Alert severity="success">{notice}</Alert>}
     {busy && <LinearProgress />}
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
-      <TextField select label="محصول پایه" value={id || ''} disabled={busy} sx={{ minWidth: { sm: 220 } }}
+      <TextField select label={panelText("label")} value={id || ''} disabled={busy} sx={{ minWidth: { sm: 220 } }}
         onChange={event => { reset(); setNotice(''); setId(Number(event.target.value)); }}>
-        <MenuItem value={0}>همه مدل‌ها برای خروجی</MenuItem>
-        {models?.map(item => <MenuItem key={item.id} value={item.id}>{item.name}{item.price_ready ? '' : ' · قیمت ناقص'}</MenuItem>)}
+        <MenuItem value={0}>{panelText("menuItem")}</MenuItem>
+        {models?.map(item => <MenuItem key={item.id} value={item.id}>{item.name}{item.price_ready ? '' : panelText("menuItem2")}</MenuItem>)}
       </TextField>
       <Button variant="outlined" disabled={busy || !models?.length} onClick={async () => {
         setBusy(true);
         try { await catalogBulk.export(id); }
-        catch { setError('دریافت اکسل انجام نشد. برای خروجی بیش از ۵۰۰۰ ردیف یک مدل انتخاب کنید.'); }
+        catch { setError(panelText("onClick")); }
         finally { setBusy(false); }
-      }}>خروجی اکسل</Button>
+      }}>{panelText("button")}</Button>
       <Button component="label" variant="outlined" disabled={busy}>
-        ورود فایل اکسل
+
+       {panelText("button2")}
         <input hidden type="file" accept=".xlsx" onChange={event => {
           const chosen = event.target.files?.[0];
           if (chosen) { reset(); setNotice(''); setFile(chosen); }
@@ -114,20 +118,20 @@ export default function CatalogBulk() {
     </Stack>
     {file ? <Stack direction="row" gap={1} alignItems="center">
       <Typography sx={{ overflowWrap: 'anywhere' }}>{file.name}</Typography>
-      <Button disabled={busy} onClick={reset}>انصراف از ورود فایل</Button>
+      <Button disabled={busy} onClick={reset}>{panelText("button3")}</Button>
     </Stack> : !!id && <>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
-        <TextField type="number" label="مبلغ یا تعداد ردیف‌های انتخابی" value={amount} disabled={busy}
+        <TextField type="number" label={panelText("label2")} value={amount} disabled={busy}
           onChange={event => setAmount(event.target.value)} />
         <Button disabled={busy || !selected.length || amount === ''} onClick={() =>
-          edit(Object.fromEntries(selected.map(key => [key, amount])))}>تغییر ردیف‌های انتخابی</Button>
+          edit(Object.fromEntries(selected.map(key => [key, amount])))}>{panelText("button4")}</Button>
       </Stack>
       <TableContainer component={Paper} variant="outlined" sx={{ minWidth: 0, maxWidth: '100%' }}>
         <Table size="small" sx={{ minWidth: 690 }}>
           <TableHead><TableRow>
             <TableCell><Checkbox disabled={busy || !editable.length} checked={editable.length > 0 && selected.length === editable.length}
-              slotProps={{ input: { 'aria-label': 'انتخاب همه' } }} onChange={event => setSelected(event.target.checked ? editable.map(keyOf) : [])} /></TableCell>
-            {['نوع', 'شناسه و پله', 'رزرو', 'مقدار فعلی', 'مقدار تازه'].map(label => <TableCell key={label}>{label}</TableCell>)}
+              slotProps={{ input: { 'aria-label': panelText("arialabel") } }} onChange={event => setSelected(event.target.checked ? editable.map(keyOf) : [])} /></TableCell>
+            {[panelText("tableRow"), panelText("tableRow2"), panelText("tableRow3"), panelText("tableRow4"), panelText("tableRow5")].map(label => <TableCell key={label}>{label}</TableCell>)}
           </TableRow></TableHead>
           <TableBody>{rows.map(row => {
             const key = keyOf(row);
@@ -145,17 +149,18 @@ export default function CatalogBulk() {
           })}</TableBody>
         </Table>
       </TableContainer>
-      {!rows.length && !busy && <Typography>ردیفی برای این مدل ثبت نشده است.</Typography>}
+      {!rows.length && !busy && <Typography>{panelText("typography2")}</Typography>}
     </>}
-    <Button variant="outlined" disabled={busy || (!file && !Object.keys(changes).length)} onClick={() => submit(false)}>پیش‌نمایش تغییرات</Button>
+    <Button variant="outlined" disabled={busy || (!file && !Object.keys(changes).length)} onClick={() => submit(false)}>{panelText("button5")}</Button>
     {preview && <Stack gap={1}>
-      {preview.errors.map((item, index) => <Alert key={index} severity="error">ردیف {number.format(item.line)} · {item.message}</Alert>)}
-      {!preview.changes.length && !preview.errors.length && <Alert severity="info">تغییری پیدا نشد.</Alert>}
+      {preview.errors.map((item, index) => <Alert key={index} severity="error">{panelText("alert2")} {number.format(item.line)} · {item.message}</Alert>)}
+      {!preview.changes.length && !preview.errors.length && <Alert severity="info">{panelText("alert3")}</Alert>}
       {preview.changes.map(row => <Typography key={keyOf(row)}>
-        مدل {number.format(row.model_id)} · {labels[row.kind]} · {describe(row)} · {number.format(row.amount)} ← {number.format(row.after)}
+
+       {panelText("typography3")} {number.format(row.model_id)} · {labels[row.kind]} · {describe(row)} · {number.format(row.amount)} ← {number.format(row.after)}
       </Typography>)}
       <Button variant="contained" disabled={busy || !!preview.errors.length || !preview.changes.length}
-        onClick={() => submit(true)}>تایید و ثبت تغییرات</Button>
+        onClick={() => submit(true)}>{panelText("button6")}</Button>
     </Stack>}
   </Stack>;
 }

@@ -10,6 +10,7 @@ import InsertDriveFileOutlined from '@mui/icons-material/InsertDriveFileOutlined
 import { ApiError } from '@/lib/api-client';
 import { productImageUrl } from '@/lib/product-format';
 import { rawCatalogService, type RawFile, type RawMedia } from '@/services/rawCatalogService';
+import { useTranslations } from "next-intl";
 
 export default function RawMediaPicker({ kind, title, onPick, onClose, printLimit }: {
   kind: RawMedia['kind'];
@@ -18,6 +19,7 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
   onClose: () => void;
   printLimit: number;
 }) {
+  const panelText = useTranslations("panel.rawMediaPicker");
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ items: RawFile[]; total: number }>();
@@ -35,7 +37,7 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
       rawCatalogService.library(kind, query.trim(), page, controller.signal).then(data => {
         if (!controller.signal.aborted) setResult(data);
       }).catch(() => {
-        if (!controller.signal.aborted) setError('فهرست فایل‌ها دریافت نشد.');
+        if (!controller.signal.aborted) setError(panelText("timer"));
       }).finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
@@ -46,7 +48,7 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
   async function upload(file?: File) {
     if (!file) return;
     if (file.size > kb * 1024) {
-      setError('حجم فایل بیشتر از ' + limit + ' مگابایت است.');
+      setError(panelText("rawMediaPicker") + limit + panelText("rawMediaPicker2"));
       return;
     }
     setUploading(true);
@@ -54,7 +56,7 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
     try {
       onPick(await rawCatalogService.upload(kind, file));
     } catch (failure) {
-      setError(failure instanceof ApiError ? failure.errors?.file?.[0] ?? 'بارگذاری فایل انجام نشد.' : 'بارگذاری فایل انجام نشد.');
+      setError(failure instanceof ApiError ? failure.errors?.file?.[0] ?? panelText("rawMediaPicker3") : panelText("rawMediaPicker3"));
     } finally {
       setUploading(false);
     }
@@ -65,22 +67,23 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
     <DialogContent>
       <Stack gap={2} sx={{ pt: 1 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
-          <TextField size="small" fullWidth label="جست‌وجو در کتابخانه رسانه" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+          <TextField size="small" fullWidth label={panelText("label")} value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
           <Button component="label" variant="contained" startIcon={<FileUploadOutlined />} disabled={uploading} sx={{ flexShrink: 0 }}>
-            بارگذاری فایل
-            <input hidden type="file" aria-label="بارگذاری فایل" accept={photo ? '.png,.jpg,.jpeg,.webp' : kind === 'model3d' ? '.glb' : '.zip,.psd,.ai,.pdf'}
+
+           {panelText("button")}
+            <input hidden type="file" aria-label={panelText("button")} accept={photo ? '.png,.jpg,.jpeg,.webp' : kind === 'model3d' ? '.glb' : '.zip,.psd,.ai,.pdf'}
               onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void upload(file); }} />
           </Button>
         </Stack>
         <Typography variant="caption" color="text.secondary">
-          {photo ? 'PNG، JPG یا WEBP' : kind === 'model3d' ? 'GLB' : 'ZIP، PSD، AI یا PDF'}، حداکثر {limit} مگابایت
+          {photo ? panelText("typography") : kind === 'model3d' ? 'GLB' : panelText("typography2")}{panelText("typography3")} {limit} {panelText("typography4")}
         </Typography>
-        {(loading || uploading) && <LinearProgress aria-label="در حال دریافت فایل‌ها" />}
+        {(loading || uploading) && <LinearProgress aria-label={panelText("arialabel")} />}
         {error && <Alert severity="error">{error}</Alert>}
-        {!loading && !result?.items.length && <Typography color="text.secondary">فایلی برای انتخاب پیدا نشد.</Typography>}
+        {!loading && !result?.items.length && <Typography color="text.secondary">{panelText("typography5")}</Typography>}
         <Box sx={{ display: 'grid', gridTemplateColumns: photo ? 'repeat(auto-fill, minmax(110px, 1fr))' : '1fr', gap: 1 }}>
           {result?.items.map(file => <Paper key={file.id} variant="outlined" sx={{ overflow: 'hidden' }}>
-            <Button fullWidth onClick={() => onPick(file)} disabled={uploading} aria-label={'انتخاب ' + file.name}
+            <Button fullWidth onClick={() => onPick(file)} disabled={uploading} aria-label={panelText("arialabel2") + file.name}
               sx={{ p: 1, display: 'flex', justifyContent: photo ? 'center' : 'flex-start', gap: 1, flexDirection: photo ? 'column' : 'row', textTransform: 'none' }}>
               {file.url
                 ? <Box component="img" src={productImageUrl(file.url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api')} alt="" sx={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', borderRadius: 1 }} />
@@ -92,6 +95,6 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
         {(result?.total ?? 0) > 18 && <Pagination count={Math.ceil(result!.total / 18)} page={page} onChange={(_, value) => setPage(value)} />}
       </Stack>
     </DialogContent>
-    <DialogActions><Button onClick={onClose} disabled={uploading}>بستن</Button></DialogActions>
+    <DialogActions><Button onClick={onClose} disabled={uploading}>{panelText("close")}</Button></DialogActions>
   </Dialog>;
 }

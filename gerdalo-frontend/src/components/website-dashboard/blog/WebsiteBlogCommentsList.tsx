@@ -142,6 +142,7 @@ function StatCard({
 }
 
 export default function WebsiteBlogCommentsList() {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const [comments, setComments] = useState<BlogCommentAdmin[]>([]);
@@ -411,7 +412,7 @@ export default function WebsiteBlogCommentsList() {
                             {c.blog.title}
                           </Typography>
                         ) : (
-                          <Typography sx={{ fontSize: "0.8125rem", color: "text.disabled" }}>ID {c.blog_id}</Typography>
+                          <Typography sx={{ fontSize: "0.8125rem", color: "text.disabled" }}>{interfaceText("identifier")} {c.blog_id}</Typography>
                         )}
                       </TableCell>
                       <TableCell sx={{ py: "8px", px: 2, maxWidth: 220 }}>
@@ -449,7 +450,7 @@ export default function WebsiteBlogCommentsList() {
                               component={Link}
                               href={`${PageUrls.Website.BlogPost(c.blog.slug)}#comment-${c.id}`}
                               target="_blank"
-                              rel="noopener noreferrer"
+                              rel={interfaceText("linkRelation")}
                               size="small"
                               sx={{
                                 borderRadius: 1,

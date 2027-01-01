@@ -43,6 +43,7 @@ const REDIRECT_CODES = [
 ] as const;
 
 export default function SEORedirectsList() {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const [loading, setLoading] = useState(true);
@@ -364,7 +365,7 @@ export default function SEORedirectsList() {
               fullWidth
               size="small"
               variant="outlined"
-              placeholder="/old-page"
+              placeholder={interfaceText("oldPath")}
               sx={{ "& .MuiInputBase-root": { fontSize: "0.875rem" } }}
             />
             <TextField
@@ -374,7 +375,7 @@ export default function SEORedirectsList() {
               fullWidth
               size="small"
               variant="outlined"
-              placeholder="/new-page"
+              placeholder={interfaceText("newPath")}
               sx={{ "& .MuiInputBase-root": { fontSize: "0.875rem" } }}
             />
             <FormControl fullWidth size="small">

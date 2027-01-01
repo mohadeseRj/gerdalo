@@ -13,6 +13,8 @@ import { normalizeNumber } from "@/lib/marketplace-format";
 import { PageUrls } from "@/lib/pages";
 import PaymentLinkBox from "./PaymentLinkBox";
 import { day, endpoint, failure, number, plain } from "./shared";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const base = `${endpoint}/manual`;
 const NEW = "new";
@@ -43,15 +45,15 @@ type Review = {
 type Made = { id: number; url: string; total: number; expires_at: string };
 
 const IDENTITY: Record<string, string> = {
-  first_name: "نام", last_name: "نام خانوادگی", national_id: "کد ملی", birth_date: "تاریخ تولد", gender: "جنسیت", contact_email: "ایمیل",
+  first_name: panelMessages.manualOrder.name, last_name: panelMessages.manualOrder.last_name, national_id: panelMessages.manualOrder.national_id, birth_date: panelMessages.manualOrder.birth_date, gender: panelMessages.manualOrder.gender, contact_email: panelMessages.manualOrder.contact_email,
 };
 const LINE_PROBLEMS: Record<string, string> = {
-  stock: "موجودی کافی نیست", unavailable: "این ترکیب قابل فروش نیست", stopped: "فروش این کالا متوقف است",
-  design: "این طرح قابل استفاده نیست", price: "قیمت این مدل ناقص است", pack: "این پک دیگر برای این محصول فعال نیست", rush: "گزینه فوریت دیگر در دسترس نیست",
+  stock: panelMessages.manualOrder.stock, unavailable: panelMessages.manualOrder.unavailable, stopped: panelMessages.manualOrder.stopped,
+  design: panelMessages.manualOrder.design, price: panelMessages.manualOrder.price, pack: panelMessages.manualOrder.pack, rush: panelMessages.manualOrder.rush,
 };
 const PROBLEMS: Record<string, string> = {
-  blocked: "یکی از کالاها قابل ثبت نیست.", address: "آدرس را انتخاب یا کامل کنید.",
-  method: "روش ارسال را انتخاب کنید.", slot: "روز و بازه پیک را انتخاب کنید.",
+  blocked: panelMessages.manualOrder.blocked, address: panelMessages.manualOrder.address,
+  method: panelMessages.manualOrder.method, slot: panelMessages.manualOrder.slot,
 };
 const newAddress = {
   province_id: "", city_id: "", address_line: "", postal_code: "", plate: "", unit: "", no_plate: false,
@@ -75,6 +77,7 @@ function useSearch<T>(path: string, term: string, min: number) {
 
 /** "Manual order" (F-380): customer, goods, address and delivery, then the payment link. */
 export default function ManualOrder() {
+  const panelText = useTranslations("panel.manualOrder");
   const [options, setOptions] = useState<Options>();
   const [error, setError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
@@ -199,13 +202,13 @@ export default function ManualOrder() {
         setOptions(value => value && { ...value, stopped: known.message });
       } else if (known?.errors) {
         setErrors(known.errors);
-        setMessage("بعضی مقدارها درست نیستند. خطای هر کادر را ببینید.");
+        setMessage(panelText("manualOrder"));
       } else if (known?.code && PROBLEMS[known.code]) {
         setMessage(PROBLEMS[known.code]);
       } else if (known?.code === "changed") {
-        setMessage("قیمت یا هزینه ارسال تغییر کرده است. مبلغ تازه را بررسی کنید.");
+        setMessage(panelText("manualOrder2"));
       } else if (known?.code === "stock") {
-        setMessage("موجودی کافی نیست. تعداد را بررسی کنید.");
+        setMessage(panelText("manualOrder3"));
       } else {
         setMessage(failure(error));
       }
@@ -224,34 +227,35 @@ export default function ManualOrder() {
     onChange={event => setAddress({ ...address, [name]: numeric ? normalizeNumber(event.target.value) : event.target.value })} />;
 
   if (made) return <Stack spacing={3}>
-    <Alert severity="success">سفارش {plain.format(made.id)} با وضعیت «در انتظار پرداخت» ثبت شد و کالاها رزرو شدند.</Alert>
+    <Alert severity="success">{panelText("alert")} {plain.format(made.id)} {panelText("alert2")}</Alert>
     <PanelFormCard><PaymentLinkBox url={made.url} expires={made.expires_at} total={made.total} /></PanelFormCard>
     <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
-      <Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${made.id}/`} variant="contained">دیدن سفارش</Button>
-      <Button onClick={() => { setMade(undefined); reset(); }}>ثبت سفارش دیگر</Button>
+      <Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${made.id}/`} variant="contained">{panelText("button")}</Button>
+      <Button onClick={() => { setMade(undefined); reset(); }}>{panelText("button2")}</Button>
     </Stack>
   </Stack>;
 
   return <Stack spacing={3}>
-    {options.stopped && <Alert severity="warning">سفارش‌گیری متوقف است و سفارش تازه ثبت نمی‌شود: {options.stopped}</Alert>}
+    {options.stopped && <Alert severity="warning">{panelText("alert3")} {options.stopped}</Alert>}
 
-    {section("۱. مشتری", <>
+    {section(panelText("stack"), <>
       {customer || isNew ? <Stack direction="row" gap={2} alignItems="center" flexWrap="wrap">
-        <Typography>{customer ? `${customer.name || "بدون نام"} · ${customer.phone ?? "بدون شماره"}` : `مشتری تازه · ${phone}`}</Typography>
-        <Button onClick={reset}>تغییر مشتری</Button>
+        <Typography>{customer ? `${customer.name || panelText("typography")} · ${customer.phone ?? panelText("typography2")}` : panelText("typography3", { phone: phone })}</Typography>
+        <Button onClick={reset}>{panelText("button3")}</Button>
       </Stack> : <>
-        <TextField label="شماره موبایل یا نام مشتری" value={term} onChange={event => setTerm(event.target.value)} />
+        <TextField label={panelText("label")} value={term} onChange={event => setTerm(event.target.value)} />
         {customers?.map(found => <Button key={found.id} variant="outlined" onClick={() => void choose(found)} sx={{ justifyContent: "flex-start" }}>
-          {found.name || "بدون نام"} · {found.phone ?? "بدون شماره"}
+          {found.name || panelText("typography")} · {found.phone ?? panelText("typography2")}
         </Button>)}
         {customers && !customers.length && <Alert severity="info"
-          action={/^09\d{9}$/.test(mobile) ? <Button onClick={() => { setNew(true); setPhone(mobile); setAddressId(NEW); }}>ساخت حساب تازه</Button> : undefined}>
-          حسابی پیدا نشد.{!/^09\d{9}$/.test(mobile) && " برای مشتری تازه، شماره موبایل کامل را وارد کنید."}
+          action={/^09\d{9}$/.test(mobile) ? <Button onClick={() => { setNew(true); setPhone(mobile); setAddressId(NEW); }}>{panelText("action")}</Button> : undefined}>
+
+         {panelText("alert4")}{!/^09\d{9}$/.test(mobile) && panelText("alert5")}
         </Alert>}
       </>}
       {fieldError("phone") && <Alert severity="error">{fieldError("phone")}</Alert>}
       {missing.length > 0 && <>
-        <Typography variant="body2">این اطلاعات حساب برای ثبت سفارش لازم است و در حساب مشتری ذخیره می‌شود.</Typography>
+        <Typography variant="body2">{panelText("typography4")}</Typography>
         <Stack sx={columns}>
           {missing.map(name => name === "birth_date"
             ? <Stack key={name}><BirthDatePicker locale="fa" label={IDENTITY[name]} value={identity[name] ?? ""} error={!!fieldError(name)}
@@ -259,148 +263,149 @@ export default function ManualOrder() {
             : <TextField key={name} label={IDENTITY[name]} value={identity[name] ?? ""} select={name === "gender"}
               error={!!fieldError(name)} helperText={fieldError(name)}
               onChange={event => setIdentity({ ...identity, [name]: event.target.value })}>
-              {name === "gender" && [<MenuItem key="female" value="female">زن</MenuItem>, <MenuItem key="male" value="male">مرد</MenuItem>]}
+              {name === "gender" && [<MenuItem key="female" value="female">{panelText("menuItem")}</MenuItem>, <MenuItem key="male" value="male">{panelText("menuItem2")}</MenuItem>]}
             </TextField>)}
         </Stack>
       </>}
     </>)}
 
-    {section("۲. کالاها", <>
+    {section(panelText("stack2"), <>
       <Autocomplete options={products ?? []} value={product ?? null} filterOptions={items => items}
         getOptionLabel={item => item.name} isOptionEqualToValue={(a, b) => a.id === b.id}
-        noOptionsText={productTerm.trim().length < 2 ? "نام محصول را بنویسید" : products ? "محصول قابل فروشی پیدا نشد" : "در حال جست‌وجو…"}
+        noOptionsText={productTerm.trim().length < 2 ? panelText("noOptionsText") : products ? panelText("noOptionsText2") : panelText("noOptionsText3")}
         onInputChange={(_, value, reason) => { if (reason === "input") setProductTerm(value); }}
         onChange={(_, value) => { setProduct(value ?? undefined); setVariant(value?.variants.length === 1 ? value.variants[0].id : ""); }}
-        renderInput={params => <TextField {...params} label="محصول یا طرح" />} />
+        renderInput={params => <TextField {...params} label={panelText("label2")} />} />
       {product && <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-        <TextField select label="رنگ و سایز" value={variant} onChange={event => setVariant(Number(event.target.value))} fullWidth>
-          {product.variants.map(item => <MenuItem key={item.id} value={item.id}>{item.label} (موجودی {number.format(item.stock)})</MenuItem>)}
+        <TextField select label={panelText("label3")} value={variant} onChange={event => setVariant(Number(event.target.value))} fullWidth>
+          {product.variants.map(item => <MenuItem key={item.id} value={item.id}>{item.label} {panelText("menuItem3")} {number.format(item.stock)})</MenuItem>)}
         </TextField>
-        <Button variant="outlined" disabled={variant === ""} onClick={addLine} sx={{ flexShrink: 0 }}>افزودن کالا</Button>
+        <Button variant="outlined" disabled={variant === ""} onClick={addLine} sx={{ flexShrink: 0 }}>{panelText("button4")}</Button>
       </Stack>}
-      {customer && customer.designs.length > 0 && <TextField select label="افزودن از طرح‌های ذخیره‌شده مشتری" value=""
+      {customer && customer.designs.length > 0 && <TextField select label={panelText("label4")} value=""
         onChange={event => {
           const design = customer.designs.find(item => item.id === event.target.value)!;
           setLines(value => value.some(line => line.project_id === design.id) ? value
-            : [...value, { project_id: design.id, quantity: "1", title: `طرح مشتری · ${design.name}` }]);
+            : [...value, { project_id: design.id, quantity: "1", title: panelText("title", { name: design.name }) }]);
         }}>
         {customer.designs.map(item => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
       </TextField>}
-      <Typography variant="body2" fontWeight={700}>محصول خام همراه پک طراحی</Typography>
+      <Typography variant="body2" fontWeight={700}>{panelText("typography5")}</Typography>
       <Autocomplete options={packProducts ?? []} value={packProduct ?? null} filterOptions={items => items}
         getOptionLabel={item => item.name} isOptionEqualToValue={(a, b) => a.id === b.id}
-        noOptionsText={packTerm.trim().length < 2 ? "نام محصول خام را بنویسید" : packProducts ? "محصولی با پک فعال پیدا نشد" : "در حال جست‌وجو…"}
+        noOptionsText={packTerm.trim().length < 2 ? panelText("noOptionsText4") : packProducts ? panelText("noOptionsText5") : panelText("noOptionsText3")}
         onInputChange={(_, value, reason) => { if (reason === "input") setPackTerm(value); }}
         onChange={(_, value) => {
           setPackProduct(value ?? undefined);
           setPackVariant(value?.variants.length === 1 ? value.variants[0].id : "");
           setPack(value?.packs.length === 1 ? value.packs[0].id : "");
         }}
-        renderInput={params => <TextField {...params} label="محصول خام" />} />
+        renderInput={params => <TextField {...params} label={panelText("label5")} />} />
       {packProduct && <>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-          <TextField select label="رنگ و سایز" value={packVariant} onChange={event => setPackVariant(Number(event.target.value))} fullWidth>
-            {packProduct.variants.map(item => <MenuItem key={item.id} value={item.id}>{item.label} (موجودی {number.format(item.stock)})</MenuItem>)}
+          <TextField select label={panelText("label3")} value={packVariant} onChange={event => setPackVariant(Number(event.target.value))} fullWidth>
+            {packProduct.variants.map(item => <MenuItem key={item.id} value={item.id}>{item.label} {panelText("menuItem3")} {number.format(item.stock)})</MenuItem>)}
           </TextField>
-          <TextField select label="پک طراحی" value={pack} onChange={event => setPack(Number(event.target.value))} fullWidth>
-            {packProduct.packs.map(item => <MenuItem key={item.id} value={item.id}>{item.name} · {number.format(item.price)} تومان</MenuItem>)}
+          <TextField select label={panelText("label6")} value={pack} onChange={event => setPack(Number(event.target.value))} fullWidth>
+            {packProduct.packs.map(item => <MenuItem key={item.id} value={item.id}>{item.name} · {number.format(item.price)} {panelText("toman")}</MenuItem>)}
           </TextField>
         </Stack>
-        <FormControlLabel label="فوری (هزینه فوریت طبق تنظیم)" control={<Checkbox checked={urgent} onChange={(_, checked) => setUrgent(checked)} />} />
-        <Button variant="outlined" disabled={packVariant === "" || pack === ""} onClick={addPack} sx={{ alignSelf: "flex-start" }}>افزودن کالا با پک</Button>
+        <FormControlLabel label={panelText("label7")} control={<Checkbox checked={urgent} onChange={(_, checked) => setUrgent(checked)} />} />
+        <Button variant="outlined" disabled={packVariant === "" || pack === ""} onClick={addPack} sx={{ alignSelf: "flex-start" }}>{panelText("button5")}</Button>
       </>}
       {lines.map((line, index) => {
         const priced = shown?.lines.find(item => item.index === index);
         return <Stack key={line.project_id ?? `${line.product_id}-${line.variant_id}-${line.pack_id}`} spacing={0.5}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
             <Typography sx={{ flex: 1, overflowWrap: "anywhere" }}>{line.title}</Typography>
-            <TextField label="تعداد" value={line.quantity} size="small" sx={{ width: 110 }} inputMode="numeric"
+            <TextField label={panelText("label8")} value={line.quantity} size="small" sx={{ width: 110 }} inputMode="numeric"
               onChange={event => setLines(lines.map((item, i) => i === index ? { ...item, quantity: normalizeNumber(event.target.value).replace(/\D/g, "") } : item))} />
-            {current && priced?.total !== undefined && <Typography>{number.format(priced.total)} تومان</Typography>}
-            <Button color="error" onClick={() => setLines(lines.filter((_, i) => i !== index))}>حذف</Button>
+            {current && priced?.total !== undefined && <Typography>{number.format(priced.total)} {panelText("toman")}</Typography>}
+            <Button color="error" onClick={() => setLines(lines.filter((_, i) => i !== index))}>{panelText("delete")}</Button>
           </Stack>
           {current && priced?.problem && <Alert severity="error">
-            {LINE_PROBLEMS[priced.problem] ?? "قابل ثبت نیست"}{priced.problem === "stock" && priced.max ? `: حداکثر ${number.format(priced.max)} عدد` : ""}
+            {LINE_PROBLEMS[priced.problem] ?? panelText("alert6")}{priced.problem === "stock" && priced.max ? panelText("alert7", { max: number.format(priced.max) }) : ""}
           </Alert>}
         </Stack>;
       })}
     </>)}
 
-    {(customer || isNew) && section("۳. گیرنده و آدرس", <>
+    {(customer || isNew) && section(panelText("stack3"), <>
       {customer && customer.addresses.length > 0 && <RadioGroup value={addressId}
         onChange={event => { setAddressId(event.target.value); setDelivery({}); }}>
         {customer.addresses.map(item => <FormControlLabel key={item.id} value={String(item.id)} control={<Radio />}
-          label={`${item.line}${item.recipient ? ` · گیرنده: ${item.recipient}` : ""}`} />)}
-        <FormControlLabel value={NEW} control={<Radio />} label="آدرس تازه" />
+          label={`${item.line}${item.recipient ? panelText("label9", { recipient: item.recipient }) : ""}`} />)}
+        <FormControlLabel value={NEW} control={<Radio />} label={panelText("label10")} />
       </RadioGroup>}
       {usingNew && <>
         <Stack sx={columns}>
-          <TextField select label="استان" value={address.province_id}
+          <TextField select label={panelText("label11")} value={address.province_id}
             onChange={event => { setAddress({ ...address, province_id: event.target.value, city_id: "" }); setDelivery({}); }}>
             {options.locations.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
           </TextField>
           <Autocomplete options={cities} value={cities.find(item => item.id === Number(address.city_id)) ?? null}
             getOptionLabel={item => item.name} disabled={!cities.length}
             onChange={(_, value) => { setAddress({ ...address, city_id: value ? String(value.id) : "" }); setDelivery({}); }}
-            renderInput={params => <TextField {...params} label="شهر" error={!!fieldError("city_id")} helperText={fieldError("city_id")} />} />
-          {input("address_line", "نشانی")}
-          {input("postal_code", "کد پستی", true)}
-          {!address.no_plate && input("plate", "پلاک")}
-          {input("unit", "واحد (اختیاری)")}
+            renderInput={params => <TextField {...params} label={panelText("label12")} error={!!fieldError("city_id")} helperText={fieldError("city_id")} />} />
+          {input("address_line", panelText("stack4"))}
+          {input("postal_code", panelText("stack5"), true)}
+          {!address.no_plate && input("plate", panelText("stack6"))}
+          {input("unit", panelText("stack7"))}
         </Stack>
-        <FormControlLabel label="پلاک ندارد" control={<Checkbox checked={address.no_plate}
+        <FormControlLabel label={panelText("label13")} control={<Checkbox checked={address.no_plate}
           onChange={(_, checked) => setAddress({ ...address, no_plate: checked })} />} />
-        <FormControlLabel label="گیرنده شخص دیگری است" control={<Checkbox checked={address.recipient_is_other}
+        <FormControlLabel label={panelText("label14")} control={<Checkbox checked={address.recipient_is_other}
           onChange={(_, checked) => setAddress({ ...address, recipient_is_other: checked })} />} />
         {address.recipient_is_other && <Stack sx={columns}>
-          {input("recipient_name", "نام گیرنده")}
-          {input("recipient_phone", "موبایل گیرنده", true)}
+          {input("recipient_name", panelText("stack8"))}
+          {input("recipient_phone", panelText("stack9"), true)}
         </Stack>}
-        <Typography variant="body2" color="text.secondary">آدرس تازه در «آدرس‌های من» مشتری ذخیره می‌شود.</Typography>
+        <Typography variant="body2" color="text.secondary">{panelText("typography6")}</Typography>
       </>}
     </>)}
 
-    {shown && shown.lines.length > 0 && section("۴. ارسال", <>
-      {!shown.methods.length ? <Alert severity="info">{shown.problem === "address" ? "اول آدرس را کامل کنید." : "برای این شهر روش ارسالی نیست."}</Alert> : <>
+    {shown && shown.lines.length > 0 && section(panelText("stack10"), <>
+      {!shown.methods.length ? <Alert severity="info">{shown.problem === "address" ? panelText("alert8") : panelText("alert9")}</Alert> : <>
         <RadioGroup value={method?.id ?? ""} onChange={event => setDelivery({ method_id: Number(event.target.value) })}>
           {shown.methods.map(item => <FormControlLabel key={item.id} value={item.id} control={<Radio />}
-            label={`${item.name} · ${item.cost ? `${number.format(item.cost)} تومان` : "رایگان"}${item.kind === "post" ? ` · ${day(item.from!)} تا ${day(item.to!)}` : ""}`} />)}
+            label={`${item.name} · ${item.cost ? panelText("label15", { cost: number.format(item.cost) }) : panelText("label16")}${item.kind === "post" ? panelText("label17", { value: day(item.from!), value2: day(item.to!) }) : ""}`} />)}
         </RadioGroup>
         {method?.kind === "courier" && <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-          <TextField select label="روز" value={days.some(item => item.date === delivery.date) ? delivery.date : ""} fullWidth
+          <TextField select label={panelText("label18")} value={days.some(item => item.date === delivery.date) ? delivery.date : ""} fullWidth
             onChange={event => setDelivery({ method_id: method.id, date: event.target.value })}>
             {days.map(item => <MenuItem key={item.date} value={item.date}>{day(item.date)}</MenuItem>)}
           </TextField>
-          <TextField select label="بازه" value={slots.some(item => item.key === delivery.slot) ? delivery.slot : ""} fullWidth disabled={!slots.length}
+          <TextField select label={panelText("label19")} value={slots.some(item => item.key === delivery.slot) ? delivery.slot : ""} fullWidth disabled={!slots.length}
             onChange={event => setDelivery({ ...delivery, method_id: method.id, slot: event.target.value })}>
-            {slots.map(item => <MenuItem key={item.key} value={item.key} disabled={item.full}>{item.from} تا {item.to}{item.full ? " (پر)" : ""}</MenuItem>)}
+            {slots.map(item => <MenuItem key={item.key} value={item.key} disabled={item.full}>{item.from} {panelText("menuItem4")} {item.to}{item.full ? panelText("menuItem5") : ""}</MenuItem>)}
           </TextField>
         </Stack>}
       </>}
     </>)}
 
-    {section("بررسی و لینک پرداخت", <>
-      {!ready ? <Typography color="text.secondary">مشتری و کالاها را انتخاب کنید تا مبلغ محاسبه شود.</Typography>
-        : reviewFailed?.for === mark ? <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>تلاش دوباره</Button>}>{reviewFailed.text}</Alert>
-          : !current ? <LinearProgress aria-label="محاسبه مبلغ" />
+    {section(panelText("stack11"), <>
+      {!ready ? <Typography color="text.secondary">{panelText("typography7")}</Typography>
+        : reviewFailed?.for === mark ? <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>{panelText("retry")}</Button>}>{reviewFailed.text}</Alert>
+          : !current ? <LinearProgress aria-label={panelText("arialabel")} />
             : <>
-              <Typography>کالاها: {number.format(current.goods)} تومان{current.discount > 0 && ` (پس از ${number.format(current.discount)} تومان تخفیف)`}</Typography>
-              {current.packs > 0 && <Typography>پک طراحی: {number.format(current.packs)} تومان</Typography>}
-              {current.urgent > 0 && <Typography>فوریت: {number.format(current.urgent)} تومان</Typography>}
-              <Typography>ارسال: {current.shipping === null ? "—" : `${number.format(current.shipping)} تومان`}</Typography>
-              <Typography fontWeight={700}>مبلغ قابل پرداخت: {number.format(current.payable)} تومان</Typography>
+              <Typography>{panelText("typography8")} {number.format(current.goods)} {panelText("toman")}{current.discount > 0 && panelText("typography9", { discount: number.format(current.discount) })}</Typography>
+              {current.packs > 0 && <Typography>{panelText("typography10")} {number.format(current.packs)} {panelText("toman")}</Typography>}
+              {current.urgent > 0 && <Typography>{panelText("typography11")} {number.format(current.urgent)} {panelText("toman")}</Typography>}
+              <Typography>{panelText("typography12")} {current.shipping === null ? "—" : panelText("typography13", { shipping: number.format(current.shipping) })}</Typography>
+              <Typography fontWeight={700}>{panelText("typography14")} {number.format(current.payable)} {panelText("toman")}</Typography>
               {current.problem && <Alert severity="info">{PROBLEMS[current.problem]}</Alert>}
             </>}
-      <TextField select label="زبان صفحه پرداخت" value={locale} onChange={event => setLocale(event.target.value)} sx={{ maxWidth: 280 }}>
-        <MenuItem value="fa">فارسی</MenuItem>
-        <MenuItem value="en">انگلیسی</MenuItem>
+      <TextField select label={panelText("label20")} value={locale} onChange={event => setLocale(event.target.value)} sx={{ maxWidth: 280 }}>
+        <MenuItem value="fa">{panelText("menuItem6")}</MenuItem>
+        <MenuItem value="en">{panelText("menuItem7")}</MenuItem>
       </TextField>
       {message && <Alert severity="error">{message}</Alert>}
       <Typography variant="body2" color="text.secondary">
-        با ساخت لینک، کالاها {number.format(options.minutes)} دقیقه رزرو می‌شوند. باز کردن یا ارسال دوباره این زمان را تمدید نمی‌کند.
+
+       {panelText("typography15")} {number.format(options.minutes)} {panelText("typography16")}
       </Typography>
       <Button variant="contained" sx={{ alignSelf: "flex-start" }} onClick={() => void create()}
-        disabled={busy || !!options.stopped || !current || !!current.problem}>ایجاد لینک پرداخت</Button>
+        disabled={busy || !!options.stopped || !current || !!current.problem}>{panelText("button6")}</Button>
     </>)}
   </Stack>;
 }

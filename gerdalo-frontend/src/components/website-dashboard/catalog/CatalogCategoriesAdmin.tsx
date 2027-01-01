@@ -23,6 +23,7 @@ import CatalogPublicationList, {
 import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 
 export default function CatalogCategoriesAdmin() {
+  const panelText = useTranslations("panel.catalogCategoriesAdmin");
   const t = useTranslations('common.catalogAdmin');
   const attributes = useTranslations('common.catalogAttributes');
   const { user } = useAuth();
@@ -111,10 +112,10 @@ export default function CatalogCategoriesAdmin() {
 
   const [runSubmit] = useState(submitOnce);
   const submit = async () => {
-    if (editing?.is_active && !form.is_active && !window.confirm('با توقف دسته، ' + editing.affected_products + ' محصول متاثر می‌شود. ادامه می‌دهید؟')) return;
+    if (editing?.is_active && !form.is_active && !window.confirm(panelText("submit") + editing.affected_products + panelText("submit2"))) return;
     const local = publicationErrors(form.translations, {});
     if (Object.keys(local).length) {
-      showErrors(local, 'خطاهای فرم را برطرف کنید.');
+      showErrors(local, panelText("submit3"));
       return;
     }
     setSaving(true);
@@ -136,7 +137,7 @@ export default function CatalogCategoriesAdmin() {
   };
 
   const toggle = async (item: AdminCategory) => {
-    if (item.is_active && !window.confirm('با توقف دسته، ' + item.affected_products + ' محصول متاثر می‌شود. ادامه می‌دهید؟')) return;
+    if (item.is_active && !window.confirm(panelText("submit") + item.affected_products + panelText("submit2"))) return;
     setSaving(true);
     try {
       await catalogAdminService.updateCategory(item.id, {
@@ -183,8 +184,8 @@ export default function CatalogCategoriesAdmin() {
     <TableContainer component={Paper}>
       <Table aria-label={t('categories')}>
         <TableHead><TableRow>
-          {canPublish && <TableCell padding="checkbox">انتخاب</TableCell>}
-          <TableCell>{t('name')}</TableCell><TableCell>وضعیت زبان‌ها</TableCell><TableCell>{t('order')}</TableCell>
+          {canPublish && <TableCell padding="checkbox">{panelText("tableCell")}</TableCell>}
+          <TableCell>{t('name')}</TableCell><TableCell>{panelText("tableCell2")}</TableCell><TableCell>{t('order')}</TableCell>
           <TableCell>{t('status')}</TableCell><TableCell>{t('actions')}</TableCell>
         </TableRow></TableHead>
         <TableBody>
@@ -210,7 +211,7 @@ export default function CatalogCategoriesAdmin() {
         </TableBody>
       </Table>
       <TablePagination component="div" count={total} page={page} onPageChange={(_, value) => setPage(value)}
-        rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage="ردیف در صفحه" />
+        rowsPerPage={20} rowsPerPageOptions={[20]} labelRowsPerPage={panelText("labelRowsPerPage")} />
     </TableContainer>
     <Dialog open={open} onClose={() => !saving && close()} fullWidth maxWidth="lg" aria-labelledby="category-title">
       <DialogTitle id="category-title">{editing ? t('editCategory') : t('newCategory')}</DialogTitle>
@@ -231,32 +232,32 @@ export default function CatalogCategoriesAdmin() {
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2 }}>
           <TextField label={t('order')} type="number" value={form.position} error={!!errors.position} helperText={errors.position}
             onChange={event => setForm(current => ({ ...current, position: Number(event.target.value) }))} />
-          <TextField label="تاریخ انتشار کلی" type="datetime-local" value={localDateInput(form.published_at)}
+          <TextField label={panelText("label")} type="datetime-local" value={localDateInput(form.published_at)}
             slotProps={{ inputLabel: { shrink: true } }} error={!!errors.published_at} helperText={errors.published_at}
             onChange={event => setForm(current => ({ ...current, published_at: fromDateInput(event.target.value) }))} />
           <FormControlLabel control={<Switch checked={form.is_active}
-            onChange={event => setForm(current => ({ ...current, is_active: event.target.checked }))} />} label="فعال در کاتالوگ" />
+            onChange={event => setForm(current => ({ ...current, is_active: event.target.checked }))} />} label={panelText("label2")} />
         </Stack>
-        {!form.is_active && <Alert severity="info" sx={{ mt: 2 }}>دسته غیرفعال در همه زبان‌ها پنهان می‌شود.</Alert>}
+        {!form.is_active && <Alert severity="info" sx={{ mt: 2 }}>{panelText("alert")}</Alert>}
         <Stack gap={2} sx={{ mt: 2 }}>
-          <TextField select label="دسته بالاتر" value={form.parent_id ?? ''}
+          <TextField select label={panelText("label3")} value={form.parent_id ?? ''}
             onChange={event => setForm(current => ({ ...current, parent_id: Number(event.target.value) || null }))}>
-            <MenuItem value="">بدون دسته بالاتر</MenuItem>
+            <MenuItem value="">{panelText("menuItem")}</MenuItem>
             {items.filter(item => item.id !== editing?.id).map(item =>
               <MenuItem key={item.id} value={item.id}>{adminName(item.translations)}</MenuItem>)}
           </TextField>
-          <TextField type="number" label="زمان آماده‌سازی (روز کاری)" value={form.model_defaults?.days ?? ''}
+          <TextField type="number" label={panelText("label4")} value={form.model_defaults?.days ?? ''}
             onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, days: event.target.value ? Number(event.target.value) : null } }))} />
-          <TextField multiline label="ردیف‌های مشخصات (هر ردیف در یک خط)" value={form.model_defaults?.specs?.join('\n') ?? ''}
+          <TextField multiline label={panelText("label5")} value={form.model_defaults?.specs?.join('\n') ?? ''}
             onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, specs: event.target.value.split('\n') } }))} />
-          <TextField multiline label="جدول سایز" value={form.model_defaults?.sizes ?? ''}
+          <TextField multiline label={panelText("label6")} value={form.model_defaults?.sizes ?? ''}
             onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, sizes: event.target.value } }))} />
-          <TextField multiline label="توضیحات چاپ" value={form.model_defaults?.notes ?? ''}
+          <TextField multiline label={panelText("label7")} value={form.model_defaults?.notes ?? ''}
             onChange={event => setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, notes: event.target.value } }))} />
           <Stack direction="row" gap={1}>
-            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('photo')}>تصویر دسته {form.model_defaults?.image_id}</Button>
-            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('mockup')}>فایل آموزش چاپ {form.model_defaults?.guide_id}</Button>
-            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('sizes')}>تصویر اندازه‌گیری {form.model_defaults?.size_image_id}</Button>
+            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('photo')}>{panelText("button")} {form.model_defaults?.image_id}</Button>
+            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('mockup')}>{panelText("button2")} {form.model_defaults?.guide_id}</Button>
+            <Button disabled={!hasPermission(user?.permissions, 'catalog.images.manage')} onClick={() => setPicker('sizes')}>{panelText("button3")} {form.model_defaults?.size_image_id}</Button>
           </Stack>
         </Stack>
         </Box>
@@ -272,10 +273,10 @@ export default function CatalogCategoriesAdmin() {
       </DialogContent>
       <DialogActions>
         <Button onClick={close} disabled={saving}>{t('cancel')}</Button>
-        <Button variant="contained" onClick={() => runSubmit(submit)} disabled={saving}>{saving ? 'در حال ذخیره…' : t('save')}</Button>
+        <Button variant="contained" onClick={() => runSubmit(submit)} disabled={saving}>{saving ? panelText("button4") : t('save')}</Button>
       </DialogActions>
     </Dialog>
-    {picker && <RawMediaPicker kind={picker === 'mockup' ? 'mockup' : 'photo'} title={picker === 'photo' ? 'تصویر دسته' : picker === 'sizes' ? 'تصویر اندازه‌گیری' : 'فایل آموزش چاپ'} printLimit={20480}
+    {picker && <RawMediaPicker kind={picker === 'mockup' ? 'mockup' : 'photo'} title={picker === 'photo' ? panelText("button") : picker === 'sizes' ? panelText("button3") : panelText("button2")} printLimit={20480}
       onClose={() => setPicker(undefined)} onPick={file => {
         setForm(current => ({ ...current, model_defaults: { ...current.model_defaults, [picker === 'photo' ? 'image_id' : picker === 'sizes' ? 'size_image_id' : 'guide_id']: file.id } }));
         setPicker(undefined);

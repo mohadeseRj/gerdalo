@@ -8,6 +8,7 @@ import Preview from './Preview';
 import ResponseEstimate from './ResponseEstimate';
 
 export default function WorkList({ admin = false, pendingOnly = false }: { admin?: boolean; pendingOnly?: boolean }) {
+  const panelText = useTranslations("studio.workList");
   const t = useTranslations('studio');
   const fmt = useFormatter();
   const [search, setSearch] = useState('');
@@ -43,12 +44,12 @@ export default function WorkList({ admin = false, pendingOnly = false }: { admin
   }
   if (pendingOnly && !error && data && !data.items.data.length) return null;
   return <Stack gap={2} sx={{ pb: pendingOnly ? 0 : 8 }}>
-    {pendingOnly ? <Typography variant="h6" component="h2">طرح‌های استودیو در انتظار بررسی</Typography> : <>
+    {pendingOnly ? <Typography variant="h6" component="h2">{panelText("pendingDesigns")}</Typography> : <>
       <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1}>
-        <Typography variant="h5" component="h1">{admin ? 'صف بررسی طرح‌های استودیو' : t('designs')}</Typography>
+        <Typography variant="h5" component="h1">{admin ? panelText("reviewQueue") : t('designs')}</Typography>
         {!admin && <Button component={Link} href={path + 'new/'} variant="contained">{t('new')}</Button>}
-        {admin && <Button component={Link} href={path + 'topics/'}>سبک‌ها و موضوع‌ها</Button>}
-        {admin && <Button component={Link} href={path + 'new/'}>ثبت طرح گردالو</Button>}
+        {admin && <Button component={Link} href={path + 'topics/'}>{panelText("topics")}</Button>}
+        {admin && <Button component={Link} href={path + 'new/'}>{panelText("createBrandDesign")}</Button>}
       </Stack>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
         <TextField label={t('search')} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
@@ -62,7 +63,7 @@ export default function WorkList({ admin = false, pendingOnly = false }: { admin
     {!data && !error && <LinearProgress />}
     {data?.invites.map(item => <Alert key={item.work} severity="info" action={!item.accepted &&
       <Button disabled={busy} onClick={() => act(item.work, 'accept', item.revision)}>{t('accept')}</Button>}>
-      {item.name} · {t('share')} {fmt.number(item.weight / 100)}٪ · {t(item.accepted ? 'accepted' : 'waiting')}
+      {item.name} · {t('share')} {fmt.number(item.weight / 100)}{panelText("percent")} · {t(item.accepted ? 'accepted' : 'waiting')}
       {item.earnings.map(row => <Typography key={row.model}>{row.model} · {fmt.number(row.amount)} {t('currency')}</Typography>)}
     </Alert>)}
     {data && !data.items.data.length && <Alert severity="info">{t('empty')}</Alert>}

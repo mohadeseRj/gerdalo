@@ -135,6 +135,7 @@ function getPublicPageUrl(_slug: string): string | null {
 }
 
 export default function WebsitePagesList() {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const [pages, setPages] = useState<Page[]>([]);
@@ -388,7 +389,7 @@ export default function WebsitePagesList() {
                                 component={Link}
                                 href={viewUrl}
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel={interfaceText("linkRelation")}
                                 size="small"
                                 sx={{
                                   borderRadius: 1,

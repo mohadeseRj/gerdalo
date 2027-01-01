@@ -111,6 +111,7 @@ function Row({ children }: { children: React.ReactNode }) {
 }
 
 export default function DesignSystemPage() {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const t = useTranslations("common.website.designSystem");
 
   const [email, setEmail] = useState("sara@gerdalo.ir");
@@ -275,7 +276,7 @@ export default function DesignSystemPage() {
                 <IconButton aria-label={t("actions.iconSearch")} disabled>
                   <SearchRoundedIcon />
                 </IconButton>
-                <SocialIconButton href="https://instagram.com" label="Instagram">
+                <SocialIconButton href="https://instagram.com" label={interfaceText("instagram")}>
                   <InstagramIcon />
                 </SocialIconButton>
                 <Box sx={{ display: "inline-flex", p: 1.25, borderRadius: radii.md, bgcolor: INK }}>

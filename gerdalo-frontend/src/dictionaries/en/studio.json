@@ -1,4 +1,11 @@
 {
+  "workList": {
+    "pendingDesigns": "Studio designs awaiting review",
+    "reviewQueue": "Studio design review queue",
+    "topics": "Styles and topics",
+    "createBrandDesign": "Create a Gerdalo design",
+    "percent": "%"
+  },
   "waitingForYou": "Waiting for you",
   "firstDesign": "Submit your first design",
   "previousRange": "Previous period",

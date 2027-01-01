@@ -1,14 +1,17 @@
 import PanelBreadcrumb from "@/components/panel/PanelBreadcrumb";
 import Payments from "@/components/website-dashboard/Payments";
 import { PageUrls } from "@/lib/pages";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
-export const metadata = { title: "پرداخت‌ها" };
+export const metadata = { title: panelMessages.grdlpnl_paymentsPage.title };
 
 export default function PaymentsPage() {
+  const panelText = useTranslations("panel.grdlpnl_paymentsPage");
   return <>
-    <PanelBreadcrumb title="پرداخت‌ها" items={[
-      { href: PageUrls.WebsiteDashboard.Base, label: "داشبورد", home: true },
-      { label: "پرداخت‌ها" },
+    <PanelBreadcrumb title={panelText("title")} items={[
+      { href: PageUrls.WebsiteDashboard.Base, label: panelText("label"), home: true },
+      { label: panelText("title") },
     ]} />
     <Payments />
   </>;

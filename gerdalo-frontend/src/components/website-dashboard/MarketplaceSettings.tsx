@@ -7,88 +7,90 @@ import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import SalesStop from "@/components/website-dashboard/SalesStop";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { formatMarketplaceDate, normalizeNumber } from "@/lib/marketplace-format";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const endpoint = "/fa/v1/webmaster/settings";
 const labels: Record<string, string> = {
-  otp_length: "تعداد ارقام کد ورود",
-  otp_lifetime: "اعتبار کد (ثانیه)",
-  otp_resend: "فاصله ارسال برای هر شماره (ثانیه)",
-  otp_attempts: "سقف خطای تایید برای هر شماره",
-  otp_send_ip: "سقف ارسال در دقیقه برای هر IP",
-  otp_verify_ip: "سقف تایید در دقیقه برای هر IP",
-  otp_messages_fa: "پیام‌های ورود فارسی",
-  otp_messages_en: "پیام‌های ورود انگلیسی",
-  reservation_minutes: "مدت رزرو موجودی (دقیقه)",
-  cancellation_type: "نوع هزینه لغو",
-  cancellation_amount: "هزینه لغو",
-  revision_days: "مهلت اصلاح طرح (روز)",
-  delivery_days: "پرسش تحویل (روز پس از ارسال)",
-  release_days: "آزاد شدن سهم طراح (روز پس از ارسال)",
-  response_hours: "پاسخ طراح به کار اختصاصی (ساعت)",
-  design_review_days: "زمان تقریبی پاسخ به درخواست طرح (روز کاری)",
-  designer_min: "حداقل ضریب عادی طراح",
-  designer_max: "حداکثر ضریب عادی طراح",
-  production_min: "حداقل ضریب عادی تولید",
-  production_max: "حداکثر ضریب عادی تولید",
-  print_mb: "حداکثر حجم فایل چاپ (مگابایت)",
-  minimum_ppi: "حداقل وضوح فایل چاپ (PPI)",
-  warning_ppi: "هشدار وضوح فایل چاپ زیر این مقدار (PPI)",
-  minimum_payout: "حداقل تسویه (تومان)",
-  designer_fee: "هزینه ثبت‌نام طراح (تومان)",
-  tax_rate: "نرخ مالیات (درصد)",
-  gateway_rate: "نرخ درگاه (درصد)",
-  stop_share_percent: "توقف نظارتی · سهم طراح از فاکتور (درصد)",
-  stop_bulk_count: "توقف نظارتی · تعداد خرید حجیم",
-  stop_multiplier: "توقف نظارتی · ضریب",
-  stop_days: "توقف نظارتی · روزهای توقف پس از مهلت عادی",
-  low_stock: "حد موجودی کم (عدد)",
-  weekly_days_off: "تعطیل هفتگی",
-  holidays: "تعطیلات رسمی",
+  otp_length: panelMessages.marketplaceSettings.otp_length,
+  otp_lifetime: panelMessages.marketplaceSettings.otp_lifetime,
+  otp_resend: panelMessages.marketplaceSettings.otp_resend,
+  otp_attempts: panelMessages.marketplaceSettings.otp_attempts,
+  otp_send_ip: panelMessages.marketplaceSettings.otp_send_ip,
+  otp_verify_ip: panelMessages.marketplaceSettings.otp_verify_ip,
+  otp_messages_fa: panelMessages.marketplaceSettings.otp_messages_fa,
+  otp_messages_en: panelMessages.marketplaceSettings.otp_messages_en,
+  reservation_minutes: panelMessages.marketplaceSettings.reservation_minutes,
+  cancellation_type: panelMessages.marketplaceSettings.cancellation_type,
+  cancellation_amount: panelMessages.marketplaceSettings.cancellation_amount,
+  revision_days: panelMessages.marketplaceSettings.revision_days,
+  delivery_days: panelMessages.marketplaceSettings.delivery_days,
+  release_days: panelMessages.marketplaceSettings.release_days,
+  response_hours: panelMessages.marketplaceSettings.response_hours,
+  design_review_days: panelMessages.marketplaceSettings.design_review_days,
+  designer_min: panelMessages.marketplaceSettings.designer_min,
+  designer_max: panelMessages.marketplaceSettings.designer_max,
+  production_min: panelMessages.marketplaceSettings.production_min,
+  production_max: panelMessages.marketplaceSettings.production_max,
+  print_mb: panelMessages.marketplaceSettings.print_mb,
+  minimum_ppi: panelMessages.marketplaceSettings.minimum_ppi,
+  warning_ppi: panelMessages.marketplaceSettings.warning_ppi,
+  minimum_payout: panelMessages.marketplaceSettings.minimum_payout,
+  designer_fee: panelMessages.marketplaceSettings.designer_fee,
+  tax_rate: panelMessages.marketplaceSettings.tax_rate,
+  gateway_rate: panelMessages.marketplaceSettings.gateway_rate,
+  stop_share_percent: panelMessages.marketplaceSettings.stop_share_percent,
+  stop_bulk_count: panelMessages.marketplaceSettings.stop_bulk_count,
+  stop_multiplier: panelMessages.marketplaceSettings.stop_multiplier,
+  stop_days: panelMessages.marketplaceSettings.stop_days,
+  low_stock: panelMessages.marketplaceSettings.low_stock,
+  weekly_days_off: panelMessages.marketplaceSettings.weekly_days_off,
+  holidays: panelMessages.marketplaceSettings.holidays,
 };
 
 // What each value does, shown under its field (F-419).
 const hints: Record<string, string> = {
-  otp_length: "طول کدی که پیامک می‌شود.",
-  otp_lifetime: "کد پس از این زمان پذیرفته نمی‌شود.",
-  otp_resend: "فاصله لازم تا درخواست کد تازه.",
-  otp_attempts: "پس از این تعداد خطا، شماره باید صبر کند.",
-  otp_send_ip: "برای جلوگیری از سواستفاده از پیامک.",
-  otp_verify_ip: "برای جلوگیری از حدس زدن کد.",
-  reservation_minutes: "کالا تا این زمان برای خریدار نگه داشته می‌شود.",
-  cancellation_type: "مبلغ ثابت یا درصدی از پرداخت.",
-  cancellation_amount: "از مبلغ بازگشتیِ لغو کم می‌شود.",
-  revision_days: "زمان مشتری برای فرستادن طرح اصلاح‌شده.",
-  delivery_days: "زمان پرسیدن «بسته رسید؟».",
-  release_days: "پس از آن سهم طراح قابل تسویه می‌شود.",
-  response_hours: "مهلت پذیرفتن کار توسط طراح.",
-  design_review_days: "زمانی که به طراح برای بررسی گفته می‌شود.",
-  designer_min: "ضریب کمتر از این مجوز ویژه می‌خواهد.",
-  designer_max: "ضریب بیشتر از این مجوز ویژه می‌خواهد.",
-  production_min: "کمترین ضریب تولید بدون مجوز ویژه.",
-  production_max: "بیشترین ضریب تولید بدون مجوز ویژه.",
-  print_mb: "فایل بزرگ‌تر پذیرفته نمی‌شود.",
-  minimum_ppi: "فایل با وضوح کمتر مانع سفارش و انتشار است.",
-  warning_ppi: "زیر این مقدار فقط هشدار داده می‌شود.",
-  minimum_payout: "کمترین مبلغ درخواست واریز طراح.",
-  designer_fee: "بدهی ثبت‌نام طراح تازه.",
-  tax_rate: "برای محاسبه مالیات.",
-  gateway_rate: "کارمزد درگاه پرداخت.",
-  stop_share_percent: "سهم بالاتر از این، توقف نظارتی را بررسی می‌کند.",
-  stop_bulk_count: "از این تعداد، خرید حجیم است.",
-  stop_multiplier: "ضریب بالاتر از این در خرید حجیم هشدار دارد.",
-  stop_days: "روزهایی که به مهلت آزاد شدن سهم اضافه می‌شود.",
-  low_stock: "موجودی برابر یا کمتر، در کارهای امروز دیده می‌شود.",
+  otp_length: panelMessages.marketplaceSettings.otp_length2,
+  otp_lifetime: panelMessages.marketplaceSettings.otp_lifetime2,
+  otp_resend: panelMessages.marketplaceSettings.otp_resend2,
+  otp_attempts: panelMessages.marketplaceSettings.otp_attempts2,
+  otp_send_ip: panelMessages.marketplaceSettings.otp_send_ip2,
+  otp_verify_ip: panelMessages.marketplaceSettings.otp_verify_ip2,
+  reservation_minutes: panelMessages.marketplaceSettings.reservation_minutes2,
+  cancellation_type: panelMessages.marketplaceSettings.cancellation_type2,
+  cancellation_amount: panelMessages.marketplaceSettings.cancellation_amount2,
+  revision_days: panelMessages.marketplaceSettings.revision_days2,
+  delivery_days: panelMessages.marketplaceSettings.delivery_days2,
+  release_days: panelMessages.marketplaceSettings.release_days2,
+  response_hours: panelMessages.marketplaceSettings.response_hours2,
+  design_review_days: panelMessages.marketplaceSettings.design_review_days2,
+  designer_min: panelMessages.marketplaceSettings.designer_min2,
+  designer_max: panelMessages.marketplaceSettings.designer_max2,
+  production_min: panelMessages.marketplaceSettings.production_min2,
+  production_max: panelMessages.marketplaceSettings.production_max2,
+  print_mb: panelMessages.marketplaceSettings.print_mb2,
+  minimum_ppi: panelMessages.marketplaceSettings.minimum_ppi2,
+  warning_ppi: panelMessages.marketplaceSettings.warning_ppi2,
+  minimum_payout: panelMessages.marketplaceSettings.minimum_payout2,
+  designer_fee: panelMessages.marketplaceSettings.designer_fee2,
+  tax_rate: panelMessages.marketplaceSettings.tax_rate2,
+  gateway_rate: panelMessages.marketplaceSettings.gateway_rate2,
+  stop_share_percent: panelMessages.marketplaceSettings.stop_share_percent2,
+  stop_bulk_count: panelMessages.marketplaceSettings.stop_bulk_count2,
+  stop_multiplier: panelMessages.marketplaceSettings.stop_multiplier2,
+  stop_days: panelMessages.marketplaceSettings.stop_days2,
+  low_stock: panelMessages.marketplaceSettings.low_stock2,
 };
 
 const weekdays = [
-  [6, "شنبه"], [7, "یکشنبه"], [1, "دوشنبه"], [2, "سه‌شنبه"],
-  [3, "چهارشنبه"], [4, "پنجشنبه"], [5, "جمعه"],
+  [6, panelMessages.marketplaceSettings.weekdays], [7, panelMessages.marketplaceSettings.weekdays2], [1, panelMessages.marketplaceSettings.weekdays3], [2, panelMessages.marketplaceSettings.weekdays4],
+  [3, panelMessages.marketplaceSettings.weekdays5], [4, panelMessages.marketplaceSettings.weekdays6], [5, panelMessages.marketplaceSettings.weekdays7],
 ] as const;
 
 const loginMessages = {
-  invalidPhone: "شماره نامعتبر", sendFailed: "ارسال ناموفق", invalidCode: "کد اشتباه",
-  expired: "کد منقضی", tooManyAttempts: "محدودیت تلاش", blocked: "حساب غیرفعال",
-  network: "خطای ارتباط", designerError: "خطای فرم طراح",
+  invalidPhone: panelMessages.marketplaceSettings.invalidPhone, sendFailed: panelMessages.marketplaceSettings.sendFailed, invalidCode: panelMessages.marketplaceSettings.invalidCode,
+  expired: panelMessages.marketplaceSettings.expired, tooManyAttempts: panelMessages.marketplaceSettings.tooManyAttempts, blocked: panelMessages.marketplaceSettings.blocked,
+  network: panelMessages.marketplaceSettings.network, designerError: panelMessages.marketplaceSettings.designerError,
 };
 
 type Value = string | number | null | string[] | number[] | Record<string, string>;
@@ -100,17 +102,18 @@ type History = {
 };
 
 function display(value: Value) {
-  if (value === null || value === "" || (Array.isArray(value) && !value.length)) return "خالی";
+  if (value === null || value === "" || (Array.isArray(value) && !value.length)) return panelMessages.marketplaceSettings.message;
   if (Array.isArray(value)) return value.map(day => typeof day === "number"
     ? weekdays.find(([id]) => id === day)?.[1] : formatMarketplaceDate(day, "fa")).join("، ");
-  if (typeof value === "object") return Object.values(value).join("، ") || "خالی";
-  if (value === "fixed") return "ثابت";
-  if (value === "percent") return "درصدی";
+  if (typeof value === "object") return Object.values(value).join("، ") || panelMessages.marketplaceSettings.message;
+  if (value === "fixed") return panelMessages.marketplaceSettings.message2;
+  if (value === "percent") return panelMessages.marketplaceSettings.message3;
   if (typeof value === "number") return value.toLocaleString("fa");
-  return value.replace(/[0-9]/g, digit => Number(digit).toLocaleString("fa")).replace(".", "٫");
+  return value.replace(/[0-9]/g, digit => Number(digit).toLocaleString("fa")).replace(".", panelMessages.marketplaceSettings.message4);
 }
 
 function ChangeHistory({ version }: { version: number }) {
+  const panelText = useTranslations("panel.marketplaceSettings");
   const [page, setPage] = useState(1);
   const [history, setHistory] = useState<History>();
   const [error, setError] = useState<unknown>();
@@ -125,24 +128,25 @@ function ChangeHistory({ version }: { version: number }) {
   }, [page, retry, version]);
   return <PanelFormCard>
     <Stack spacing={2}>
-      <Typography variant="h6">سابقه تغییرات تنظیمات</Typography>
+      <Typography variant="h6">{panelText("typography")}</Typography>
       {!history ? <PanelSectionState error={error} retry={() => setRetry(retry + 1)} /> :
-        history.data.length === 0 ? <Typography>تغییری ثبت نشده است.</Typography> :
+        history.data.length === 0 ? <Typography>{panelText("typography2")}</Typography> :
         history.data.map(row => <Stack key={row.id} spacing={1}>
           <Typography fontWeight="bold">{row.actor} · {formatMarketplaceDate(row.time, "fa", true)}</Typography>
           {row.changes.map(change => <Typography key={change.field} sx={{ overflowWrap: "anywhere" }}>
-            {labels[change.field]} · قبلی {display(change.from)} · تازه {display(change.to)}
+            {labels[change.field]} {panelText("typography3")} {display(change.from)} {panelText("typography4")} {display(change.to)}
           </Typography>)}
         </Stack>)}
       {history && history.last_page > 1 && <Stack direction="row">
-        <Button disabled={page === 1} onClick={() => setPage(page - 1)}>قبلی</Button>
-        <Button disabled={page === history.last_page} onClick={() => setPage(page + 1)}>بعدی</Button>
+        <Button disabled={page === 1} onClick={() => setPage(page - 1)}>{panelText("previous")}</Button>
+        <Button disabled={page === history.last_page} onClick={() => setPage(page + 1)}>{panelText("next")}</Button>
       </Stack>}
     </Stack>
   </PanelFormCard>;
 }
 
 export default function MarketplaceSettings() {
+  const panelText = useTranslations("panel.marketplaceSettings");
   const [settings, setSettings] = useState<Settings>();
   const [error, setError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
@@ -177,12 +181,12 @@ export default function MarketplaceSettings() {
         method: "PUT", requiresAuth: true, body: JSON.stringify({ version: settings.version, values }),
       });
       setSettings(result.data);
-      setMessage("تنظیمات ذخیره شد.");
+      setMessage(panelText("marketplaceSettings"));
     } catch (error) {
       if (error instanceof ApiError) setErrors(error.errors ?? {});
-      setMessage(error instanceof ApiError && error.status === 0 ? "اتصال اینترنت قطع شده است." :
-        error instanceof ApiError && error.status === 409 ? "تنظیمات تغییر کرده است. صفحه را دوباره بارگذاری کنید." :
-        "ذخیره انجام نشد. مقدارها را بررسی کنید.");
+      setMessage(error instanceof ApiError && error.status === 0 ? panelText("offline") :
+        error instanceof ApiError && error.status === 409 ? panelText("marketplaceSettings2") :
+        panelText("marketplaceSettings3"));
     } finally {
       setBusy(false);
     }
@@ -194,17 +198,17 @@ export default function MarketplaceSettings() {
     <SalesStop />
     <PanelForm onSubmit={save} busy={busy}>
       <PanelFormCard>
-        <Typography sx={{ mb: 2 }}>مقدارهای خالی را پیش از شروع وارد کنید. تغییر تنظیمات روی سفارش‌های پرداخت‌شده اثر ندارد.</Typography>
+        <Typography sx={{ mb: 2 }}>{panelText("typography5")}</Typography>
         <Stack sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } }}>
           {Object.keys(labels).filter(key => key !== "holidays" && key !== "weekly_days_off" && !key.startsWith("otp_messages_")).map(key => {
             const type = key === "cancellation_type";
-            const unit = key === "cancellation_amount" ? values.cancellation_type === "fixed" ? " (تومان)" : " (درصد)" : "";
+            const unit = key === "cancellation_amount" ? values.cancellation_type === "fixed" ? panelText("unit") : panelText("unit2") : "";
             const problem = errors[key] ?? errors["values." + key];
             return <TextField key={key} label={labels[key] + unit} select={type} disabled={disabled}
-              value={values[key] ?? ""} placeholder="خالی" error={!!problem}
-              helperText={problem?.[0] ?? `${hints[key] ?? ""} مقدار اولیه: ${display(defaults[key])}`}
+              value={values[key] ?? ""} placeholder={panelText("message")} error={!!problem}
+              helperText={problem?.[0] ?? panelText("helperText", { value: hints[key] ?? "", value2: display(defaults[key]) })}
               onChange={event => change(key, type ? event.target.value : normalizeNumber(event.target.value))}>
-              {type && [<MenuItem key="fixed" value="fixed">ثابت</MenuItem>, <MenuItem key="percent" value="percent">درصدی</MenuItem>]}
+              {type && [<MenuItem key="fixed" value="fixed">{panelText("message2")}</MenuItem>, <MenuItem key="percent" value="percent">{panelText("message3")}</MenuItem>]}
             </TextField>;
           })}
         </Stack>
@@ -224,27 +228,27 @@ export default function MarketplaceSettings() {
       })}
       <PanelFormCard>
         <Stack spacing={1}>
-          <Typography variant="h6">تعطیل هفتگی</Typography>
-          <Typography>مقدار اولیه جمعه است. دست‌کم یک روز کاری در هفته انتخاب کنید.</Typography>
+          <Typography variant="h6">{panelText("weekly_days_off")}</Typography>
+          <Typography>{panelText("typography6")}</Typography>
           <FormGroup row>
             {weekdays.map(([day, label]) => <FormControlLabel key={day} label={label}
               control={<Checkbox checked={weekly.includes(day)} disabled={disabled || (weekly.length === 6 && !weekly.includes(day))}
                 onChange={event => change("weekly_days_off", event.target.checked
                   ? [...weekly, day] : weekly.filter(value => value !== day))} />} />)}
           </FormGroup>
-          <Typography variant="h6">تعطیلات رسمی</Typography>
-          <Typography>مقدار اولیه خالی است. این روزها در شمارش روزهای کاری حساب نمی‌شوند.</Typography>
+          <Typography variant="h6">{panelText("holidays")}</Typography>
+          <Typography>{panelText("typography7")}</Typography>
           {holidays.map(date => <Stack key={date} direction="row" alignItems="center">
             {formatMarketplaceDate(date, "fa")}
-            <Button disabled={disabled} onClick={() => change("holidays", holidays.filter(day => day !== date))}>حذف</Button>
+            <Button disabled={disabled} onClick={() => change("holidays", holidays.filter(day => day !== date))}>{panelText("delete")}</Button>
           </Stack>)}
-          <TextField type="date" disabled={disabled} label="افزودن تعطیلی (میلادی)" value=""
+          <TextField type="date" disabled={disabled} label={panelText("label")} value=""
             slotProps={{ inputLabel: { shrink: true } }}
             onChange={event => { if (event.target.value && !holidays.includes(event.target.value)) change("holidays", [...holidays, event.target.value]); }} />
         </Stack>
       </PanelFormCard>
-      {message && <Alert severity={message === "تنظیمات ذخیره شد." ? "success" : "error"}>{message}</Alert>}
-      {editable && <Button type="submit" variant="contained" disabled={busy}>ذخیره تنظیمات</Button>}
+      {message && <Alert severity={message === panelText("marketplaceSettings") ? "success" : "error"}>{message}</Alert>}
+      {editable && <Button type="submit" variant="contained" disabled={busy}>{panelText("button")}</Button>}
     </PanelForm>
     {settings.history && <ChangeHistory key={settings.version} version={settings.version} />}
   </Stack>;

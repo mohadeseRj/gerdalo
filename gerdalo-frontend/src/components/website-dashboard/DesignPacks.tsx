@@ -7,6 +7,7 @@ import { PanelTable } from "@/components/panel/PanelList";
 import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { normalizeNumber } from "@/lib/marketplace-format";
+import { useTranslations } from "next-intl";
 
 const endpoint = "/v1/admin/design-packs";
 const number = new Intl.NumberFormat("fa-IR");
@@ -24,6 +25,7 @@ const empty: Pack = {
 };
 
 export default function DesignPacks() {
+  const panelText = useTranslations("panel.designPacks");
   const [data, setData] = useState<Data>();
   const [error, setError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
@@ -54,10 +56,10 @@ export default function DesignPacks() {
     setMessage(undefined);
     setErrors({});
   }
-  const failure = (error: unknown) => !(error instanceof ApiError) ? "انجام نشد. دوباره تلاش کنید." :
-    !error.status ? "اتصال اینترنت قطع شده است." :
-      error.status === 409 ? "این مقدار را همکار دیگری تغییر داده است. صفحه را دوباره بارگذاری کنید." :
-        "انجام نشد. مقدارها را بررسی کنید.";
+  const failure = (error: unknown) => !(error instanceof ApiError) ? panelText("failed") :
+    !error.status ? panelText("offline") :
+      error.status === 409 ? panelText("failure") :
+        panelText("failure2");
 
   async function send(action: () => Promise<unknown>, done: string, after?: () => void) {
     if (busy) return;
@@ -79,13 +81,13 @@ export default function DesignPacks() {
     event.preventDefault();
     void send(() => apiClient(draft!.id ? `${endpoint}/${draft!.id}` : endpoint, {
       method: draft!.id ? "PUT" : "POST", requiresAuth: true, body: JSON.stringify(draft),
-    }), "پک ذخیره شد.", () => setDraft(undefined));
+    }), panelText("designPacks"), () => setDraft(undefined));
   }
   function saveRush(event: FormEvent) {
     event.preventDefault();
     void send(() => apiClient(`${endpoint}/rush`, {
       method: "PUT", requiresAuth: true, body: JSON.stringify({ rush_toman: rush === "" ? null : rush, version: data!.rush_version }),
-    }), "تعرفه «عجله دارم» ذخیره شد.");
+    }), panelText("designPacks2"));
   }
 
   const text = (key: "name_fa" | "name_en" | "description_fa" | "description_en", label: string, dir?: "ltr") =>
@@ -101,26 +103,26 @@ export default function DesignPacks() {
       renderInput={params => <TextField {...params} label={label} error={!!errors[key]} helperText={errors[key]?.[0]} />} />;
   const columns = { display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } };
   const names = (pack: Pack) => [
-    ...data.categories.filter(item => pack.categories.includes(item.id)).map(item => `دسته ${item.name}`),
+    ...data.categories.filter(item => pack.categories.includes(item.id)).map(item => panelText("names", { name: item.name })),
     ...data.models.filter(item => pack.models.includes(item.id)).map(item => item.name),
   ].join("، ");
 
   return <Stack spacing={3}>
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>قیمت پک شامل هزینه چاپ است و کد تخفیف روی آن اعمال نمی‌شود. تغییر پک روی سفارش‌های پرداخت‌شده اثر ندارد.</Typography>
-        {!data.packs.length ? <Alert severity="info">هنوز پکی ثبت نشده است. تا وقتی پک فعالی نباشد، مسیر سفارش طراحی در سایت پنهان است.</Alert>
-          : <PanelTable label="پک‌های طراحی" columns={["ترتیب", "نام", "قیمت (تومان)", "محصولات مجاز", "وضعیت", ""]}>
+        <Typography>{panelText("typography")}</Typography>
+        {!data.packs.length ? <Alert severity="info">{panelText("alert")}</Alert>
+          : <PanelTable label={panelText("label")} columns={[panelText("columns"), panelText("name"), panelText("columns2"), panelText("columns3"), panelText("status"), ""]}>
             {data.packs.map(pack => <TableRow key={pack.id}>
               <TableCell>{number.format(Number(pack.position))}</TableCell>
               <TableCell>{pack.name_fa}</TableCell>
               <TableCell>{number.format(Number(pack.price_toman))}</TableCell>
               <TableCell>{names(pack)}</TableCell>
-              <TableCell>{pack.is_active ? "فعال" : "غیرفعال"}</TableCell>
-              <TableCell><Button disabled={busy} onClick={() => open(pack)}>ویرایش</Button></TableCell>
+              <TableCell>{pack.is_active ? panelText("tableCell") : panelText("tableCell2")}</TableCell>
+              <TableCell><Button disabled={busy} onClick={() => open(pack)}>{panelText("edit")}</Button></TableCell>
             </TableRow>)}
           </PanelTable>}
-        <Button variant="contained" onClick={() => open(empty)} sx={{ alignSelf: "flex-start" }}>افزودن پک</Button>
+        <Button variant="contained" onClick={() => open(empty)} sx={{ alignSelf: "flex-start" }}>{panelText("button")}</Button>
       </Stack>
     </PanelFormCard>
 
@@ -129,37 +131,37 @@ export default function DesignPacks() {
     {draft && <PanelForm onSubmit={save} busy={busy}>
       <PanelFormCard>
         <Stack spacing={2}>
-          <Typography variant="h6">{draft.id ? "ویرایش پک" : "پک تازه"}</Typography>
+          <Typography variant="h6">{draft.id ? panelText("typography2") : panelText("typography3")}</Typography>
           <Stack sx={columns}>
-            {text("name_fa", "نام فارسی")}
-            {text("name_en", "نام انگلیسی", "ltr")}
-            {text("description_fa", "توضیح فارسی")}
-            {text("description_en", "توضیح انگلیسی", "ltr")}
+            {text("name_fa", panelText("stack"))}
+            {text("name_en", panelText("stack2"), "ltr")}
+            {text("description_fa", panelText("stack3"))}
+            {text("description_en", panelText("stack4"), "ltr")}
             {(["price_toman", "position"] as const).map(key => <TextField key={key} required disabled={busy}
-              label={key === "price_toman" ? "قیمت شامل چاپ (تومان)" : "ترتیب نمایش"} value={draft[key]}
+              label={key === "price_toman" ? panelText("label2") : panelText("label3")} value={draft[key]}
               error={!!errors[key]} helperText={errors[key]?.[0]} slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
               onChange={event => change({ [key]: digits(event.target.value) })} />)}
           </Stack>
-          {scope("categories", "دسته‌های مجاز (زیردسته‌ها هم مشمول‌اند)", data.categories)}
-          {scope("models", "محصولات مجاز", data.models)}
-          <FormControlLabel label="فعال" control={<Checkbox checked={draft.is_active} disabled={busy}
+          {scope("categories", panelText("stack5"), data.categories)}
+          {scope("models", panelText("columns3"), data.models)}
+          <FormControlLabel label={panelText("tableCell")} control={<Checkbox checked={draft.is_active} disabled={busy}
             onChange={(_, checked) => change({ is_active: checked })} />} />
         </Stack>
       </PanelFormCard>
       <Stack direction="row" spacing={1}>
-        <Button type="submit" variant="contained" disabled={busy}>ذخیره پک</Button>
-        <Button disabled={busy} onClick={() => setDraft(undefined)}>انصراف</Button>
+        <Button type="submit" variant="contained" disabled={busy}>{panelText("button2")}</Button>
+        <Button disabled={busy} onClick={() => setDraft(undefined)}>{panelText("cancel")}</Button>
       </Stack>
     </PanelForm>}
 
     <PanelForm onSubmit={saveRush} busy={busy}>
       <PanelFormCard>
         <Stack spacing={2} alignItems="flex-start">
-          <Typography variant="h6">تعرفه «عجله دارم»</Typography>
-          <TextField label="مبلغ (تومان)" disabled={busy} value={rush} error={!!errors.rush_toman}
-            helperText={errors.rush_toman?.[0] ?? "برای هر پک یک بار گرفته می‌شود. خالی یعنی گزینه در سایت نمایش داده نمی‌شود."}
+          <Typography variant="h6">{panelText("typography4")}</Typography>
+          <TextField label={panelText("label4")} disabled={busy} value={rush} error={!!errors.rush_toman}
+            helperText={errors.rush_toman?.[0] ?? panelText("helperText")}
             slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }} onChange={event => setRush(digits(event.target.value))} />
-          <Button type="submit" variant="contained" disabled={busy}>ذخیره تعرفه</Button>
+          <Button type="submit" variant="contained" disabled={busy}>{panelText("button3")}</Button>
         </Stack>
       </PanelFormCard>
     </PanelForm>

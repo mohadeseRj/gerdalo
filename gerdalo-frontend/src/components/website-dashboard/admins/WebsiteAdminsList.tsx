@@ -87,6 +87,7 @@ const tableColumns = [
 ];
 
 export default function WebsiteAdminsList() {
+  const panelText = useTranslations("panel.websiteAdminsList");
   const initialQuery = useSearchParams().get("q") ?? "";
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
@@ -95,7 +96,7 @@ export default function WebsiteAdminsList() {
   const superAdmin = currentUser?.roles?.some(role => role.name === "super-admin");
   const websiteAdminModalFields = [
     ...(superAdmin ? [
-      { key: "password", label: "بازنشانی رمز عبور", type: "password" as const, section: "additional" as const },
+      { key: "password", label: panelText("label"), type: "password" as const, section: "additional" as const },
       { key: "password_confirmation", label: t("common.confirmPassword"), type: "password" as const, section: "additional" as const },
     ] : []),
     { key: "first_name", label: t("common.firstName"), type: "text" as const, required: true, section: "basic" as const },

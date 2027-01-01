@@ -244,6 +244,7 @@ function HeroAtmosphere() {
 
 export default function HeroSection({ content }: { content?: HomeContent["hero"] }) {
   const t = useTranslations("common.website.home");
+  const labels = useTranslations("common.interfaceLabels");
   const openLogin = useMarketplaceLogin();
   const { user } = useAuth();
   const theme = useTheme();
@@ -519,7 +520,7 @@ export default function HeroSection({ content }: { content?: HomeContent["hero"]
               py: 0.2,
             }}>
             <IconButton
-              aria-label="Previous slide"
+              aria-label={labels("previousSlide")}
               size="small"
               onClick={() => goTo(active - 1)}
               sx={{ p: 0.1, color: INK, filter: "drop-shadow(0 1px 2px rgba(28,26,20,.2))" }}>
@@ -559,7 +560,7 @@ export default function HeroSection({ content }: { content?: HomeContent["hero"]
               })}
             </Box>
             <IconButton
-              aria-label="Next slide"
+              aria-label={labels("nextSlide")}
               size="small"
               onClick={() => goTo(active + 1)}
               sx={{ p: 0.1, color: INK, filter: "drop-shadow(0 1px 2px rgba(28,26,20,.2))" }}>

@@ -1,3 +1,5 @@
+import persian from "@/dictionaries/fa/common.json";
+import english from "@/dictionaries/en/common.json";
 import type { Model, Tool } from '@/lib/editor';
 import { defaultStudio } from '../homepage/sections/studioImages';
 import { getSiteContent, mediaUrl, type HomeContent } from '@/lib/site-content';
@@ -16,15 +18,15 @@ const graphics = {
 };
 export const categories = Object.keys(graphics);
 export const builtins: Tool[] = [
-  { id: -1, kind: 'text', fa: 'زندگی زیباست', en: 'Life is beautiful', arc: 100 },
-  { id: -2, kind: 'text', fa: 'همیشه بدرخش', en: 'Keep shining' },
-  { id: -3, kind: 'text', fa: 'آراد ۱۰', en: 'Alex 10' },
-  { id: -4, kind: 'text', fa: 'سلام دنیا', en: 'Hello world' },
-  { id: -5, kind: 'template', fa: 'تولدت مبارک', en: 'Happy birthday', icon: 'cake', arc: 80 },
-  { id: -6, kind: 'template', fa: 'دوستت دارم', en: 'Love you', icon: 'heart', accent: '#cf3553' },
-  { id: -7, kind: 'template', fa: 'نوروز مبارک', en: 'Happy Nowruz', icon: 'flower', accent: '#097953' },
-  { id: -8, kind: 'template', fa: 'بهترین دوست', en: 'Best friend', icon: 'cat' },
-  { id: -9, kind: 'template', fa: 'بدرخش', en: 'Shine bright', icon: 'star', accent: '#b66b13' },
+  { id: -1, kind: 'text', fa: persian.editorExamples.beautifulLife, en: english.editorExamples.beautifulLife, arc: 100 },
+  { id: -2, kind: 'text', fa: persian.editorExamples.keepShining, en: english.editorExamples.keepShining },
+  { id: -3, kind: 'text', fa: persian.editorExamples.nameExample, en: english.editorExamples.nameExample },
+  { id: -4, kind: 'text', fa: persian.editorExamples.helloWorld, en: english.editorExamples.helloWorld },
+  { id: -5, kind: 'template', fa: persian.editorExamples.birthday, en: english.editorExamples.birthday, icon: 'cake', arc: 80 },
+  { id: -6, kind: 'template', fa: persian.editorExamples.love, en: english.editorExamples.love, icon: 'heart', accent: '#cf3553' },
+  { id: -7, kind: 'template', fa: persian.editorExamples.nowruz, en: english.editorExamples.nowruz, icon: 'flower', accent: '#097953' },
+  { id: -8, kind: 'template', fa: persian.editorExamples.bestFriend, en: english.editorExamples.bestFriend, icon: 'cat' },
+  { id: -9, kind: 'template', fa: persian.editorExamples.shine, en: english.editorExamples.shine, icon: 'star', accent: '#b66b13' },
   ...Object.entries(graphics).flatMap(([category, icons], i) => icons.map((icon, j): Tool =>
     ({ id: -10 - 4 * i - j, kind: 'graphic', category, icon, fa: symbols[icon], en: symbols[icon] }))),
 ];

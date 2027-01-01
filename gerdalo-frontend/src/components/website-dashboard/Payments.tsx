@@ -11,18 +11,20 @@ import { PanelSectionState } from "@/components/panel/PanelSectionState";
 import apiClient, { ApiError } from "@/lib/api-client";
 import { PageUrls } from "@/lib/pages";
 import { Link } from "@/i18n/routing";
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 const endpoint = "/v1/admin/payments";
 const number = new Intl.NumberFormat("fa-IR");
 const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
-const filters = [["all", "همه"], ["unknown", "نتیجه نامشخص"], ["finance", "نیازمند بررسی مالی"], ["refund", "در انتظار بازگشت وجه"]] as const;
+const filters = [["all", panelMessages.payments.all], ["unknown", panelMessages.payments.filters], ["finance", panelMessages.payments.filters2], ["refund", panelMessages.payments.filters3]] as const;
 const results: Record<string, string> = {
-  open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
+  open: panelMessages.payments.open, unknown: panelMessages.payments.unknown, paid: panelMessages.payments.paid, failed: panelMessages.payments.failed, cancelled: panelMessages.payments.cancel, mismatch: panelMessages.payments.mismatch,
 };
 const statuses: Record<string, string> = {
-  pending_payment: "در انتظار پرداخت", checking_payment: "در حال بررسی پرداخت", finance_review: "نیازمند بررسی مالی", paid: "پرداخت‌شده",
-  processing: "در حال پردازش", needs_revision: "نیازمند اصلاح طرح", preparing: "در حال آماده‌سازی", shipped: "ارسال‌شده", delivered: "تحویل‌شده", cancelled: "لغوشده",
-  refund_due: "در انتظار بازگشت وجه", refunded: "وجه بازگشت داده شد",
+  pending_payment: panelMessages.payments.pending_payment, checking_payment: panelMessages.payments.checking_payment, finance_review: panelMessages.payments.filters2, paid: panelMessages.payments.paid2,
+  processing: panelMessages.payments.processing, needs_revision: panelMessages.payments.needs_revision, preparing: panelMessages.payments.preparing, shipped: panelMessages.payments.shipped, delivered: panelMessages.payments.delivered, cancelled: panelMessages.payments.cancelled,
+  refund_due: panelMessages.payments.filters3, refunded: panelMessages.payments.refunded,
 };
 
 type Attempt = {
@@ -36,10 +38,11 @@ type Data = {
 };
 type Gateway = { key: string; name: string; is_active: boolean };
 
-const failure = (error: unknown) => error instanceof ApiError && !error.status ? "اتصال اینترنت قطع شده است. دوباره تلاش کنید."
-  : error instanceof ApiError && error.status === 403 ? "به این بخش دسترسی نداری" : "انجام نشد. دوباره تلاش کنید.";
+const failure = (error: unknown) => error instanceof ApiError && !error.status ? panelMessages.payments.failure
+  : error instanceof ApiError && error.status === 403 ? panelMessages.payments.failure2 : panelMessages.payments.failed2;
 
 export default function Payments() {
+  const panelText = useTranslations("panel.payments");
   const asked = useSearchParams().get("filter");
   const [filter, setFilter] = useState<string>(() => filters.some(([value]) => value === asked) ? asked! : "all");
   const [page, setPage] = useState(1);
@@ -78,24 +81,25 @@ export default function Payments() {
 
   return <Stack spacing={3}>
     {data.warnings.map(warning => <Alert key={warning.gateway} severity="warning">
-      {warning.gateway}: {number.format(warning.count)} خطای پشت سر هم. آخرین خطا در {date(warning.at)}: <bdi>{warning.error}</bdi>
+      {warning.gateway}: {number.format(warning.count)} {panelText("alert")} {date(warning.at)}: <bdi>{warning.error}</bdi>
     </Alert>)}
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>تایید دستی پرداخت وجود ندارد؛ نتیجه فقط از استعلام درگاه می‌آید.</Typography>
+        <Typography>{panelText("typography")}</Typography>
         <Tabs value={filter} onChange={(_, value: string) => { setData(undefined); setFilter(value); setPage(1); }} variant="scrollable" allowScrollButtonsMobile>
           {filters.map(([value, label]) => <Tab key={value} value={value} label={label} />)}
         </Tabs>
         {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
-        {!data.data.length ? <Alert severity="info">پرداختی در این فهرست نیست.</Alert>
-          : <PanelTable label="تلاش‌های پرداخت" columns={["سفارش", "خریدار", "مبلغ (تومان)", "درگاه", "شماره تراکنش و پیگیری", "نتیجه", "وضعیت سفارش", "زمان", ""]}>
+        {!data.data.length ? <Alert severity="info">{panelText("alert2")}</Alert>
+          : <PanelTable label={panelText("label")} columns={[panelText("columns"), panelText("columns2"), panelText("columns3"), panelText("columns4"), panelText("columns5"), panelText("columns6"), panelText("columns7"), panelText("columns8"), ""]}>
             {data.data.map(row => <TableRow key={row.id}>
               <TableCell><Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${row.order}/`}>{number.format(row.order)}</Button></TableCell>
               <TableCell>{row.buyer}</TableCell>
               <TableCell>
                 {number.format(row.amount)}
                 {row.result === "mismatch" && row.reported_amount !== null && <Typography variant="body2" color="error">
-                  گزارش درگاه: {number.format(row.reported_amount)} {row.reported_unit === "IRR" ? "ریال" : "تومان"}
+
+                 {panelText("typography2")} {number.format(row.reported_amount)} {row.reported_unit === "IRR" ? panelText("typography3") : panelText("toman")}
                 </Typography>}
               </TableCell>
               <TableCell>{row.gateway}</TableCell>
@@ -105,16 +109,16 @@ export default function Payments() {
               </TableCell>
               <TableCell>
                 {results[row.result] ?? row.result}
-                {row.duplicate && <Typography variant="body2" color="error">پرداخت تکراری؛ باید برگشت داده شود</Typography>}
+                {row.duplicate && <Typography variant="body2" color="error">{panelText("typography4")}</Typography>}
                 {row.error && <Typography variant="body2" color="text.secondary"><bdi>{row.error}</bdi></Typography>}
               </TableCell>
               <TableCell>{statuses[row.order_status] ?? row.order_status}</TableCell>
               <TableCell>{date(row.created_at)}</TableCell>
               <TableCell>
                 {data.can.inquire && row.result !== "paid" && <Button disabled={busy}
-                  onClick={() => void act(`/${row.id}/inquire`, status => `استعلام انجام شد. وضعیت سفارش: ${status}`)}>استعلام دوباره</Button>}
+                  onClick={() => void act(`/${row.id}/inquire`, status => panelText("onClick", { status: status }))}>{panelText("button")}</Button>}
                 {data.can.refund && row.order_status === "finance_review" && row.result === "mismatch" && <Button color="error" disabled={busy}
-                  onClick={() => setRefunding(row)}>بازگشت وجه</Button>}
+                  onClick={() => setRefunding(row)}>{panelText("button2")}</Button>}
               </TableCell>
             </TableRow>)}
           </PanelTable>}
@@ -122,15 +126,16 @@ export default function Payments() {
       </Stack>
     </PanelFormCard>
     <GatewaySettings />
-    <PanelConfirmDialog open={!!refunding} title="انتقال به بازگشت وجه" busy={busy} cancel="انصراف" confirm="انتقال به بازگشت وجه"
-      description={`سفارش ${number.format(refunding?.order ?? 0)} ثبت نمی‌شود و ${number.format(refunding?.reported_amount ?? 0)} ${refunding?.reported_unit === "IRR" ? "ریال" : "تومان"} دریافتی باید به خریدار برگردد. این کار برگشت‌پذیر نیست.`}
+    <PanelConfirmDialog open={!!refunding} title={panelText("title")} busy={busy} cancel={panelText("cancel")} confirm={panelText("title")}
+      description={panelText("description", { order: number.format(refunding?.order ?? 0), value2: number.format(refunding?.reported_amount ?? 0), value3: refunding?.reported_unit === "IRR" ? panelText("rial") : panelText("toman") })}
       onCancel={() => setRefunding(undefined)}
-      onConfirm={() => void act(`/orders/${refunding!.order}/refund`, status => `وضعیت سفارش: ${status}`)} />
+      onConfirm={() => void act(`/orders/${refunding!.order}/refund`, status => panelText("onConfirm", { status: status }))} />
   </Stack>;
 }
 
 /** Which gateways buyers see, and in which order (F-420). Hidden without the settings permission. */
 function GatewaySettings() {
+  const panelText = useTranslations("panel.payments");
   const [list, setList] = useState<Gateway[]>();
   const [editable, setEditable] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -159,7 +164,7 @@ function GatewaySettings() {
     setBusy(true);
     try {
       await apiClient(`${endpoint}/gateways`, { method: "PUT", requiresAuth: true, body: JSON.stringify({ gateways: list }) });
-      setMessage({ ok: true, text: "درگاه‌ها ذخیره شدند." });
+      setMessage({ ok: true, text: panelText("text") });
     } catch (error) {
       setMessage({ ok: false, text: error instanceof ApiError && error.errors?.gateways ? error.errors.gateways[0] : failure(error) });
     } finally {
@@ -169,20 +174,20 @@ function GatewaySettings() {
 
   return <PanelFormCard>
     <Stack spacing={2}>
-      <Typography variant="h6">درگاه‌ها</Typography>
-      <Typography variant="body2" color="text.secondary">ترتیب این فهرست همان ترتیبی است که خریدار می‌بیند. دست‌کم یک درگاه باید فعال باشد. کلید درگاه فقط در تنظیمات امن سرور است.</Typography>
-      {list && !list.length && <Alert severity="warning">درگاهی روی این سرور نصب نشده است؛ پرداخت آنلاین بسته است.</Alert>}
+      <Typography variant="h6">{panelText("typography5")}</Typography>
+      <Typography variant="body2" color="text.secondary">{panelText("typography6")}</Typography>
+      {list && !list.length && <Alert severity="warning">{panelText("alert3")}</Alert>}
       {list?.map((item, index) => <Stack key={item.key} direction="row" alignItems="center" gap={1}>
         <FormControlLabel sx={{ flex: 1 }} label={item.name} control={<Switch checked={item.is_active} disabled={!editable || busy}
           onChange={(_, checked) => change(list.map(row => row.key === item.key ? { ...row, is_active: checked } : row))} />} />
         {editable && <>
-          <IconButton aria-label={`بالا بردن ${item.name}`} disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUpward /></IconButton>
-          <IconButton aria-label={`پایین بردن ${item.name}`} disabled={busy || index === list.length - 1} onClick={() => move(index, 1)}><ArrowDownward /></IconButton>
+          <IconButton aria-label={panelText("arialabel", { name: item.name })} disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUpward /></IconButton>
+          <IconButton aria-label={panelText("arialabel2", { name: item.name })} disabled={busy || index === list.length - 1} onClick={() => move(index, 1)}><ArrowDownward /></IconButton>
         </>}
       </Stack>)}
       {message && <Alert severity={message.ok ? "success" : "error"}
-        action={!list && <Button onClick={() => setRetry(retry + 1)}>تلاش دوباره</Button>}>{message.text}</Alert>}
-      {editable && !!list?.length && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>ذخیره درگاه‌ها</Button>}
+        action={!list && <Button onClick={() => setRetry(retry + 1)}>{panelText("retry")}</Button>}>{message.text}</Alert>}
+      {editable && !!list?.length && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>{panelText("button3")}</Button>}
     </Stack>
   </PanelFormCard>;
 }

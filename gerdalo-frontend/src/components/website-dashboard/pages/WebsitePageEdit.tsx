@@ -90,6 +90,7 @@ function SidebarSection({
 }
 
 export default function WebsitePageEdit({ id }: WebsitePageEditProps) {
+  const interfaceText = useTranslations("panel.interfaceLabels");
   const locale = useLocale();
   const t = useTranslations("common.dashboard");
   const [loading, setLoading] = useState(true);
@@ -355,7 +356,7 @@ export default function WebsitePageEdit({ id }: WebsitePageEditProps) {
               component={Link}
               href={viewUrl}
               target="_blank"
-              rel="noopener noreferrer"
+              rel={interfaceText("linkRelation")}
               aria-label={t("common.viewOnSite")}
               size="small"
               sx={{
@@ -612,7 +613,7 @@ export default function WebsitePageEdit({ id }: WebsitePageEditProps) {
                   component={Link}
                   href={viewUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel={interfaceText("linkRelation")}
                   size="small"
                   startIcon={<OpenInNewIcon sx={{ fontSize: "1rem !important" }} />}
                   sx={{

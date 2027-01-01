@@ -1,3 +1,4 @@
+import panelMessages from "../dictionaries/fa/panel.json" with { type: "json" };
 export type PublicationStatus = 'draft' | 'published';
 
 export type CatalogTranslation = {
@@ -74,7 +75,7 @@ export function publicationErrors(translations: Translations, report: Completene
   for (const [locale, translation] of Object.entries(translations)) {
     if (translation.status !== 'published') continue;
     for (const field of missingFields(translation, report[locale])) {
-      errors['translations.' + locale + '.' + field] = 'برای انتشار این زبان لازم است.';
+      errors['translations.' + locale + '.' + field] = panelMessages.catalogValidation.requiredForPublication;
     }
   }
   return errors;

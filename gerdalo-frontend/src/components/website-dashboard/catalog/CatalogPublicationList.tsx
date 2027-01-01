@@ -8,6 +8,8 @@ import {
   catalogAdminService, type AdminLanguage, type BulkResult, type CatalogResource, type VersionedItem,
 } from '@/services/catalogAdminService';
 import { publicationLabels, translationFieldLabel } from './CatalogTranslationsForm';
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
 export type LanguageFilter = { locale: string; status: '' | PublicationStatus | 'incomplete' };
 export type Selection = Record<number, VersionedItem>;
@@ -22,22 +24,22 @@ export function addLanguageFilter(query: URLSearchParams, filter: LanguageFilter
 
 export function catalogApiMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 403) return 'مجوز انجام این عملیات را ندارید.';
-    if (error.status === 409) return 'اطلاعات تغییر کرده است. فهرست را تازه‌سازی کنید و دوباره ویرایش کنید.';
-    if (error.status === 422) return 'خطاهای فرم را برطرف کنید.';
-    if (error.status === 0) return 'اتصال به سرور برقرار نشد.';
+    if (error.status === 403) return panelMessages.catalogPublicationList.message;
+    if (error.status === 409) return panelMessages.catalogPublicationList.message2;
+    if (error.status === 422) return panelMessages.catalogPublicationList.message3;
+    if (error.status === 0) return panelMessages.catalogPublicationList.message4;
   }
-  return 'انجام عملیات ممکن نشد. دوباره تلاش کنید.';
+  return panelMessages.catalogPublicationList.message5;
 }
 
 export function translationApiErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError) || !error.errors) return {};
   return Object.fromEntries(Object.entries(error.errors).map(([field, messages]) => {
     const message = messages[0] ?? '';
-    if (message.includes('already been taken')) return [field, 'این نامک در همین زبان استفاده شده است.'];
-    if (message.includes('required')) return [field, 'تکمیل این فیلد لازم است.'];
-    if (field === 'translations') return [field, 'نام را در دست‌کم یک زبان وارد کنید.'];
-    return [field, 'مقدار این فیلد معتبر نیست.'];
+    if (message.includes('already been taken')) return [field, panelMessages.catalogPublicationList.message6];
+    if (message.includes('required')) return [field, panelMessages.catalogPublicationList.message7];
+    if (field === 'translations') return [field, panelMessages.catalogPublicationList.message8];
+    return [field, panelMessages.catalogPublicationList.message9];
   }));
 }
 
@@ -54,7 +56,8 @@ export function LanguageStates({ languages, translations }: { languages: AdminLa
 export function PublicationCheckbox({ item, selection, onSelection, name }: {
   item: VersionedItem; selection: Selection; onSelection: (selection: Selection) => void; name: string;
 }) {
-  return <Checkbox checked={!!selection[item.id]} slotProps={{ input: { 'aria-label': 'انتخاب ' + name } }}
+  const panelText = useTranslations("panel.catalogPublicationList");
+  return <Checkbox checked={!!selection[item.id]} slotProps={{ input: { 'aria-label': panelText("arialabel") + name } }}
     onChange={(_, checked) => {
       const next = { ...selection };
       if (checked) next[item.id] = { id: item.id, version: item.version };
@@ -70,6 +73,7 @@ export default function CatalogPublicationList({
   filter: LanguageFilter; onFilter: (filter: LanguageFilter) => void;
   selection: Selection; onSelection: (selection: Selection) => void; reload: () => Promise<void>;
 }) {
+  const panelText = useTranslations("panel.catalogPublicationList");
   const [bulkLocale, setBulkLocale] = useState('');
   const [operation, setOperation] = useState<PublicationStatus | null>(null);
   const [pending, setPending] = useState(false);
@@ -98,49 +102,50 @@ export default function CatalogPublicationList({
 
   return <Stack spacing={1.5}>
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
-      <TextField size="small" select label="زبان فیلتر" value={filter.locale}
+      <TextField size="small" select label={panelText("label")} value={filter.locale}
         sx={{ minWidth: 140 }} onChange={event => onFilter({ locale: event.target.value, status: event.target.value ? filter.status : '' })}>
-        <MenuItem value="">همه زبان‌ها</MenuItem>
+        <MenuItem value="">{panelText("menuItem")}</MenuItem>
         {languages.map(language => <MenuItem key={language.code} value={language.code}>{language.name}</MenuItem>)}
       </TextField>
-      <TextField size="small" select label="وضعیت ترجمه" value={filter.status} disabled={!filter.locale}
+      <TextField size="small" select label={panelText("label2")} value={filter.status} disabled={!filter.locale}
         sx={{ minWidth: 145 }} onChange={event => onFilter({ ...filter, status: event.target.value as LanguageFilter['status'] })}>
-        <MenuItem value="">همه وضعیت‌ها</MenuItem>
+        <MenuItem value="">{panelText("menuItem2")}</MenuItem>
         <MenuItem value="published">{publicationLabels.published}</MenuItem>
         <MenuItem value="draft">{publicationLabels.draft}</MenuItem>
-        <MenuItem value="incomplete">ترجمه ناقص</MenuItem>
+        <MenuItem value="incomplete">{panelText("menuItem3")}</MenuItem>
       </TextField>
     </Stack>
     {canPublish && !!items.length && <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
-      <span>{items.length.toLocaleString('fa-IR')} ردیف انتخاب شده</span>
-      <TextField size="small" select label="زبان عملیات گروهی" value={selectedLanguage?.code ?? ''}
+      <span>{items.length.toLocaleString('fa-IR')} {panelText("span")}</span>
+      <TextField size="small" select label={panelText("label3")} value={selectedLanguage?.code ?? ''}
         sx={{ minWidth: 155 }} disabled={pending} onChange={event => setBulkLocale(event.target.value)}>
-        <MenuItem value="">انتخاب زبان</MenuItem>
+        <MenuItem value="">{panelText("menuItem4")}</MenuItem>
         {languages.map(language => <MenuItem key={language.code} value={language.code}>{language.name}</MenuItem>)}
       </TextField>
-      <Button disabled={!selectedLanguage || pending || items.length > 100} onClick={() => setOperation('published')}>انتشار گروهی</Button>
-      <Button disabled={!selectedLanguage || pending || items.length > 100} onClick={() => setOperation('draft')}>لغو انتشار گروهی</Button>
-      <Button disabled={pending} onClick={() => onSelection({})}>پاک‌کردن انتخاب</Button>
+      <Button disabled={!selectedLanguage || pending || items.length > 100} onClick={() => setOperation('published')}>{panelText("button")}</Button>
+      <Button disabled={!selectedLanguage || pending || items.length > 100} onClick={() => setOperation('draft')}>{panelText("button2")}</Button>
+      <Button disabled={pending} onClick={() => onSelection({})}>{panelText("button3")}</Button>
     </Stack>}
-    {items.length > 100 && <Alert severity="warning">در هر عملیات حداکثر ۱۰۰ ردیف انتخاب کنید.</Alert>}
+    {items.length > 100 && <Alert severity="warning">{panelText("alert")}</Alert>}
     {results && <Alert severity={results.some(result => !result.ok) ? 'warning' : 'success'}>
-      {results.filter(result => result.ok).length.toLocaleString('fa-IR')} ردیف به‌روزرسانی شد.
+      {results.filter(result => result.ok).length.toLocaleString('fa-IR')} {panelText("alert2")}
       {results.some(result => !result.ok) && <ul>
         {results.filter(result => !result.ok).map(result => <li key={result.id}>
-          ردیف {result.id} · {result.status === 409 ? 'نسخه تغییر کرده است' : result.status === 404 ? 'ردیف پیدا نشد' :
-            Object.keys(result.errors ?? {}).map(key => translationFieldLabel(key.split('.').slice(2).join('.'))).join('، ') + ' لازم است'}
+
+         {panelText("li")} {result.id} · {result.status === 409 ? panelText("li2") : result.status === 404 ? panelText("li3") :
+            Object.keys(result.errors ?? {}).map(key => translationFieldLabel(key.split('.').slice(2).join('.'))).join('، ') + panelText("li4")}
         </li>)}
       </ul>}
     </Alert>}
     <Dialog open={operation !== null} onClose={() => !pending && setOperation(null)} aria-labelledby={resource + '-bulk-title'}>
-      <DialogTitle id={resource + '-bulk-title'}>تایید عملیات گروهی</DialogTitle>
+      <DialogTitle id={resource + '-bulk-title'}>{panelText("dialogTitle")}</DialogTitle>
       <DialogContent>
-        {operation === 'published' ? 'انتشار' : 'لغو انتشار'} {items.length.toLocaleString('fa-IR')} ردیف در زبان {selectedLanguage?.name}
+        {operation === 'published' ? panelText("dialogContent") : panelText("dialogContent2")} {items.length.toLocaleString('fa-IR')} {panelText("dialogContent3")} {selectedLanguage?.name}
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
       <DialogActions>
-        <Button disabled={pending} onClick={() => { setOperation(null); setError(''); }}>انصراف</Button>
-        <Button disabled={pending} onClick={run} variant="contained">{pending ? 'در حال انجام…' : 'تایید'}</Button>
+        <Button disabled={pending} onClick={() => { setOperation(null); setError(''); }}>{panelText("cancel")}</Button>
+        <Button disabled={pending} onClick={run} variant="contained">{pending ? panelText("button4") : panelText("approve")}</Button>
       </DialogActions>
     </Dialog>
   </Stack>;

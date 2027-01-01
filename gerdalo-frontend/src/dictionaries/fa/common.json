@@ -1,4 +1,36 @@
 {
+  "editorExamples": {
+    "beautifulLife": "زندگی زیباست",
+    "keepShining": "همیشه بدرخش",
+    "nameExample": "آراد ۱۰",
+    "helloWorld": "سلام دنیا",
+    "birthday": "تولدت مبارک",
+    "love": "دوستت دارم",
+    "nowruz": "نوروز مبارک",
+    "bestFriend": "بهترین دوست",
+    "shine": "بدرخش"
+  },
+  "interfaceLabels": {
+    "linkRelation": "noopener noreferrer",
+    "ppi": "PPI",
+    "pdf": "· PDF",
+    "ibanPrefix": "IR",
+    "instagram": "Instagram",
+    "pixels": "پیکسل",
+    "centimetres": "سانتی‌متر",
+    "uploadResolution": "مگابایت · 300 PPI",
+    "ppiSeparator": "PPI ·",
+    "previousSlide": "اسلاید قبلی",
+    "nextSlide": "اسلاید بعدی",
+    "breadcrumb": "مسیر صفحه",
+    "preview": "پیش‌نمایش پیش‌نویس",
+    "persian": "فارسی",
+    "english": "English",
+    "latin": "Latin",
+    "attributeLanguage": "زبان ویژگی‌ها",
+    "currency": "تومان",
+    "percent": "٪"
+  },
   "designPage": {
     "loading": "در حال دریافت طرح",
     "error": "بارگذاری طرح انجام نشد.",

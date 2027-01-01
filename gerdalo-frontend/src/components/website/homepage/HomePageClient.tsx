@@ -34,6 +34,7 @@ export default function HomePageClient({ content, data, designs, preview }: {
   designs: FeaturedDesign[] | null;
   preview: boolean;
 }) {
+  const labels = useTranslations("common.interfaceLabels");
   return (
     <Box
       sx={{
@@ -42,7 +43,7 @@ export default function HomePageClient({ content, data, designs, preview }: {
         fontFamily: "var(--fontFamily)",
         "& .MuiTypography-root, & .MuiButton-root": { fontFamily: "var(--fontFamily)" },
       }}>
-      {preview && <Alert severity="info" sx={{ position: "fixed", top: 80, insetInlineStart: 16, zIndex: "snackbar" }}>پیش‌نمایش پیش‌نویس</Alert>}
+      {preview && <Alert severity="info" sx={{ position: "fixed", top: 80, insetInlineStart: 16, zIndex: "snackbar" }}>{labels("preview")}</Alert>}
       <Classic><HeroSection content={content?.hero} /></Classic>
       <StepsSection steps={content?.steps} />
       <Classic><StudioComboSection content={content?.studio} /></Classic>

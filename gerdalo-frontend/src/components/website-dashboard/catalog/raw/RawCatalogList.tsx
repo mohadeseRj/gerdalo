@@ -12,13 +12,16 @@ import { hasPermission } from '@/lib/permissions';
 import { PageUrls } from '@/lib/pages';
 import { productImageUrl } from '@/lib/product-format';
 import { rawCatalogService, type RawList, type RawStatus } from '@/services/rawCatalogService';
+import { useTranslations } from "next-intl";
+import panelMessages from "@/dictionaries/fa/panel.json";
 
-export const rawStatusLabels = { draft: 'پیش‌نویس', published: 'منتشرشده', inactive: 'غیرفعال' };
-const labels = { all: 'همه', ...rawStatusLabels };
+export const rawStatusLabels = { draft: panelMessages.rawCatalogList.draft, published: panelMessages.rawCatalogList.published, inactive: panelMessages.rawCatalogList.inactive };
+const labels = { all: panelMessages.rawCatalogList.all, ...rawStatusLabels };
 const base = PageUrls.WebsiteDashboard.CatalogRawProducts;
 const number = new Intl.NumberFormat('fa-IR');
 
 export default function RawCatalogList() {
+  const panelText = useTranslations("panel.rawCatalogList");
   const { user } = useAuth();
   const canCreate = hasPermission(user?.permissions, 'catalog.products.create');
   const [query, setQuery] = useState('');
@@ -53,34 +56,34 @@ export default function RawCatalogList() {
   const firstItem = !query && !category && status === 'all';
   return <Stack gap={2.5}>
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2} justifyContent="space-between" alignItems={{ sm: 'center' }}>
-      <Typography variant="h4" component="h1">کالاهای خام</Typography>
-      {hasPermission(user?.permissions, 'catalog.variants.view') && <Button component={Link} href={PageUrls.WebsiteDashboard.CatalogBulk}>قیمت و موجودی گروهی</Button>}
-      {canCreate && (total > 0 || !firstItem) && <Button component={Link} href={base + 'new/'} variant="contained" startIcon={<AddIcon />}>کالای خام جدید</Button>}
+      <Typography variant="h4" component="h1">{panelText("typography")}</Typography>
+      {hasPermission(user?.permissions, 'catalog.variants.view') && <Button component={Link} href={PageUrls.WebsiteDashboard.CatalogBulk}>{panelText("button")}</Button>}
+      {canCreate && (total > 0 || !firstItem) && <Button component={Link} href={base + 'new/'} variant="contained" startIcon={<AddIcon />}>{panelText("button2")}</Button>}
     </Stack>
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} sx={{ p: 2 }}>
-        <TextField size="small" label="جست‌وجوی نام کالا" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }}
+        <TextField size="small" label={panelText("label")} value={query} onChange={event => { setQuery(event.target.value); setPage(0); }}
           sx={{ flex: 1 }} />
-        <TextField select size="small" label="دسته" value={category} onChange={event => { setCategory(event.target.value); setPage(0); }}
+        <TextField select size="small" label={panelText("label2")} value={category} onChange={event => { setCategory(event.target.value); setPage(0); }}
           sx={{ minWidth: { sm: 220 } }}>
-          <MenuItem value="">همه دسته‌ها</MenuItem>
+          <MenuItem value="">{panelText("menuItem")}</MenuItem>
           {data?.categories.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
         </TextField>
       </Stack>
-      <Tabs value={status} onChange={(_, value) => { setStatus(value); setPage(0); }} variant="scrollable" scrollButtons="auto" aria-label="وضعیت کالا">
+      <Tabs value={status} onChange={(_, value) => { setStatus(value); setPage(0); }} variant="scrollable" scrollButtons="auto" aria-label={panelText("arialabel")}>
         {(Object.keys(labels) as (RawStatus | 'all')[]).map(key => (
           <Tab key={key} value={key} label={labels[key] + ' (' + number.format(key === 'all' ? total : data?.counts[key] ?? 0) + ')'} />
         ))}
       </Tabs>
-      {loading && <LinearProgress aria-label="در حال بارگذاری کالاها" />}
-      {error && <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>تلاش دوباره</Button>}>فهرست کالاها دریافت نشد.</Alert>}
+      {loading && <LinearProgress aria-label={panelText("arialabel2")} />}
+      {error && <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>{panelText("retry")}</Button>}>{panelText("alert")}</Alert>}
       {!loading && !error && !data?.items.length && <Stack alignItems="center" gap={2} sx={{ p: { xs: 3, sm: 6 } }}>
-        <Typography color="text.secondary">{firstItem ? 'هنوز کالای خامی ثبت نشده است.' : 'کالایی با این شرایط پیدا نشد.'}</Typography>
-        {canCreate && firstItem && <Button component={Link} href={base + 'new/'} variant="contained">اولین مورد را بساز</Button>}
+        <Typography color="text.secondary">{firstItem ? panelText("typography2") : panelText("typography3")}</Typography>
+        {canCreate && firstItem && <Button component={Link} href={base + 'new/'} variant="contained">{panelText("button3")}</Button>}
       </Stack>}
       {!!data?.items.length && <TableContainer>
-        <Table size="small" aria-label="کالاهای خام" sx={{ minWidth: 660 }}>
-          <TableHead><TableRow>{['نام کالا', 'دسته', 'قیمت پایه (تومان)', 'موجودی', 'وضعیت', ''].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
+        <Table size="small" aria-label={panelText("typography")} sx={{ minWidth: 660 }}>
+          <TableHead><TableRow>{[panelText("tableRow"), panelText("label2"), panelText("tableRow2"), panelText("tableRow3"), panelText("status"), ''].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
           <TableBody>{data.items.map(item => <TableRow key={item.id} hover>
             <TableCell component="th" scope="row">
               <Stack direction="row" gap={1.5} alignItems="center">
@@ -92,18 +95,18 @@ export default function RawCatalogList() {
             </TableCell>
             <TableCell>{data.categories.find(value => value.id === item.category_id)?.name ?? '—'}</TableCell>
             <TableCell>{item.price_toman === null ? '—' : number.format(item.price_toman)}
-              {!item.price_ready && <Chip size="small" color="warning" label="قیمت ناقص" />}
+              {!item.price_ready && <Chip size="small" color="warning" label={panelText("label3")} />}
             </TableCell>
             <TableCell>{number.format(item.stock)}</TableCell>
             <TableCell><Chip size="small" label={rawStatusLabels[item.status]} color={item.status === 'published' ? 'success' : item.status === 'draft' ? 'warning' : 'default'} /></TableCell>
-            <TableCell><Button component={Link} href={base + item.id + '/'} aria-label={'باز کردن ' + item.name}>باز کردن</Button></TableCell>
+            <TableCell><Button component={Link} href={base + item.id + '/'} aria-label={panelText("arialabel3") + item.name}>{panelText("button4")}</Button></TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </TableContainer>}
       {!!data?.total && <TablePagination component="div" count={data.total} page={page} rowsPerPage={20}
         rowsPerPageOptions={[20]} onPageChange={(_, value) => setPage(value)}
-        labelDisplayedRows={({ from, to, count }) => number.format(from) + ' تا ' + number.format(to) + ' از ' + number.format(count)}
-        getItemAriaLabel={type => type === 'next' ? 'صفحه بعد' : 'صفحه قبل'} />}
+        labelDisplayedRows={({ from, to, count }) => number.format(from) + panelText("labelDisplayedRows") + number.format(to) + panelText("labelDisplayedRows2") + number.format(count)}
+        getItemAriaLabel={type => type === 'next' ? panelText("getItemAriaLabel") : panelText("getItemAriaLabel2")} />}
     </Paper>
   </Stack>;
 }

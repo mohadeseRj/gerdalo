@@ -28,6 +28,7 @@ export const useFeedbackDate = () => {
 /** Reviews and questions of one ready product or raw model (F-145 to F-147). */
 export default function ProductFeedback({ type, id, name }: { type: SubjectType; id: number; name: string }) {
   const t = useTranslations('common.reviews');
+  const labels = useTranslations('common.interfaceLabels');
   const locale = useLocale();
   const date = useFeedbackDate();
   const { user } = useAuth();
@@ -149,7 +150,7 @@ export default function ProductFeedback({ type, id, name }: { type: SubjectType;
               {summary!.stars.map(row => <Stack component="li" key={row.stars} direction="row" gap={1} alignItems="center">
                 <Typography variant="body2" sx={{ width: 56 }}>{t('stars', { count: row.stars })}</Typography>
                 <LinearProgress variant="determinate" value={row.percent} aria-hidden sx={{ flex: 1, height: 8, borderRadius: 'var(--radius-pill)' }} />
-                <Typography variant="body2" color="text.secondary" sx={{ width: 40, textAlign: 'end' }}>{number(row.percent)}{locale === 'fa' ? '٪' : '%'}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ width: 40, textAlign: 'end' }}>{number(row.percent)}{labels("percent")}</Typography>
               </Stack>)}
             </Stack>
           </Stack> : <Typography variant={detail ? 'body2' : 'body1'} color="text.secondary">{t('empty')}</Typography>}

@@ -22,6 +22,7 @@ import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import RedirectIcon from "@mui/icons-material/CompareArrowsOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import { useTranslations } from "next-intl";
 
 const Accordion = styled((props: AccordionProps) => (
   <MuiAccordion disableGutters elevation={0} square {...props} />
@@ -139,6 +140,7 @@ export default function PanelSidebar({
   toggleLabel: string;
   studio?: boolean;
 }) {
+  const interfaceText = useTranslations("common.interfaceLabels");
   const pathname = usePathname();
   const isActive = (href: string, exact = false) => {
     const current = pathname?.replace(/\/$/, "") || "/";
@@ -189,7 +191,7 @@ export default function PanelSidebar({
                 component={Link}
                 href={navigation.external.href}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel={interfaceText("linkRelation")}
                 className="sidebar-menu-link"
                 sx={{ display: "flex", alignItems: "center", gap: 1, fontSize: "0.875rem", color: "text.secondary", "&:hover": { color: "primary.main" } }}
               >
