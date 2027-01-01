@@ -280,6 +280,7 @@
       "send": "Send SMS code",
       "resend": "Send a new code",
       "codeSent": "The code was sent by SMS.",
+      "demoCode": "Test code (SMS is not connected yet): {code}",
       "code": "SMS code",
       "submit": "Submit change"
     },

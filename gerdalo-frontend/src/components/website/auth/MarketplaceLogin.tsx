@@ -11,7 +11,7 @@ import { isAllowedLoginRedirect, STUDIO_BASE, withLocalePrefix } from "@/lib/red
 import { normalizeDigits } from "@/lib/marketplace-format";
 import authService from "@/services/auth.service";
 
-type Challenge = { phone: string; id: string; length: number; until: number; designer: boolean; local: boolean };
+type Challenge = { phone: string; id: string; length: number; until: number; designer: boolean; local: boolean; demoCode?: string };
 const storageKey = "marketplace-login";
 const editedKey = "marketplace-login-edit";
 
@@ -142,6 +142,7 @@ export default function MarketplaceLogin() {
         const step = {
           phone: mobile, id, designer, length: Number(headers.get("X-Otp-Length")),
           until: Date.now() + retryAfter * 1000, local: headers.get("X-Otp-Local") === "1",
+          demoCode: headers.get("X-Otp-Demo-Code") ?? undefined,
         };
         sessionStorage.removeItem(editedKey);
         sessionStorage.setItem(storageKey, JSON.stringify(step));
@@ -193,6 +194,7 @@ export default function MarketplaceLogin() {
     }}>
       <Typography variant="h5" component="h1" fontWeight={800}>{t("loginTitle")}</Typography>
       <Typography>{verify ? t(challenge.local ? "localCode" : "codeSent", { phone: masked }) : t("intro")}</Typography>
+      {challenge?.demoCode && <Alert severity="info">{t("demoCode", { code: challenge.demoCode })}</Alert>}
       <TextField key={verify ? "otp" : "phone"} inputRef={input} autoFocus fullWidth
         name={verify ? "otp" : "phone"} type={verify ? "text" : "tel"}
         label={t(verify ? "codeLabel" : "phoneLabel")} placeholder={verify ? "" : "09123456789"}

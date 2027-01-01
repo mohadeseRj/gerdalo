@@ -32,7 +32,7 @@ export const earnings = {
   get: (locale: string, page = 1, signal?: AbortSignal) => apiClient<Earnings>(`${base(locale)}/earnings?page=${page}`, { ...auth, signal }),
   request: (locale: string, amount: number) => send(`${base(locale)}/earnings/payouts`, "POST", { amount }),
   cancel: (locale: string, id: number) => send(`${base(locale)}/earnings/payouts/${id}`, "DELETE"),
-  code: (locale: string) => send<{ length: number; resend: number }>(`${base(locale)}/earnings/bank/code`, "POST"),
+  code: (locale: string) => send<{ length: number; resend: number; demo_code?: string }>(`${base(locale)}/earnings/bank/code`, "POST"),
   bank: (locale: string, body: Bank & { code: string }) => send(`${base(locale)}/earnings/bank`, "POST", body),
   stopState: (locale: string) => send<{ requested_at: string | null }>(`${base(locale)}/stop-request`, "GET"),
   stop: (locale: string, note: string) => send<{ requested_at: string | null }>(`${base(locale)}/stop-request`, "POST", { note }),

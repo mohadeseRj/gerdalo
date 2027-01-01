@@ -18,6 +18,7 @@ export default function BankAccount({ data, changed }: { data: Earnings; changed
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [demoCode, setDemoCode] = useState<string>();
   const [fields, setFields] = useState({ iban: '', card: '', holder: '', code: '' });
   const set = (key: keyof typeof fields) => (event: { target: { value: string } }) =>
     setFields(value => ({ ...value, [key]: event.target.value }));
@@ -36,7 +37,7 @@ export default function BankAccount({ data, changed }: { data: Earnings; changed
     }
   }
 
-  const code = () => act(async () => { await earnings.code(locale); setSent(true); });
+  const code = () => act(async () => { setDemoCode((await earnings.code(locale)).demo_code); setSent(true); });
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void act(async () => {
@@ -72,7 +73,7 @@ export default function BankAccount({ data, changed }: { data: Earnings; changed
         <TextField required label={t('bank.card')} value={fields.card} onChange={set('card')} inputProps={{ dir: 'ltr', inputMode: 'numeric', maxLength: 19 }} />
         <TextField required label={t('bank.holder')} value={fields.holder} onChange={set('holder')} inputProps={{ maxLength: 200 }} />
         {sent && <>
-          <Alert severity="success">{t('bank.codeSent')}</Alert>
+          <Alert severity={demoCode ? 'info' : 'success'}>{demoCode ? t('bank.demoCode', { code: demoCode }) : t('bank.codeSent')}</Alert>
           <TextField required label={t('bank.code')} value={fields.code} onChange={set('code')} inputProps={{ dir: 'ltr', inputMode: 'numeric', maxLength: 10 }} />
         </>}
         {error && <Alert severity="error">{error}</Alert>}

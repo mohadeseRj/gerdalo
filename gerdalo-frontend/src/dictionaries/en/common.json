@@ -724,6 +724,7 @@
       "sendOtp": "Get code",
       "codeSent": "A verification code was sent to {phone}.",
       "localCode": "A test code for {phone} was saved in the development environment.",
+      "demoCode": "Test code (SMS is not connected yet): {code}",
       "codeLabel": "Verification code",
       "verifyCode": "Verify and sign in",
       "editPhone": "Edit number",
