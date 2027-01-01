@@ -275,7 +275,7 @@ export default function PublicHeader({ activeLocales }: { activeLocales: string[
               gap: { xs: 1, md: 2 },
               display: mobileSearchOpen ? { xs: "none", lg: "flex" } : "flex",
             }}>
-            <Stack direction="row" alignItems="center" spacing={{ lg: 4, xl: 5 }} sx={{ flexShrink: 0, order: { xs: isRtl ? 0 : 1, lg: 0 } }}>
+            <Stack direction="row" alignItems="center" spacing={{ lg: 4, xl: 5 }} sx={{ flexShrink: 0 }}>
               <Link prefetch={false} href={PageUrls.Website.Home} aria-label={t("homeAriaLabel")}>
                 <SiteLogo imageHeight={36} />
               </Link>
