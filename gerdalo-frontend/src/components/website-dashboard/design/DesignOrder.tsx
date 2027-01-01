@@ -18,11 +18,11 @@ import { date, failure, number, plain } from "../orders/shared";
 const messengers: Record<string, string> = { telegram: "تلگرام", bale: "بله", eitaa: "ایتا", rubika: "روبیکا", whatsapp: "واتساپ" };
 const states: Record<string, string> = {
   coordination: "هماهنگی", assigned: "ارجاع‌شده؛ منتظر پاسخ طراح", designing: "در حال طراحی", review: "بررسی نسخه",
-  changes: "نیازمند تغییر", approved: "تأیید نهایی", dropped: "کنار گذاشته شده",
+  changes: "نیازمند تغییر", approved: "تایید نهایی", dropped: "کنار گذاشته شده",
 };
 const assignmentStates: Record<string, string> = {
   new: "منتظر پاسخ", accepted: "پذیرفته", rejected: "رد کرد", expired: "مهلت گذشت", reassigned: "واگذار شد",
-  approved: "تأیید نهایی", closed: "بسته شد",
+  approved: "تایید نهایی", closed: "بسته شد",
 };
 /** The end of the chosen day in Tehran. */
 const endOfDay = (day: string) => `${day.slice(0, 10)}T23:59:00+03:30`;
@@ -79,9 +79,9 @@ export default function DesignOrder({ id }: { id: number }) {
       <Typography component="h2" variant="h6">سفارش {plain.format(data.id)}</Typography>
       {data.urgent && <Chip color="warning" label="فوری" />}
       <Box flex={1} />
-      <Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${data.id}/`} variant="outlined">جزئیات سفارش</Button>
+      <Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${data.id}/`} variant="outlined">جزییات سفارش</Button>
     </Stack>
-    {!data.open && <Alert severity="info">این سفارش دیگر در مرحلهٔ طراحی نیست و پرونده فقط خواندنی است.</Alert>}
+    {!data.open && <Alert severity="info">این سفارش دیگر در مرحله طراحی نیست و پرونده فقط خواندنی است.</Alert>}
     {error !== undefined && <Alert severity="error" action={<Button onClick={() => setRetry(retry + 1)}>تلاش دوباره</Button>}>اطلاعات تازه بارگذاری نشد.</Alert>}
     <Contact data={data} writable={writable} busy={busy} problem={problem} send={send} />
     {data.jobs.map(job => <Job key={`${job.id}:${job.revision}`} data={data} job={job} writable={writable} busy={busy} problem={problem} send={send} base={base} />)}
@@ -114,13 +114,13 @@ function Contact({ data, writable, busy, problem, send }: {
         void send("contact", "/contact", "PUT", { phone, messenger, handle });
       }}>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-          <TextField label="شمارهٔ تماس" value={phone} onChange={event => setPhone(normalizeNumber(event.target.value))}
+          <TextField label="شماره تماس" value={phone} onChange={event => setPhone(normalizeNumber(event.target.value))}
             error={!!errorOf("phone")} helperText={errorOf("phone")} fullWidth />
           <TextField select label="پیام‌رسان" value={messenger} onChange={event => setMessenger(event.target.value)}
             error={!!errorOf("messenger")} helperText={errorOf("messenger")} fullWidth>
             {Object.entries(messengers).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
-          <TextField label="شناسهٔ پیام‌رسان" value={handle} onChange={event => setHandle(event.target.value)}
+          <TextField label="شناسه پیام‌رسان" value={handle} onChange={event => setHandle(event.target.value)}
             error={!!errorOf("handle")} helperText={errorOf("handle")} fullWidth />
         </Stack>
         <Problem problem={problem} at="contact" />
@@ -170,7 +170,7 @@ function Job({ data, job, writable, busy, problem, send, base }: {
         onClick={() => void send(key("restore"), `${path}/restore`, "POST", { revision: job.revision })}>بازگرداندن به طراحی</Button>}
     </Section> : <>
       <Section title="۲. هماهنگی و توضیح طرح">
-        <TextField label="نتیجهٔ تماس (فقط برای تیم)" value={result} onChange={event => setResult(event.target.value)} multiline minRows={2} disabled={!editable} />
+        <TextField label="نتیجه تماس (فقط برای تیم)" value={result} onChange={event => setResult(event.target.value)} multiline minRows={2} disabled={!editable} />
         <TextField label="توضیح طرح (طراح می‌بیند)" value={brief} onChange={event => setBrief(event.target.value)} multiline minRows={3} disabled={!editable}
           error={!!errorOf("brief", "brief")} helperText={errorOf("brief", "brief") ?? "شماره، شناسه و نشانی مشتری را اینجا ننویسید."} />
         <FormGroup>
@@ -183,7 +183,7 @@ function Job({ data, job, writable, busy, problem, send, base }: {
         </FormGroup>
         <Problem problem={problem} at={key("brief")} />
         {editable && <Button variant="contained" disabled={busy} sx={{ alignSelf: "flex-start" }}
-          onClick={() => void send(key("brief"), path, "PUT", { revision: job.revision, contact_result: result, brief, places })}>ذخیرهٔ توضیح</Button>}
+          onClick={() => void send(key("brief"), path, "PUT", { revision: job.revision, contact_result: result, brief, places })}>ذخیره توضیح</Button>}
 
         <Typography variant="body2" fontWeight={700}>تصویرهای مرجع</Typography>
         {!job.references.length && <Typography variant="body2" color="text.secondary">تصویری گذاشته نشده است.</Typography>}
@@ -195,7 +195,7 @@ function Job({ data, job, writable, busy, problem, send, base }: {
           </Stack>)}
         </Stack>
         {writable && <>
-          <FormControlLabel label="اجازهٔ مشتری برای گذاشتن تصویرش برای طراح را گرفته‌ام"
+          <FormControlLabel label="اجازه مشتری برای گذاشتن تصویرش برای طراح را گرفته‌ام"
             control={<Checkbox checked={allowed} onChange={(_, checked) => setAllowed(checked)} />} />
           <Button component="label" variant="outlined" disabled={busy || !allowed} sx={{ alignSelf: "flex-start" }}>
             افزودن تصویر مرجع
@@ -255,7 +255,7 @@ function Job({ data, job, writable, busy, problem, send, base }: {
         <Problem problem={problem} at={key("question")} />
       </Section>}
 
-      <Section title="۴. بررسی نسخه و تأیید">
+      <Section title="۴. بررسی نسخه و تایید">
         {!job.versions.length && <Typography variant="body2" color="text.secondary">هنوز نسخه‌ای نرسیده است.</Typography>}
         {job.versions.map((version, index) => <Version key={version.id} version={version} latest={index === 0} size={size}
           base={`${base}${path}/versions/${version.id}`}>
@@ -265,7 +265,7 @@ function Job({ data, job, writable, busy, problem, send, base }: {
       </Section>
 
       {writable && data.can.approve && <Section title="اگر اجرای این بخش ممکن نیست">
-        <Typography variant="body2">این بخش از تأیید و بریف چاپ کنار گذاشته می‌شود و سایر اقلام ادامه می‌یابند. لغو یا بازپرداخت خودکار انجام نمی‌شود.</Typography>
+        <Typography variant="body2">این بخش از تایید و بریف چاپ کنار گذاشته می‌شود و سایر اقلام ادامه می‌یابند. لغو یا بازپرداخت خودکار انجام نمی‌شود.</Typography>
         <TextField label="دلیل" value={dropReason} onChange={event => setDropReason(event.target.value)} />
         <Problem problem={problem} at={key("drop")} />
         <Button color="error" disabled={busy || !dropReason.trim()} sx={{ alignSelf: "flex-start" }}
@@ -293,12 +293,12 @@ function Version({ version, latest, size, base, children }: {
   version: AdminVersion; latest: boolean; size: (index: number) => AdminJob["areas"][number] | undefined; base: string; children: ReactNode;
 }) {
   return <Stack spacing={1.5} sx={{ borderBottom: "1px solid var(--line)", pb: 2 }}>
-    <Typography fontWeight={700}>نسخهٔ {number.format(version.number)}{latest ? " (فعلی)" : ""}</Typography>
+    <Typography fontWeight={700}>نسخه {number.format(version.number)}{latest ? " (فعلی)" : ""}</Typography>
     <Typography variant="body2" color="text.secondary">{version.designer} · {date(version.created_at)}</Typography>
     {version.note && <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>یادداشت طراح: {version.note}</Typography>}
     <Stack direction="row" gap={2} flexWrap="wrap">
       <Stack spacing={0.5} alignItems="center">
-        <AuthImage path={`${base}/preview`} alt={`پیش‌نمایش نسخهٔ ${version.number}`} size={180} />
+        <AuthImage path={`${base}/preview`} alt={`پیش‌نمایش نسخه ${version.number}`} size={180} />
         <Typography variant="caption">پیش‌نمایش</Typography>
       </Stack>
       {version.files.map(file => <Stack key={file.place} spacing={0.5} alignItems="center">
@@ -308,7 +308,7 @@ function Version({ version, latest, size, base, children }: {
       </Stack>)}
     </Stack>
     {version.comment && <Alert severity="warning">تغییر خواسته‌شده: {version.comment}</Alert>}
-    {version.client && <Typography variant="body2">مشتری تأیید کرد · {date(version.client.at)} · {version.client.by}</Typography>}
+    {version.client && <Typography variant="body2">مشتری تایید کرد · {date(version.client.at)} · {version.client.by}</Typography>}
     {version.print && <Typography variant="body2">برای چاپ مناسب است · {date(version.print.at)} · {version.print.by}</Typography>}
     {children}
   </Stack>;
@@ -331,16 +331,16 @@ function Review({ data, job, version, busy, problem, send }: {
   return <Stack spacing={2}>
     {data.can.approve ? <>
       <FormGroup>
-        <FormControlLabel label="مشتری تأیید کرد" control={<Checkbox checked={client} onChange={(_, checked) => setClient(checked)} />} />
+        <FormControlLabel label="مشتری تایید کرد" control={<Checkbox checked={client} onChange={(_, checked) => setClient(checked)} />} />
         <FormControlLabel label="برای چاپ مناسب است" control={<Checkbox checked={print} onChange={(_, checked) => setPrint(checked)} />} />
       </FormGroup>
       <Problem problem={problem} at={approvals} />
       <Stack direction="row" gap={1} flexWrap="wrap">
         <Button variant="outlined" disabled={busy || same} onClick={() => record(client, print)}>ثبت نتیجه</Button>
-        {!done && <Button variant="contained" disabled={busy || !client || !print} onClick={() => record(true, true)}>تأیید برای چاپ</Button>}
+        {!done && <Button variant="contained" disabled={busy || !client || !print} onClick={() => record(true, true)}>تایید برای چاپ</Button>}
       </Stack>
-      {done && <Alert severity="success">این نسخه برای چاپ تأیید شده است. «تأیید برای چاپ» سفارش از صفحهٔ جزئیات سفارش انجام می‌شود.</Alert>}
-    </> : <Alert severity="info">ثبت تأیید با دسترسی تأیید سفارش طراحی است.</Alert>}
+      {done && <Alert severity="success">این نسخه برای چاپ تایید شده است. «تایید برای چاپ» سفارش از صفحه جزییات سفارش انجام می‌شود.</Alert>}
+    </> : <Alert severity="info">ثبت تایید با دسترسی تایید سفارش طراحی است.</Alert>}
     <TextField label="تغییرهایی که طراح باید انجام دهد" value={comment} onChange={event => setComment(event.target.value)} multiline minRows={2}
       error={problem?.key === changes && !!problem.fields.comment} />
     <Box sx={{ maxWidth: 320 }}><JalaliDatePicker label="مهلت تازه (اختیاری)" value={deadline} onChange={setDeadline} size="medium" /></Box>

@@ -70,7 +70,7 @@ export default function SalesStop() {
         {stopped ? "ازسرگیری فروش" : "توقف سفارش‌گیری"}
       </Button>
       {data.history.length > 0 && <Stack spacing={0.5}>
-        <Typography variant="subtitle2">سابقهٔ توقف و ازسرگیری</Typography>
+        <Typography variant="subtitle2">سابقه توقف و ازسرگیری</Typography>
         {data.history.map(row => <Typography key={row.id} variant="body2" sx={{ overflowWrap: "anywhere" }}>
           {row.action === "sales.stopped" ? "توقف" : "ازسرگیری"} · {row.actor} · {formatMarketplaceDate(row.at, "fa", true)}
           {row.action === "sales.stopped" && row.message ? ` · ${row.message}` : ""}

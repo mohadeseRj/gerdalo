@@ -100,12 +100,12 @@ export default function CatalogPublicationList({
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
       <TextField size="small" select label="زبان فیلتر" value={filter.locale}
         sx={{ minWidth: 140 }} onChange={event => onFilter({ locale: event.target.value, status: event.target.value ? filter.status : '' })}>
-        <MenuItem value="">همهٔ زبان‌ها</MenuItem>
+        <MenuItem value="">همه زبان‌ها</MenuItem>
         {languages.map(language => <MenuItem key={language.code} value={language.code}>{language.name}</MenuItem>)}
       </TextField>
       <TextField size="small" select label="وضعیت ترجمه" value={filter.status} disabled={!filter.locale}
         sx={{ minWidth: 145 }} onChange={event => onFilter({ ...filter, status: event.target.value as LanguageFilter['status'] })}>
-        <MenuItem value="">همهٔ وضعیت‌ها</MenuItem>
+        <MenuItem value="">همه وضعیت‌ها</MenuItem>
         <MenuItem value="published">{publicationLabels.published}</MenuItem>
         <MenuItem value="draft">{publicationLabels.draft}</MenuItem>
         <MenuItem value="incomplete">ترجمه ناقص</MenuItem>
@@ -133,14 +133,14 @@ export default function CatalogPublicationList({
       </ul>}
     </Alert>}
     <Dialog open={operation !== null} onClose={() => !pending && setOperation(null)} aria-labelledby={resource + '-bulk-title'}>
-      <DialogTitle id={resource + '-bulk-title'}>تأیید عملیات گروهی</DialogTitle>
+      <DialogTitle id={resource + '-bulk-title'}>تایید عملیات گروهی</DialogTitle>
       <DialogContent>
         {operation === 'published' ? 'انتشار' : 'لغو انتشار'} {items.length.toLocaleString('fa-IR')} ردیف در زبان {selectedLanguage?.name}
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
       <DialogActions>
         <Button disabled={pending} onClick={() => { setOperation(null); setError(''); }}>انصراف</Button>
-        <Button disabled={pending} onClick={run} variant="contained">{pending ? 'در حال انجام…' : 'تأیید'}</Button>
+        <Button disabled={pending} onClick={run} variant="contained">{pending ? 'در حال انجام…' : 'تایید'}</Button>
       </DialogActions>
     </Dialog>
   </Stack>;

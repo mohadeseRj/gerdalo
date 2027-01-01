@@ -54,9 +54,9 @@ export default function PriceTables() {
       setTable(updated);
       setRates(editRates(updated.rates));
       setModels(items => items?.map(item => item.id === id ? { ...item, price_ready: true } : item));
-      setMessage('نسخهٔ ' + updated.revision + ' اعمال شد.');
+      setMessage('نسخه ' + updated.revision + ' اعمال شد.');
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'ذخیرهٔ جدول انجام نشد.');
+      setError(reason instanceof ApiError ? reason.message : 'ذخیره جدول انجام نشد.');
     } finally { setBusy(false); }
   }
 
@@ -78,7 +78,7 @@ export default function PriceTables() {
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="h6">نسخه‌های جدول</Typography>
         {table.versions.map(v => <Stack key={v.revision} direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
-          <Typography>نسخهٔ {v.revision} · {v.editor} · {new Date(v.created_at).toLocaleString('fa')}</Typography>
+          <Typography>نسخه {v.revision} · {v.editor} · {new Date(v.created_at).toLocaleString('fa')}</Typography>
           <Button disabled={!canEdit || busy || v.revision === table.revision} onClick={async () => {
             setBusy(true);
             try {
@@ -86,7 +86,7 @@ export default function PriceTables() {
               const restored = editRates(old);
               restored.additions = Object.fromEntries(table.variants.map(item => [item.key, old.additions[item.key] ?? 0]));
               setRates(restored);
-              setMessage('نسخهٔ ' + v.revision + ' بارگذاری شد. برای ثبت نسخهٔ تازه، «اعمال» را بزنید.');
+              setMessage('نسخه ' + v.revision + ' بارگذاری شد. برای ثبت نسخه تازه، «اعمال» را بزنید.');
             } catch { setError('دریافت نسخه انجام نشد.'); }
             finally { setBusy(false); }
           }}>برگشت به این نسخه</Button>

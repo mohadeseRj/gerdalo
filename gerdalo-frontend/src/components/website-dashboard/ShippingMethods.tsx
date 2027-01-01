@@ -99,7 +99,7 @@ export default function ShippingMethods() {
             {data.methods.map(method => <TableRow key={method.id}>
               <TableCell>{method.name_fa}</TableCell>
               <TableCell>{method.kind === "courier" ? "پیک" : "پست"}</TableCell>
-              <TableCell>{method.cities === null ? "همهٔ شهرها" : number.format(method.cities.length)}</TableCell>
+              <TableCell>{method.cities === null ? "همه شهرها" : number.format(method.cities.length)}</TableCell>
               <TableCell>{number.format(Number(method.cost))}</TableCell>
               <TableCell>{method.is_active ? "فعال" : "غیرفعال"}</TableCell>
               <TableCell><Button onClick={() => open(method)}>{data.editable ? "ویرایش" : "دیدن"}</Button></TableCell>
@@ -125,7 +125,7 @@ export default function ShippingMethods() {
             {input("name_en", "نام انگلیسی")}
             {input("cost", "هزینه (تومان)", true)}
             {input("free_from", "حد ارسال رایگان (تومان)", true, "خالی یعنی ارسال رایگان ندارد.")}
-            {input("days_min", draft.kind === "courier" ? "فاصلهٔ تحویل پس از آماده‌سازی (روز کاری)" : "کمترین زمان ارسال (روز کاری)", true)}
+            {input("days_min", draft.kind === "courier" ? "فاصله تحویل پس از آماده‌سازی (روز کاری)" : "کمترین زمان ارسال (روز کاری)", true)}
             {draft.kind === "post" && input("days_max", "بیشترین زمان ارسال (روز کاری)", true)}
           </Stack>
           <FormControlLabel label="فعال" control={<Checkbox checked={draft.is_active} disabled={disabled}
@@ -136,12 +136,12 @@ export default function ShippingMethods() {
       <PanelFormCard>
         <Stack spacing={2}>
           <Typography variant="h6">شهرها</Typography>
-          <FormControlLabel label="همهٔ شهرها" control={<Checkbox checked={draft.cities === null} disabled={disabled}
+          <FormControlLabel label="همه شهرها" control={<Checkbox checked={draft.cities === null} disabled={disabled}
             onChange={(_, checked) => change({ cities: checked ? null : [] })} />} />
           {draft.cities !== null && <>
             <Autocomplete options={data.locations} value={null} disabled={disabled} blurOnSelect getOptionLabel={province => province.name}
               onChange={(_, province) => { if (province) change({ cities: [...new Set([...draft.cities!, ...province.cities.map(city => city.id)])] }); }}
-              renderInput={params => <TextField {...params} label="افزودن همهٔ شهرهای یک استان" />} />
+              renderInput={params => <TextField {...params} label="افزودن همه شهرهای یک استان" />} />
             <Autocomplete multiple disableCloseOnSelect limitTags={20} disabled={disabled} options={cities}
               value={cities.filter(city => draft.cities!.includes(city.id))} groupBy={city => city.province}
               getOptionLabel={city => city.name} getOptionKey={city => city.id} isOptionEqualToValue={(a, b) => a.id === b.id}
@@ -182,7 +182,7 @@ export default function ShippingMethods() {
       </PanelFormCard>}
 
       <Stack direction="row" spacing={1}>
-        {data.editable && <Button type="submit" variant="contained" disabled={busy}>ذخیرهٔ روش</Button>}
+        {data.editable && <Button type="submit" variant="contained" disabled={busy}>ذخیره روش</Button>}
         <Button disabled={busy} onClick={() => setDraft(undefined)}>انصراف</Button>
       </Stack>
     </PanelForm>}

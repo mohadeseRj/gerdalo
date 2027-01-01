@@ -30,7 +30,7 @@ export default function PanelSearch({ permissions }: { permissions?: string[] })
   }
 
   const destinations = [
-    ["panel.orders.view", "شمارهٔ سفارش", PageUrls.WebsiteDashboard.Orders],
+    ["panel.orders.view", "شماره سفارش", PageUrls.WebsiteDashboard.Orders],
     ["designers.view", "نام یا موبایل طراح", PageUrls.WebsiteDashboard.Designers],
     ["access.admins.view", "نام یا موبایل همکار", PageUrls.WebsiteDashboard.Admins],
     ["catalog.products.view", "محصول", PageUrls.WebsiteDashboard.CatalogProducts],

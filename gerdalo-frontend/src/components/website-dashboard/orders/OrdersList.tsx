@@ -30,7 +30,7 @@ const EMPTY = { status: "", type: "", from: "", to: "", number: "", urgent: fals
 
 const BULK = [
   { action: "start", from: "paid", label: "شروع بررسی", approve: false },
-  { action: "approve", from: "processing", label: "تأیید برای چاپ", approve: true },
+  { action: "approve", from: "processing", label: "تایید برای چاپ", approve: true },
   { action: "deliver", from: "shipped", label: "ثبت تحویل", approve: false },
 ];
 
@@ -101,7 +101,7 @@ export default function OrdersList() {
       <Button component={Link} href={PageUrls.WebsiteDashboard.Printers} variant="outlined">چاپخانه‌ها</Button>
     </Stack>
     {data.attention.slot > 0 && <Alert severity="warning" action={<Button onClick={() => filter({ ...EMPTY, slot: true })}>دیدن</Button>}>
-      بازهٔ پیک {number.format(data.attention.slot)} سفارش پر شده است. برای زمان تازه با مشتری هماهنگ کنید.
+      بازه پیک {number.format(data.attention.slot)} سفارش پر شده است. برای زمان تازه با مشتری هماهنگ کنید.
     </Alert>}
     {data.attention.follow_up > 0 && <Alert severity="info" action={<Button onClick={() => filter({ ...EMPTY, follow_up: true })}>دیدن</Button>}>
       {number.format(data.attention.follow_up)} بسته پیگیری تحویل می‌خواهد.
@@ -127,11 +127,11 @@ export default function OrdersList() {
             size="small" slotProps={{ inputLabel: { shrink: true } }} />
           <TextField type="date" label="تا تاریخ (میلادی)" value={filters.to} onChange={event => filter({ to: event.target.value })}
             size="small" slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField label="شمارهٔ سفارش" value={filters.number} size="small" inputMode="numeric"
+          <TextField label="شماره سفارش" value={filters.number} size="small" inputMode="numeric"
             onChange={event => filter({ number: event.target.value.replace(/[^0-9]/g, "") })} />
         </Box>
         <Stack direction="row" flexWrap="wrap" useFlexGap gap={1} alignItems="center">
-          {flag("urgent", "فوری")}{flag("late", "دیرشده")}{flag("slot", "بازهٔ پیک پر شده")}{flag("follow_up", "پیگیری تحویل")}
+          {flag("urgent", "فوری")}{flag("late", "دیرشده")}{flag("slot", "بازه پیک پر شده")}{flag("follow_up", "پیگیری تحویل")}
           <Button onClick={() => filter(EMPTY)}>پاک‌کردن فیلترها</Button>
         </Stack>
         {message && <Alert severity={message.ok ? "success" : "warning"}>{message.text}</Alert>}
@@ -164,11 +164,11 @@ export default function OrdersList() {
               <TableCell>
                 <Stack spacing={0.5} alignItems="flex-start">
                   <Typography variant="body2">{statuses[row.status] ?? row.status}</Typography>
-                  {row.design_stage && <Chip size="small" variant="outlined" label={({ contact: "منتظر اطلاعات تماس", review: "بررسی طرح", approved: "طرح تأییدشده" } as Record<string, string>)[row.design_stage] ?? "هماهنگی و طراحی"} />}
+                  {row.design_stage && <Chip size="small" variant="outlined" label={({ contact: "منتظر اطلاعات تماس", review: "بررسی طرح", approved: "طرح تاییدشده" } as Record<string, string>)[row.design_stage] ?? "هماهنگی و طراحی"} />}
                   {row.urgent && <Chip size="small" color="error" label="فوری" />}
                   {row.manual && <Chip size="small" variant="outlined" label="ثبت دستی" />}
                   {row.late && <Chip size="small" color="error" variant="outlined" label="دیرشده" />}
-                  {row.slot_full && <Chip size="small" color="warning" label="بازهٔ پیک پر شده" />}
+                  {row.slot_full && <Chip size="small" color="warning" label="بازه پیک پر شده" />}
                   {row.follow_up && <Chip size="small" color="info" label="پیگیری تحویل" />}
                 </Stack>
               </TableCell>

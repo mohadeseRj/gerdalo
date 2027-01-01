@@ -94,7 +94,7 @@ export default function CatalogBulk() {
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
       <TextField select label="محصول پایه" value={id || ''} disabled={busy} sx={{ minWidth: { sm: 220 } }}
         onChange={event => { reset(); setNotice(''); setId(Number(event.target.value)); }}>
-        <MenuItem value={0}>همهٔ مدل‌ها برای خروجی</MenuItem>
+        <MenuItem value={0}>همه مدل‌ها برای خروجی</MenuItem>
         {models?.map(item => <MenuItem key={item.id} value={item.id}>{item.name}{item.price_ready ? '' : ' · قیمت ناقص'}</MenuItem>)}
       </TextField>
       <Button variant="outlined" disabled={busy || !models?.length} onClick={async () => {
@@ -155,7 +155,7 @@ export default function CatalogBulk() {
         مدل {number.format(row.model_id)} · {labels[row.kind]} · {describe(row)} · {number.format(row.amount)} ← {number.format(row.after)}
       </Typography>)}
       <Button variant="contained" disabled={busy || !!preview.errors.length || !preview.changes.length}
-        onClick={() => submit(true)}>تأیید و ثبت تغییرات</Button>
+        onClick={() => submit(true)}>تایید و ثبت تغییرات</Button>
     </Stack>}
   </Stack>;
 }

@@ -6,7 +6,7 @@ import apiClient, { ApiError } from "@/lib/api-client";
 
 type Page = { similar_ids: number[]; companion_ids: number[]; choices: { id: number; name: string }[]; slugs: Record<string, string> };
 const options = { requiresAuth: true, cache: "no-store" } as const;
-const lists = [["similar_ids", "محصولات مشابه"], ["companion_ids", "معمولاً با هم خریده می‌شوند"]] as const;
+const lists = [["similar_ids", "محصولات مشابه"], ["companion_ids", "معمولا با هم خریده می‌شوند"]] as const;
 const languages: Record<string, string> = { fa: "فارسی", en: "انگلیسی" };
 
 /** Hand-picked rows and address of one product page (F-397). */
@@ -39,7 +39,7 @@ export default function ProductPageDialog({ product, canUpdate, onClose }: {
   }
 
   return <Dialog open onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
-    <DialogTitle>صفحهٔ فروشگاه · {product.name}</DialogTitle>
+    <DialogTitle>صفحه فروشگاه · {product.name}</DialogTitle>
     <DialogContent>
       {!data && !error && <CircularProgress aria-label="در حال دریافت" />}
       <Stack spacing={2} sx={{ pt: 1 }}>

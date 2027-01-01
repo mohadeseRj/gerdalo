@@ -42,7 +42,7 @@ export default function ProductPages() {
         <TableBody>
           {result.items.map(product => <TableRow key={product.id}>
             <TableCell>{adminName(product.translations) || `#${product.id}`}</TableCell>
-            <TableCell><Button size="small" onClick={() => setOpen({ id: product.id, name: adminName(product.translations) })}>صفحهٔ فروشگاه</Button></TableCell>
+            <TableCell><Button size="small" onClick={() => setOpen({ id: product.id, name: adminName(product.translations) })}>صفحه فروشگاه</Button></TableCell>
           </TableRow>)}
           {!result.items.length && <TableRow><TableCell colSpan={2} align="center">محصول منتشرشده‌ای پیدا نشد.</TableCell></TableRow>}
         </TableBody>

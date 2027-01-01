@@ -63,7 +63,7 @@ export default function CatalogDesignList() {
           value={data?.designers.find(item => item.id === designer) ?? null}
           onChange={(_, item) => { setDesigner(item?.id); setPage(0); }}
           clearText="پاک‌کردن فیلتر طراح" openText="نمایش طراحان" closeText="بستن فهرست" noOptionsText="طراحی پیدا نشد"
-          renderInput={params => <TextField {...params} label="طراح" placeholder="همهٔ طراحان" />}
+          renderInput={params => <TextField {...params} label="طراح" placeholder="همه طراحان" />}
           sx={{ width: { sm: 225 } }} />
       </Stack>
       <Tabs value={status} onChange={(_, value) => { setStatus(value); setPage(0); }} aria-label="وضعیت طرح"
@@ -98,7 +98,7 @@ export default function CatalogDesignList() {
       {!error && !!data?.total && <TablePagination component="div" count={data.total} page={page} rowsPerPage={20}
         rowsPerPageOptions={[20]} onPageChange={(_, value) => setPage(value)}
         labelDisplayedRows={({ from, to, count }) => number.format(from) + ' تا ' + number.format(to) + ' از ' + number.format(count)}
-        getItemAriaLabel={type => type === 'next' ? 'صفحهٔ بعد' : 'صفحهٔ قبل'} />}
+        getItemAriaLabel={type => type === 'next' ? 'صفحه بعد' : 'صفحه قبل'} />}
     </Paper>
   </Stack>;
 }

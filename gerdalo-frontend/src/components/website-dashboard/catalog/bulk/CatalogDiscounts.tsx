@@ -71,7 +71,7 @@ export default function CatalogDiscounts() {
     <Typography variant="h4" component="h1">تخفیف محصول</Typography>
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Stack gap={2}>
-        <TextField select label="دامنهٔ تخفیف" value={draft.scope} disabled={busy}
+        <TextField select label="دامنه تخفیف" value={draft.scope} disabled={busy}
           onChange={event => update({ scope: event.target.value as Scope, targets: [] })}>
           {(Object.keys(labels) as Scope[]).map(scope => <MenuItem key={scope} value={scope}>{labels[scope]}</MenuItem>)}
         </TextField>

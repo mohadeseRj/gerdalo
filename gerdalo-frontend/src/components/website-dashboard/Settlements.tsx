@@ -176,7 +176,7 @@ function Payouts({ list, busy, run, open }: {
             {payout.status === "pending" && <Button variant="contained" disabled={busy} onClick={() => run(`/payouts/${payout.id}/start`)}>شروع واریز</Button>}
             {payout.status === "transferring" && <Button variant="contained" disabled={busy} onClick={() => open({
               title: "ثبت واریز", text: `${toman(payout.amount)} به ${payout.holder}`, confirm: "ثبت", path: `/payouts/${payout.id}/paid`,
-              fields: [{ key: "date", label: "تاریخ واریز", type: "date" }, { key: "tracking", label: "شمارهٔ پیگیری" }],
+              fields: [{ key: "date", label: "تاریخ واریز", type: "date" }, { key: "tracking", label: "شماره پیگیری" }],
             })}>ثبت واریز</Button>}
             <Button color="error" disabled={busy} onClick={() => open({
               title: "رد درخواست", text: `${toman(payout.amount)} به موجودی ${payout.designer} برمی‌گردد.`, confirm: "رد درخواست",
@@ -190,7 +190,7 @@ function Payouts({ list, busy, run, open }: {
 }
 
 function Changes({ list, open }: { list: Page<Change>; open: (action: Action) => void }) {
-  if (!list.data.length) return <Alert severity="info">تغییری منتظر تأیید نیست.</Alert>;
+  if (!list.data.length) return <Alert severity="info">تغییری منتظر تایید نیست.</Alert>;
   const bank = (label: string, value: Bank | null) => <Stack sx={{ flex: 1, minWidth: 0 }}>
     <Typography fontWeight={700}>{label}</Typography>
     {value ? <>
@@ -204,7 +204,7 @@ function Changes({ list, open }: { list: Page<Change>; open: (action: Action) =>
       <Typography variant="h6">{change.designer} · {when(change.at)}</Typography>
       <Stack direction={{ xs: "column", sm: "row" }} gap={2}>{bank("اطلاعات قبلی", change.previous)}{bank("اطلاعات تازه", change.next)}</Stack>
       <Stack direction="row" gap={1}>
-        <Button variant="contained" onClick={() => open({ title: "تأیید حساب تازه", text: change.designer, confirm: "تأیید", path: `/bank-changes/${change.id}/approve` })}>تأیید</Button>
+        <Button variant="contained" onClick={() => open({ title: "تایید حساب تازه", text: change.designer, confirm: "تایید", path: `/bank-changes/${change.id}/approve` })}>تایید</Button>
         <Button color="error" onClick={() => open({
           title: "رد تغییر حساب", text: change.designer, confirm: "رد", path: `/bank-changes/${change.id}/reject`,
           fields: [{ key: "reason", label: "دلیل", multiline: true }],
@@ -252,11 +252,11 @@ function Designers({ list, open }: { list: Page<Designer>; open: (action: Action
       {designer.debt && <Typography>بدهی ثبت‌نام: اولیه {toman(designer.debt.initial)} · کسرشده {toman(designer.debt.deducted)} · مانده {toman(designer.debt.remaining)}</Typography>}
       {designer.stop_request && <Alert severity="warning">
         درخواست توقف فعالیت در {when(designer.stop_request.at)} · سفارش باز: {number.format(designer.stop_request.open_orders)}
-        {designer.stop_request.note ? ` · ${designer.stop_request.note}` : ""}. توقف دسترسی از صفحهٔ همان طراح انجام می‌شود.
+        {designer.stop_request.note ? ` · ${designer.stop_request.note}` : ""}. توقف دسترسی از صفحه همان طراح انجام می‌شود.
       </Alert>}
       <Stack direction="row" gap={1} flexWrap="wrap">
         {designer.debt && designer.debt.remaining > 0 && <Button onClick={() => open({
-          title: "بخشودگی ماندهٔ بدهی", text: `${toman(designer.debt!.remaining)} بخشوده می‌شود.`, confirm: "بخشودن",
+          title: "بخشودگی مانده بدهی", text: `${toman(designer.debt!.remaining)} بخشوده می‌شود.`, confirm: "بخشودن",
           path: `/designers/${designer.id}/waive`, body: { remaining: designer.debt!.remaining }, fields: [{ key: "reason", label: "دلیل", multiline: true }],
         })}>بخشودگی بدهی</Button>}
         <Button onClick={() => open({

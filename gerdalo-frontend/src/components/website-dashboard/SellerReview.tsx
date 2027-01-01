@@ -33,8 +33,8 @@ export default function SellerReview({ id }: { id: number }) {
     return typeof value === 'string' && Object.hasOwn(fa.seller, value) ? String(fa.seller[value as keyof typeof fa.seller]) : value;
   }
   return <Stack gap={1.5}>
-    {values.bank_restricted && <Alert severity="warning">مجوز مشاهدهٔ اطلاعات بانکی ندارید.</Alert>}
-    {!values.identity_file && <Alert severity="warning">مجوز مشاهدهٔ مدرک هویتی ندارید.</Alert>}
+    {values.bank_restricted && <Alert severity="warning">مجوز مشاهده اطلاعات بانکی ندارید.</Alert>}
+    {!values.identity_file && <Alert severity="warning">مجوز مشاهده مدرک هویتی ندارید.</Alert>}
     {Object.entries(values).map(([key, value]) => {
       if (!value || key === 'bank_restricted') return null;
       const label = key === 'identity_file' && values.document === 'card' ? fa.seller.identityFront : key === 'accepted_at' ? 'زمان پذیرش قوانین' : fa.seller[key as keyof typeof fa.seller] ?? key;

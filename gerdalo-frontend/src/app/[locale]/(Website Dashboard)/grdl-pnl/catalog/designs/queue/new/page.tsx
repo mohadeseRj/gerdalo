@@ -15,7 +15,7 @@ export default function Page() {
   if (ready) return <WorkForm brand />;
   return <Stack gap={2}>
     <Typography variant="h5">ثبت طرح گردالو</Typography>
-    {error && <Alert severity="error">دسترسی یا نسخهٔ قوانین را بررسی کنید.</Alert>}
+    {error && <Alert severity="error">دسترسی یا نسخه قوانین را بررسی کنید.</Alert>}
     {!terms && !error && <LinearProgress />}
     {terms && <>
       <Typography sx={{ whiteSpace: 'pre-wrap' }}>{terms.body}</Typography>
@@ -25,7 +25,7 @@ export default function Page() {
           await call(queue + '/brand/activate', { version: terms.version, accept: true });
           setReady(true);
         } catch { setError(true); } finally { setBusy(false); }
-      }}>پذیرش قوانین نسخهٔ {terms.version} برای حساب گردالو و ادامه</Button>
+      }}>پذیرش قوانین نسخه {terms.version} برای حساب گردالو و ادامه</Button>
     </>}
   </Stack>;
 }

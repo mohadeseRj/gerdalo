@@ -47,11 +47,11 @@ const IDENTITY: Record<string, string> = {
 };
 const LINE_PROBLEMS: Record<string, string> = {
   stock: "موجودی کافی نیست", unavailable: "این ترکیب قابل فروش نیست", stopped: "فروش این کالا متوقف است",
-  design: "این طرح قابل استفاده نیست", price: "قیمت این مدل ناقص است", pack: "این پک دیگر برای این محصول فعال نیست", rush: "گزینهٔ فوریت دیگر در دسترس نیست",
+  design: "این طرح قابل استفاده نیست", price: "قیمت این مدل ناقص است", pack: "این پک دیگر برای این محصول فعال نیست", rush: "گزینه فوریت دیگر در دسترس نیست",
 };
 const PROBLEMS: Record<string, string> = {
   blocked: "یکی از کالاها قابل ثبت نیست.", address: "آدرس را انتخاب یا کامل کنید.",
-  method: "روش ارسال را انتخاب کنید.", slot: "روز و بازهٔ پیک را انتخاب کنید.",
+  method: "روش ارسال را انتخاب کنید.", slot: "روز و بازه پیک را انتخاب کنید.",
 };
 const newAddress = {
   province_id: "", city_id: "", address_line: "", postal_code: "", plate: "", unit: "", no_plate: false,
@@ -203,7 +203,7 @@ export default function ManualOrder() {
       } else if (known?.code && PROBLEMS[known.code]) {
         setMessage(PROBLEMS[known.code]);
       } else if (known?.code === "changed") {
-        setMessage("قیمت یا هزینهٔ ارسال تغییر کرده است. مبلغ تازه را بررسی کنید.");
+        setMessage("قیمت یا هزینه ارسال تغییر کرده است. مبلغ تازه را بررسی کنید.");
       } else if (known?.code === "stock") {
         setMessage("موجودی کافی نیست. تعداد را بررسی کنید.");
       } else {
@@ -240,13 +240,13 @@ export default function ManualOrder() {
         <Typography>{customer ? `${customer.name || "بدون نام"} · ${customer.phone ?? "بدون شماره"}` : `مشتری تازه · ${phone}`}</Typography>
         <Button onClick={reset}>تغییر مشتری</Button>
       </Stack> : <>
-        <TextField label="شمارهٔ موبایل یا نام مشتری" value={term} onChange={event => setTerm(event.target.value)} />
+        <TextField label="شماره موبایل یا نام مشتری" value={term} onChange={event => setTerm(event.target.value)} />
         {customers?.map(found => <Button key={found.id} variant="outlined" onClick={() => void choose(found)} sx={{ justifyContent: "flex-start" }}>
           {found.name || "بدون نام"} · {found.phone ?? "بدون شماره"}
         </Button>)}
         {customers && !customers.length && <Alert severity="info"
           action={/^09\d{9}$/.test(mobile) ? <Button onClick={() => { setNew(true); setPhone(mobile); setAddressId(NEW); }}>ساخت حساب تازه</Button> : undefined}>
-          حسابی پیدا نشد.{!/^09\d{9}$/.test(mobile) && " برای مشتری تازه، شمارهٔ موبایل کامل را وارد کنید."}
+          حسابی پیدا نشد.{!/^09\d{9}$/.test(mobile) && " برای مشتری تازه، شماره موبایل کامل را وارد کنید."}
         </Alert>}
       </>}
       {fieldError("phone") && <Alert severity="error">{fieldError("phone")}</Alert>}
@@ -278,7 +278,7 @@ export default function ManualOrder() {
         </TextField>
         <Button variant="outlined" disabled={variant === ""} onClick={addLine} sx={{ flexShrink: 0 }}>افزودن کالا</Button>
       </Stack>}
-      {customer && customer.designs.length > 0 && <TextField select label="افزودن از طرح‌های ذخیره‌شدهٔ مشتری" value=""
+      {customer && customer.designs.length > 0 && <TextField select label="افزودن از طرح‌های ذخیره‌شده مشتری" value=""
         onChange={event => {
           const design = customer.designs.find(item => item.id === event.target.value)!;
           setLines(value => value.some(line => line.project_id === design.id) ? value
@@ -306,7 +306,7 @@ export default function ManualOrder() {
             {packProduct.packs.map(item => <MenuItem key={item.id} value={item.id}>{item.name} · {number.format(item.price)} تومان</MenuItem>)}
           </TextField>
         </Stack>
-        <FormControlLabel label="فوری (هزینهٔ فوریت طبق تنظیم)" control={<Checkbox checked={urgent} onChange={(_, checked) => setUrgent(checked)} />} />
+        <FormControlLabel label="فوری (هزینه فوریت طبق تنظیم)" control={<Checkbox checked={urgent} onChange={(_, checked) => setUrgent(checked)} />} />
         <Button variant="outlined" disabled={packVariant === "" || pack === ""} onClick={addPack} sx={{ alignSelf: "flex-start" }}>افزودن کالا با پک</Button>
       </>}
       {lines.map((line, index) => {
@@ -382,7 +382,7 @@ export default function ManualOrder() {
     {section("بررسی و لینک پرداخت", <>
       {!ready ? <Typography color="text.secondary">مشتری و کالاها را انتخاب کنید تا مبلغ محاسبه شود.</Typography>
         : reviewFailed?.for === mark ? <Alert severity="error" action={<Button onClick={() => setRetry(value => value + 1)}>تلاش دوباره</Button>}>{reviewFailed.text}</Alert>
-          : !current ? <LinearProgress aria-label="محاسبهٔ مبلغ" />
+          : !current ? <LinearProgress aria-label="محاسبه مبلغ" />
             : <>
               <Typography>کالاها: {number.format(current.goods)} تومان{current.discount > 0 && ` (پس از ${number.format(current.discount)} تومان تخفیف)`}</Typography>
               {current.packs > 0 && <Typography>پک طراحی: {number.format(current.packs)} تومان</Typography>}
@@ -391,7 +391,7 @@ export default function ManualOrder() {
               <Typography fontWeight={700}>مبلغ قابل پرداخت: {number.format(current.payable)} تومان</Typography>
               {current.problem && <Alert severity="info">{PROBLEMS[current.problem]}</Alert>}
             </>}
-      <TextField select label="زبان صفحهٔ پرداخت" value={locale} onChange={event => setLocale(event.target.value)} sx={{ maxWidth: 280 }}>
+      <TextField select label="زبان صفحه پرداخت" value={locale} onChange={event => setLocale(event.target.value)} sx={{ maxWidth: 280 }}>
         <MenuItem value="fa">فارسی</MenuItem>
         <MenuItem value="en">انگلیسی</MenuItem>
       </TextField>

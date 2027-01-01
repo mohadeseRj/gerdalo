@@ -140,7 +140,7 @@ export default function SiteContentAdmin() {
           onRemove={() => change(draft => { draft.studio[list].splice(index, 1); })} />
         {text(`نام ${one}`, item.name, (draft, next) => { draft.studio[list][index].name = next; })}
         {list === "products" && <Stack direction="row" gap={1}>
-          {([["x", "مرکز چاپ از چپ (٪)"], ["y", "مرکز چاپ از بالا (٪)"], ["size", "اندازهٔ چاپ (٪)"]] as const).map(([field, label]) =>
+          {([["x", "مرکز چاپ از چپ (٪)"], ["y", "مرکز چاپ از بالا (٪)"], ["size", "اندازه چاپ (٪)"]] as const).map(([field, label]) =>
             <TextField key={field} type="number" size="small" label={label} disabled={disabled} value={item[field] ?? ""}
               slotProps={{ htmlInput: { min: 5, max: 95 } }}
               onChange={event => change(draft => { draft.studio[list][index][field] = Number(event.target.value); })} />)}
@@ -166,7 +166,7 @@ export default function SiteContentAdmin() {
       if (dirty && !window.confirm("تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟")) return;
       setNotice(undefined);
       setKey(next);
-    }} languages={[{ code: "home", name: "صفحهٔ اصلی" }, { code: "footer", name: "فوتر" }, { code: "product", name: "صفحهٔ محصول" }, { code: "designers", name: "فهرست طراحان" }]} />
+    }} languages={[{ code: "home", name: "صفحه اصلی" }, { code: "footer", name: "فوتر" }, { code: "product", name: "صفحه محصول" }, { code: "designers", name: "فهرست طراحان" }]} />
     <Box id={`site-content-panel-${key}`} role="tabpanel">
       {!record || !value || (key === "home") !== !!value.hero || (key === "product") !== !!value.benefits || (key === "designers") !== !!value.subtitle ? <PanelSectionState error={error} retry={load} /> : <Stack gap={2}>
         {key === "home" ? <>
@@ -174,7 +174,7 @@ export default function SiteContentAdmin() {
             <Heading>هیرو</Heading>
             {text("متن بالای عنوان", value.hero.eyebrow, (d, v) => { d.hero.eyebrow = v; })}
             {text("عنوان", value.hero.titleLine1, (d, v) => { d.hero.titleLine1 = v; })}
-            {text("بخش برجستهٔ عنوان", value.hero.titleAccent, (d, v) => { d.hero.titleAccent = v; })}
+            {text("بخش برجسته عنوان", value.hero.titleAccent, (d, v) => { d.hero.titleAccent = v; })}
             {value.hero.benefits.map((item, i) => text(`مزیت ${i + 1}`, item, (d, v) => { d.hero.benefits[i] = v; }))}
             {text("متن حباب", value.hero.speechBubble, (d, v) => { d.hero.speechBubble = v; })}
             {text("توضیح تصویر", value.hero.imageAlt, (d, v) => { d.hero.imageAlt = v; })}
@@ -187,13 +187,13 @@ export default function SiteContentAdmin() {
           </Stack></PanelFormCard>
           <PanelFormCard><Stack gap={2}>
             <Heading>معرفی مراحل</Heading>
-            {value.steps.map((item, i) => text(`مرحلهٔ ${i + 1}`, item, (d, v) => { d.steps[i] = v; }))}
+            {value.steps.map((item, i) => text(`مرحله ${i + 1}`, item, (d, v) => { d.steps[i] = v; }))}
           </Stack></PanelFormCard>
           {studioList("designs", "طرح‌های استودیوی کوچک", "طرح")}
           {studioList("products", "محصولات استودیوی کوچک", "محصول")}
           <PanelFormCard><Stack gap={1}>
             <Heading>طرح‌های محبوب و منتخب</Heading>
-            {!record.candidates?.length && <Typography color="text.secondary">هنوز طرح تأییدشده‌ای وجود ندارد.</Typography>}
+            {!record.candidates?.length && <Typography color="text.secondary">هنوز طرح تاییدشده‌ای وجود ندارد.</Typography>}
             {record.candidates?.map(candidate => {
               const checked = value.featured.includes(candidate.id);
               return <Box key={candidate.id}>
@@ -226,7 +226,7 @@ export default function SiteContentAdmin() {
             <Heading>{title}</Heading>
             {value[field].map((item, i) => <Stack key={i} gap={1}>
               {text(`${one} ${i + 1}`, item, (d, v) => { d[field][i] = { ...d[field][i], ...v }; })}
-              {field === "benefits" && <FormControlLabel disabled={disabled} label="فقط در صفحهٔ محصول آماده"
+              {field === "benefits" && <FormControlLabel disabled={disabled} label="فقط در صفحه محصول آماده"
                 control={<Checkbox checked={!!value.benefits[i].ready_only} onChange={e => change(d => { d.benefits[i].ready_only = e.target.checked; })} />} />}
               <Button color="error" disabled={disabled} sx={{ alignSelf: "flex-start" }}
                 onClick={() => change(d => { d[field].splice(i, 1); })}>حذف از فهرست</Button>
@@ -250,7 +250,7 @@ export default function SiteContentAdmin() {
 
         {notice && <Alert severity={notice.failed ? "error" : "success"}>{notice.text}</Alert>}
         <Stack direction="row" flexWrap="wrap" gap={1}>
-          <Button variant="outlined" disabled={disabled || !dirty} onClick={() => void send(false)}>ذخیرهٔ پیش‌نویس</Button>
+          <Button variant="outlined" disabled={disabled || !dirty} onClick={() => void send(false)}>ذخیره پیش‌نویس</Button>
           <Button variant="contained" disabled={disabled || dirty || !unpublished} onClick={() => void send(true)}>انتشار</Button>
           {key === "product" ? <Button disabled={dirty} onClick={() => setPreview(true)}>پیش‌نمایش</Button> : <>
             <Button href={key === "designers" ? "/designers/?preview=1" : "/?preview=1"} target="_blank" disabled={dirty}>پیش‌نمایش فارسی</Button>
@@ -258,7 +258,7 @@ export default function SiteContentAdmin() {
           </>}
         </Stack>
         {key === "product" && <Dialog open={preview} onClose={() => setPreview(false)} fullWidth maxWidth="md">
-          <DialogTitle>پیش‌نمایش صفحهٔ محصول</DialogTitle>
+          <DialogTitle>پیش‌نمایش صفحه محصول</DialogTitle>
           <DialogContent>
             <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
               {(["fa", "en"] as const).map(lang => <Stack key={lang} flex={1} dir={lang === "fa" ? "rtl" : "ltr"} gap={1}>

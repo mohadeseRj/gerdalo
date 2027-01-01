@@ -220,13 +220,13 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
             </Box>
             {contact.order_number && (
               <Box>
-                <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>شمارهٔ سفارش</Typography>
-                <Button href={`/grdl-pnl/orders/${contact.order_number}/`}>{contact.order_number} · مشاهدهٔ سفارش</Button>
+                <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>شماره سفارش</Typography>
+                <Button href={`/grdl-pnl/orders/${contact.order_number}/`}>{contact.order_number} · مشاهده سفارش</Button>
               </Box>
             )}
             {contact.designer_name && (
               <Box>
-                <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>گزارش صفحهٔ طراح</Typography>
+                <Typography variant="caption" sx={{ color: "text.disabled", fontSize: "0.7rem" }}>گزارش صفحه طراح</Typography>
                 <Typography sx={{ fontSize: "0.9375rem" }}>{contact.designer_name}</Typography>
               </Box>
             )}
@@ -299,7 +299,7 @@ export default function WebsiteContactDetail({ id }: WebsiteContactDetailProps) 
             rows={4}
             value={adminNotes}
             onChange={(e) => setAdminNotes(e.target.value)}
-            placeholder="خلاصهٔ نتیجهٔ پیگیری"
+            placeholder="خلاصه نتیجه پیگیری"
             fullWidth
             size="small"
             sx={{ "& .MuiOutlinedInput-root": { borderRadius: 1.5 } }}

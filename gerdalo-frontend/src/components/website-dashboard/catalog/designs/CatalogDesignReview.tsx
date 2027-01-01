@@ -44,7 +44,7 @@ export default function CatalogDesignReview({ designId, versionId }: { designId:
     const request = new AbortController();
     catalogDesignService.show(designId, versionId, request.signal).then(item => {
       if (!request.signal.aborted) populate(item);
-    }).catch(() => { if (!request.signal.aborted) setError('طرح دریافت نشد یا اجازهٔ دیدن آن را ندارید.'); });
+    }).catch(() => { if (!request.signal.aborted) setError('طرح دریافت نشد یا اجازه دیدن آن را ندارید.'); });
     return () => request.abort();
   }, [designId, versionId, reload]);
 
@@ -65,7 +65,7 @@ export default function CatalogDesignReview({ designId, versionId }: { designId:
       const fields: Record<string, string[]> = {};
       if (!modelIds.length) fields.model_ids = ['حداقل یک کالای خام انتخاب کنید.'];
       if (!/^\d+$/.test(share) || !Number.isSafeInteger(amount) || amount < detail.share_min_toman || amount > detail.share_max_toman) {
-        fields.share_toman = ['مبلغ را به تومان و در بازهٔ مجاز وارد کنید.'];
+        fields.share_toman = ['مبلغ را به تومان و در بازه مجاز وارد کنید.'];
       }
       if (Object.keys(fields).length) { setErrors(fields); return; }
     }
@@ -79,7 +79,7 @@ export default function CatalogDesignReview({ designId, versionId }: { designId:
         : action === 'reject' ? { reason: reason.trim() } : {});
       populate(await catalogDesignService.show(designId, versionId));
       closeDialog();
-      setSaved({ approve: 'طرح تأیید شد.', reject: 'طرح رد شد و دلیل برای طراح قابل مشاهده است.', settings: 'تنظیمات ذخیره شد.',
+      setSaved({ approve: 'طرح تایید شد.', reject: 'طرح رد شد و دلیل برای طراح قابل مشاهده است.', settings: 'تنظیمات ذخیره شد.',
         deactivate: 'طرح غیرفعال شد.', reactivate: 'طرح دوباره فعال شد.' }[action]);
     } catch (failure) {
       if (failure instanceof ApiError && failure.errors) setErrors(failure.errors);
@@ -113,9 +113,9 @@ export default function CatalogDesignReview({ designId, versionId }: { designId:
             <CatalogDesignStatus status={detail.status} />
           </Stack>
           <Typography color="text.secondary">{detail.designer.name || 'طراح'} · {date.format(new Date(detail.created_at))}</Typography>
-          {detail.versions.length > 1 && <TextField select size="small" label="نسخهٔ طرح" value={versionId} disabled={saving}
+          {detail.versions.length > 1 && <TextField select size="small" label="نسخه طرح" value={versionId} disabled={saving}
             onChange={event => router.push(catalogDesignPage(designId, Number(event.target.value)))}>
-            {detail.versions.map(version => <MenuItem key={version.id} value={version.id}>نسخهٔ {number.format(version.version)}</MenuItem>)}
+            {detail.versions.map(version => <MenuItem key={version.id} value={version.id}>نسخه {number.format(version.version)}</MenuItem>)}
           </TextField>}
           <CatalogDesignImage item={detail} />
           {detail.review_reason && <Alert severity="warning">دلیل رد طرح: {detail.review_reason}</Alert>}
@@ -153,11 +153,11 @@ export default function CatalogDesignReview({ designId, versionId }: { designId:
             }} />
           <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} flexWrap="wrap">
             {detail.status === 'pending_review' && <>
-              {canApprove && <Button variant="contained" loading={saving} onClick={() => void review('approve')}>تأیید</Button>}
+              {canApprove && <Button variant="contained" loading={saving} onClick={() => void review('approve')}>تایید</Button>}
               {canReject && <Button variant="outlined" color="error" disabled={saving} onClick={() => setDialog('reject')}>رد طرح</Button>}
             </>}
             {detail.status === 'approved' && canApprove && <>
-              <Button variant="contained" loading={saving} onClick={() => void review('settings')}>ذخیرهٔ تنظیمات</Button>
+              <Button variant="contained" loading={saving} onClick={() => void review('settings')}>ذخیره تنظیمات</Button>
               <Button color="warning" disabled={saving} onClick={() => setDialog('deactivate')}>غیرفعال کردن</Button>
             </>}
             {detail.status === 'inactive' && canApprove && <Button variant="contained" loading={saving} onClick={() => void review('reactivate')}>فعال کردن</Button>}

@@ -65,7 +65,7 @@ export default function RawMediaPicker({ kind, title, onPick, onClose, printLimi
     <DialogContent>
       <Stack gap={2} sx={{ pt: 1 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
-          <TextField size="small" fullWidth label="جست‌وجو در کتابخانهٔ رسانه" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+          <TextField size="small" fullWidth label="جست‌وجو در کتابخانه رسانه" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
           <Button component="label" variant="contained" startIcon={<FileUploadOutlined />} disabled={uploading} sx={{ flexShrink: 0 }}>
             بارگذاری فایل
             <input hidden type="file" aria-label="بارگذاری فایل" accept={photo ? '.png,.jpg,.jpeg,.webp' : kind === 'model3d' ? '.glb' : '.zip,.psd,.ai,.pdf'}

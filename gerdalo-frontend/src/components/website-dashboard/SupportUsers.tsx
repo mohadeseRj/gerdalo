@@ -12,7 +12,7 @@ import { hasPermission } from "@/lib/permissions";
 const endpoint = "/v1/admin/users";
 const paymentStatus: Record<string, string> = { open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ" };
 const actions = {
-  identity: "اصلاح نام و کد ملی", mobile: "تغییر موبایل", logout: "خروج از همهٔ دستگاه‌ها",
+  identity: "اصلاح نام و کد ملی", mobile: "تغییر موبایل", logout: "خروج از همه دستگاه‌ها",
   disable: "غیرفعال کردن حساب", enable: "فعال کردن حساب", delete: "حذف حساب",
 };
 type Action = keyof typeof actions;
@@ -70,7 +70,7 @@ function AccountAction({ account, action, close, refresh, identity }: {
             <TextField name="phone" label="موبایل جدید" value={phone} required onChange={event => {
               setPhone(event.target.value); setSent(false);
             }} />
-            {sent && <TextField name="code" label="کد تأیید شمارهٔ جدید" required />}
+            {sent && <TextField name="code" label="کد تایید شماره جدید" required />}
           </>}
           {["mobile", "identity"].includes(action) && <FormControlLabel
             control={<Checkbox checked={verified} onChange={event => setVerified(event.target.checked)} required />}
@@ -83,7 +83,7 @@ function AccountAction({ account, action, close, refresh, identity }: {
       <DialogActions>
         <Button onClick={close} disabled={busy}>انصراف</Button>
         <Button type="submit" loading={busy} color={action === "delete" ? "error" : "primary"}>
-          {action === "mobile" && !sent ? "ارسال کد" : "تأیید"}
+          {action === "mobile" && !sent ? "ارسال کد" : "تایید"}
         </Button>
       </DialogActions>
     </form>
@@ -142,7 +142,7 @@ export default function SupportUsers() {
     {list && list.last_page > 1 && <Pagination count={list.last_page} page={filter.page}
       onChange={(_, page) => setFilter({ ...filter, page })} />}
     <Dialog open={!!id} onClose={close} fullWidth maxWidth="md">
-      <DialogTitle>پروندهٔ کاربر</DialogTitle>
+      <DialogTitle>پرونده کاربر</DialogTitle>
       <DialogContent>
         {!detail ? <Typography>{error ? "پرونده در دسترس نیست." : "در حال دریافت اطلاعات…"}</Typography> :
           <Stack spacing={2}>

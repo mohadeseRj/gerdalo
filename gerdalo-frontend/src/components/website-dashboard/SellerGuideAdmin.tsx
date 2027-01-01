@@ -10,8 +10,8 @@ import en from '@/dictionaries/en/common.json';
 type Bilingual = { fa: GuideText; en: GuideText };
 type Terms = { version: number; body: string; body_en?: string; effective_at: string };
 type Guidance = { terms_history: Terms[]; versions: { id: number; published: boolean; created_at: string }[]; draft?: Bilingual; published?: Bilingual; fee: number; terms: Terms };
-const headings = { cta: 'دکمهٔ درخواست', how: 'عنوان مراحل', why: 'عنوان مزایا', faq: 'عنوان پرسش‌ها',
-  designers: 'عنوان فهرست طراحان', seeAll: 'دکمهٔ دیدن همهٔ طراحان' };
+const headings = { cta: 'دکمه درخواست', how: 'عنوان مراحل', why: 'عنوان مزایا', faq: 'عنوان پرسش‌ها',
+  designers: 'عنوان فهرست طراحان', seeAll: 'دکمه دیدن همه طراحان' };
 const groups = { steps: 'مراحل', benefits: 'مزایا', questions: 'پرسش‌ها', answers: 'پاسخ‌ها' };
 
 function guideHeadings(source: typeof fa.seller) {
@@ -77,11 +77,11 @@ export default function SellerGuideAdmin() {
   return <Paper id="seller-guide" variant="outlined" sx={{ p: 2 }}>
     <Stack gap={2}>
       {prices && <Stack direction="row" gap={1}>
-        <TextField label="هزینهٔ ثبت‌نام (تومان)" type="number" value={amount} onChange={e => setAmount(e.target.value)} />
+        <TextField label="هزینه ثبت‌نام (تومان)" type="number" value={amount} onChange={e => setAmount(e.target.value)} />
         <Button disabled={busy || !amount || Number(amount) < 0} onClick={() => void send(true)}>ثبت تعرفه</Button>
       </Stack>}
       {content && values && <details open={opened} onToggle={event => setOpened(event.currentTarget.open)}>
-        <summary>راهنمای طراحان و قوانین · نسخهٔ {history?.terms?.version}</summary>
+        <summary>راهنمای طراحان و قوانین · نسخه {history?.terms?.version}</summary>
         <Stack gap={2} sx={{ mt: 2 }}>
           {field('title', 'عنوان')}{field('intro', 'معرفی')}
           {Object.entries(headings).map(([key, title]) => field(key as keyof typeof headings, title))}
@@ -93,7 +93,7 @@ export default function SellerGuideAdmin() {
           <details>
             <summary>نسخه‌های قوانین طراحان</summary>
             {history?.terms_history.map(row => <details key={row.version}>
-              <summary>نسخهٔ {row.version} · {new Date(row.effective_at).toLocaleDateString('fa-IR')}</summary>
+              <summary>نسخه {row.version} · {new Date(row.effective_at).toLocaleDateString('fa-IR')}</summary>
               <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
                 <Typography flex={1} sx={{ whiteSpace: 'pre-wrap' }}>{row.body}</Typography>
                 <Typography flex={1} dir="ltr" sx={{ whiteSpace: 'pre-wrap' }}>{row.body_en || 'ترجمه ندارد'}</Typography>
@@ -101,7 +101,7 @@ export default function SellerGuideAdmin() {
             </details>)}
           </details>
           <details>
-            <summary>سابقهٔ راهنما</summary>
+            <summary>سابقه راهنما</summary>
             {history?.versions.map(row => <Typography key={row.id}>
               {row.id} · {row.published ? 'منتشر شده' : 'پیش‌نویس'} · {new Date(row.created_at).toLocaleString('fa-IR')}
             </Typography>)}
@@ -116,7 +116,7 @@ export default function SellerGuideAdmin() {
               {lessons.map((lesson, index) => <Stack key={index} spacing={1}>
                 {(['title', 'description', 'url'] as const).map(key => preview
                   ? <Typography key={key}>{lesson[key] || "ترجمه ندارد"}</Typography>
-                  : <TextField key={key} label={{ title: 'عنوان', description: 'توضیح', url: 'لینک ویدئو یا آموزش' }[key]}
+                  : <TextField key={key} label={{ title: 'عنوان', description: 'توضیح', url: 'لینک ویدیو یا آموزش' }[key]}
                     helperText={!lesson[key]?.trim() && "ترجمه ندارد"} multiline={key === 'description'} value={lesson[key]} onChange={event =>
                       update(lessons.map((row, i) => i === index ? { ...row, [key]: event.target.value } : row))} />)}
                 {!preview && <Button onClick={() => update(lessons.filter((_, i) => i !== index))}>حذف آموزش</Button>}
@@ -127,10 +127,10 @@ export default function SellerGuideAdmin() {
           </Stack>
           <Stack direction="row" gap={1}>
             <Button onClick={() => setPreview(!preview)}>{preview ? 'ویرایش' : 'پیش‌نمایش'}</Button>
-            <Button disabled={busy} onClick={() => void send(false)}>ذخیرهٔ پیش‌نویس</Button>
+            <Button disabled={busy} onClick={() => void send(false)}>ذخیره پیش‌نویس</Button>
             <Button disabled={busy || !values.fa.terms?.trim()} variant="contained" onClick={() => {
               if (values.fa.terms !== history?.terms?.body || (values.en.terms || '') !== (history?.terms?.body_en || '')) {
-                if (!window.confirm('نسخهٔ تازهٔ قوانین منتشر شود؟ طراحان باید دوباره آن را بپذیرند.')) return;
+                if (!window.confirm('نسخه تازه قوانین منتشر شود؟ طراحان باید دوباره آن را بپذیرند.')) return;
               }
               void send(false, true);
             }}>انتشار</Button>

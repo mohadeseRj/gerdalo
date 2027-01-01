@@ -85,7 +85,7 @@ export default function DesignerSeoForm({ id }: { id: number }) {
         </Stack>;
       })}
       {notice && <Alert severity={notice.failed ? "error" : "success"}>{notice.text}</Alert>}
-      <Button variant="contained" onClick={() => void save()} loading={busy} sx={{ alignSelf: "flex-start" }}>ذخیرهٔ متن گوگل</Button>
+      <Button variant="contained" onClick={() => void save()} loading={busy} sx={{ alignSelf: "flex-start" }}>ذخیره متن گوگل</Button>
     </Stack>
   );
 }

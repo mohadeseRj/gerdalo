@@ -18,7 +18,7 @@ export const statuses: Record<string, string> = {
 /** The one next step of each status (F-378). */
 export const nextActions: Record<string, { action: string; label: string } | undefined> = {
   paid: { action: "start", label: "شروع بررسی" },
-  processing: { action: "approve", label: "تأیید برای چاپ" },
+  processing: { action: "approve", label: "تایید برای چاپ" },
   preparing: { action: "ship", label: "ثبت ارسال" },
   shipped: { action: "deliver", label: "تحویل شد" },
 };

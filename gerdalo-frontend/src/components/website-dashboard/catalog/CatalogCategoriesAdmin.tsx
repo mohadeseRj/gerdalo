@@ -111,7 +111,7 @@ export default function CatalogCategoriesAdmin() {
 
   const [runSubmit] = useState(submitOnce);
   const submit = async () => {
-    if (editing?.is_active && !form.is_active && !window.confirm('با توقف دسته، ' + editing.affected_products + ' محصول متأثر می‌شود. ادامه می‌دهید؟')) return;
+    if (editing?.is_active && !form.is_active && !window.confirm('با توقف دسته، ' + editing.affected_products + ' محصول متاثر می‌شود. ادامه می‌دهید؟')) return;
     const local = publicationErrors(form.translations, {});
     if (Object.keys(local).length) {
       showErrors(local, 'خطاهای فرم را برطرف کنید.');
@@ -136,7 +136,7 @@ export default function CatalogCategoriesAdmin() {
   };
 
   const toggle = async (item: AdminCategory) => {
-    if (item.is_active && !window.confirm('با توقف دسته، ' + item.affected_products + ' محصول متأثر می‌شود. ادامه می‌دهید؟')) return;
+    if (item.is_active && !window.confirm('با توقف دسته، ' + item.affected_products + ' محصول متاثر می‌شود. ادامه می‌دهید؟')) return;
     setSaving(true);
     try {
       await catalogAdminService.updateCategory(item.id, {
@@ -237,11 +237,11 @@ export default function CatalogCategoriesAdmin() {
           <FormControlLabel control={<Switch checked={form.is_active}
             onChange={event => setForm(current => ({ ...current, is_active: event.target.checked }))} />} label="فعال در کاتالوگ" />
         </Stack>
-        {!form.is_active && <Alert severity="info" sx={{ mt: 2 }}>دستهٔ غیرفعال در همهٔ زبان‌ها پنهان می‌شود.</Alert>}
+        {!form.is_active && <Alert severity="info" sx={{ mt: 2 }}>دسته غیرفعال در همه زبان‌ها پنهان می‌شود.</Alert>}
         <Stack gap={2} sx={{ mt: 2 }}>
-          <TextField select label="دستهٔ بالاتر" value={form.parent_id ?? ''}
+          <TextField select label="دسته بالاتر" value={form.parent_id ?? ''}
             onChange={event => setForm(current => ({ ...current, parent_id: Number(event.target.value) || null }))}>
-            <MenuItem value="">بدون دستهٔ بالاتر</MenuItem>
+            <MenuItem value="">بدون دسته بالاتر</MenuItem>
             {items.filter(item => item.id !== editing?.id).map(item =>
               <MenuItem key={item.id} value={item.id}>{adminName(item.translations)}</MenuItem>)}
           </TextField>

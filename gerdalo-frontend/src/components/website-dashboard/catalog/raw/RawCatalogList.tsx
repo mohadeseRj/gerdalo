@@ -63,7 +63,7 @@ export default function RawCatalogList() {
           sx={{ flex: 1 }} />
         <TextField select size="small" label="دسته" value={category} onChange={event => { setCategory(event.target.value); setPage(0); }}
           sx={{ minWidth: { sm: 220 } }}>
-          <MenuItem value="">همهٔ دسته‌ها</MenuItem>
+          <MenuItem value="">همه دسته‌ها</MenuItem>
           {data?.categories.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
         </TextField>
       </Stack>
@@ -103,7 +103,7 @@ export default function RawCatalogList() {
       {!!data?.total && <TablePagination component="div" count={data.total} page={page} rowsPerPage={20}
         rowsPerPageOptions={[20]} onPageChange={(_, value) => setPage(value)}
         labelDisplayedRows={({ from, to, count }) => number.format(from) + ' تا ' + number.format(to) + ' از ' + number.format(count)}
-        getItemAriaLabel={type => type === 'next' ? 'صفحهٔ بعد' : 'صفحهٔ قبل'} />}
+        getItemAriaLabel={type => type === 'next' ? 'صفحه بعد' : 'صفحه قبل'} />}
     </Paper>
   </Stack>;
 }

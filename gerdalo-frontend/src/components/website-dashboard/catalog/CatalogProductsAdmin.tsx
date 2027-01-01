@@ -29,7 +29,7 @@ import { usePanelUnsaved } from '@/components/panel/usePanelUnsaved';
 import ProductAttributeFields, { useProductAttributeFields } from '@/components/catalog/ProductAttributeFields';
 import { categoryAttributePath, scopedAttributes } from '@/services/catalogAttributesService';
 
-const statusLabels: Record<AdminProductStatus, string> = { draft: 'پیش‌نویس', pending: 'در انتظار تأیید', published: 'منتشرشده', rejected: 'ردشده', inactive: 'غیرفعال' };
+const statusLabels: Record<AdminProductStatus, string> = { draft: 'پیش‌نویس', pending: 'در انتظار تایید', published: 'منتشرشده', rejected: 'ردشده', inactive: 'غیرفعال' };
 const readyBase = PageUrls.WebsiteDashboard.CatalogProducts;
 const faNumber = new Intl.NumberFormat('fa-IR');
 
@@ -176,7 +176,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
        return !category?.is_active || (publicationDate(category.published_at)?.getTime() ?? 0) > visibleAt
          || !isPublishedAt(category.translations[code], visibleAt);
      }) : [];
- const categoryWarning = categoryWarnings.map(language => 'در صفحهٔ ' + language.name + ' بدون دسته نمایش داده می‌شود.').join(' ');
+ const categoryWarning = categoryWarnings.map(language => 'در صفحه ' + language.name + ' بدون دسته نمایش داده می‌شود.').join(' ');
 
  const showErrors = (fields: Record<string, string>, message: string) => {
    setErrors(fields);
@@ -220,7 +220,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
    setVariantErrors({});
    setVariantOpen(true);
  };
- const saveVariant=async()=>{if(!editing)return;const local:Record<string,string>={};if(!variantForm.sku.trim())local.sku='شناسهٔ کالا را وارد کنید.';if(!Number.isSafeInteger(variantForm.price_toman)||variantForm.price_toman<0)local.price_toman='عدد صحیح نامنفی وارد کنید.';if(!variantEditing){if(!Number.isInteger(variantForm.stock)||Number(variantForm.stock)<0)local.stock='عدد صحیح نامنفی وارد کنید.';if(!variantForm.reason?.trim())local.reason='دلیل را وارد کنید.'}if(Object.keys(local).length){setVariantErrors(local);return}setSave(beginSave());try{if(variantEditing)await catalogAdminService.updateVariant(variantEditing.id,variantForm);else await catalogAdminService.createVariant({...variantForm,product_model_id:editing.product_model_id});setVariantOpen(false);const [updated,product]=await Promise.all([catalogAdminService.variants(editing.id),catalogAdminService.product(editing.id)]);setVariants(updated.variants);setEditing(product.product);setSave(saveSucceeded(t('saved')))}catch(e){setVariantErrors(apiErrors(e));setSave(saveFailed(catalogApiMessage(e)))}};
+ const saveVariant=async()=>{if(!editing)return;const local:Record<string,string>={};if(!variantForm.sku.trim())local.sku='شناسه کالا را وارد کنید.';if(!Number.isSafeInteger(variantForm.price_toman)||variantForm.price_toman<0)local.price_toman='عدد صحیح نامنفی وارد کنید.';if(!variantEditing){if(!Number.isInteger(variantForm.stock)||Number(variantForm.stock)<0)local.stock='عدد صحیح نامنفی وارد کنید.';if(!variantForm.reason?.trim())local.reason='دلیل را وارد کنید.'}if(Object.keys(local).length){setVariantErrors(local);return}setSave(beginSave());try{if(variantEditing)await catalogAdminService.updateVariant(variantEditing.id,variantForm);else await catalogAdminService.createVariant({...variantForm,product_model_id:editing.product_model_id});setVariantOpen(false);const [updated,product]=await Promise.all([catalogAdminService.variants(editing.id),catalogAdminService.product(editing.id)]);setVariants(updated.variants);setEditing(product.product);setSave(saveSucceeded(t('saved')))}catch(e){setVariantErrors(apiErrors(e));setSave(saveFailed(catalogApiMessage(e)))}};
  const adjust=async()=>{if(!inventoryVariant)return;const local=inventoryErrors(inventory);if(Object.keys(local).length){setVariantErrors(local);return}setSave(beginSave());try{await catalogAdminService.adjustInventory(inventoryVariant.id,{...inventory,version:inventoryVariant.version});setInventoryOpen(false);if(editing){const [updated,product]=await Promise.all([catalogAdminService.variants(editing.id),catalogAdminService.product(editing.id)]);setVariants(updated.variants);setEditing(product.product);}setSave(saveSucceeded(t('saved')))}catch(e){setVariantErrors(apiErrors(e));setSave(saveFailed(catalogApiMessage(e)))}};
  const showHistory=async(v:AdminVariant)=>{setHistory(await catalogAdminService.inventoryHistory(v.id))};const categoryName=(id:number)=>adminName(categories.find(c=>c.id===id)?.translations ?? {}) || (id ? `#${id}` : 'بدون دسته');
  const startImage=(image?:AdminProductImage)=>{setImageEditing(image||null);setImageForm({file:null,is_primary:image?.is_primary??images.length===0,alt:Object.fromEntries(languages.map(l=>[l.code,image?.translations[l.code]?.alt||'']))});setImageFieldErrors({});setImageOpen(true)};
@@ -252,7 +252,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
     </TextField>
     <TextField select size="small" label="طراح" value={designerFilter} sx={{ minWidth: 160 }}
       onChange={event => { setDesignerFilter(event.target.value); setPage(0); }}>
-      <MenuItem value="">همهٔ طراح‌ها</MenuItem>{designerChoices.map(designer => <MenuItem key={designer.id} value={String(designer.id)}>{designer.name}</MenuItem>)}
+      <MenuItem value="">همه طراح‌ها</MenuItem>{designerChoices.map(designer => <MenuItem key={designer.id} value={String(designer.id)}>{designer.name}</MenuItem>)}
     </TextField>
     <Box flex={1} />
     {hasPermission(user?.permissions, "panel.products.export") && <Button onClick={async () => {
@@ -271,7 +271,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
         setLoadError("دریافت خروجی انجام نشد.");
       }
     }}>خروجی</Button>}
-    {canCreate && <Button component={Link} href={readyBase + 'new/'} variant="contained" startIcon={<AddOutlined />}>محصول آمادهٔ جدید</Button>}
+    {canCreate && <Button component={Link} href={readyBase + 'new/'} variant="contained" startIcon={<AddOutlined />}>محصول آماده جدید</Button>}
   </Stack></Paper>
   <Tabs value={statusFilter} onChange={(_, status) => { setStatusFilter(status); setPage(0); }} variant="scrollable" scrollButtons="auto" aria-label="وضعیت محصول">
     <Tab value="" label={'همه (' + faNumber.format(Object.values(counts).reduce((sum, count) => sum + Number(count), 0)) + ')'} />
@@ -303,13 +303,13 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
             : product.display_status === 'rejected' ? 'error' : product.display_status === 'pending' ? 'warning' : 'default'} /></TableCell>
           <TableCell>
             {product.display_status === 'pending' && canApproveReview && <Button size="small" disabled={reviewing === product.id}
-              onClick={() => void review(product, 'approve-and-publish')}>تأیید و انتشار</Button>}
+              onClick={() => void review(product, 'approve-and-publish')}>تایید و انتشار</Button>}
             {product.display_status === 'pending' && canRejectReview && <Button size="small" color="error" disabled={reviewing === product.id}
               onClick={() => { setRejectReason(''); setRejecting(product); }}>رد</Button>}
             {product.is_composed
               ? <IconButton component={Link} href={readyBase + product.id + '/'} aria-label={t('edit')}><EditOutlined /></IconButton>
               : <IconButton aria-label={t('edit')} onClick={() => void start(product)} disabled={!canUpdate}><EditOutlined /></IconButton>}
-            <IconButton aria-label="صفحهٔ فروشگاه" title="صفحهٔ فروشگاه" onClick={() => setPageProduct({ id: product.id, name: adminName(product.translations) })}><StorefrontOutlined /></IconButton>
+            <IconButton aria-label="صفحه فروشگاه" title="صفحه فروشگاه" onClick={() => setPageProduct({ id: product.id, name: adminName(product.translations) })}><StorefrontOutlined /></IconButton>
           </TableCell>
         </TableRow>)}
         {!loading && !items.length && <TableRow><TableCell colSpan={canPublish ? 8 : 7} align="center">
@@ -347,7 +347,7 @@ export default function CatalogProductsAdmin({designerId, productId}: {designerI
         errors={errors} canPublish={canPublish} disabled={save.phase === 'loading'} />
       <TextField fullWidth id="catalog-product-type" label={t('productType')} value={form.product_type ?? ''} disabled={Boolean(editing?.review_status)} error={!!errors.product_type} helperText={errors.product_type} onChange={event => setForm(value => ({ ...value, product_type: event.target.value || null }))}/>
       <Stack direction={{xs:'column',md:'row'}} gap={2} sx={{mt:2}}><FormControl fullWidth error={!!errors.category_id}><InputLabel id="product-category">{t('category')}</InputLabel><Select labelId="product-category" label={t('category')} value={form.category_id||''} onChange={e=>setForm(f=>({...f,category_id:Number(e.target.value)}))}>{categories.map(c=><MenuItem key={c.id} value={c.id}>{categoryName(c.id)}</MenuItem>)}</Select>{errors.category_id&&<Typography color="error" variant="caption">{errors.category_id}</Typography>}</FormControl><TextField fullWidth type="number" label={t('basePrice')} value={form.base_price_toman} onChange={e=>setForm(f=>({...f,base_price_toman:Number(e.target.value)}))} error={!!errors.base_price_toman} helperText={errors.base_price_toman || 'قیمت پایه مبلغ پیشنهادی برای تنوع جدید است. سایت قیمت ارزان‌ترین تنوع فعال را نشان می‌دهد.'}/><TextField fullWidth type="number" label={t('discountPercent')} value={form.discount_percent} onChange={e=>setForm(f=>({...f,discount_percent:Number(e.target.value)}))} error={!!errors.discount_percent} helperText={errors.discount_percent}/></Stack><Stack direction={{xs:'column',md:'row'}} gap={2} sx={{mt:2}}><FormControl fullWidth><InputLabel id="product-overall-status">وضعیت کلی محصول</InputLabel><Select labelId="product-overall-status" label="وضعیت کلی محصول" value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value as ProductPayload['status']}))}>{['draft','published','inactive'].map(s=><MenuItem key={s} value={s}>{t(s)}</MenuItem>)}</Select></FormControl><TextField fullWidth type="datetime-local" label="تاریخ انتشار کلی" slotProps={{inputLabel:{shrink:true}}} value={localDateInput(form.published_at)} onChange={e=>setForm(f=>({...f,published_at:fromDateInput(e.target.value)}))}/></Stack>
-      <Alert severity="info" sx={{ mt: 2 }}>اگر وضعیت کلی محصول منتشرشده نباشد، محصول در همهٔ زبان‌ها پنهان می‌شود.</Alert>
+      <Alert severity="info" sx={{ mt: 2 }}>اگر وضعیت کلی محصول منتشرشده نباشد، محصول در همه زبان‌ها پنهان می‌شود.</Alert>
       {categoryWarning && <Alert severity="warning" sx={{ mt: 2 }}>{categoryWarning}</Alert>}
       {open && form.category_id > 0 && <Box sx={{ mt: 2 }}>
         <ProductAttributeFields state={attributeState} saved={editing?.attributes} changes={form.attributes} errors={errors}

@@ -26,8 +26,8 @@ function FactorApproval({ product }: { product: AdminReviewDetail }) {
   const [message, setMessage] = useState('');
   return <Stack gap={1.5}>
     <Typography>مجوز ضریب ویژه · سقف فعلی {product.factor_limit ? product.factor_limit / 100 : 3}</Typography>
-    <TextField select label="مبنای تأیید" value={basis} onChange={event => setBasis(event.target.value)}>
-      <MenuItem value="brand">برند تأییدشده</MenuItem><MenuItem value="limited">نسخهٔ محدود</MenuItem>
+    <TextField select label="مبنای تایید" value={basis} onChange={event => setBasis(event.target.value)}>
+      <MenuItem value="brand">برند تاییدشده</MenuItem><MenuItem value="limited">نسخه محدود</MenuItem>
     </TextField>
     <TextField type="number" label="سقف ضریب" value={limit / 100} onChange={event => setLimit(Math.round(Number(event.target.value) * 100))}
       slotProps={{ htmlInput: { min: 3.01, max: 10, step: 0.01 } }} />
@@ -39,7 +39,7 @@ function FactorApproval({ product }: { product: AdminReviewDetail }) {
       } catch {
         setMessage('ثبت مجوز انجام نشد. احراز هویت طراح و سقف ضریب را بررسی کنید.');
       } finally { setBusy(false); }
-    }}>تأیید ضریب ویژه</Button>
+    }}>تایید ضریب ویژه</Button>
     {message && <Typography role="status">{message}</Typography>}
   </Stack>;
 }

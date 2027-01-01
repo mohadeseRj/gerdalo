@@ -305,7 +305,7 @@ export default function DesignerAdmin() {
         <DialogActions>
           <Button onClick={() => setConfirmStop(false)}>انصراف</Button>
           <Button color="error" disabled={busy || (!!detail.portfolio.jobs.length && !replacement)}
-            onClick={() => { setConfirmStop(false); void transition("disable"); }}>تأیید توقف</Button>
+            onClick={() => { setConfirmStop(false); void transition("disable"); }}>تایید توقف</Button>
         </DialogActions>
       </Dialog>}
     </Stack>

@@ -11,7 +11,7 @@ import { date, number, plain } from "../orders/shared";
 
 export const columnNames: Record<JobColumn, string> = {
   contact: "در انتظار اطلاعات تماس", coordination: "هماهنگی", assigned: "ارجاع", designing: "در حال طراحی",
-  review: "بررسی نسخه", approved: "تأیید نهایی",
+  review: "بررسی نسخه", approved: "تایید نهایی",
 };
 
 /** Orders with a pack, by the stage of their design (F-387). Urgent ones come first in every column. */

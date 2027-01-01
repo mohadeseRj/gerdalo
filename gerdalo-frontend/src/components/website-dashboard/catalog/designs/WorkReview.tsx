@@ -60,10 +60,10 @@ export default function WorkReview({ id, onDecision }: { id: number; onDecision?
         <Stack gap={2}>
           <Typography variant="h6">{model.name} · {model.ppi} PPI</Typography>
           <Stack direction="row" gap={2}>
-            {previous && <Box sx={{ flex: 1 }}><Typography>نسخهٔ فعلی · {previous.snapshot.name}</Typography>
+            {previous && <Box sx={{ flex: 1 }}><Typography>نسخه فعلی · {previous.snapshot.name}</Typography>
               <Preview file={previous.snapshot.file} admin />
             </Box>}
-            <Box sx={{ flex: 1 }}><Typography>نسخهٔ تازه · {draft.name}</Typography>
+            <Box sx={{ flex: 1 }}><Typography>نسخه تازه · {draft.name}</Typography>
               <Preview file={draft.file} admin model={model} choice={draft.models[model.id]} />
             </Box>
           </Stack>
@@ -78,9 +78,9 @@ export default function WorkReview({ id, onDecision }: { id: number; onDecision?
     <Stack direction="row" flexWrap="wrap">{reasons.map(text => <Button key={text} onClick={() => setReason(text)}>{text}</Button>)}</Stack>
     <Stack direction="row" flexWrap="wrap" gap={1}>
       {pending && <>
-        <Button variant="contained" disabled={busy} onClick={() => send('decision', { decision: 'approve' })}>تأیید همه</Button>
+        <Button variant="contained" disabled={busy} onClick={() => send('decision', { decision: 'approve' })}>تایید همه</Button>
         <Button disabled={busy || !Object.keys(problems).length || Object.keys(problems).length >= selected.length}
-          onClick={() => send('decision', { decision: 'partial', issues: problems })}>تأیید بخشی</Button>
+          onClick={() => send('decision', { decision: 'partial', issues: problems })}>تایید بخشی</Button>
         <Button disabled={busy || !reason.trim()} onClick={() => send('decision', { decision: 'repair', reason })}>نیاز به اصلاح</Button>
       </>}
       <Button disabled={busy || !reason.trim()} onClick={() => send('control', { action: 'stop', reason })}>توقف طرح</Button>
@@ -92,7 +92,7 @@ export default function WorkReview({ id, onDecision }: { id: number; onDecision?
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
       <TextField type="number" label="سقف ضریب ویژه (درصد)" value={limit} onChange={e => setLimit(Number(e.target.value))} />
       <TextField select label="مبنای مجوز" value={basis} onChange={e => setBasis(e.target.value)}>
-        <MenuItem value="brand">برند تأییدشده</MenuItem><MenuItem value="limited">نسخهٔ محدود</MenuItem>
+        <MenuItem value="brand">برند تاییدشده</MenuItem><MenuItem value="limited">نسخه محدود</MenuItem>
       </TextField>
       <Button disabled={busy || limit < 301 || limit > 1000} onClick={() => send('control', { action: 'limit', limit, basis })}>ثبت مجوز</Button>
     </Stack>

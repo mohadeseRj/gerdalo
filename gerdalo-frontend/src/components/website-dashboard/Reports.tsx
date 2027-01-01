@@ -20,7 +20,7 @@ type Report = { tables: Table[]; warning: string | null };
 type Kinds = { kinds: { key: string; name: string }[]; export: boolean };
 
 function cell(value: number | string, column: string) {
-  if (typeof value === "number") return column.startsWith("شمارهٔ") ? plain.format(value) : number.format(value);
+  if (typeof value === "number") return column.startsWith("شماره") ? plain.format(value) : number.format(value);
   return /^\d{4}\/\d{2}\/\d{2}$/.test(value) ? digits(value) : value;
 }
 

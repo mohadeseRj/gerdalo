@@ -12,15 +12,15 @@ const endpoint = "/fa/v1/webmaster/settings";
 const labels: Record<string, string> = {
   otp_length: "تعداد ارقام کد ورود",
   otp_lifetime: "اعتبار کد (ثانیه)",
-  otp_resend: "فاصلهٔ ارسال برای هر شماره (ثانیه)",
-  otp_attempts: "سقف خطای تأیید برای هر شماره",
+  otp_resend: "فاصله ارسال برای هر شماره (ثانیه)",
+  otp_attempts: "سقف خطای تایید برای هر شماره",
   otp_send_ip: "سقف ارسال در دقیقه برای هر IP",
-  otp_verify_ip: "سقف تأیید در دقیقه برای هر IP",
+  otp_verify_ip: "سقف تایید در دقیقه برای هر IP",
   otp_messages_fa: "پیام‌های ورود فارسی",
   otp_messages_en: "پیام‌های ورود انگلیسی",
   reservation_minutes: "مدت رزرو موجودی (دقیقه)",
-  cancellation_type: "نوع هزینهٔ لغو",
-  cancellation_amount: "هزینهٔ لغو",
+  cancellation_type: "نوع هزینه لغو",
+  cancellation_amount: "هزینه لغو",
   revision_days: "مهلت اصلاح طرح (روز)",
   delivery_days: "پرسش تحویل (روز پس از ارسال)",
   release_days: "آزاد شدن سهم طراح (روز پس از ارسال)",
@@ -34,7 +34,7 @@ const labels: Record<string, string> = {
   minimum_ppi: "حداقل وضوح فایل چاپ (PPI)",
   warning_ppi: "هشدار وضوح فایل چاپ زیر این مقدار (PPI)",
   minimum_payout: "حداقل تسویه (تومان)",
-  designer_fee: "هزینهٔ ثبت‌نام طراح (تومان)",
+  designer_fee: "هزینه ثبت‌نام طراح (تومان)",
   tax_rate: "نرخ مالیات (درصد)",
   gateway_rate: "نرخ درگاه (درصد)",
   stop_share_percent: "توقف نظارتی · سهم طراح از فاکتور (درصد)",
@@ -50,9 +50,9 @@ const labels: Record<string, string> = {
 const hints: Record<string, string> = {
   otp_length: "طول کدی که پیامک می‌شود.",
   otp_lifetime: "کد پس از این زمان پذیرفته نمی‌شود.",
-  otp_resend: "فاصلهٔ لازم تا درخواست کد تازه.",
+  otp_resend: "فاصله لازم تا درخواست کد تازه.",
   otp_attempts: "پس از این تعداد خطا، شماره باید صبر کند.",
-  otp_send_ip: "برای جلوگیری از سوءاستفاده از پیامک.",
+  otp_send_ip: "برای جلوگیری از سواستفاده از پیامک.",
   otp_verify_ip: "برای جلوگیری از حدس زدن کد.",
   reservation_minutes: "کالا تا این زمان برای خریدار نگه داشته می‌شود.",
   cancellation_type: "مبلغ ثابت یا درصدی از پرداخت.",
@@ -71,7 +71,7 @@ const hints: Record<string, string> = {
   warning_ppi: "زیر این مقدار فقط هشدار داده می‌شود.",
   minimum_payout: "کمترین مبلغ درخواست واریز طراح.",
   designer_fee: "بدهی ثبت‌نام طراح تازه.",
-  tax_rate: "برای محاسبهٔ مالیات.",
+  tax_rate: "برای محاسبه مالیات.",
   gateway_rate: "کارمزد درگاه پرداخت.",
   stop_share_percent: "سهم بالاتر از این، توقف نظارتی را بررسی می‌کند.",
   stop_bulk_count: "از این تعداد، خرید حجیم است.",
@@ -86,7 +86,7 @@ const weekdays = [
 ] as const;
 
 const loginMessages = {
-  invalidPhone: "شمارهٔ نامعتبر", sendFailed: "ارسال ناموفق", invalidCode: "کد اشتباه",
+  invalidPhone: "شماره نامعتبر", sendFailed: "ارسال ناموفق", invalidCode: "کد اشتباه",
   expired: "کد منقضی", tooManyAttempts: "محدودیت تلاش", blocked: "حساب غیرفعال",
   network: "خطای ارتباط", designerError: "خطای فرم طراح",
 };
@@ -125,7 +125,7 @@ function ChangeHistory({ version }: { version: number }) {
   }, [page, retry, version]);
   return <PanelFormCard>
     <Stack spacing={2}>
-      <Typography variant="h6">سابقهٔ تغییرات تنظیمات</Typography>
+      <Typography variant="h6">سابقه تغییرات تنظیمات</Typography>
       {!history ? <PanelSectionState error={error} retry={() => setRetry(retry + 1)} /> :
         history.data.length === 0 ? <Typography>تغییری ثبت نشده است.</Typography> :
         history.data.map(row => <Stack key={row.id} spacing={1}>
@@ -244,7 +244,7 @@ export default function MarketplaceSettings() {
         </Stack>
       </PanelFormCard>
       {message && <Alert severity={message === "تنظیمات ذخیره شد." ? "success" : "error"}>{message}</Alert>}
-      {editable && <Button type="submit" variant="contained" disabled={busy}>ذخیرهٔ تنظیمات</Button>}
+      {editable && <Button type="submit" variant="contained" disabled={busy}>ذخیره تنظیمات</Button>}
     </PanelForm>
     {settings.history && <ChangeHistory key={settings.version} version={settings.version} />}
   </Stack>;

@@ -85,7 +85,7 @@ export default function DesignPacks() {
     event.preventDefault();
     void send(() => apiClient(`${endpoint}/rush`, {
       method: "PUT", requiresAuth: true, body: JSON.stringify({ rush_toman: rush === "" ? null : rush, version: data!.rush_version }),
-    }), "تعرفهٔ «عجله دارم» ذخیره شد.");
+    }), "تعرفه «عجله دارم» ذخیره شد.");
   }
 
   const text = (key: "name_fa" | "name_en" | "description_fa" | "description_en", label: string, dir?: "ltr") =>
@@ -101,14 +101,14 @@ export default function DesignPacks() {
       renderInput={params => <TextField {...params} label={label} error={!!errors[key]} helperText={errors[key]?.[0]} />} />;
   const columns = { display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" } };
   const names = (pack: Pack) => [
-    ...data.categories.filter(item => pack.categories.includes(item.id)).map(item => `دستهٔ ${item.name}`),
+    ...data.categories.filter(item => pack.categories.includes(item.id)).map(item => `دسته ${item.name}`),
     ...data.models.filter(item => pack.models.includes(item.id)).map(item => item.name),
   ].join("، ");
 
   return <Stack spacing={3}>
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>قیمت پک شامل هزینهٔ چاپ است و کد تخفیف روی آن اعمال نمی‌شود. تغییر پک روی سفارش‌های پرداخت‌شده اثر ندارد.</Typography>
+        <Typography>قیمت پک شامل هزینه چاپ است و کد تخفیف روی آن اعمال نمی‌شود. تغییر پک روی سفارش‌های پرداخت‌شده اثر ندارد.</Typography>
         {!data.packs.length ? <Alert severity="info">هنوز پکی ثبت نشده است. تا وقتی پک فعالی نباشد، مسیر سفارش طراحی در سایت پنهان است.</Alert>
           : <PanelTable label="پک‌های طراحی" columns={["ترتیب", "نام", "قیمت (تومان)", "محصولات مجاز", "وضعیت", ""]}>
             {data.packs.map(pack => <TableRow key={pack.id}>
@@ -147,7 +147,7 @@ export default function DesignPacks() {
         </Stack>
       </PanelFormCard>
       <Stack direction="row" spacing={1}>
-        <Button type="submit" variant="contained" disabled={busy}>ذخیرهٔ پک</Button>
+        <Button type="submit" variant="contained" disabled={busy}>ذخیره پک</Button>
         <Button disabled={busy} onClick={() => setDraft(undefined)}>انصراف</Button>
       </Stack>
     </PanelForm>}
@@ -155,11 +155,11 @@ export default function DesignPacks() {
     <PanelForm onSubmit={saveRush} busy={busy}>
       <PanelFormCard>
         <Stack spacing={2} alignItems="flex-start">
-          <Typography variant="h6">تعرفهٔ «عجله دارم»</Typography>
+          <Typography variant="h6">تعرفه «عجله دارم»</Typography>
           <TextField label="مبلغ (تومان)" disabled={busy} value={rush} error={!!errors.rush_toman}
             helperText={errors.rush_toman?.[0] ?? "برای هر پک یک بار گرفته می‌شود. خالی یعنی گزینه در سایت نمایش داده نمی‌شود."}
             slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }} onChange={event => setRush(digits(event.target.value))} />
-          <Button type="submit" variant="contained" disabled={busy}>ذخیرهٔ تعرفه</Button>
+          <Button type="submit" variant="contained" disabled={busy}>ذخیره تعرفه</Button>
         </Stack>
       </PanelFormCard>
     </PanelForm>

@@ -10,7 +10,7 @@ import type { Catalog, Tool } from '@/lib/editor';
 import { symbols, api } from '@/components/website/editor/library';
 
 const endpoint = '/v1/admin/catalog/editor-tools';
-const labels = { text: 'نوشتهٔ آماده', font: 'فونت', graphic: 'گرافیک', template: 'قالب' };
+const labels = { text: 'نوشته آماده', font: 'فونت', graphic: 'گرافیک', template: 'قالب' };
 const groups = { birthday: 'تولد', love: 'عشق', animals: 'حیوانات', nowruz: 'نوروز' };
 
 function PrintSettings() {
@@ -136,8 +136,8 @@ export default function EditorTools() {
         {(kind === 'font' || kind === 'graphic') && <input key={kind} required type="file" name="file"
           accept={kind === 'font' ? '.woff2' : 'image/png,image/webp,image/jpeg'} onChange={e => setFile(e.target.files?.[0])} />}
         {kind === 'font' && <>
-          <TextField required name="license" label="مرجع مجوز استفادهٔ تجاری" />
-          <FormControlLabel control={<Checkbox required name="commercial" value="1" />} label="مجوز استفادهٔ تجاری بررسی و تأیید شد" />
+          <TextField required name="license" label="مرجع مجوز استفاده تجاری" />
+          <FormControlLabel control={<Checkbox required name="commercial" value="1" />} label="مجوز استفاده تجاری بررسی و تایید شد" />
           <FormControlLabel control={<Checkbox name="popular" value="1" />} label="پرطرفدار" />
         </>}
         {kind === 'graphic' && <>

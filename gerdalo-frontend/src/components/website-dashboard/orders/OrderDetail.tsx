@@ -20,15 +20,15 @@ import { date, day, endpoint, failure, nextActions, number, plain, statuses } fr
 
 const REASONS = ["نوشته بیرون از کادر است", "کیفیت تصویر برای چاپ کافی نیست", "طرح بخشی از محل چاپ را می‌پوشاند", "محتوای طرح قابل چاپ نیست"];
 const EVENTS: Record<string, string> = {
-  start: "شروع بررسی", approve: "تأیید برای چاپ", revise: "نیاز به اصلاح طرح", ship: "ثبت ارسال", deliver: "ثبت تحویل",
-  back: "برگشت وضعیت", cancel: "لغو سفارش", revised: "ارسال دوبارهٔ طرح توسط مشتری", refunded: "ثبت بازگشت وجه", received: "مشتری تحویل را تأیید کرد", not_received: "مشتری گفت بسته نرسیده",
-  unanswered: "پرسش تحویل بی‌پاسخ ماند", follow_up: "نتیجهٔ پیگیری", note: "یادداشت", printer: "تغییر چاپخانه",
-  address: "اصلاح آدرس", reschedule: "زمان تازهٔ پیک", manual: "ثبت دستی سفارش", design_contact: "ثبت اطلاعات تماس طرح",
+  start: "شروع بررسی", approve: "تایید برای چاپ", revise: "نیاز به اصلاح طرح", ship: "ثبت ارسال", deliver: "ثبت تحویل",
+  back: "برگشت وضعیت", cancel: "لغو سفارش", revised: "ارسال دوباره طرح توسط مشتری", refunded: "ثبت بازگشت وجه", received: "مشتری تحویل را تایید کرد", not_received: "مشتری گفت بسته نرسیده",
+  unanswered: "پرسش تحویل بی‌پاسخ ماند", follow_up: "نتیجه پیگیری", note: "یادداشت", printer: "تغییر چاپخانه",
+  address: "اصلاح آدرس", reschedule: "زمان تازه پیک", manual: "ثبت دستی سفارش", design_contact: "ثبت اطلاعات تماس طرح",
   design_brief: "ثبت توضیح طرح", design_assign: "ارجاع به طراح", design_reassign: "واگذاری به طراح دیگر",
   design_accept: "پذیرش کار توسط طراح", design_reject: "رد کار توسط طراح", design_unanswered: "بی‌پاسخ ماندن کار",
-  design_late: "گذشتن مهلت طراح", design_version: "نسخهٔ تازهٔ طرح", design_changes: "درخواست تغییر طرح",
-  design_client_ok: "تأیید مشتری", design_client_undo: "برداشتن تأیید مشتری", design_print_ok: "تأیید مناسب بودن برای چاپ",
-  design_print_undo: "برداشتن تأیید چاپ", design_drop: "کنار گذاشتن بخشی از طراحی", design_restore: "بازگرداندن بخش طراحی",
+  design_late: "گذشتن مهلت طراح", design_version: "نسخه تازه طرح", design_changes: "درخواست تغییر طرح",
+  design_client_ok: "تایید مشتری", design_client_undo: "برداشتن تایید مشتری", design_print_ok: "تایید مناسب بودن برای چاپ",
+  design_print_undo: "برداشتن تایید چاپ", design_drop: "کنار گذاشتن بخشی از طراحی", design_restore: "بازگرداندن بخش طراحی",
 };
 const attempts: Record<string, string> = {
   open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
@@ -40,7 +40,7 @@ const parts: Record<string, string> = {
 };
 
 type Page = { page: number; name: string; width_cm: number; height_cm: number };
-const stages: Record<string, string> = { contact: "در انتظار تکمیل اطلاعات تماس", coordination: "هماهنگی و طراحی", review: "بررسی طرح اختصاصی", approved: "پس از تأیید و ممیزی" };
+const stages: Record<string, string> = { contact: "در انتظار تکمیل اطلاعات تماس", coordination: "هماهنگی و طراحی", review: "بررسی طرح اختصاصی", approved: "پس از تایید و ممیزی" };
 const messengers: Record<string, string> = { telegram: "تلگرام", bale: "بله", eitaa: "ایتا", rubika: "روبیکا", whatsapp: "واتساپ" };
 type Data = {
   urgent: boolean;
@@ -124,7 +124,7 @@ export default function OrderDetail({ id }: { id: number }) {
     const action = ask!;
     void send<{ status: string; brief: boolean | null }>("/actions", "POST", {
       action, from: data!.status, ...(action === "ship" ? { tracking: text.trim() } : { reason: text.trim() }),
-    }, answer => answer.brief === false ? "سفارش تأیید شد، ولی بریف ساخته نشد. «ساخت دوباره» را بزنید." : `وضعیت سفارش: ${statuses[answer.status]}`);
+    }, answer => answer.brief === false ? "سفارش تایید شد، ولی بریف ساخته نشد. «ساخت دوباره» را بزنید." : `وضعیت سفارش: ${statuses[answer.status]}`);
   }
 
   async function download(path: string, name: string) {
@@ -194,24 +194,24 @@ export default function OrderDetail({ id }: { id: number }) {
       </Stack>
       {data.link && <Box sx={{ mt: 2 }}><PaymentLinkBox url={data.link.url} expires={data.link.expires_at} total={data.total} /></Box>}
       {data.status === "needs_revision" && <Alert severity="info" sx={{ mt: 2 }}>در انتظار اصلاح مشتری. دلیل: {data.revision_reason}</Alert>}
-      {data.slot_full && <Alert severity="warning" sx={{ mt: 2 }}>بازهٔ پیک این سفارش پر شده است. با مشتری هماهنگ کنید و زمان تازه را در «ارسال» ثبت کنید.</Alert>}
+      {data.slot_full && <Alert severity="warning" sx={{ mt: 2 }}>بازه پیک این سفارش پر شده است. با مشتری هماهنگ کنید و زمان تازه را در «ارسال» ثبت کنید.</Alert>}
       {data.follow_up && <Alert severity="warning" sx={{ mt: 2 }}>
         {data.delivery_answer === "no" ? "مشتری گفته بسته نرسیده است." : "مشتری به پرسش تحویل پاسخ نداده است."} پس از پیگیری، «تحویل شد» را بزنید یا نتیجه را در یادداشت‌ها ثبت کنید.
       </Alert>}
     </PanelFormCard>
 
     {data.design && section("طرح اختصاصی", <>
-      {data.design.stage && row("مرحلهٔ طراحی", stages[data.design.stage] ?? data.design.stage, true)}
+      {data.design.stage && row("مرحله طراحی", stages[data.design.stage] ?? data.design.stage, true)}
       {data.design.packs.map((pack, index) => <Box key={index}>
         {row("پک", `${pack.name}${pack.urgent_fee ? " · فوری" : ""}`)}
       </Box>)}
       {data.design.contact ? <>
-        {row("شمارهٔ هماهنگی", data.design.contact.phone)}
+        {row("شماره هماهنگی", data.design.contact.phone)}
         {row("پیام‌رسان", messengers[data.design.contact.messenger] ?? data.design.contact.messenger)}
         {row("شناسه", data.design.contact.handle)}
       </> : <Typography variant="body2">خریدار هنوز اطلاعات تماس را ثبت نکرده است.</Typography>}
-      {data.design.waits && <Alert severity="info">تا طرح اختصاصی تأیید نشود، «تأیید برای چاپ» انجام نمی‌شود و سفارش «در حال پردازش» می‌ماند.</Alert>}
-      <Button component={Link} href={PageUrls.WebsiteDashboard.DesignOrder(id)} variant="outlined" sx={{ alignSelf: "flex-start" }}>پروندهٔ طراحی</Button>
+      {data.design.waits && <Alert severity="info">تا طرح اختصاصی تایید نشود، «تایید برای چاپ» انجام نمی‌شود و سفارش «در حال پردازش» می‌ماند.</Alert>}
+      <Button component={Link} href={PageUrls.WebsiteDashboard.DesignOrder(id)} variant="outlined" sx={{ alignSelf: "flex-start" }}>پرونده طراحی</Button>
     </>)}
 
     {section("کالاها و فایل چاپ", <>
@@ -226,7 +226,7 @@ export default function OrderDetail({ id }: { id: number }) {
             </Typography>
           </Box>
         </Stack>
-        {line.pages === null && line.kind === "pack" && <Alert severity="info">فایل‌های چاپ پس از تأیید طرح ساخته می‌شوند.</Alert>}
+        {line.pages === null && line.kind === "pack" && <Alert severity="info">فایل‌های چاپ پس از تایید طرح ساخته می‌شوند.</Alert>}
         {line.pages === null && line.kind !== "pack" && <Alert severity="error">فایل‌های چاپ این کالا هنوز آماده نیستند. صفحه را دوباره باز کنید.</Alert>}
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" } }}>
           {line.pages?.map(page => <Stack key={page.page} spacing={1} alignItems="flex-start">
@@ -249,9 +249,9 @@ export default function OrderDetail({ id }: { id: number }) {
       </TextField>
       {!data.printers.length && <Typography variant="body2" color="text.secondary">چاپخانه‌ای ثبت نشده است.</Typography>}
       {data.printers.map(printer => <Typography key={printer.id} variant="body2" color="text.secondary">
-        {printer.name} (<bdi>{printer.phone}</bdi>): {printer.products.join("، ") || "—"}{printer.covers ? "" : " — همهٔ کالاهای این سفارش را چاپ نمی‌کند"}
+        {printer.name} (<bdi>{printer.phone}</bdi>): {printer.products.join("، ") || "—"}{printer.covers ? "" : " — همه کالاهای این سفارش را چاپ نمی‌کند"}
       </Typography>)}
-      {!data.brief.available ? <Typography variant="body2" color="text.secondary">بریف پس از «تأیید برای چاپ» ساخته می‌شود.</Typography> : <>
+      {!data.brief.available ? <Typography variant="body2" color="text.secondary">بریف پس از «تایید برای چاپ» ساخته می‌شود.</Typography> : <>
         {data.brief.error && <Alert severity="error">بریف ساخته نشد.</Alert>}
         <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
           {data.brief.built_at && data.can.export && <>
@@ -275,7 +275,7 @@ export default function OrderDetail({ id }: { id: number }) {
         data.address.postal_code && `کد پستی ${data.address.postal_code}`].filter(Boolean).join("، "))}
       {row("روش ارسال", data.delivery.name)}
       {data.delivery.kind === "courier" && data.delivery.date
-        ? row("روز و بازهٔ پیک", `${day(data.delivery.date)}، ${data.delivery.slot?.from} تا ${data.delivery.slot?.to}`)
+        ? row("روز و بازه پیک", `${day(data.delivery.date)}، ${data.delivery.slot?.from} تا ${data.delivery.slot?.to}`)
         : data.delivery.from && data.delivery.to && row("زمان تحویل", `${day(data.delivery.from)} تا ${day(data.delivery.to)}`)}
       {data.tracking && row("کد رهگیری", data.tracking)}
       {data.shipped_at && row("ارسال", date(data.shipped_at))}
@@ -288,12 +288,12 @@ export default function OrderDetail({ id }: { id: number }) {
         <TextField select size="small" label="روز تازه" sx={{ minWidth: 180 }} value={time.date} onChange={event => setTime({ date: event.target.value, slot: "" })}>
           {days.map(item => <MenuItem key={item.date} value={item.date}>{day(item.date)}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="بازهٔ تازه" sx={{ minWidth: 180 }} value={time.slot} disabled={!time.date}
+        <TextField select size="small" label="بازه تازه" sx={{ minWidth: 180 }} value={time.slot} disabled={!time.date}
           onChange={event => setTime({ ...time, slot: event.target.value })}>
           {slots.map(slot => <MenuItem key={slot.key} value={slot.key} disabled={slot.full}>{slot.from} تا {slot.to}{slot.full ? " (پر)" : ""}</MenuItem>)}
         </TextField>
         <Button variant="outlined" disabled={busy || !time.slot}
-          onClick={() => void send("/courier", "PUT", time, "زمان تازهٔ پیک ثبت شد.", () => setTime({ date: "", slot: "" }))}>ثبت زمان تازه</Button>
+          onClick={() => void send("/courier", "PUT", time, "زمان تازه پیک ثبت شد.", () => setTime({ date: "", slot: "" }))}>ثبت زمان تازه</Button>
       </Stack>}
     </>)}
 
@@ -317,7 +317,7 @@ export default function OrderDetail({ id }: { id: number }) {
 
     {section("پرداخت و بازگشت وجه", <>
       {!data.payments.length ? <Typography variant="body2">تلاش پرداختی ندارد.</Typography>
-        : <PanelTable label="تلاش‌های پرداخت" columns={["درگاه", "مبلغ (تومان)", "نتیجه", "شمارهٔ تراکنش و پیگیری", "زمان"]}>
+        : <PanelTable label="تلاش‌های پرداخت" columns={["درگاه", "مبلغ (تومان)", "نتیجه", "شماره تراکنش و پیگیری", "زمان"]}>
           {data.payments.map(payment => <TableRow key={payment.id}>
             <TableCell>{payment.gateway}</TableCell>
             <TableCell>{number.format(payment.amount)}</TableCell>
@@ -330,9 +330,9 @@ export default function OrderDetail({ id }: { id: number }) {
       {data.refund && <Stack spacing={1}>
         <Alert severity={data.refund.status === "refunded" ? "success" : "warning"}>{statuses[data.refund.status]}: {number.format(data.refund.amount)} تومان</Alert>
         {row("مبلغ پرداختی (تومان)", number.format(data.refund.paid))}
-        {row("هزینهٔ لغو (تومان)", number.format(data.refund.fee))}
+        {row("هزینه لغو (تومان)", number.format(data.refund.fee))}
         {data.refund.date && row("تاریخ واریز", day(data.refund.date))}
-        {data.refund.reference && row("شمارهٔ پیگیری واریز", data.refund.reference)}
+        {data.refund.reference && row("شماره پیگیری واریز", data.refund.reference)}
         {data.refund.note && row("دلیل تغییر مبلغ", data.refund.note)}
         {data.refund.status === "refund_due" && data.can.refund && <Button variant="contained" sx={{ alignSelf: "flex-start" }} disabled={busy}
           onClick={() => setRefund({ amount: String(data.refund!.amount), date: today(), reference: "", reason: "" })}>ثبت بازگشت وجه</Button>}
@@ -350,7 +350,7 @@ export default function OrderDetail({ id }: { id: number }) {
         <Stack direction="row" gap={1} flexWrap="wrap" useFlexGap>
           <Button variant="outlined" disabled={busy || !note.trim()} onClick={() => void send("/notes", "POST", { body: note }, "یادداشت ثبت شد.", () => setNote(""))}>ثبت یادداشت</Button>
           {data.follow_up && <Button variant="outlined" disabled={busy || !note.trim()}
-            onClick={() => void send("/follow-up", "POST", { body: note }, "نتیجهٔ پیگیری ثبت شد.", () => setNote(""))}>ثبت نتیجهٔ پیگیری</Button>}
+            onClick={() => void send("/follow-up", "POST", { body: note }, "نتیجه پیگیری ثبت شد.", () => setNote(""))}>ثبت نتیجه پیگیری</Button>}
         </Stack>
       </>}
     </>)}
@@ -366,8 +366,8 @@ export default function OrderDetail({ id }: { id: number }) {
     </>)}
 
     <PanelConfirmDialog open={ask === "start" || ask === "approve" || ask === "deliver"} busy={busy} cancel="انصراف"
-      title={ask === "approve" ? "تأیید برای چاپ" : ask === "start" ? "شروع بررسی" : "ثبت تحویل"}
-      confirm={ask === "approve" ? "تأیید برای چاپ" : ask === "start" ? "شروع بررسی" : "تحویل شد"}
+      title={ask === "approve" ? "تایید برای چاپ" : ask === "start" ? "شروع بررسی" : "ثبت تحویل"}
+      confirm={ask === "approve" ? "تایید برای چاپ" : ask === "start" ? "شروع بررسی" : "تحویل شد"}
       description={ask === "approve" ? "بریف ساخته می‌شود، سفارش «در حال آماده‌سازی» می‌شود و مشتری دیگر نمی‌تواند آن را لغو کند."
         : ask === "start" ? "سفارش «در حال پردازش» می‌شود و مشتری اعلان می‌گیرد." : "سفارش «تحویل‌شده» می‌شود."}
       onCancel={() => setAsk(undefined)} onConfirm={act} />
@@ -399,7 +399,7 @@ export default function OrderDetail({ id }: { id: number }) {
       <DialogTitle>لغو سفارش</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2">سفارش لغو می‌شود، مشتری اعلان می‌گیرد و مبلغ پرداختی بدون هزینهٔ لغو در انتظار بازگشت می‌ماند.</Typography>
+          <Typography variant="body2">سفارش لغو می‌شود، مشتری اعلان می‌گیرد و مبلغ پرداختی بدون هزینه لغو در انتظار بازگشت می‌ماند.</Typography>
           <TextField autoFocus required multiline label="دلیل" value={cancel?.reason ?? ""} slotProps={{ htmlInput: { maxLength: 500 } }}
             onChange={event => setCancel({ ...cancel!, reason: event.target.value })} />
           {data.status === "preparing" && <FormControlLabel label="کالای خام هنوز سالم است و به موجودی برگردد"
@@ -422,7 +422,7 @@ export default function OrderDetail({ id }: { id: number }) {
             onChange={event => setRefund({ ...refund!, amount: normalizeNumber(event.target.value).replace(/\D/g, "") })} />
           <JalaliDatePicker label="تاریخ واریز *" size="medium" value={refund?.date ?? ""} maxDate={today()} disabled={busy}
             onChange={date => setRefund({ ...refund!, date })} />
-          <TextField required label="شمارهٔ پیگیری" value={refund?.reference ?? ""} slotProps={{ htmlInput: { maxLength: 100, dir: "ltr" } }}
+          <TextField required label="شماره پیگیری" value={refund?.reference ?? ""} slotProps={{ htmlInput: { maxLength: 100, dir: "ltr" } }}
             onChange={event => setRefund({ ...refund!, reference: event.target.value })} />
           {Number(refund?.amount) !== data.refund?.amount && <TextField required label="دلیل تغییر مبلغ" value={refund?.reason ?? ""}
             slotProps={{ htmlInput: { maxLength: 500 } }} onChange={event => setRefund({ ...refund!, reason: event.target.value })} />}
@@ -441,8 +441,8 @@ export default function OrderDetail({ id }: { id: number }) {
       <DialogTitle>اصلاح آدرس در {data.address.city}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2">فقط به درخواست خریدار. شهر، هزینهٔ ارسال و مبلغ سفارش تغییر نمی‌کند.</Typography>
-          {[["recipient_name", "نام گیرنده"], ["recipient_phone", "شمارهٔ گیرنده"], ["address_line", "آدرس"], ["postal_code", "کد پستی"], ["plate", "پلاک"], ["unit", "واحد"]].map(([key, label]) =>
+          <Typography variant="body2">فقط به درخواست خریدار. شهر، هزینه ارسال و مبلغ سفارش تغییر نمی‌کند.</Typography>
+          {[["recipient_name", "نام گیرنده"], ["recipient_phone", "شماره گیرنده"], ["address_line", "آدرس"], ["postal_code", "کد پستی"], ["plate", "پلاک"], ["unit", "واحد"]].map(([key, label]) =>
             <TextField key={key} label={label} value={address?.[key] ?? ""} onChange={event => setAddress({ ...address, [key]: event.target.value })} />)}
         </Stack>
       </DialogContent>

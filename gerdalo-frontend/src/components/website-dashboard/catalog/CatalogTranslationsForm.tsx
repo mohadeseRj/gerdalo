@@ -134,7 +134,7 @@ export default function CatalogTranslationsForm({
             );
           })}
           {canPublish && <Stack spacing={0.75} alignItems="start">
-            <Button disabled={disabled} onClick={() => onChange(setPublication(translations, codes, 'all', active))}>انتشار در همهٔ زبان‌ها</Button>
+            <Button disabled={disabled} onClick={() => onChange(setPublication(translations, codes, 'all', active))}>انتشار در همه زبان‌ها</Button>
             {codes.includes('fa') && <Button disabled={disabled} onClick={() => onChange(setPublication(translations, codes, 'only', 'fa'))}>فقط فارسی</Button>}
             {codes.includes('en') && <Button disabled={disabled} onClick={() => onChange(setPublication(translations, codes, 'only', 'en'))}>فقط انگلیسی</Button>}
             <Button disabled={disabled} onClick={() => onChange(setPublication(translations, codes, 'unpublish', active))}>لغو انتشار در این زبان</Button>

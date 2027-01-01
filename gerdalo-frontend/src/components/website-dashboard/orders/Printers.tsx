@@ -52,7 +52,7 @@ export default function Printers() {
     {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
     <PanelFormCard>
       {!data.printers.length ? <Alert severity="info">هنوز چاپخانه‌ای ثبت نشده است.</Alert>
-        : <PanelTable label="چاپخانه‌ها" columns={["نام", "شمارهٔ تماس", "آدرس", "محصولات قابل چاپ", "وضعیت", ""]}>
+        : <PanelTable label="چاپخانه‌ها" columns={["نام", "شماره تماس", "آدرس", "محصولات قابل چاپ", "وضعیت", ""]}>
           {data.printers.map(printer => <TableRow key={printer.id}>
             <TableCell>{printer.name}</TableCell>
             <TableCell><bdi>{printer.phone}</bdi></TableCell>
@@ -67,7 +67,7 @@ export default function Printers() {
       <PanelForm busy={busy} onSubmit={save}>
         <Typography component="h2" variant="h6">{form.id ? "ویرایش چاپخانه" : "ثبت چاپخانه"}</Typography>
         <TextField required label="نام" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} />
-        <TextField required label="شمارهٔ تماس" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })}
+        <TextField required label="شماره تماس" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })}
           slotProps={{ htmlInput: { dir: "ltr" } }} />
         <TextField required label="آدرس" multiline value={form.address} onChange={event => setForm({ ...form, address: event.target.value })} />
         <Autocomplete multiple options={data.models.map(model => model.id)} value={form.models} getOptionLabel={id => names.get(id) ?? String(id)}

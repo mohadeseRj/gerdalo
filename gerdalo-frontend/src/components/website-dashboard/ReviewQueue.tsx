@@ -25,8 +25,8 @@ const endpoint = "/v1/admin/reviews";
 const number = new Intl.NumberFormat("fa-IR");
 const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 const reasons: Record<Kind, string[]> = {
-  review: ["متن توهین‌آمیز یا نامناسب است", "دیدگاه دربارهٔ این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
-  question: ["پرسش تکراری است", "پرسش دربارهٔ این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
+  review: ["متن توهین‌آمیز یا نامناسب است", "دیدگاه درباره این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
+  question: ["پرسش تکراری است", "پرسش درباره این کالا نیست", "اطلاعات شخصی یا تبلیغ در متن است"],
   profile: ["نام هنری نیاز به اصلاح دارد", "معرفی نیاز به اصلاح دارد", "تصویر مناسب نیست"],
   collection: ["نام کالکشن گویا یا مناسب نیست", "تصویر کاور کیفیت کافی ندارد", "کاور یا نام، حق دیگران را نقض می‌کند", "اطلاعات تماس یا تبلیغ در نام یا کاور است"],
 };
@@ -150,14 +150,14 @@ export default function ReviewQueue() {
         </Stack>
         {item.reviewer && <Alert severity="warning">در حال بررسی توسط {item.reviewer}</Alert>}
         <Typography variant="body2" color="text.secondary">{[item.author, item.date && date(item.date), kind === "profile" ? "پروفایل طراح" : "کالکشن طراح"].filter(Boolean).join(" · ")}</Typography>
-        {item.status !== "pending" && <Alert severity="info">دربارهٔ این مورد تصمیم گرفته شده است.</Alert>}
+        {item.status !== "pending" && <Alert severity="info">درباره این مورد تصمیم گرفته شده است.</Alert>}
         <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
-          {item.published && <CoverVersion title="نسخهٔ فعلی سایت" value={item.published as unknown as Cover} />}
-          <CoverVersion title={item.published ? "نسخهٔ پیشنهادی" : "برای انتشار اولیه"} value={item.proposed} />
+          {item.published && <CoverVersion title="نسخه فعلی سایت" value={item.published as unknown as Cover} />}
+          <CoverVersion title={item.published ? "نسخه پیشنهادی" : "برای انتشار اولیه"} value={item.proposed} />
         </Stack>
         {item.status === "pending" && <>
           <Button variant="contained" disabled={busy} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "approve", version: item.version }, kind === "profile" ? "پروفایل تأیید شد." : "کالکشن تأیید شد.")}>تأیید</Button>
+            onClick={() => void decide({ action: "approve", version: item.version }, kind === "profile" ? "پروفایل تایید شد." : "کالکشن تایید شد.")}>تایید</Button>
           {reasonFields}
           <Button variant="outlined" color="error" disabled={busy || !reason.trim()} sx={{ alignSelf: "flex-start" }}
             onClick={() => void decide({ action: "changes", version: item.version, reason: reason.trim() }, "درخواست اصلاح ثبت شد.")}>نیاز به اصلاح</Button>
@@ -180,7 +180,7 @@ export default function ReviewQueue() {
           {[item.author, date(item.date), item.type === "ready" ? "محصول آماده" : "کالای خام",
             item.color && `رنگ ${item.color}`, item.size && `سایز ${item.size}`, item.model && `مدل ${item.model}`].filter(Boolean).join(" · ")}
         </Typography>
-        {item.status !== "pending" && <Alert severity="info">دربارهٔ این مورد تصمیم گرفته شده است.</Alert>}
+        {item.status !== "pending" && <Alert severity="info">درباره این مورد تصمیم گرفته شده است.</Alert>}
         {kind === "review" && <ReviewStars readOnly value={item.rating} />}
         <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.body || "بدون متن"}</Typography>
         {!!item.images?.length && <Stack direction="row" gap={2} flexWrap="wrap">
@@ -195,13 +195,13 @@ export default function ReviewQueue() {
           <ReviewStars readOnly size="small" value={item.published.rating} />
           <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.published.body || "بدون متن"}</Typography>
           <Stack direction="row" gap={1} flexWrap="wrap">
-            {item.published.images.map((image, index) => <PrivateImage key={image} path={picture(image)} alt={`تصویر منتشرشدهٔ ${number.format(index + 1)}`} />)}
+            {item.published.images.map((image, index) => <PrivateImage key={image} path={picture(image)} alt={`تصویر منتشرشده ${number.format(index + 1)}`} />)}
           </Stack>
         </Alert>}
 
         {item.status === "pending" && (kind === "review" ? <>
           <Button variant="contained" disabled={busy} sx={{ alignSelf: "flex-start" }}
-            onClick={() => void decide({ action: "approve", version: item.version, hidden }, "دیدگاه منتشر شد.")}>تأیید و انتشار</Button>
+            onClick={() => void decide({ action: "approve", version: item.version, hidden }, "دیدگاه منتشر شد.")}>تایید و انتشار</Button>
           {reasonFields}
           <Button variant="outlined" color="error" disabled={busy || !reason.trim()} sx={{ alignSelf: "flex-start" }}
             onClick={() => void decide({ action: "reject", version: item.version, reason: reason.trim() }, "دیدگاه رد شد.")}>رد دیدگاه</Button>

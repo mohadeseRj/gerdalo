@@ -200,7 +200,7 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
 
   return <Stack gap={2.5}>
     <Stack direction="row" gap={1} alignItems="center" justifyContent="space-between">
-      <Typography variant="h5" component="h1">{id ? 'ویرایش محصول آماده' : 'محصول آمادهٔ جدید'}</Typography>
+      <Typography variant="h5" component="h1">{id ? 'ویرایش محصول آماده' : 'محصول آماده جدید'}</Typography>
       <Button component={Link} href={base}>بازگشت به فهرست</Button>
     </Stack>
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
@@ -208,7 +208,7 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
         {steps.map(label => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}
       </Stepper>
       <Stack gap={1} sx={{ display: { xs: 'flex', sm: 'none' }, mb: 2 }}>
-        <Typography variant="body2">مرحلهٔ {number.format(step + 1)} از ۴ · {steps[step]}</Typography>
+        <Typography variant="body2">مرحله {number.format(step + 1)} از ۴ · {steps[step]}</Typography>
         <LinearProgress variant="determinate" value={(step + 1) * 25} aria-label="پیشرفت ساخت محصول" />
       </Stack>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -277,7 +277,7 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
         </>}
       </Stack>}
       {step === 1 && source && <Stack gap={2}>
-        <Typography variant="body2" color="text.secondary">با انتخاب هر رنگ، همهٔ سایزهای همان رنگ اضافه می‌شوند. می‌توانید سایزی را بردارید.</Typography>
+        <Typography variant="body2" color="text.secondary">با انتخاب هر رنگ، همه سایزهای همان رنگ اضافه می‌شوند. می‌توانید سایزی را بردارید.</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 1.5 }}>
           {colors.map(color => {
             const group = source.variants.filter(row => row.color_key === color);
@@ -317,7 +317,7 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
       {step === 2 && source && <Stack gap={2}>
         <TextField label="قیمت پایه (تومان)" value={selected.length ? number.format(Math.min(...selected.map(row => row.price_toman))) : '—'}
           slotProps={{ input: { readOnly: true } }} helperText="کمترین قیمت پایه در ترکیب‌های انتخاب‌شده از کالای خام." />
-        {hasTable ? <Typography>درآمد خالص تسویهٔ طراح · {number.format(selected[0].estimate?.design ?? 0)} تومان</Typography> :
+        {hasTable ? <Typography>درآمد خالص تسویه طراح · {number.format(selected[0].estimate?.design ?? 0)} تومان</Typography> :
         <TextField label="سهم طراح (تومان)" type="number" disabled={disabled} value={draft.share_toman}
           onChange={event => set({ share_toman: Number(event.target.value) })} error={nextDisabled}
           helperText={'از ' + number.format(source.share_min_toman) + ' تا ' + number.format(source.share_max_toman) + ' تومان'} />}
@@ -374,9 +374,9 @@ export default function ReadyCatalogWizard({ id }: { id: number | null }) {
         </Accordion>
       </Stack>}
       <Stack direction="row" justifyContent="space-between" gap={1} sx={{ mt: 3 }}>
-        <Button onClick={() => setStep(value => value - 1)} disabled={step === 0 || busy}>مرحلهٔ قبل</Button>
+        <Button onClick={() => setStep(value => value - 1)} disabled={step === 0 || busy}>مرحله قبل</Button>
         {step < 3 ? <Button variant="contained" disabled={nextDisabled || busy} onClick={() => setStep(value => value + 1)}>ادامه</Button>
-          : <Button variant="contained" disabled={disabled || attr.loading || !draft.design || !selected.length} onClick={() => void save()}>{busy ? 'در حال ذخیره' : 'ذخیرهٔ محصول'}</Button>}
+          : <Button variant="contained" disabled={disabled || attr.loading || !draft.design || !selected.length} onClick={() => void save()}>{busy ? 'در حال ذخیره' : 'ذخیره محصول'}</Button>}
       </Stack>
     </Paper>
     {picker !== undefined && <RawMediaPicker kind="photo" title="عکس جایگزین پیش‌نمایش" printLimit={51200} onClose={() => setPicker(undefined)}

@@ -53,7 +53,7 @@ export default function LanguageSettings() {
   return <PanelFormCard>
     <Stack spacing={2}>
       <Typography variant="h6">زبان‌ها</Typography>
-      <Typography variant="body2" color="text.secondary">ترجمهٔ ناقص از زبان پیش‌فرض تکمیل می‌شود. زبان پیش‌فرض را نمی‌توان غیرفعال کرد.</Typography>
+      <Typography variant="body2" color="text.secondary">ترجمه ناقص از زبان پیش‌فرض تکمیل می‌شود. زبان پیش‌فرض را نمی‌توان غیرفعال کرد.</Typography>
       {data.languages.map((language, index) => <Stack key={language.code} direction="row" alignItems="center" flexWrap="wrap" gap={1}>
         <FormControlLabel sx={{ flex: 1 }} label={language.name} control={<Switch checked={language.is_active}
           disabled={!data.editable || busy || data.default === language.code}
@@ -67,7 +67,7 @@ export default function LanguageSettings() {
         </>}
       </Stack>)}
       {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
-      {data.editable && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>ذخیرهٔ زبان‌ها</Button>}
+      {data.editable && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>ذخیره زبان‌ها</Button>}
     </Stack>
   </PanelFormCard>;
 }

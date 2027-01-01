@@ -45,7 +45,7 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
       prices.simulate(id, { rates, quantity, factor, key, print_fee: printFee }, controller.signal)
         .then(setResult).catch(reason => {
           if (!controller.signal.aborted) setError(reason instanceof ApiError
-            ? Object.values(reason.errors ?? {}).flat()[0] ?? reason.message : 'محاسبهٔ قیمت انجام نشد.');
+            ? Object.values(reason.errors ?? {}).flat()[0] ?? reason.message : 'محاسبه قیمت انجام نشد.');
         });
     }, 350);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -61,7 +61,7 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
 
   const line = result?.quote.lines[0];
   return <Stack gap={2}>
-    <Typography variant="body2">مبالغ به تومان است. هر پله تا یک عدد پیش از شروع پلهٔ بعد ادامه دارد. پلهٔ آخر سقف ندارد.</Typography>
+    <Typography variant="body2">مبالغ به تومان است. هر پله تا یک عدد پیش از شروع پله بعد ادامه دارد. پله آخر سقف ندارد.</Typography>
     <TableContainer component={Paper} variant="outlined">
       <Table size="small" sx={{ minWidth: 620 }}>
         <TableHead><TableRow><TableCell>تیراژ</TableCell>{sections.map(s => <TableCell key={s}>{labels[s]}</TableCell>)}</TableRow></TableHead>
@@ -97,10 +97,10 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
     <Typography>ضریب تولید {format(rates.factor / 100)}</Typography>
     <Slider aria-label="ضریب تولید" min={70} max={300} step={1} disabled={disabled} value={rates.factor}
       onChange={(_, value) => onChange({ ...rates, factor: Number(value) })} />
-    {rates.factor > 200 && <Alert severity="warning">بازهٔ ویژه ۲٫۵ تا ۳ با تأیید مدیر و احراز هویت کامل است. بالاتر از ۲٫۵ تعریف مدل جدید را بررسی کنید.</Alert>}
-    <FormControlLabel label="ضریب تولید شامل تعرفهٔ چاپ هم شود" control={<Checkbox disabled={disabled} checked={rates.include_print}
+    {rates.factor > 200 && <Alert severity="warning">بازه ویژه ۲٫۵ تا ۳ با تایید مدیر و احراز هویت کامل است. بالاتر از ۲٫۵ تعریف مدل جدید را بررسی کنید.</Alert>}
+    <FormControlLabel label="ضریب تولید شامل تعرفه چاپ هم شود" control={<Checkbox disabled={disabled} checked={rates.include_print}
       onChange={event => onChange({ ...rates, include_print: event.target.checked })} />} />
-    {variants.map(v => <TextField key={v.key} label={'مبلغ اضافهٔ ' + v.name} value={rates.additions[v.key] ?? 0} type="number"
+    {variants.map(v => <TextField key={v.key} label={'مبلغ اضافه ' + v.name} value={rates.additions[v.key] ?? 0} type="number"
       disabled={disabled} onChange={event => onChange({ ...rates, additions: { ...rates.additions, [v.key]: Number(event.target.value) } })} />)}
     <Typography variant="h6">شبیه‌ساز</Typography>
     <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
@@ -117,11 +117,11 @@ export default function PriceEditor({ id, rates, variants, disabled, printFee, o
         <TableHead><TableRow><TableCell>هر واحد</TableCell><TableCell>قیمت نمایشی به خریدار</TableCell><TableCell>درآمد خالص تسویه</TableCell></TableRow></TableHead>
         <TableBody>{(['production', 'design', 'platform'] as const).map(s =>
           <TableRow key={s}><TableCell>{labels[s]}</TableCell><TableCell>{format(line.display[s])}</TableCell><TableCell>{format(line.net[s])}</TableCell></TableRow>)}
-          <TableRow><TableCell>بسته‌بندی و هزینهٔ متغیر</TableCell><TableCell>—</TableCell><TableCell>{format(line.net.packaging + line.net.variable)}</TableCell></TableRow>
+          <TableRow><TableCell>بسته‌بندی و هزینه متغیر</TableCell><TableCell>—</TableCell><TableCell>{format(line.net.packaging + line.net.variable)}</TableCell></TableRow>
         </TableBody>
       </Table>
       <Typography fontWeight={700}>قیمت واحد {format(line.unit)} · جمع {format(result.quote.total)} تومان</Typography>
-      <Alert severity="info">قیمت یک عدد با ضریب طراح یک، از {format(result.old)} به {format(result.new)} تومان · {format(result.affected)} محصول متأثر</Alert>
+      <Alert severity="info">قیمت یک عدد با ضریب طراح یک، از {format(result.old)} به {format(result.new)} تومان · {format(result.affected)} محصول متاثر</Alert>
     </Stack>}
     <Button variant="contained" disabled={disabled || busy || !result} onClick={onApply}>اعمال</Button>
   </Stack>;

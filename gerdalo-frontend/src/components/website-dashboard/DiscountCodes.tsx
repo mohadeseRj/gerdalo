@@ -117,7 +117,7 @@ export default function DiscountCodes() {
   return <Stack spacing={3}>
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>هر سفارش یک کد می‌پذیرد. کد پس از تخفیف محصول و فقط روی اجزای انتخابی اعمال می‌شود؛ هزینهٔ ارسال و سهم طراح تغییر نمی‌کند.</Typography>
+        <Typography>هر سفارش یک کد می‌پذیرد. کد پس از تخفیف محصول و فقط روی اجزای انتخابی اعمال می‌شود؛ هزینه ارسال و سهم طراح تغییر نمی‌کند.</Typography>
         {!data.codes.length ? <Alert severity="info">هنوز کدی ثبت نشده است.</Alert>
           : <PanelTable label="کدهای تخفیف" columns={["کد", "مقدار", "زمان", "تعداد استفاده", "مجموع تخفیف (تومان)", "وضعیت", ""]}>
             {data.codes.map(code => <TableRow key={code.id}>
@@ -173,8 +173,8 @@ export default function DiscountCodes() {
               control={<Checkbox checked={draft.parts.includes(value)} disabled={busy}
                 onChange={(_, checked) => change({ parts: checked ? [...draft.parts, value] : draft.parts.filter(item => item !== value) })} />} />)}
           </FormGroup>
-          {errors.parts && <Alert severity="error">دست‌کم یک جزء انتخاب کنید.</Alert>}
-          <FormControlLabel label="همهٔ دسته‌ها" control={<Checkbox checked={draft.categories === null} disabled={busy}
+          {errors.parts && <Alert severity="error">دست‌کم یک بخش انتخاب کنید.</Alert>}
+          <FormControlLabel label="همه دسته‌ها" control={<Checkbox checked={draft.categories === null} disabled={busy}
             onChange={(_, checked) => change({ categories: checked ? null : [] })} />} />
           {draft.categories !== null && <Autocomplete multiple disableCloseOnSelect disabled={busy} options={data.categories}
             value={data.categories.filter(category => draft.categories!.includes(category.id))}
@@ -186,7 +186,7 @@ export default function DiscountCodes() {
       </PanelFormCard>
 
       <Stack direction="row" spacing={1}>
-        <Button type="submit" variant="contained" disabled={busy}>ذخیرهٔ کد</Button>
+        <Button type="submit" variant="contained" disabled={busy}>ذخیره کد</Button>
         <Button disabled={busy} onClick={() => setDraft(undefined)}>انصراف</Button>
       </Stack>
     </PanelForm>}

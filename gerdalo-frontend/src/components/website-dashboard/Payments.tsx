@@ -15,7 +15,7 @@ import { Link } from "@/i18n/routing";
 const endpoint = "/v1/admin/payments";
 const number = new Intl.NumberFormat("fa-IR");
 const date = (value: string) => new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
-const filters = [["all", "همه"], ["unknown", "نتیجهٔ نامشخص"], ["finance", "نیازمند بررسی مالی"], ["refund", "در انتظار بازگشت وجه"]] as const;
+const filters = [["all", "همه"], ["unknown", "نتیجه نامشخص"], ["finance", "نیازمند بررسی مالی"], ["refund", "در انتظار بازگشت وجه"]] as const;
 const results: Record<string, string> = {
   open: "باز", unknown: "نامشخص", paid: "موفق", failed: "ناموفق", cancelled: "انصراف", mismatch: "مغایرت مبلغ",
 };
@@ -82,13 +82,13 @@ export default function Payments() {
     </Alert>)}
     <PanelFormCard>
       <Stack spacing={2}>
-        <Typography>تأیید دستی پرداخت وجود ندارد؛ نتیجه فقط از استعلام درگاه می‌آید.</Typography>
+        <Typography>تایید دستی پرداخت وجود ندارد؛ نتیجه فقط از استعلام درگاه می‌آید.</Typography>
         <Tabs value={filter} onChange={(_, value: string) => { setData(undefined); setFilter(value); setPage(1); }} variant="scrollable" allowScrollButtonsMobile>
           {filters.map(([value, label]) => <Tab key={value} value={value} label={label} />)}
         </Tabs>
         {message && <Alert severity={message.ok ? "success" : "error"}>{message.text}</Alert>}
         {!data.data.length ? <Alert severity="info">پرداختی در این فهرست نیست.</Alert>
-          : <PanelTable label="تلاش‌های پرداخت" columns={["سفارش", "خریدار", "مبلغ (تومان)", "درگاه", "شمارهٔ تراکنش و پیگیری", "نتیجه", "وضعیت سفارش", "زمان", ""]}>
+          : <PanelTable label="تلاش‌های پرداخت" columns={["سفارش", "خریدار", "مبلغ (تومان)", "درگاه", "شماره تراکنش و پیگیری", "نتیجه", "وضعیت سفارش", "زمان", ""]}>
             {data.data.map(row => <TableRow key={row.id}>
               <TableCell><Button component={Link} href={`${PageUrls.WebsiteDashboard.Orders}${row.order}/`}>{number.format(row.order)}</Button></TableCell>
               <TableCell>{row.buyer}</TableCell>
@@ -182,7 +182,7 @@ function GatewaySettings() {
       </Stack>)}
       {message && <Alert severity={message.ok ? "success" : "error"}
         action={!list && <Button onClick={() => setRetry(retry + 1)}>تلاش دوباره</Button>}>{message.text}</Alert>}
-      {editable && !!list?.length && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>ذخیرهٔ درگاه‌ها</Button>}
+      {editable && !!list?.length && <Button variant="contained" disabled={busy} onClick={() => void save()} sx={{ alignSelf: "flex-start" }}>ذخیره درگاه‌ها</Button>}
     </Stack>
   </PanelFormCard>;
 }

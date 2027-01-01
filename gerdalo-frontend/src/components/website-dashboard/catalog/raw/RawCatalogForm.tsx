@@ -29,7 +29,7 @@ const emptyDraft: RawDraft = {
 };
 const emptyArea: RawArea = { name: '', width_mm: 0, height_mm: 0, safe_margin_mm: 0, pixel_width: 0, pixel_height: 0, guide_media_id: null };
 const base = PageUrls.WebsiteDashboard.CatalogRawProducts;
-const emptyError = 'ذخیرهٔ کالا انجام نشد. دوباره تلاش کنید.';
+const emptyError = 'ذخیره کالا انجام نشد. دوباره تلاش کنید.';
 const mediaUrl = (url: string) => productImageUrl(url, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api');
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -142,7 +142,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       rawCatalogService.draft(id, draft, controller.signal).then(() => setAutoSave('پیش‌نویس ذخیره شد.'))
-        .catch(() => { if (!controller.signal.aborted) setAutoSave('ذخیرهٔ خودکار انجام نشد.'); });
+        .catch(() => { if (!controller.signal.aborted) setAutoSave('ذخیره خودکار انجام نشد.'); });
     }, 850);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [data, draft, id, canEdit, saving]);
@@ -182,7 +182,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
 
   const defaults = data.categories.find(item => item.id === draft.category_id)?.model_defaults;
   const missing = [
-    !draft.category_id && 'دستهٔ کالا را انتخاب کنید.',
+    !draft.category_id && 'دسته کالا را انتخاب کنید.',
     !Object.values(draft.translations).some(item => item.name?.trim() && item.description?.trim()) && 'نام و توضیح را کامل کنید.',
     !draft.media.some(item => item.kind === 'photo' && item.is_default) && 'تصویر اصلی را انتخاب کنید.',
     !draft.print_areas.length && 'دست‌کم یک محل چاپ تعریف کنید.',
@@ -194,13 +194,13 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
 
   function showOnSite(checked: boolean) {
     if (checked && missing.length) { setStep(5); return; }
-    if (!checked && data?.item?.status === 'published' && !window.confirm('با توقف مدل، ' + data.item.affected_products + ' محصول متأثر می‌شود. ادامه می‌دهید؟')) return;
+    if (!checked && data?.item?.status === 'published' && !window.confirm('با توقف مدل، ' + data.item.affected_products + ' محصول متاثر می‌شود. ادامه می‌دهید؟')) return;
     setDraft(current => ({ ...current, status: checked ? 'published' : data?.item?.status === 'published' || data?.item?.status === 'inactive' ? 'inactive' : 'draft' }));
   }
 
   async function save() {
     if (!draft.category_id) {
-      setErrors({ category_id: ['دستهٔ کالا را انتخاب کنید.'] });
+      setErrors({ category_id: ['دسته کالا را انتخاب کنید.'] });
       return;
     }
     if (total > 300) return;
@@ -232,7 +232,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         setErrors(error.errors ?? {});
         const locale = Object.keys(error.errors ?? {}).find(key => key.startsWith('translations.'))?.split('.')[1];
         if (locale) setLanguage(locale);
-        setFailure(error.status === 403 ? 'اجازهٔ ذخیرهٔ این تغییر را ندارید.' : error.status === 409
+        setFailure(error.status === 403 ? 'اجازه ذخیره این تغییر را ندارید.' : error.status === 409
           ? 'اطلاعات کالا تغییر کرده است. صفحه را دوباره بارگذاری کنید.' : emptyError);
       } else setFailure(emptyError);
     } finally { setSaving(false); }
@@ -287,7 +287,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap">
           <FormControlLabel label="نمایش در سایت" control={<Switch checked={draft.status === 'published'} disabled={disabled || !canPublish}
             onChange={event => showOnSite(event.target.checked)} />} />
-          {data.item?.status === 'published' && <Button component={Link} href={PageUrls.Website.RawProduct(data.item.slug)} target="_blank" rel="noopener">مشاهدهٔ کالا</Button>}
+          {data.item?.status === 'published' && <Button component={Link} href={PageUrls.Website.RawProduct(data.item.slug)} target="_blank" rel="noopener">مشاهده کالا</Button>}
           <Button variant="contained" disabled={disabled || total > 300 || attributes.loading} onClick={() => void save()}>{saving ? 'در حال ذخیره' : 'ذخیره'}</Button>
         </Stack>
       </Stack>
@@ -318,7 +318,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
       </Tabs>
       <TextField label="نام کالا" value={text.name ?? ''} disabled={disabled} dir={direction}
         onChange={event => updateText('name', event.target.value)}
-        {...invalid(`translations.${language}.name`, 'همین نام در فهرست و صفحهٔ کالا نمایش داده می‌شود.')} />
+        {...invalid(`translations.${language}.name`, 'همین نام در فهرست و صفحه کالا نمایش داده می‌شود.')} />
       <TextField select label="دسته" value={draft.category_id} disabled={disabled} onChange={event => setDraft(current => ({
         ...current, category_id: Number(event.target.value) || '', specifications: {},
       }))} {...invalid('category_id', 'دسته تعیین می‌کند چه ویژگی‌هایی برای کالا در دسترس باشند.')}>
@@ -349,9 +349,9 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         onPick={() => setPicker({ kind: 'model3d', title: 'مدل سه‌بعدی', accept: file => setDraft(current => ({ ...current, model_3d: file, model_3d_id: file.id })) })} />
       {draft.color_keys.map(key => <Stack key={key} gap={1}>
         {slot(key, 'photo', 'نمای جلو · ' + key)}
-        {slot(key, 'mockup', 'نمونهٔ چاپ · ' + key)}
+        {slot(key, 'mockup', 'نمونه چاپ · ' + key)}
         {(['back', 'detail', 'sample', 'sample2'] as const).map(side => {
-          const title = { back: 'نمای پشت', detail: 'جزئیات', sample: 'عکس نمونهٔ چاپ ۱', sample2: 'عکس نمونهٔ چاپ ۲' }[side] + ' · ' + key;
+          const title = { back: 'نمای پشت', detail: 'جزییات', sample: 'عکس نمونه چاپ ۱', sample2: 'عکس نمونه چاپ ۲' }[side] + ' · ' + key;
           const match = (item: { color_key: string; side: string }) => item.color_key === key && item.side === side;
           const update = (file?: RawFile) => setDraft(current => ({
             ...current, extra_photos: [...(current.extra_photos ?? []).filter(item => !match(item)),
@@ -448,17 +448,17 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     <Box hidden={step !== 3}>
     <Card title="راهنمای چاپ">
       {defaults?.notes && <Typography>{defaults.notes}</Typography>}
-      {slot(null, 'mockup', 'فایل نمونهٔ چاپ کالا')}
+      {slot(null, 'mockup', 'فایل نمونه چاپ کالا')}
       <TextField multiline minRows={2} label="توضیحات چاپ" dir={direction} value={text.print_description ?? ''} disabled={disabled}
         onChange={event => updateText('print_description', event.target.value)}
-        {...invalid(`translations.${language}.print_description`, 'توضیحات در زبان انتخاب‌شدهٔ کارت مشخصات ذخیره می‌شوند.')} />
+        {...invalid(`translations.${language}.print_description`, 'توضیحات در زبان انتخاب‌شده کارت مشخصات ذخیره می‌شوند.')} />
       {draft.print_areas.map((area, index) => <Paper key={index} variant="outlined" sx={{ p: 1.75 }}>
         <Stack gap={1.5}>
           <Stack direction="row" gap={1} alignItems="center">
             <TextField fullWidth size="small" label="نام ناحیه" value={area.name} disabled={disabled}
               onChange={event => changeArea(index, { name: event.target.value })} {...invalid(`print_areas.${index}.name`, 'مثل جلو یا پشت')} />
             <Button color="error" disabled={disabled} onClick={() => {
-              if (!window.confirm('این ناحیهٔ چاپ برداشته شود؟')) return;
+              if (!window.confirm('این ناحیه چاپ برداشته شود؟')) return;
               setDraft(current => ({ ...current, print_areas: current.print_areas.filter((_, i) => i !== index) }));
             }}>برداشتن</Button>
           </Stack>
@@ -466,19 +466,19 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
             {([
               ['width_mm', 'عرض چاپ (میلی‌متر)'],
               ['height_mm', 'ارتفاع چاپ (میلی‌متر)'],
-              ['safe_margin_mm', 'حاشیهٔ امن (میلی‌متر)'],
+              ['safe_margin_mm', 'حاشیه امن (میلی‌متر)'],
               ['pixel_width', 'عرض پیشنهادی (پیکسل)'],
               ['pixel_height', 'ارتفاع پیشنهادی (پیکسل)'],
             ] as const).map(([field, label]) => <TextField key={field} size="small" type="number" label={label} value={area[field]} disabled={disabled}
               onChange={event => changeArea(index, { [field]: Number(event.target.value) })} slotProps={{ htmlInput: { min: field === 'safe_margin_mm' ? 0 : 1 } }}
-              {...invalid(`print_areas.${index}.${field}`, field === 'safe_margin_mm' ? 'فاصله از هر لبهٔ چاپ' : undefined)} />)}
+              {...invalid(`print_areas.${index}.${field}`, field === 'safe_margin_mm' ? 'فاصله از هر لبه چاپ' : undefined)} />)}
           </Box>
           <Typography>{area.width_mm / 10} × {area.height_mm / 10} سانتی‌متر</Typography>
-          <TextField label="تعرفهٔ چاپ (تومان)" type="number" value={area.fee_toman ?? 0} disabled={disabled}
+          <TextField label="تعرفه چاپ (تومان)" type="number" value={area.fee_toman ?? 0} disabled={disabled}
             onChange={event => changeArea(index, { fee_toman: Number(event.target.value) })} />
           <TextField select label="نمای محصول" value={area.side ?? 'front'} disabled={disabled}
             onChange={event => changeArea(index, { side: event.target.value as RawArea['side'] })}>
-            <MenuItem value="front">جلو</MenuItem><MenuItem value="back">پشت</MenuItem><MenuItem value="detail">جزئیات</MenuItem>
+            <MenuItem value="front">جلو</MenuItem><MenuItem value="back">پشت</MenuItem><MenuItem value="detail">جزییات</MenuItem>
           </TextField>
           <PrintFrame photo={area.side && area.side !== 'front'
             ? draft.extra_photos?.find(item => item.side === area.side)?.file?.url
@@ -491,7 +491,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         </Stack>
       </Paper>)}
       {draft.print_areas.length < 20 && <Box><Button startIcon={<AddOutlined />} disabled={disabled}
-        onClick={() => setDraft(current => ({ ...current, print_areas: [...current.print_areas, { ...emptyArea }] }))}>افزودن ناحیهٔ چاپ</Button></Box>}
+        onClick={() => setDraft(current => ({ ...current, print_areas: [...current.print_areas, { ...emptyArea }] }))}>افزودن ناحیه چاپ</Button></Box>}
     </Card>
     </Box>
     <Box hidden={step !== 0}>
@@ -531,7 +531,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
         <MenuItem value="">قیمت همین مدل</MenuItem>
         {data.models.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
       </TextField>
-      {draft.prices && <Alert severity="success">جدول با ذخیرهٔ مدل ثبت می‌شود.</Alert>}
+      {draft.prices && <Alert severity="success">جدول با ذخیره مدل ثبت می‌شود.</Alert>}
       <PriceEditor id={id ?? 0} rates={rates}
         variants={rows.map(row => ({ key: combinationKey(row), name: [row.color_key, row.size_key, ...row.values].filter(Boolean).join(' / ') || 'ترکیب پایه' }))}
         printFee={draft.print_areas[0]?.fee_toman ?? 0} disabled={disabled || !canVariants}
@@ -540,7 +540,7 @@ export default function RawCatalogForm({ id }: { id: number | null }) {
     </Card>}
     {step === 5 && <Card title="انتشار">
       {missing.length ? missing.map(item => <Alert key={String(item)} severity="warning">{item}</Alert>)
-        : <Alert severity="success">مدل آمادهٔ انتشار است.</Alert>}
+        : <Alert severity="success">مدل آماده انتشار است.</Alert>}
       <Button variant="contained" disabled={disabled || !canPublish || !!missing.length}
         onClick={() => showOnSite(true)}>آماده‌سازی برای انتشار</Button>
     </Card>}
