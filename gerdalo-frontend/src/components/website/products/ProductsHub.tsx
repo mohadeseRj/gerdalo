@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Box, Breadcrumbs, Button, Paper, Stack, Typography } from "@mui/material";
+import { Box, Breadcrumbs, Button, Stack, Typography } from "@mui/material";
 import { useLocale, useTranslations } from "next-intl";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import Image from "next/image";
 import styles from "./ProductsHub.module.css";
 import { productsWidth as hubWidth } from "./productsLayout";
@@ -78,10 +79,30 @@ export default function ProductsHub({ categories, latest, designs, bestsellers, 
         </Box>
       </Section>
       <Section component="div" sx={{ ...hubWidth, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: { xs: 3, md: 4 } }}>
-        {nothing && <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
-          <Typography mb={1}>{t("allEmpty")}</Typography>
-          <Button component={Link} href="/" variant="soft" sx={{ minHeight: 44 }}>{t("backHome")}</Button>
-        </Paper>}
+        {nothing && (
+          <Stack alignItems="center" textAlign="center" sx={{ py: { xs: 4, md: 6 } }}>
+            <Image
+              src="/images/products/Layered frosted cards with sunny icons.webp"
+              alt=""
+              width={1163}
+              height={735}
+              sizes="(max-width: 400px) 50vw, 200px"
+              style={{ width: "min(50vw, 200px)", height: "auto", objectFit: "contain" }}
+            />
+            <Typography component="h2" color="text.primary" fontWeight={700}
+              sx={{ mt: 1.5, fontSize: { xs: "1.25rem", md: "1.5rem" } }}>
+              {t("allEmpty")}
+            </Typography>
+            <Typography color="text.secondary" fontWeight={400}
+              sx={{ mt: 1, fontSize: { xs: "0.875rem", md: "1rem" } }}>
+              {t("allEmptyDescription")}
+            </Typography>
+            <Button component={Link} href="/" variant="outlined" startIcon={<HomeOutlinedIcon />}
+              sx={{ mt: 3, minHeight: 44, px: 3.5, "--btn-bg": "transparent" }}>
+              {t("backHome")}
+            </Button>
+          </Stack>
+        )}
         <ProductsHubRow hub id="hub-latest" cacheKey={`hub-latest-${locale}`} title={t("latest")}
           href={allProductsPath}
           initial={latest ?? undefined} render={productCard}
